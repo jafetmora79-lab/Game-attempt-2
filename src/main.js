@@ -20,7 +20,7 @@
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i);
-      await R.loadAll(all, p => { this.progress = p; }); R.lift(all);
+      await R.loadAll(all, p => { this.progress = p; }); R.lift(all); await R.loadFeeding();
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title';
       if (this.opts.onReady) this.opts.onReady(this);
     }
@@ -30,6 +30,10 @@
       const d = this.S(); this.mode = 'training'; const tr = this.train = new B.Training(B.STAGES[1], { biomass: d.biomass });
       tr.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); tr.say('HUNT THE SPECIMEN: [' + In.label('atk') + '] BITE, [' + In.label('high') + '/' + In.label('low') + '] HIGH/LOW, [' + In.label('block') + '] BLOCK');
       this.cam.snap([tr.f]); this.state = 'training'; this.menuSel = 0; this.t = 0; this.back = 'training';
+    }
+    startHunt(def) {
+      const lv = B.feedingLevel; this.mode = 'hunt'; this.hunt = new B.Hunt(def || B.STAGES[Math.max(1, this.S().stage)], lv); this.hunt.on('sfx', n => { if (!this.muteSfx) B.sound(n); });
+      this.state = 'hunt'; this.back = 'hunt'; this.t = 0; this.menuSel = 0;
     }
     startEvolve() {
       const d = this.S(); this.ev = { t: 0, dur: 13 * 40, from: d.biomass || B.TRAIN.goal }; this.state = 'evolve'; B.sound('guardbreak');
@@ -52,7 +56,7 @@
       this.ai = new B.AI(m, 1, SETTINGS.difficulty); this.ghost = [1, 1]; this.t = 0; this.state = 'match'; this.menuSel = 0;
       if (this.hooks.newMatch) this.hooks.newMatch(m);
     }
-    pause() { if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
+    pause() { if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training' || this.state === 'hunt') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
     // ------------------------------------------------------------------ loop
     frame(now) {
       requestAnimationFrame(t => this.frame(t));
@@ -71,6 +75,7 @@
         const inp = In.poll(); if (inp.pause) { this.pause(); return; } const tr = this.train; tr.step(inp); this.cam.update([tr.f]);
         if (tr.ready && inp.pressed.evolve) { const d = this.S(); d.biomass = tr.biomass; B.Save.save(); this.startEvolve(); }
         if (tr.frame % 120 === 0) { this.S().biomass = tr.biomass; B.Save.save(); }
+      } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp);
       } else if (this.state === 'evolve') { if (++this.ev.t >= this.ev.dur) this.finishEvolve(); }
       else if (this.state === 'match') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
@@ -84,7 +89,7 @@
     // ------------------------------------------------------------------ menus
     items() {
       if (this.state === 'title') { const d = ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'CONTROLS', 'VOLUME  < ' + Math.round(SETTINGS.volume * 10) + ' >']; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(d); }
-      if (this.state === 'pause') return this.back === 'training' ? ['RESUME', 'CONTROLS', 'QUIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
+      if (this.state === 'pause') return this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS', 'QUIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end') return ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
@@ -124,6 +129,7 @@
       if (this.state === 'loading') { R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       if (this.state === 'title') return this.drawTitle(ctx);
       if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
+      if (this.state === 'hunt' || (this.state === 'pause' && this.back === 'hunt')) { this.drawHunt(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
       if (this.state === 'evolve') return this.drawEvolve(ctx);
       if (this.state === 'card') return this.drawCard(ctx);
       if (this.state === 'training' || (this.state === 'pause' && this.back === 'training')) { this.drawTraining(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
@@ -155,6 +161,15 @@
         if (D.anchor) { const x = Math.round(f.x), y = Math.round(f.y); ctx.fillStyle = '#ffff00'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x, y - 3, 1, 7); }
       });
       if (D.cam) { ctx.strokeStyle = '#f0c030'; const c = this.cam; ctx.strokeRect(Math.round(c.x) + 0.5, 0.5, K.W - 1, K.H - 1); ctx.strokeStyle = '#a06020'; ctx.strokeRect(K.LEFT + 0.5, 4.5, K.RIGHT - K.LEFT, K.H - 8); if (m && m.bounds) { ctx.strokeStyle = '#ff8040'; ctx.strokeRect(m.bounds.l + 0.5, 8.5, m.bounds.r - m.bounds.l, K.H - 16); } }
+    }
+    drawHunt(ctx) {
+      const h = this.hunt, f = h.f; let ox = 0, oy = 0; if (h.shakeT > 0 && h.shakeAmp) { ox = (h.frame * 7) % (h.shakeAmp * 2 + 1) - h.shakeAmp; oy = (h.frame * 5) % (h.shakeAmp * 2 + 1) - h.shakeAmp; }
+      ctx.save(); ctx.translate(ox, oy);
+      R.huntScene(ctx, h, this.t, { world: [c => { (h.enemies || []).forEach(e => e.draw && e.draw(c)); R.fighter(c, f); R.fx(c, h); R.pops(c, h);
+        const D = this.debug; if (D && (D.hit || D.hurt || D.push || D.anchor || D.terrain || D.cam)) { this.drawDebug(c, [f].concat(h.enemies || []), null);
+          if (D.terrain) { c.strokeStyle = '#f0c030'; h.platforms.forEach(p => c.strokeRect(p.x0 + 0.5, p.top + 0.5, p.x1 - p.x0, 3)); c.strokeStyle = '#ff8040'; c.beginPath(); c.moveTo(0, h.lv.ground + 0.5); c.lineTo(h.lv.width, h.lv.ground + 0.5); c.stroke(); if (!h.gateOpen) c.strokeRect(h.lv.solids[0].x + 0.5, h.lv.ground - 80 + 0.5, h.lv.solids[0].w, 80); c.strokeStyle = '#4ed08a'; c.strokeRect(h.bounds.l + 0.5, 4.5, h.bounds.r - h.bounds.l, 10); }
+          if (D.cam) { c.strokeStyle = '#f0c030'; c.strokeRect(h.cam.x + 0.5, h.cam.y + 0.5, K.W - 1, K.H - 1); c.strokeStyle = '#a06020'; c.strokeRect(h.cam.x + K.W / 2 - h.cam.dead + 0.5, h.cam.y + 20.5, h.cam.dead * 2, K.H - 40); } } }] });
+      ctx.restore(); R.huntHud(ctx, this);
     }
     drawTraining(ctx) {
       const tr = this.train, f = tr.f, o = tr.org, cx = this.cam.ix; let ox = 0, oy = 0; if (tr.shakeT > 0 && tr.shakeAmp) { ox = (tr.frame * 7) % (tr.shakeAmp * 2 + 1) - tr.shakeAmp; oy = (tr.frame * 5) % (tr.shakeAmp * 2 + 1) - tr.shakeAmp; }

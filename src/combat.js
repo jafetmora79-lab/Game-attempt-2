@@ -33,6 +33,8 @@
     /** every hurtbox as {x0,x1,y0,y1} in world pixels (follows facing and jump height) */
     get hurts() { return this.def.col.hurt[this.crouching ? 'crouch' : 'stand'].map(b => rectOf(b, this.x, this.y - this.lift, this.facing)); }
     get hitRect() { const m = this.moveDef; return m ? rectOf(m.box, this.x, this.y - this.lift, this.facing) : null; }
+    /** height of the surface under the feet: the arena floor, or - when the match provides floorAt (hunting levels) - the nearest platform top at or below the feet */
+    get ground() { return this.m.floorAt ? this.m.floorAt(this) : K.GROUND; }
     get bounds() { return this.m.bounds || { l: K.LEFT, r: K.RIGHT }; }
     /** the one way a fighter changes x: arena walls and the max separation from the opponent are enforced here. Returns the distance actually moved. */
     move(dx) {
@@ -69,14 +71,15 @@
       if (this.invuln > 0) this.invuln--; if (this.flash > 0) this.flash--;
       if (cfg.infiniteSt[this.side]) this.st = this.stats.stamina; if (cfg.infiniteHp[this.side]) this.hp = this.stats.hp;
       this.buffer = this.buffer.filter(b => --b.t > 0);
+      if (this.m.floorAt && this.y < this.ground - 0.5 && ['idle', 'walk', 'crouch', 'block'].includes(this.state)) { this.state = 'air'; this.vy = 0; this.setAnim('jump'); this.animT = 12; }   // walked off a ledge
       this.animT++;
       switch (this.state) {
         case 'intro': this.setAnim('idle'); this.face(opp); break;
         case 'win': this.setAnim('victory'); break;
-        case 'ko': this.vx *= 0.88; this.slide(null); if (this.y < K.GROUND) this.fall(); break;
+        case 'ko': this.vx *= 0.88; this.slide(null); if (this.y < this.ground) this.fall(); break;
         case 'hit': case 'blockstun': case 'guardbreak':
-          this.vx *= 0.86; this.slide(opp); if (this.y < K.GROUND) this.fall();
-          if (--this.stun <= 0 && this.y >= K.GROUND) this.endStun(inp);
+          this.vx *= 0.86; this.slide(opp); if (this.y < this.ground) this.fall();
+          if (--this.stun <= 0 && this.y >= this.ground - 0.01) this.endStun(inp);
           break;
         case 'move': this.runMove(opp); break;
         case 'air': this.runAir(opp); break;
@@ -84,7 +87,7 @@
         default: this.runFree(inp, opp);
       }
     }
-    fall() { this.y += this.vy; this.vy += this.stats.gravity; if (this.y >= K.GROUND) { this.y = K.GROUND; this.vy = 0; } }
+    fall() { const g = this.ground; this.y += this.vy; this.vy += this.stats.gravity; if (this.vy >= 0 && this.y >= g) { this.y = g; this.vy = 0; } }
     endStun(inp) {
       const was = this.state; this.vx = 0;
       if (was === 'hit' && this.combo >= K.COMBO_LIMIT) this.invuln = 18;      // a combo can never run forever
@@ -92,7 +95,7 @@
       this.combo = 0; this.state = (was === 'blockstun' && inp.block) ? 'block' : 'idle';
     }
     runFree(inp, opp) {
-      const S = this.stats; this.face(opp); this.vx = 0; this.lift = 0;
+      const S = this.stats; if (this.m.freeFacing) { const d = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); if (d) this.facing = d; } else this.face(opp); this.vx = 0; this.lift = 0;
       // buffered actions, most committed first; unaffordable ones are dropped with feedback
       for (const a of ['sp1', 'sp2', 'high', 'low', 'atk', 'jump']) {
         const i = this.buffer.findIndex(b => b.a === a); if (i < 0) continue;
@@ -122,7 +125,7 @@
     }
     runAir(opp) {
       this.move(this.vx); this.fall();
-      if (this.y >= K.GROUND) { this.state = 'land'; this.stun = K.LAND; this.vx = 0; this.m.sfx('land'); }
+      if (this.y >= this.ground - 0.001) { this.state = 'land'; this.stun = K.LAND; this.vx = 0; this.m.sfx('land'); }
     }
     runMove(opp) {
       const mv = this.moveDef; if (!mv) { this.state = 'idle'; return; }
@@ -187,7 +190,7 @@
       const vo = pa.y0 < pb.y1 - 1 && pa.y1 > pb.y0 + 1;
       if (!vo) { if (Math.abs(b.x - a.x) > 1) this.order = b.x > a.x ? 1 : -1; return; }
       // vault: an airborne body whose feet are above the middle of the other body slides off it in its direction of travel (so a jump can cross over), at most 8px per tick
-      const air = [a, b].find(f => f.state === 'air' && f.y < K.GROUND - 1), opp = air && (air === a ? b : a);
+      const air = [a, b].find(f => f.state === 'air' && f.y < f.ground - 1), opp = air && (air === a ? b : a);
       if (air && opp.state !== 'air') {
         const pj = air === a ? pa : pb, po = air === a ? pb : pa;
         if (pj.y1 <= po.y0 + (po.y1 - po.y0) * 0.8 && Math.min(pj.x1, po.x1) > Math.max(pj.x0, po.x0)) {
@@ -209,7 +212,7 @@
       if (def.state === 'ko' || def.invuln > 0 || !hb) return;
       att.moveHit = true;
       const cfg = this.cfg, dir = att.facing, id = att.moveId;
-      const blocking = (def.state === 'block' || def.state === 'blockstun') && def.y >= K.GROUND;
+      const blocking = (def.state === 'block' || def.state === 'blockstun') && def.y >= def.ground - 0.01;
       const blocked = blocking && (mv.level === 'mid' || (mv.level === 'high' && !def.blockLow) || (mv.level === 'low' && def.blockLow));
       const cx = (Math.max(wb.x, hb.x) + Math.min(wb.x + wb.w, hb.x + hb.w)) / 2, cy = (Math.max(wb.y, hb.y) + Math.min(wb.y + wb.h, hb.y + hb.h)) / 2;
       const kind = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : 'special';

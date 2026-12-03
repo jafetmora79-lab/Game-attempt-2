@@ -32,12 +32,22 @@
     $('orgFull').onclick = () => { if (g.train) g.train.biomass = B.TRAIN.goal; };
     $('orgReset').onclick = () => { g.startTraining(); g.train.on('sfx', () => {}); };
     $('colapply').onclick = colApply; $('colcopy').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('colj').value); $('colmsg').textContent = 'copied'; };
-    g.hooks.draw = ctx => { if (mode === 'viewer') { drawViewer(ctx); return true; } if (mode === 'compare') { drawCompare(ctx); return true; } return false; };
+    g.hooks.draw = ctx => { if (mode === 'assets') { drawAssets(ctx); return true; } if (mode === 'viewer') { drawViewer(ctx); return true; } if (mode === 'compare') { drawCompare(ctx); return true; } return false; };
     g.hooks.tick = () => { if (mode === 'viewer' || mode === 'compare') { tickViewer(); return true; } return false; };
+    fill($('hForm'), B.FORM_ORDER.slice(0, 5), B.FORM_ORDER[0]);
+    const hs = () => { const f = B.STAGES[B.FORM_ORDER.indexOf($('hForm').value) + 1] || B.STAGES[1]; return f; };
+    const hunt = () => { g.muteSfx = true; g.startHunt(hs()); g.hunt.on('sfx', () => {}); hcfg(); };
+    function hcfg() { const h = g.hunt; if (!h) return; h.cam.k = +$('hk').value; h.cam.dead = +$('hdz').value; h.cam.lookDist = +$('hla').value; const P = h.lv.parallax; document.querySelectorAll('.hp').forEach(e => { P[e.dataset.k] = +e.value; e.nextElementSibling.textContent = e.value; }); $('hkv').textContent = $('hk').value; $('hdzv').textContent = $('hdz').value; $('hlav').textContent = $('hla').value; }
+    document.querySelectorAll('.hp,#hk,#hdz,#hla').forEach(e => e.oninput = hcfg);
+    document.querySelectorAll('.hl').forEach(e => e.onchange = () => { R().hunt.layers[+e.dataset.i] = e.checked; });
+    $('hRestart').onclick = () => { mode = 'hunt'; document.querySelector('input[value=hunt]').checked = true; hunt(); }; $('hForm').onchange = () => { if (mode === 'hunt') hunt(); };
+    $('hGate').onclick = () => { if (g.hunt) g.hunt.openGate(!g.hunt.gateOpen); };
+    $('hExtract').onclick = () => { if (g.hunt) { g.hunt.f.x = 1800; g.hunt.cam.snap(g.hunt.f); g.hunt.emit('extract', {}); g.hunt.flash = 'EXTRACTED'; } };
+    $('oTerr').onchange = ovl;
     setInterval(info, 250);
   }
-  function setMode(m) { mode = m; if (m === 'viewer' || m === 'compare') initViewer(); if (m === 'chamber') { g.startTraining(); g.train.on('sfx', () => {}); } else if (m === 'train') start(); }
-  function ovl() { g.debug = { hit: $('oHit').checked, hurt: $('oHurt').checked, anchor: $('oAnchor').checked, push: $('oPush').checked, cam: $('oCam').checked }; }
+  function setMode(m) { mode = m; if (m === 'hunt') { $('hRestart').onclick(); return; } if (m === 'assets') return; if (m === 'viewer' || m === 'compare') initViewer(); if (m === 'chamber') { g.startTraining(); g.train.on('sfx', () => {}); } else if (m === 'train') start(); }
+  function ovl() { g.debug = { hit: $('oHit').checked, hurt: $('oHurt').checked, anchor: $('oAnchor').checked, push: $('oPush').checked, cam: $('oCam').checked, terrain: $('oTerr') && $('oTerr').checked }; }
   function cfg() { const m = g.match; if (!m) return; m.cfg.infiniteHp = [$('ihp1').checked, $('ihp2').checked]; m.cfg.infiniteSt = [$('ist1').checked, $('ist2').checked]; }
   function arenaW() {
     const w = +$('aw').value, c = K.WW / 2, l = c - w / 2 + K.LEFT, r = c + w / 2 - K.LEFT; if (g.match) { g.match.bounds = { l, r }; g.match.fighters.forEach(f => { f.x = Math.max(l, Math.min(r, f.x)); }); }
@@ -115,10 +125,16 @@
     Rn.text(ctx, `${d.name}  /  ${V.anim}  /  frame ${fi + 1}`, 240, 16, '#f5b53a', { align: 'center' }); Rn.text(ctx, 'yellow line = ground; watch foot slide, size pulsing and flicker', 240, 28, '#a8905a', { align: 'center' });
     const ay2 = d.cell[1]; ctx.fillStyle = 'rgba(255,255,255,0.12)'; ctx.fillRect(0, K.GROUND - Math.round(ay * 0.0) - 0, 0, 0);
   }
+  const BG = { dark: '#0a0608', green: '#1d4a30', rust: '#6a3a1e', white: '#e8e8e8', magenta: '#ff00ff' }; let aPage = 0;
+  function drawAssets(ctx) {
+    const Rn = R(), A = B.feedingAtlas.rects, kinds = ['terrain', 'props', 'fg']; ctx.fillStyle = BG[$('aBg').value]; ctx.fillRect(0, 0, K.W, K.H);
+    let x = 4, y = 4, rowH = 0; kinds.forEach(k => { Object.keys(A[k]).forEach(id => { const r = A[k][id]; if (x + r[2] > K.W - 4) { x = 4; y += rowH + 4; rowH = 0; } if (y + r[3] > K.H) return; ctx.drawImage(Rn.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); x += r[2] + 4; rowH = Math.max(rowH, r[3]); }); });
+  }
   function info() {
     const F = g.fps; $('fps').textContent = `FPS ${(1000 / F.avg).toFixed(0)}   frame ${F.avg.toFixed(1)} ms   worst ${F.worst.toFixed(1)} ms   draw ${(F.draw || 0).toFixed(2)} ms   camera x ${g.cam.x.toFixed(1)} / world ${K.WW}`;
     if ((mode === 'viewer' || mode === 'compare') && V.f) { const f = V.f, d = V.def, a = d.anims[V.anim]; let s = `${d.name} / ${V.anim} - sheet frame ${f.frame() + 1}/${a.frames}`;
       if (V.mv) { const mv = d.moves[V.mv], [st, ac, re] = phases(mv); s += `<br>seq ${f.seq + 1}/${mv.seq.length} tick ${f.tick + 1}/${mv.ticks[f.seq]} - ${f.seq < mv.active[0] ? 'STARTUP' : f.seq <= mv.active[1] ? '<b class="hot">ACTIVE (damaging)</b>' : 'RECOVERY'}<br>startup ${st} / active ${ac} / recovery ${re} ticks<br>hitbox ${JSON.stringify(mv.box)}`; } $('vinfo').innerHTML = s; }
+    if (g.state === 'hunt' && g.hunt) { const h = g.hunt, c = h.cam; $('tele').textContent = `HUNT  ${h.zoneName}  x ${h.f.x.toFixed(0)} y ${h.f.y.toFixed(0)} ${h.f.state}  cam ${c.x.toFixed(1)},${c.y.toFixed(1)} look ${c.look.toFixed(0)}  gate ${h.gateOpen ? 'open' : 'closed'}  hp ${h.f.hp.toFixed(0)}  prompt ${h.prompt}`; return; }
     if (g.state === 'training' && g.train) { const t = g.train; $('tele').textContent = `TRAINING  biomass ${t.biomass.toFixed(1)}/${B.TRAIN.goal}  kills ${t.kills}  organism ${t.org.state} hp ${t.org.hp.toFixed(1)}  player hp ${t.f.hp.toFixed(1)} st ${t.f.st.toFixed(0)}  ${t.f.state}`; return; }
     const m = g.match; if (m) { const [p, o] = m.fighters; $('tele').textContent = `phase ${m.phase}  P1 ${p.state} hp ${p.hp.toFixed(0)} st ${p.st.toFixed(0)} bio ${p.bio.toFixed(0)}  |  opp ${o.state} hp ${o.hp.toFixed(0)} st ${o.st.toFixed(0)} bio ${o.bio.toFixed(0)}  |  separation ${Math.abs(p.x - o.x).toFixed(0)}/${K.MAXSEP}  order ${m.order}\n` + JSON.stringify(m.stats[0]) + '\n' + JSON.stringify(m.stats[1]); }
   }

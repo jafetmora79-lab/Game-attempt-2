@@ -86,3 +86,33 @@ if __name__ == '__main__':
     out['leech'] = build('leech', (140, 90), L, lambda k, i: leech_src2(k, i), 45)
     out['specimen007'] = build('specimen007', (160, 120), S, spec_src)
     json.dump({c: {'anchor': v[0], 'frames': v[1]} for c, v in out.items()}, open('work/sprite_meta.json', 'w'))
+
+# ---------------------------------------------------------------------------------------------------------------
+# Idle / victory loops are built from the clean idle frame instead of the generator frames: Pixel Lab re-draws the
+# texture every frame (shimmer), lifts the whole body (feet slide) and its last frame does not close the loop.
+# Here the body breathes by whole-pixel row stretch (feet planted, weight grows toward the top) with a 1px tendril sway;
+# the cycle is a perfect sine so the loop seam is invisible.
+def breathe(base, n, amp, sway, anchor_y):
+    a = np.asarray(base); H, W = a.shape[:2]; ys = np.where(a[:, :, 3].any(1))[0]; top, bot = ys.min(), anchor_y
+    out = []
+    for i in range(n):
+        p = 2 * np.pi * i / n; b = (1 - np.cos(p)) / 2
+        fr = np.zeros_like(a)
+        for y in range(H):
+            w = min(1.0, max(0.0, (bot - y) / max(1, bot - top)))
+            src = int(round(y + amp * b * w ** 1.3))                        # dest row y shows source row y+shift: the body grows upward
+            if 0 <= src < H:
+                dx = int(round(sway * np.sin(p + y * 0.09) * w ** 2)); row = a[src]
+                fr[y] = np.roll(row, dx, axis=0) if dx else row
+        out.append(Image.fromarray(fr, 'RGBA'))
+    return out
+def proc_idle(creature, cell, anchor_y, amp, sway, n=16, vamp=1.0):
+    base = Image.open(f'assets/sprites/{creature}/idle.png').crop((0, 0, cell[0], cell[1]))
+    for name, k in (('idle', 1.0), ('victory', 1.6)):
+        fr = breathe(base, n, amp * k, sway * k, anchor_y); W = Image.new('RGBA', (cell[0] * n, cell[1]), (0, 0, 0, 0))
+        for i, f in enumerate(fr): W.paste(f, (i * cell[0], 0))
+        W.save(f'assets/sprites/{creature}/{name}.png')
+    print(creature, 'procedural idle/victory', n, 'frames')
+if __name__ == '__main__':
+    proc_idle('leech', (140, 90), 78, 4.5, 0.0)
+    proc_idle('specimen007', (160, 120), 106, 3.0, 1.2)

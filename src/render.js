@@ -5,7 +5,7 @@
   const R = B.Render = { img: {}, tints: {}, fx: null };
   const LAYERS = ['1_distant_walls', '2_background_pipes_and_structures', '3_spectator_silhouettes', '4_containment_fences_and_pillars', '5_fighting_surface', '6_foreground_pipes_and_barriers', '7_lighting_and_environmental_details'];
   const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'icon_bite', 'icon_lash', 'icon_lunge', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
-  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src; });
+  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src + '?v=' + (B.VERSION || 1); });
   R.loadAll = async function (defs, onProgress) {
     const jobs = [];
     LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/the_pit/${n}.png`])); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`]));

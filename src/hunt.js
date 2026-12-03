@@ -18,44 +18,161 @@
     get ix() { return Math.round(this.x); } get iy() { return Math.round(this.y); }
   }
   // ---------------------------------------------------------------- the hunt
+  const CFG = { koLoss: 0.4, invulnAfterHit: 50, maxAttackers: 2, koTicks: 110 };
+  B.HUNT_CFG = CFG;
   class Hunt {
     constructor(def, level, opts) {
       opts = opts || {}; this.lv = level; this.def = def; this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 1, dmgMul: 1 }; this.startGap = 0; this.listeners = {};
       this.bounds = { l: level.bounds.l, r: level.bounds.r }; this.freeFacing = true; this.gateOpen = false; this.frame = 0; this.particles = []; this.pops = []; this.shakeT = 0; this.shakeAmp = 0; this.hitstop = 0;
-      this.enemies = []; this.drop = 0; this.dropSurface = null; this.prompt = ''; this.zoneName = '';
+      this.enemies = []; this.drop = 0; this.dropSurface = null; this.prompt = ''; this.zoneName = ''; this.loot = []; this.held = {}; this.kills = {}; this.blocks = 0; this.surviveT = 0; this.notice = { text: '', t: 0 };
+      this.diff = opts.diff || 1; this.lootMul = opts.lootMul != null ? opts.lootMul : 1; this.stage = opts.stage || 1; this.pending = []; this.waveState = level.waves.map(() => ({ started: false, spawned: 0, cleared: false })); this.harvested = {}; this.harvest = null;
+      this.sold = 0; this.ko = null; this.koCount = 0; this.extracted = false; this.contractDone = false; this.contract = opts.contract ? Object.assign({}, opts.contract) : null; this.cprog = 0; this.mat = {}; this.hitSet = new Set(); this.ambientT = 0; this.motes = [];
+      for (let i = 0; i < 14; i++) this.motes.push({ x: Math.random() * K.W, y: Math.random() * K.H, vx: 0.05 + Math.random() * 0.1, vy: -0.03 - Math.random() * 0.05 });
       this.platforms = level.platforms.map(p => { const r = B.feedingAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
       this.f = new B.Fighter(def, 0, this); this.fighters = [this.f]; this.f.state = 'idle'; this.f.x = opts.x || level.start.x; this.f.facing = 1; this.f.bio = 0;
+      const sm = this.f.startMove.bind(this.f); this.f.startMove = id => { sm(id); this.hitSet = new Set(); };
       this.cam = new HuntCamera(level); this.cam.snap(this.f); this.target = { x: 0, y: K.GROUND, state: 'idle' };
+      this.say('HUNT THE CONTAINMENT BREACH - ' + level.name, 220);
     }
     on(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); } emit(n, ...a) { (this.listeners[n] || []).forEach(f => f(...a)); }
-    sfx(n, v) { this.emit('sfx', n, v); } tele() {} evaded() {} other() { return null; }
+    sfx(n, v) { this.emit('sfx', n, v); } tele(e) { this.sfx('windup'); this.pop({ x: e.x, y: e.y + 16 }, '!', '#ff3a2a'); } evaded() {} other() { return null; }
     pop(f, text, col) { this.pops.push({ x: f.x, y: f.y - 70, text, col, life: 50 }); }
+    say(t, n) { this.notice = { text: t, t: n || 150 }; }
     shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 6; }
+    burst(x, y, dir, n, col, size) { for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: dir * (0.5 + Math.random() * 1.8) + (Math.random() - 0.5), vy: -(Math.random() * 2 + 0.3), life: 18 + Math.random() * 14, col, s: Math.random() < 0.3 ? (size || 1) + 1 : (size || 1) }); }
     openGate(open) { this.gateOpen = open; this.bounds.r = open ? this.lv.bounds.deepR : this.lv.bounds.r; }
-    /** the surface under a fighter: the nearest platform top at or below the feet (one-way), else the floor */
     floorAt(f) {
       let g = this.lv.ground; const px = f.x;
       for (const p of this.platforms) { if (px < p.x0 || px > p.x1) continue; if (p === this.dropSurface && this.drop > 0) continue; if (p.top >= f.y - 1 && p.top < g) g = p.top; }
       return g;
     }
     zone() { const x = this.f.x; return this.lv.zones.find(z => x >= z.x0 && x < z.x1) || this.lv.zones[0]; }
-    nearby(kind) { return this.lv.props.find(p => p[kind] && Math.abs(this.f.x - (p.x + (B.feedingAtlas.rects.props[p.s][2]) / 2)) < 40); }
+    propX(p) { return p.x + B.feedingAtlas.rects.props[p.s][2] / 2; }
+    nearby(kind, r) { return this.lv.props.find(p => p[kind] && Math.abs(this.f.x - this.propX(p)) < (r || 40)); }
+    door(id) { return this.lv.props.find(p => p.door === id); }
+    /** only a couple of organisms may be committed to an attack at once (no stun-lock gang-ups) */
+    attackSlot(e) { return this.enemies.filter(o => o !== e && !o.dead && (o.attacking || o.state === 'leap')).length < CFG.maxAttackers; }
+    // ---------------------------------------------------------------- spawning, waves
+    spawn(type, doorId, wave, bonus) {
+      const d = this.door(doorId), x = d ? this.propX(d) : this.f.x + 200; const e = new B.Enemy(type, x, this, { dir: this.f.x < x ? -1 : 1, wave, bonus, hpMul: this.diff }); this.enemies.push(e);
+      this.sfx('door'); this.burst(x, this.lv.ground - 14, 0, 8, '#9cf0c4', 1); if (d) d.open = 40; return e;
+    }
+    startWave(i) {
+      const w = this.lv.waves[i], ws = this.waveState[i]; ws.started = true; ws.t = 0; this.say(w.name + (w.deep ? ' - IMPROVED REWARDS' : ''), 180);
+      let extra = this.diff > 1 ? Math.round((this.diff - 1) * 4) : 0; this.pending.push(...w.spawns.map(([door, type, delay]) => ({ wave: i, door, type, at: delay })));
+      for (let k = 0; k < extra; k++) this.pending.push({ wave: i, door: w.spawns[k % w.spawns.length][0], type: 'crawler', at: 60 + k * 50 });
+    }
+    updateWaves() {
+      const f = this.f; this.lv.waves.forEach((w, i) => {
+        const ws = this.waveState[i]; if (!ws.started && f.x >= w.x && (!w.deep || this.gateOpen) && (i === 0 || this.waveState[i - 1].cleared || w.deep)) this.startWave(i);
+        if (!ws.started || ws.cleared) return; ws.t++;
+        this.pending = this.pending.filter(p => { if (p.wave !== i || ws.t < p.at) return true; this.spawn(p.type, p.door, i + 1, w.bonus || 1); ws.spawned++; return false; });
+        if (!this.pending.some(p => p.wave === i) && !this.enemies.some(e => e.wave === i + 1 && !e.dead)) {
+          ws.cleared = true; this.sfx('bell');
+          if (i === 1) { this.openGate(true); this.say('SECTOR CLEAR - DEEP CONTAINMENT UNLOCKED. EXTRACT OR PUSH DEEPER', 260); }
+          else if (w.deep) this.say('HUNT COMPLETE - EXTRACT', 260); else this.say(w.name.split(' - ')[0] + ' CLEAR - EXTRACT OR CONTINUE', 220);
+        }
+      });
+    }
+    // ---------------------------------------------------------------- loot
+    dropLoot(e) {
+      const lm = Math.min(1, this.lootMul) * e.bonus; (B.DROPS[e.type] || []).forEach(([kind, ch]) => {
+        if (ch >= 1 || Math.random() < ch * lm) this.loot.push({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 10, vx: (Math.random() - 0.5) * 2.4, vy: -2.4 - Math.random() * 1.5, kind, t: 0, rest: false });
+      });
+    }
+    stepLoot() {
+      const f = this.f; this.loot = this.loot.filter(l => {
+        l.t++; if (!l.rest) { l.x += l.vx; l.y += l.vy; l.vy += 0.25; l.vx *= 0.97; const g = this.floorAt({ x: l.x, y: l.y - 4 }); if (l.vy > 0 && l.y >= g) { l.y = g; l.vy = 0; l.vx = 0; l.rest = true; } }
+        const dx = f.x - l.x, dy = (f.y - 8) - l.y;
+        if (l.t > 20 && f.state !== 'ko' && Math.abs(dx) < 46 && Math.abs(dy) < 40) { l.x += Math.sign(dx) * Math.min(Math.abs(dx), 1.6); if (l.rest && dy < -8) l.y -= 0.4; }
+        if (l.t > 18 && Math.abs(dx) < 11 && Math.abs(dy) < 28 && f.state !== 'ko') { this.held[l.kind] = (this.held[l.kind] || 0) + 1; this.mat[l.kind] = (this.mat[l.kind] || 0) + 1; this.pop({ x: f.x, y: f.y + 6 }, '+1 ' + B.MATERIALS[l.kind].short, B.MATERIALS[l.kind].col); this.sfx('loot'); return false; }
+        return true;
+      });
+    }
+    get heldCount() { return B.MAT_ORDER.reduce((n, k) => n + (this.held[k] || 0), 0); }
+    get heldValue() { return B.MAT_ORDER.reduce((n, k) => n + (this.held[k] || 0) * B.MATERIALS[k].price, 0); }
+    // ---------------------------------------------------------------- combat
+    playerHits() {
+      const f = this.f; if (!f.activeNow) return; const mv = f.moveDef, wb = B.boxWorld(mv.box, f.x, f.y - f.lift, f.facing);
+      for (const e of this.enemies) {
+        if (this.hitSet.has(e.id) || e.dead) continue; const hb = e.hurt(), sh = e.sealed ? e.shell() : null;
+        if (hb && B.boxOverlap(wb, hb)) {
+          this.hitSet.add(e.id); const dmg = mv.dmg * this.cfg.dmgMul, dead = e.damage(dmg, f.facing); this.hitstop = 3; this.shake(dead ? 2 : 1); f.bio = Math.min(f.stats.bio, f.bio + 2);
+          this.burst(e.x, e.y - 14, f.facing, dead ? 14 : 7, e.type === 'skitter' ? '#a02870' : '#9c1c1c', dead ? 2 : 1); this.sfx(dead ? 'hitheavy' : 'hit'); this.pop(e, '-' + dmg, '#ffe08a');
+          if (dead) this.killed(e);
+        } else if (sh && B.boxOverlap(wb, sh)) {      // hits glance off a sealed shell
+          this.hitSet.add(e.id); this.sfx('block'); this.pop(e, 'CLANK', '#8fb4e0'); this.burst(e.x + f.facing * -14, e.y - 22, -f.facing, 5, '#e8d4a0', 1); f.vx = -f.facing * 1.4; this.shake(1);
+        }
+      }
+    }
+    killed(e) {
+      this.kills[e.type] = (this.kills[e.type] || 0) + 1; this.dropLoot(e); this.emit('kill', e);
+      if (this.contract && !this.contractDone) { const c = this.contract; if (c.kind === 'kill' && c.type === e.type) this.progress(1); }
+    }
+    progress(n) {
+      const c = this.contract; this.cprog = Math.min(c.n, this.cprog + n);
+      if (this.cprog >= c.n && !this.contractDone) { this.contractDone = true; this.sfx('bell'); this.say('CONTRACT COMPLETE: ' + c.name + '  +$' + c.bonus, 240); this.emit('contract', c); }
+    }
+    enemiesHit() {
+      const f = this.f; if (f.state === 'ko' || this.ko) return;
+      for (const e of this.enemies) {
+        const hb = e.hit(); if (!hb || e.struck) continue; const hurts = f.hurts.map(r => ({ x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 }));
+        if (!hurts.some(r => B.boxOverlap(hb, r))) continue; if (f.invuln > 0) continue; e.struck = true; const dir = e.dir, dmg = e.def.atk.dmg;
+        const blocking = (f.state === 'block' || f.state === 'blockstun') && (e.x - f.x) * f.facing > 0;
+        if (blocking) { f.hp = Math.max(1, f.hp - dmg * 0.1); f.st = Math.max(0, f.st - dmg * 1.6); f.state = 'blockstun'; f.stun = 8; f.vx = dir * 1.2; this.blocks++; this.pop(f, 'BLOCKED', '#8fb4e0'); this.sfx('block'); if (this.contract && this.contract.kind === 'block' && !this.contractDone) this.progress(1); if (f.st <= 0) f.guardBreak(); continue; }
+        f.hp -= dmg; f.state = 'hit'; f.stun = 14; f.setAnim('hit'); f.vx = dir * 1.7; f.flash = 3; f.moveId = null; f.lift = 0; f.invuln = CFG.invulnAfterHit; this.hitstop = 3; this.shake(2);
+        this.pop(f, '-' + dmg, '#ff3a2a'); this.sfx('hit'); this.burst(f.x, f.y - 16, dir, 6, '#9c1c1c', 1); if (f.hp <= 0) this.knockout();
+      }
+    }
+    /** knocked out: the specimen is rescued, loses part of what it carried, and wakes at the entry. Never a game over. */
+    knockout() {
+      const f = this.f; f.hp = 0; f.state = 'ko'; f.setAnim('ko'); f.animT = 0; f.vx = 0; this.ko = { t: 0 }; this.koCount++; this.sfx('ko'); this.say('KNOCKED OUT - THE LAB IS RECOVERING YOU', 150);
+    }
+    rescue() {
+      const f = this.f, lost = []; B.MAT_ORDER.forEach(k => { const n = this.held[k] || 0, l = Math.round(n * CFG.koLoss); if (l > 0) { this.held[k] = n - l; lost.push(l + ' ' + B.MATERIALS[k].short); } });
+      f.hp = f.stats.hp * 0.6; f.st = f.stats.stamina; f.state = 'idle'; f.vx = 0; f.vy = 0; f.x = this.lv.start.x; f.y = this.lv.ground; f.invuln = 120; f.setAnim('idle'); this.cam.snap(f); this.ko = null;
+      this.enemies.forEach(e => { if (!e.dead && Math.abs(e.x - f.x) < 160) e.x += 200; });
+      this.say(lost.length ? 'RESCUED - LOST ' + lost.join(', ') : 'RESCUED - NOTHING LOST', 200);
+    }
+    separate() {
+      const f = this.f; for (const e of this.enemies) { if (e.dead || e.air || e.state === 'spawn' || f.y < e.y - 14) continue; const gap = Math.abs(e.x - f.x), min = e.def.push + 6;
+        if (gap < min) { const s = e.x >= f.x ? 1 : -1, push = (min - gap) * 0.5; e.x += s * push * 0.7; f.x -= s * push * 0.3; } }
+    }
+    // ---------------------------------------------------------------- atmosphere (cheap, engine-driven)
+    ambient() {
+      const cx = this.cam.ix, t = this.frame;
+      if (t % 7 === 0) this.lv.props.forEach(p => { if (p.sample && Math.abs(this.propX(p) - cx - 240) < 300) this.particles.push({ x: this.propX(p) + (Math.random() - 0.5) * 22, y: this.lv.ground - 20 - Math.random() * 14, vx: 0, vy: -0.45, life: 36 + Math.random() * 20, col: 'rgba(190,255,200,0.75)', s: 1, bubble: true }); });
+      if (t % 5 === 0) (this.lv.steam || []).forEach(s => { if (Math.abs(s.x - cx - 240) < 300 && (Math.floor(t / 140 + s.x) % 3 === 0)) this.particles.push({ x: s.x + (Math.random() - 0.5) * 4, y: s.y, vx: 0.1 + Math.random() * 0.2, vy: -0.5 - Math.random() * 0.3, life: 30 + Math.random() * 20, col: 'rgba(200,225,205,0.35)', s: 2, bubble: true }); });
+      if (t % 420 === 0) this.sfx('hum'); if (t % 1100 === 700) this.sfx('growl'); if (t % 900 === 450 && this.lv.steam) this.sfx('steam');
+      if (['walk'].includes(this.f.state) && t % 17 === 0 && this.f.y >= this.lv.ground - 40) this.sfx('step');
+    }
     step(inp) {
       this.frame++; const f = this.f;
-      this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.2; p.vx *= 0.97; return --p.life > 0; });
-      this.pops = this.pops.filter(p => { p.y -= 0.25; return --p.life > 0; }); if (this.shakeT > 0 && --this.shakeT === 0) this.shakeAmp = 0;
+      this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; if (!p.bubble) { p.vy += 0.2; p.vx *= 0.97; } return --p.life > 0; });
+      this.pops = this.pops.filter(p => { p.y -= 0.25; return --p.life > 0; }); if (this.shakeT > 0 && --this.shakeT === 0) this.shakeAmp = 0; if (this.notice.t > 0) this.notice.t--;
+      this.lv.props.forEach(p => { if (p.open > 0) p.open--; }); this.ambient();
       if (this.hitstop > 0) { this.hitstop--; return; }
+      if (this.ko) { f.update(B.emptyInput(), this.target); this.enemies.forEach(e => e.step(this, { x: f.x + 9999, y: f.y })); if (++this.ko.t >= CFG.koTicks) this.rescue(); this.cam.update(f); return; }
       if (this.drop > 0) this.drop--;
-      // drop through a platform: crouch + jump while standing on one
       if (inp.crouch && inp.pressed.jump && f.y < this.lv.ground - 0.5 && ['idle', 'walk', 'crouch'].includes(f.state)) {
         const p = this.platforms.find(q => f.x >= q.x0 && f.x <= q.x1 && Math.abs(q.top - f.y) < 1.5); if (p) { this.dropSurface = p; this.drop = 14; f.y += 2; inp = Object.assign({}, inp, { pressed: Object.assign({}, inp.pressed, { jump: false }) }); f.buffer = f.buffer.filter(b => b.a !== 'jump'); }
       }
+      // harvest a sample site: hold the feed key beside the tank
+      const site = this.nearby('sample', 34), kind = site && this.lv.samples[site.sample]; const canHarvest = site && !this.harvested[site.sample] && ['idle', 'crouch', 'walk'].includes(f.state);
+      if (canHarvest && inp.feed) { this.harvest = this.harvest && this.harvest.id === site.sample ? this.harvest : { id: site.sample, t: 0 }; this.harvest.t++; inp = Object.assign(B.emptyInput(), { crouch: true });
+        if (this.harvest.t % 14 === 0) this.sfx('ui');
+        if (this.harvest.t >= 70) { this.harvested[site.sample] = true; this.harvest = null; this.loot.push({ x: this.propX(site), y: this.lv.ground - 24, vx: 0, vy: -2.5, kind, t: 0, rest: false }); this.sfx('ok'); this.pop(f, 'SAMPLE', '#9cf0c4'); } } else this.harvest = null;
       f.queue(inp); this.target.x = f.x + f.facing * 60; this.target.y = f.y; f.update(inp, this.target);
-      f.x = Math.max(this.bounds.l, Math.min(this.bounds.r, f.x));
-      if (!this.gateOpen && f.x > this.lv.bounds.r) f.x = this.lv.bounds.r;
+      f.x = Math.max(this.bounds.l, Math.min(this.bounds.r, f.x)); if (!this.gateOpen && f.x > this.lv.bounds.r) f.x = this.lv.bounds.r;
+      this.updateWaves(); this.enemies.forEach(e => e.step(this, f)); this.separate(); this.playerHits(); this.enemiesHit(); this.stepLoot();
+      this.enemies = this.enemies.filter(e => !(e.dead && e.t > 260));
+      if (this.enemies.some(e => !e.dead) || this.waveState.some(w => w.started && !w.cleared)) this.surviveT++;
+      if (this.contract && this.contract.kind === 'survive' && !this.contractDone) { this.cprog = Math.min(this.contract.n, Math.floor(this.surviveT / 60)); if (this.cprog >= this.contract.n) this.progress(0); }
+      if (f.hp <= 0 && f.state !== 'ko') this.knockout();
       this.cam.update(f); this.zoneName = this.zone().name;
-      const x = this.nearby('extract'), s = this.nearby('sample'); this.prompt = x ? 'EXTRACT [E]' : s ? 'SAMPLE SITE' : '';
-      this.extractNear = !!x; if (x && inp.pressed.evolve) this.emit('extract', x);
+      const x = this.nearby('extract'), cs = this.waveState.some(w => w.started && !w.cleared);
+      this.prompt = x ? (this.heldCount ? 'EXTRACT [' + B.Input.label('evolve') + '] - BANK ' + this.heldCount + ' ITEMS' : 'EXTRACT [' + B.Input.label('evolve') + ']') : (canHarvest ? 'HOLD [' + B.Input.label('feed') + '] HARVEST ' + B.MATERIALS[kind].short : '');
+      this.extractNear = !!x; if (x && inp.pressed.evolve && !this.extracted) { this.extracted = true; this.emit('extract', x); }
     }
   }
   B.Hunt = Hunt; B.HuntCamera = HuntCamera;
@@ -86,6 +203,45 @@
       lv.props.forEach(p => { if (p.layer === 'front') { const r = B.feedingAtlas.rects.props[p.s]; spr(ctx, 'props', p.s, p.x, p.y); } });
       ctx.restore();
     }
+    R.huntMotes(ctx, h);
     if (L[4]) strip(ctx, R.fFg, P.fg, cam, 0);
   };
+
+  // ---------------------------------------------------------------- enemies, loot, atmosphere
+  R.loadEnemies = async function () {
+    const load = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src + '?v=' + B.VERSION; });
+    R.eSheets = {}; const A = B.enemyAtlas;
+    await Promise.all(Object.keys(A).map(async c => { R.eSheets[c] = {}; await Promise.all(Object.keys(A[c].anims).map(async a => { R.eSheets[c][a] = await load(`assets/enemies/${c}_${a}.png`); })); }));
+  };
+  const ICON = { biomass: ['..rRRr..', '.rRrrRr.', 'rRrRRrRr', 'RrRRRRrR', 'rRRrrRRr', '.rRRRRr.', '..rrrr..'], muscle: ['.pPPPp..', 'pPPpPPp.', 'PPpPPPPp', 'pPPPPpPP', '.pPPpPPp', '..pPPPp.', '...pp...'],
+    bone: ['bb....bb', 'bBb..bBb', '.bBbbBb.', '..bBBb..', '.bBbbBb.', 'bBb..bBb', 'bb....bb'], neural: ['..vVVv..', '.vVuuVv.', 'vVuVVuVv', 'VuVvvVuV', 'vVuVVuVv', '.vVuuVv.', '..vvvv..'],
+    rare: ['...yy...', '..yYYy..', '.yYwwYy.', 'yYwWWwYy', '.yYwwYy.', '..yYYy..', '...yy...'] };
+  const PAL = { r: '#7a2418', R: '#c8553a', p: '#8a2c44', P: '#d4607a', b: '#a08a60', B: '#e8d4a0', v: '#5a2a78', V: '#b070d0', u: '#e8b8ff', y: '#a07018', Y: '#ffd040', w: '#fff0b0', W: '#ffffff' };
+  R.icons = {}; if (typeof document !== 'undefined') Object.keys(ICON).forEach(k => { const c = document.createElement('canvas'); c.width = 10; c.height = 9; const g = c.getContext('2d'); g.fillStyle = '#0c0608';
+    ICON[k].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dx, dy]) => g.fillRect(x + 1 + dx, y + 1 + dy, 1, 1)); } }));
+    ICON[k].forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = PAL[ch]; g.fillRect(x + 1, y + 1, 1, 1); } })); R.icons[k] = c; });
+  R.enemy = function (ctx, e) {
+    const sheet = R.eSheets && R.eSheets[e.type] && R.eSheets[e.type][e.anim], meta = B.enemyAtlas[e.type]; if (!sheet) return; const a = meta.anims[e.anim], [cw, ch] = meta.cell;
+    const fi = e.frame(a.n, a.fps, a.loop), x = Math.round(e.x), y = Math.round(e.y), flip = e.dir < 0 ? false : true; // art faces right
+    ctx.fillStyle = 'rgba(8,4,6,0.5)'; const rx = e.def.shadow, gy = Math.round(e.air ? e.h.floorAt({ x: e.x, y: e.y - 8 }) : e.y), sc = e.air ? 0.7 : 1;
+    if (!e.dead || e.type !== 'shellback') { ctx.fillRect(x - Math.round(rx * sc), gy, Math.round(rx * sc) * 2, 1); ctx.fillRect(x - Math.round(rx * 0.6 * sc), gy + 1, Math.round(rx * 1.2 * sc), 1); }
+    const draw = (c, ox, oy) => { c.save(); c.translate(ox, oy); if (e.dir < 0) { c.scale(-1, 1); } c.drawImage(sheet, fi * cw, 0, cw, ch, -Math.floor(cw / 2), -ch, cw, ch); c.restore(); };
+    if (e.dead && e.t > 200) ctx.globalAlpha = Math.max(0, 1 - (e.t - 200) / 60);
+    draw(ctx, x, y);
+    if (e.flash > 0) { const fc = R.eFlash || (R.eFlash = document.createElement('canvas')); if (fc.width !== cw + 8) { fc.width = cw + 8; fc.height = ch + 8; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, Math.floor(fc.width / 2), ch + 4); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fc.width, fc.height); ctx.globalAlpha = 0.7; ctx.drawImage(fc, x - Math.floor(fc.width / 2), y - ch - 4); }
+    ctx.globalAlpha = 1;
+    if (!e.dead && e.hp < e.max) { const w = 22; ctx.fillStyle = '#1b0e10'; ctx.fillRect(x - 11, y - ch - 5, w, 3); ctx.fillStyle = '#b8402e'; ctx.fillRect(x - 11, y - ch - 5, Math.round(w * Math.max(0, e.hp) / e.max), 3); }
+  };
+  R.loot = function (ctx, h) { h.loot.forEach(l => { const ic = R.icons[l.kind], bob = l.rest ? Math.round(Math.sin((h.frame + l.x) * 0.1) * 1) : 0; ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(Math.round(l.x) - 4, Math.round(h.floorAt({ x: l.x, y: l.y - 4 })), 8, 1); ctx.drawImage(ic, Math.round(l.x) - 5, Math.round(l.y) - 9 + bob);
+    if (l.rest && (h.frame + (l.x | 0)) % 70 < 3) { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(l.x) + 2, Math.round(l.y) - 8, 1, 1); } }); };
+  /** emergency-light flicker, door glow, drifting dust: drawn over the world, under the foreground silhouettes */
+  R.huntAtmos = function (ctx, h, t) {
+    const lv = h.lv;
+    lv.props.forEach((p, i) => {
+      if (p.s === 8 || p.s === 9 || p.s === 10) { const r = B.feedingAtlas.rects.props[p.s], cx = p.x + r[2] / 2, cy = (p.y != null ? p.y : lv.ground - r[3]) + r[3] / 2; const fl = 0.07 + 0.04 * Math.sin(t * 0.09 + i * 2) + (((t + i * 53) % 233) < 4 ? -0.06 : 0);
+        ctx.fillStyle = `rgba(255,70,40,${Math.max(0, fl)})`; ctx.fillRect(cx - 12, cy - 10, 24, 20); ctx.fillRect(cx - 20, cy - 14, 40, 28); }
+      if (p.door && p.open > 0) { const r = B.feedingAtlas.rects.props[p.s]; ctx.fillStyle = `rgba(156,240,196,${0.12 + 0.3 * (p.open / 40)})`; ctx.fillRect(p.x + 6, lv.ground - r[3] + 8, r[2] - 12, r[3] - 8); }
+    });
+  };
+  R.huntMotes = function (ctx, h) { h.motes.forEach(m => { m.x = (m.x + m.vx - h.cam.ix * 0.0 + K.W) % K.W; m.y += m.vy; if (m.y < 0) m.y = K.H; ctx.fillStyle = 'rgba(190,230,170,0.3)'; ctx.fillRect(Math.round((m.x - h.cam.x * 0.25 % K.W + K.W) % K.W), Math.round(m.y), 1, 1); }); };
 })();

@@ -20,7 +20,7 @@
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i);
-      await R.loadAll(all, p => { this.progress = p; }); R.lift(all); await R.loadFeeding();
+      await R.loadAll(all, p => { this.progress = p; }); R.lift(all); await R.loadFeeding(); await R.loadEnemies();
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title';
       if (this.opts.onReady) this.opts.onReady(this);
     }
@@ -31,10 +31,37 @@
       tr.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); tr.say('HUNT THE SPECIMEN: [' + In.label('atk') + '] BITE, [' + In.label('high') + '/' + In.label('low') + '] HIGH/LOW, [' + In.label('block') + '] BLOCK');
       this.cam.snap([tr.f]); this.state = 'training'; this.menuSel = 0; this.t = 0; this.back = 'training';
     }
-    startHunt(def) {
-      const lv = B.feedingLevel; this.mode = 'hunt'; this.hunt = new B.Hunt(def || B.STAGES[Math.max(1, this.S().stage)], lv); this.hunt.on('sfx', n => { if (!this.muteSfx) B.sound(n); });
+    startHunt(def, o) {
+      o = o || {}; const d = this.S(), lv = B.feedingLevel; def = def || B.STAGES[Math.max(1, d.stage)]; const stage = Math.max(1, B.STAGES.indexOf(def)); this.mode = 'hunt';
+      const h = this.hunt = new B.Hunt(def, lv, { stage, contract: B.nextContract(stage, d.contractsDone), lootMul: Math.max(0.35, 1 - 0.3 * (d.hunts || 0)), diff: o.diff || 1 });
+      h.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); h.on('extract', () => this.extract()); h.on('contract', c => { d.money += c.bonus; (d.contractsDone = d.contractsDone || []).push(c.id); B.Save.save(); });
       this.state = 'hunt'; this.back = 'hunt'; this.t = 0; this.menuSel = 0;
     }
+    // ---- extraction: bank what the hunt carried, then the laboratory exchange
+    extract() {
+      const h = this.hunt, d = this.S(), n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1; B.Save.save();
+      this.lab = { sel: 0, qty: {}, msg: n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED' }; this.state = 'lab'; this.menuSel = 0; B.sound('ok');
+    }
+    surplus(k) { const d = this.S(), req = B.EVO_REQ[d.stage] || {}; return Math.max(0, ((d.inv || {})[k] || 0) - (req[k] || 0)); }
+    canEvolve() { const d = this.S(), req = B.EVO_REQ[d.stage]; return !!req && Object.keys(req).every(k => ((d.inv || {})[k] || 0) >= req[k]); }
+    labActions() {
+      const d = this.S(), a = [{ id: 'surplus', label: 'SELL ALL SURPLUS (KEEPS WHAT EVOLUTION NEEDS)', on: B.MAT_ORDER.some(k => this.surplus(k) > 0) }];
+      if (d.stage === 1) a.push({ id: 'evolve', label: this.canEvolve() ? 'EVOLVE: STAGE I -> STAGE II' : 'EVOLVE: NEED ' + Object.keys(B.EVO_REQ[1]).map(k => B.EVO_REQ[1][k] + ' ' + B.MATERIALS[k].short).join(' + '), on: this.canEvolve() });
+      else if (d.firstFight !== 'won') a.push({ id: 'fight', label: 'FIRST OFFICIAL CONTRACT: FIGHT THE LEECH', on: true });
+      a.push({ id: 'hunt', label: 'RETURN TO THE FEEDING GROUNDS', on: true }); return a;
+    }
+    labKey(k) {
+      const lab = this.lab, acts = this.labActions(), n = 5 + acts.length, d = this.S(); d.inv = d.inv || {};
+      if (k === 'up') lab.sel = (lab.sel + n - 1) % n; else if (k === 'down') lab.sel = (lab.sel + 1) % n; else if (k === 'back') return this.startHunt();
+      else if ((k === 'left' || k === 'right') && lab.sel < 5) { const m = B.MAT_ORDER[lab.sel], have = d.inv[m] || 0; lab.qty[m] = Math.max(1, Math.min(have || 1, (lab.qty[m] || 1) + (k === 'right' ? 1 : -1))); }
+      else if (k === 'ok') {
+        if (lab.sel < 5) { const m = B.MAT_ORDER[lab.sel], q = Math.min(lab.qty[m] || 1, d.inv[m] || 0); if (q > 0) { const req = (B.EVO_REQ[d.stage] || {})[m] || 0, cut = Math.max(0, req - ((d.inv[m] || 0) - q)); d.inv[m] -= q; d.money += q * B.MATERIALS[m].price; lab.msg = 'SOLD ' + q + ' ' + B.MATERIALS[m].short + ' FOR $' + q * B.MATERIALS[m].price + (cut ? ' - NOW SHORT FOR EVOLUTION' : ''); B.sound('loot'); lab.qty[m] = 1; B.Save.save(); } }
+        else { const a = acts[lab.sel - 5]; if (!a || !a.on) { B.sound('ui'); return; }
+          if (a.id === 'surplus') { let tot = 0; B.MAT_ORDER.forEach(m => { const s = this.surplus(m); if (s > 0) { d.inv[m] -= s; tot += s * B.MATERIALS[m].price; } }); d.money += tot; lab.msg = 'SOLD SURPLUS FOR $' + tot; B.sound('loot'); B.Save.save(); }
+          else if (a.id === 'evolve') this.evolveFromLab(); else if (a.id === 'fight') this.startFight(); else this.startHunt(); }
+      }
+    }
+    evolveFromLab() { const d = this.S(), req = B.EVO_REQ[d.stage]; Object.keys(req).forEach(k => { d.inv[k] -= req[k]; }); d.biomass = req.biomass || 0; B.Save.save(); this.startEvolve(); }
     startEvolve() {
       const d = this.S(); this.ev = { t: 0, dur: 13 * 40, from: d.biomass || B.TRAIN.goal }; this.state = 'evolve'; B.sound('guardbreak');
     }
@@ -76,6 +103,7 @@
         if (tr.ready && inp.pressed.evolve) { const d = this.S(); d.biomass = tr.biomass; B.Save.save(); this.startEvolve(); }
         if (tr.frame % 120 === 0) { this.S().biomass = tr.biomass; B.Save.save(); }
       } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp);
+      } else if (this.state === 'lab') { const inp = In.poll(); if (inp.pressed.evolve && this.canEvolve()) this.evolveFromLab();
       } else if (this.state === 'evolve') { if (++this.ev.t >= this.ev.dur) this.finishEvolve(); }
       else if (this.state === 'match') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
@@ -90,13 +118,13 @@
     items() {
       if (this.state === 'title') { const d = ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'CONTROLS', 'VOLUME  < ' + Math.round(SETTINGS.volume * 10) + ' >']; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(d); }
       if (this.state === 'pause') return this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS', 'QUIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
-      if (this.state === 'end') return ['REMATCH', 'QUIT TO TITLE'];
+      if (this.state === 'end') return this.mode === 'story' ? ['REMATCH', 'BACK TO THE LAB', 'QUIT TO TITLE'] : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
     }
     again() { if (this.mode === 'story') this.startFight(); else this.newMatch(); }
     menuKey(k) {
-      if (this.state === 'controls') return this.controlsKey(k);
+      if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return this.labKey(k);
       const it = this.items(); if (!it.length) return;
       if (k === 'up') { this.menuSel = (this.menuSel + it.length - 1) % it.length; B.sound('ui'); }
       else if (k === 'down') { this.menuSel = (this.menuSel + 1) % it.length; B.sound('ui'); }
@@ -107,8 +135,9 @@
         if (this.state === 'title' && s.startsWith('VOLUME')) { SETTINGS.volume = Math.max(0, Math.min(1, Math.round((SETTINGS.volume + d * 0.1) * 10) / 10)); A.setVol(SETTINGS.volume); saveSettings(); B.sound('ui'); }
       } else if (k === 'ok') {
         B.sound('ok'); const s = it[this.menuSel];
-        if (s === 'NEW GAME') { B.Save.reset(); this.startTraining(); }
-        else if (s === 'CONTINUE') { const n = B.Save.next(); if (n === 'training') this.startTraining(); else this.startFight(); }
+        if (s === 'NEW GAME') { B.Save.reset(); this.startHunt(); }
+        else if (s === 'CONTINUE') { const n = B.Save.next(); if (n === 'hunt') this.startHunt(); else if (n === 'fight') { this.lab = { sel: 0, qty: {}, msg: '' }; this.state = 'lab'; this.menuSel = 0; } else this.startFight(); }
+        else if (s === 'BACK TO THE LAB') { this.lab = { sel: 0, qty: {}, msg: '' }; this.state = 'lab'; this.menuSel = 0; }
         else if (s === 'BEGIN THE FIRST FIGHT') this.startFight();
         else if (s === 'REMATCH') this.again();
         else if (s === 'RESUME') { this.state = this.back || 'match'; }
@@ -128,8 +157,9 @@
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
       if (this.state === 'loading') { R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       if (this.state === 'title') return this.drawTitle(ctx);
-      if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
+      if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
       if (this.state === 'hunt' || (this.state === 'pause' && this.back === 'hunt')) { this.drawHunt(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
+      if (this.state === 'lab') return R.lab(ctx, this);
       if (this.state === 'evolve') return this.drawEvolve(ctx);
       if (this.state === 'card') return this.drawCard(ctx);
       if (this.state === 'training' || (this.state === 'pause' && this.back === 'training')) { this.drawTraining(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
@@ -165,8 +195,9 @@
     drawHunt(ctx) {
       const h = this.hunt, f = h.f; let ox = 0, oy = 0; if (h.shakeT > 0 && h.shakeAmp) { ox = (h.frame * 7) % (h.shakeAmp * 2 + 1) - h.shakeAmp; oy = (h.frame * 5) % (h.shakeAmp * 2 + 1) - h.shakeAmp; }
       ctx.save(); ctx.translate(ox, oy);
-      R.huntScene(ctx, h, this.t, { world: [c => { (h.enemies || []).forEach(e => e.draw && e.draw(c)); R.fighter(c, f); R.fx(c, h); R.pops(c, h);
-        const D = this.debug; if (D && (D.hit || D.hurt || D.push || D.anchor || D.terrain || D.cam)) { this.drawDebug(c, [f].concat(h.enemies || []), null);
+      R.huntScene(ctx, h, this.t, { world: [c => { R.huntAtmos(c, h, h.frame); R.loot(c, h); h.enemies.slice().sort((p, q) => (q.dead ? 1 : 0) - (p.dead ? 1 : 0)).forEach(e => R.enemy(c, e)); R.fighter(c, f); R.fx(c, h); R.pops(c, h);
+        if (this.debug && (this.debug.hurt || this.debug.hit)) h.enemies.forEach(e => { const hb = e.hurt(), at = e.hit(); if (this.debug.hurt && hb) { c.strokeStyle = '#4ed08a'; c.strokeRect(hb.x + 0.5, hb.y + 0.5, hb.w - 1, hb.h - 1); } if (this.debug.hurt && e.sealed) { const s = e.shell(); c.strokeStyle = '#8fb4e0'; c.strokeRect(s.x + 0.5, s.y + 0.5, s.w - 1, s.h - 1); } if (this.debug.hit && at) { c.strokeStyle = '#ff3a2a'; c.strokeRect(at.x + 0.5, at.y + 0.5, at.w - 1, at.h - 1); } });
+        const D = this.debug; if (D && (D.hit || D.hurt || D.push || D.anchor || D.terrain || D.cam)) { { const od = this.debug; this.debug = Object.assign({}, od, { cam: false }); this.drawDebug(c, [f], null); this.debug = od; }
           if (D.terrain) { c.strokeStyle = '#f0c030'; h.platforms.forEach(p => c.strokeRect(p.x0 + 0.5, p.top + 0.5, p.x1 - p.x0, 3)); c.strokeStyle = '#ff8040'; c.beginPath(); c.moveTo(0, h.lv.ground + 0.5); c.lineTo(h.lv.width, h.lv.ground + 0.5); c.stroke(); if (!h.gateOpen) c.strokeRect(h.lv.solids[0].x + 0.5, h.lv.ground - 80 + 0.5, h.lv.solids[0].w, 80); c.strokeStyle = '#4ed08a'; c.strokeRect(h.bounds.l + 0.5, 4.5, h.bounds.r - h.bounds.l, 10); }
           if (D.cam) { c.strokeStyle = '#f0c030'; c.strokeRect(h.cam.x + 0.5, h.cam.y + 0.5, K.W - 1, K.H - 1); c.strokeStyle = '#a06020'; c.strokeRect(h.cam.x + K.W / 2 - h.cam.dead + 0.5, h.cam.y + 20.5, h.cam.dead * 2, K.H - 40); } } }] });
       ctx.restore(); R.huntHud(ctx, this);

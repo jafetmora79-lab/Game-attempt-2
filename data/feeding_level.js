@@ -35,6 +35,13 @@ BTK.feedingLevel = {
   ],
   railings: [{ s: 36, x: 24, y: -23 }, { s: 37, x: 420, y: -20 }, { s: 36, x: 1000, y: -23 }],
   // enemy containment doors and wave plan (enemies arrive with the creature art; see docs/PHASE_2_REPORT.md)
-  waves: [{ id: 1, doors: ['A1', 'A2'], mix: 'crawlers' }, { id: 2, doors: ['B1', 'B2'], mix: 'crawlers+shellbacks' }, { id: 3, doors: ['D1', 'D2', 'D3'], mix: 'mixed', deep: true }],
+  waves: [
+    { id: 1, name: 'WAVE 1 - CRAWLERS', x: 440, spawns: [['A1', 'crawler', 0], ['A2', 'crawler', 50], ['A1', 'crawler', 130], ['A2', 'crawler', 190]] },
+    { id: 2, name: 'WAVE 2 - SHELLBACKS', x: 1010, spawns: [['B1', 'crawler', 0], ['B2', 'shellback', 40], ['B1', 'crawler', 110], ['B2', 'crawler', 150], ['B1', 'shellback', 230], ['B2', 'crawler', 280]] },
+    { id: 3, name: 'WAVE 3 - SKITTERS', x: 2010, deep: true, bonus: 1.5, spawns: [['D1', 'crawler', 0], ['D2', 'skitter', 40], ['D3', 'shellback', 90], ['D1', 'skitter', 180], ['D3', 'crawler', 230], ['D2', 'shellback', 280], ['D3', 'skitter', 340]] }
+  ],
+  // optional harvest sites: hold the feed key beside a tank; each gives one sample per hunt
+  samples: { S1: 'muscle', S2: 'muscle', S3: 'neural', S4: 'rare' },
+  steam: [{ x: 410, y: 150 }, { x: 1012, y: 80 }, { x: 1712, y: 140 }, { x: 2398, y: 120 }],
   start: { x: 120 }, extract: [{ id: 'X1', x: 1804 }, { id: 'X2', x: 2824 }]
 };

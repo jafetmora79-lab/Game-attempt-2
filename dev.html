@@ -43,6 +43,10 @@ table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #2a1f1c
  <label>rear <input type="range" class="hp" data-k="rear" min="0" max="1.5" step="0.05" value="0.7"><span></span></label><label>fg <input type="range" class="hp" data-k="fg" min="0" max="2" step="0.05" value="1.25"><span></span></label><br>
  <label>camera speed <input type="range" id="hk" min="0.02" max="0.5" step="0.02" value="0.14"><span id="hkv">0.14</span></label><br>
  <label>dead zone <input type="range" id="hdz" min="0" max="80" step="2" value="24"><span id="hdzv">24</span></label><label>look-ahead <input type="range" id="hla" min="0" max="80" step="2" value="40"><span id="hlav">40</span></label><br>
+ <label>enemy <select id="eType"><option>crawler</option><option>shellback</option><option>skitter</option></select></label><button id="eSpawn">spawn near player</button><button id="eClear">clear enemies</button><label><input type="checkbox" id="eFreeze"> freeze enemy AI</label><br>
+ <label>drop <select id="dKind"><option>biomass</option><option>muscle</option><option>bone</option><option>neural</option><option>rare</option></select></label><button id="dDrop">drop material</button><button id="dKill">kill nearest + drop table</button><br>
+ <label>wave difficulty x <input type="range" id="wdiff" min="1" max="3" step="0.25" value="1"><span id="wdv">1</span></label><button id="wStart">start next wave now</button><button id="hInfHp">toggle infinite HP</button><br>
+ <label>enemy animation <select id="aCr"><option>crawler</option><option>shellback</option><option>skitter</option></select><select id="aAn"></select></label> (asset inspector mode plays it)<br>
  <label><input type="checkbox" id="oTerr"> terrain collision (yellow/orange)</label> <label>asset background <select id="aBg"><option>dark</option><option>green</option><option>rust</option><option>white</option><option>magenta</option></select></label></fieldset>
 <fieldset><legend>Training organism</legend>
  <button id="orgSpawn">respawn organism</button><button id="orgFeed">+20 biomass</button><button id="orgFull">fill biomass bar</button><button id="orgReset">reset chamber</button></fieldset>
@@ -59,7 +63,7 @@ table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #2a1f1c
 <fieldset><legend>Attack timing (ticks at 60 Hz)</legend><div id="timing"></div></fieldset>
 <fieldset><legend>Live telemetry</legend><pre id="tele" style="margin:0"></pre></fieldset>
 </div></div>
-<script src="data/creatures.js"></script><script src="data/forms.js"></script><script src="data/roster.js"></script><script src="data/feeding_atlas.js"></script><script src="data/feeding_level.js"></script><script src="data/ui_meta.js"></script>
+<script src="data/creatures.js"></script><script src="data/forms.js"></script><script src="data/roster.js"></script><script src="data/feeding_atlas.js"></script><script src="data/feeding_level.js"></script><script src="data/enemies_atlas.js"></script><script src="data/contracts.js"></script><script src="data/ui_meta.js"></script>
 <script src="src/combat.js"></script><script src="src/ai.js"></script><script src="src/input.js"></script><script src="src/audio.js"></script>
-<script src="src/camera.js"></script><script src="src/training.js"></script><script src="src/save.js"></script><script src="src/render.js"></script><script src="src/hunt.js"></script><script src="src/main.js"></script><script src="src/dev.js"></script>
+<script src="src/camera.js"></script><script src="src/training.js"></script><script src="src/save.js"></script><script src="src/enemy.js"></script><script src="src/render.js"></script><script src="src/hunt.js"></script><script src="src/main.js"></script><script src="src/dev.js"></script>
 </body></html>

@@ -1,10 +1,13 @@
-# BRED TO KILL - Phase 1B: combat refinement and early progression
+# BRED TO KILL - Phase 2: the Feeding Grounds (hunt, harvest, sell or feed, evolve, compete)
 
 *Champions aren't born. They're bred.* Plain HTML5 canvas (480x270 native, 60 Hz fixed step), no dependencies, no runtime AI calls.
 
 **Play:** https://jafetmora79-lab.github.io/Game-attempt-2/  -  **Developer room:** https://jafetmora79-lab.github.io/Game-attempt-2/dev.html (not linked from the game)
 
-## The early game (the normal campaign starts at Stage I)
+## Phase 2 loop (current campaign)
+NEW GAME starts in the **Feeding Grounds**: hunt crawlers, shellbacks and skitters, collect their drops, extract (E at the extraction door), sell or keep materials in the lab, evolve Stage I -> II, fight the Leech. Details: `docs/PHASE_2_REPORT.md`. Extra tests: `node tools/reach_test.js`, `node tools/hunt_test.js`. Hunt controls: A/D move, W jump, S+W drop through platforms, J bite, hold F at a tank to harvest, E extract.
+
+## Phase 1B early game (the training chamber is now only used by the dev room)
 1. **Training Chamber** - you are the Stage I *Specimen*. Hunt the one small training organism (it flees, bites back when cornered), kill it, **hold F beside the carcass to feed**, and the biomass bar fills (80, about 2-3 minutes). The organism respawns and is reused.
 2. **Evolution** - press E when fully fed: the existing Stage I-II evolution clip plays (about 9 s) while the biomass is consumed. You become **Stage II - Adaptation** (leap, crouch, regular/high/low strikes, stand and crouch block).
 3. **First official fight** - Stage II vs a rebalanced **Leech** (lower HP, lighter hits, still fast): the underdog fight, winnable with blocking and spacing.

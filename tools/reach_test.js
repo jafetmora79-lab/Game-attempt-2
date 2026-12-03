@@ -1,11 +1,11 @@
 // Stage I traversal reachability + camera checks for the Feeding Grounds: node tools/reach_test.js
 global.window = global;
 require('../data/creatures.js'); require('../data/forms.js'); require('../data/roster.js'); require('../src/combat.js');
-window.BTK.Render = {}; require('../data/feeding_atlas.js'); require('../data/feeding_level.js'); require('../src/hunt.js');
+window.BTK.Render = {}; window.BTK.Input = { label: x => x }; require('../data/feeding_atlas.js'); require('../data/feeding_level.js'); require('../data/contracts.js'); require('../src/enemy.js'); require('../src/hunt.js');
 const B = window.BTK; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const I = (o) => Object.assign(B.emptyInput(), o || {});
 const jumpIn = (dir) => { const i = I({ [dir > 0 ? 'right' : 'left']: true, jump: true }); i.pressed.jump = true; return i; };
-const mkHunt = () => { const h = new B.Hunt(B.STAGES[1], B.feedingLevel); h.openGate(true); return h; };
+const mkHunt = () => { const h = new B.Hunt(B.STAGES[1], B.feedingLevel); h.waveState.forEach(w => { w.started = true; w.cleared = true; }); h.openGate(true); return h; };
 function jumpLand(fx, fy, dir, t) { const g = mkHunt(); g.f.x = fx; g.f.y = fy; g.step(jumpIn(dir)); for (let i = 0; i < 90; i++) g.step(I({ [dir > 0 ? 'right' : 'left']: i < t })); return [g.f.x, g.f.y, g.f.state]; }
 const plats = mkHunt().platforms, reached = { floor: true }, how = {};
 // graph search: a platform is reachable if some jump from the floor or a reachable platform lands on its deck and stays there
@@ -23,5 +23,5 @@ plats.forEach(p => ok(reached[p.id], 'Stage I reaches platform ' + p.id + (how[p
   const h2 = mkHunt(); h2.f.x = 120; h2.cam.snap(h2.f); const c0 = h2.cam.x; for (let k = 0; k < 10; k++) h2.step(I({ right: true })); ok(h2.cam.x === c0 || h2.cam.x - c0 < 2, 'dead zone: tiny moves do not scroll');
   const h3 = mkHunt(); h3.f.x = 30; h3.cam.snap(h3.f); ok(h3.cam.x >= 0, 'camera clamps at left'); h3.f.x = 2850; for (let k = 0; k < 300; k++) h3.cam.update(h3.f); ok(h3.cam.x <= B.feedingLevel.width - 480, 'camera clamps at right'); }
 // gate closed blocks deeper sector until opened
-{ const h = new B.Hunt(B.STAGES[1], B.feedingLevel); h.f.x = 1880; for (let k = 0; k < 60; k++) h.step(I({ right: true })); ok(h.f.x <= B.feedingLevel.bounds.r, 'closed gate stops the player'); }
+{ const h = new B.Hunt(B.STAGES[1], B.feedingLevel); h.waveState.forEach(w => { w.started = true; w.cleared = true; }); h.f.x = 1880; for (let k = 0; k < 60; k++) h.step(I({ right: true })); ok(h.f.x <= B.feedingLevel.bounds.r, 'closed gate stops the player'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

@@ -1,18 +1,42 @@
-# Phase 2 - The Feeding Grounds: status report (environment delivered, creature art awaiting approval)
+# Phase 2 - The Feeding Grounds: report
 
-Live game: https://jafetmora79-lab.github.io/Game-attempt-2/  -  Developer room: https://jafetmora79-lab.github.io/Game-attempt-2/dev.html
-(The hunt is reachable from the developer room: Mode -> *Feeding Grounds - hunt preview*. It is **not yet linked from the campaign**; that happens with steps G/H.)
+Live game: https://jafetmora79-lab.github.io/Game-attempt-2/  -  Developer room: https://jafetmora79-lab.github.io/Game-attempt-2/dev.html  -  Offline zip: https://jafetmora79-lab.github.io/Game-attempt-2/download/BredToKill_dev_room.zip
 
-## Where this stands against the implementation order
-| Step | State |
-|---|---|
-| A. Import and clean references | Done. `assets/source/feeding_refs/` (5 sheets + index/contact sheets) -> `tools/build_feeding.py` |
-| B. Modular terrain + 5-layer parallax | Done (see below) |
-| C. Stage I traversal + camera | Done and tested (`tools/reach_test.js`) |
-| D. Present three creature designs | **Below - waiting for your approval. No paid generation has happened.** |
-| E-I. Enemies, combat, materials, waves/extraction/exchange, evolution link, contracts, HUD, polish | Not started on purpose (E needs the approved designs; F-I need E). |
+**The campaign now plays: NEW GAME -> Feeding Grounds hunt -> extract -> laboratory exchange (sell / keep) -> evolve Stage I -> II -> first fight against the Leech -> back to the lab and the hunt.** The old Training Chamber is still in the code (and the dev room) but the campaign uses the hunt.
 
-The sixth image (complete Feeding Grounds concept) was not attached - only five sheets arrived. The environment was built from the five modular sheets.
+## Loop, as built
+1. **Hunt** (Stage I: bite, jump, drop-through, harvest). Entry chamber is safe. Crossing x=440 opens **Wave 1** (4 crawlers from doors A1/A2); crossing the hall at x=1010 opens **Wave 2** (4 crawlers + 2 shellbacks from B1/B2). Clearing wave 2 unlocks the gate to the **deep containment** where **Wave 3** (crawlers, shellbacks, 3 skitters, improved drop rates x1.5) starts at x=2010.
+2. **Collect**: kills drop physical materials that fall, bounce and rest on the floor/platforms; walk over them (small magnet) to carry them. Four optional sample tanks (hold F ~1.2 s): muscle x2, neural, rare organic sample. Held items are separate from banked lab inventory.
+3. **Extract** with E beside X1 (x~1800) or X2 (deep end): held items are banked (`save.inv`). **Knockout** instead: the specimen is rescued, loses 40% of what it carried (`BTK.HUNT_CFG.koLoss`), wakes at the entry with 60% HP and 2 s of invulnerability. Never a game over, nothing blocks progression.
+4. **Laboratory exchange**: five materials with stored count, price, sell quantity, and the evolution requirement per row; sell one row, sell all surplus (keeps what evolution needs), see money. Selling bone or biomass below the requirement is a visible trade-off (a warning is shown).
+5. **Evolve** Stage I -> II costs 7 biomass + 2 bone (the first sector drops at least 8 biomass and 2 bone), uses the existing evolution clip, new anatomy/collision/stats/attacks, then unlocks the **first official fight vs the Leech** (button in the lab and on the evolution card). After the fight: BACK TO THE LAB -> hunt as Stage II.
+6. **Contracts** (`data/contracts.js`, data-driven): Population Control (8 crawlers, $50), Armor Research (3 shellbacks, $90), Defensive Research (block 5, $80, Stage II+ only), Predator Trial (4 skitters, $140), Containment Breach (survive 90 s, $70). The next contract the form can actually perform is assigned each hunt; bonus is paid once per contract, and loot chances fall 30% per extraction (min 35%) to discourage farming.
+Headless bot clears waves 1-2 in ~80 s with no knockouts and carries 13 biomass + 3 bone. A human taking waves, loot, the lab and the evolution clip should land inside the 2-3 minute target (not measured with a human).
+
+## Enemies (approved designs; concept sheet `assets/source/feeding_refs/creatures_concept.png`)
+| | HP | Behaviour | Telegraph / attack | Drops |
+|---|---|---|---|---|
+| Crawler | 6 | patrols slowly; flees when hurt or by chance; snaps weakly when cornered | 20-tick lunge wind-up, hit box ticks 20-28, 2 dmg | biomass (+40% 2nd, 12% muscle) |
+| Shellback | 12 | patrols; **seals** (invulnerable, bites glance off with CLANK) when you get close; opens only to bite, and is vulnerable while biting and recovering | 24-tick open, hit ticks 24-34, 4 dmg, 60-tick recovery | bone (+35% 2nd, 50% biomass) |
+| Skitter | 8 | fast; keeps its distance; hops onto platforms; crouches (telegraph) then **leaps**; retreats afterwards | 26-tick crouch, arc leap, hit box while rising/airborne, 3 dmg, 34-tick recovery | neural (+30% 2nd, 10% rare) |
+Anti stun-lock: max two organisms attack at once, 50 ticks of invulnerability after every hit, per-enemy cooldowns (90-120 ticks), enemies' hits cannot chain.
+Pushboxes: enemies are soft-separated from the player (the player can jump over them); hurtboxes and hit boxes are per type and drawn by the dev overlays (green/blue sealed shell/red hit).
+
+## Asset inventory
+* Environment: terrain 53, props 32, foreground 34 pieces (atlas 512x465), far/mid 903x270, rear 1100, foreground 1500.
+* Creatures: `assets/sprites/{crawler,shellback,skitter}/base.png` (extracted from the approved sheet at native density: 48x25, 60x44, 76x56), 14 animation strips in `assets/enemies/`.
+* Material icons (5, 8x7, drawn in code), HUD held-materials/contract/extraction readout, lab exchange screen.
+
+## Animation inventory (frames, fps) - `tools/build_enemies.py`
+Crawler: idle 8 (6), move 8 (9), attack 8 (12), death 9 (9). Shellback: idle 8 (5), move 8 (7), attack 9 (11), defend 6 (12, procedural: shell lowers, legs tuck), death 9 (8, procedural flip onto its back). Skitter: idle 8 (6), move 8 (12), tele 3 (14, crouch from its death frames), leap 2 (8, stretched pose; the engine draws the arc), death 9 (9). 13 generated by PixelLab, the rest derived. Only isolated pure-white AI specks were removed (idle of crawler/skitter); no dark/brown/grey pixels were keyed.
+
+## PixelLab expenditure (Phase 2)
+Balance before: 1,912 (account total 2,000). Balance after: **1,896**. **Spent: 16** (13 first-pass animation jobs at ~1 credit each + 3 retries: Shellback defend/death/attack with stronger prompts). One request (Skitter leap, 9 frames) returned HTTP 422 and was free; retried at 8 frames for 1. Feeding Grounds cap 250, used 16. Shellback defend/death retries were mostly unusable (the model kept the creature almost static), so the final defend/death are procedural. Ledger: `docs/PIXELLAB_LEDGER.md`, `docs/pixellab_ledger.csv`. Project total spent: 45 of 2,000.
+
+## Environment, camera, parallax, level
+(as delivered in the earlier part of this phase - see the sections below.)
+
+The sixth image (complete Feeding Grounds concept) was not attached; the environment is built from the five modular sheets.
 
 ## Art pipeline (no PixelLab credits)
 The reference sheets are AI "pixel art" on a ~4 px grid with baked backgrounds. Nothing was globally keyed: `tools/build_feeding.py` finds the grid phase, resamples 1:1 to native pixels, splits sheets by connected components (dark interiors are kept because the mask is built from background connectivity, not colour), packs a 512x465 atlas (`assets/feeding/atlas.png`, rects in `data/feeding_atlas.js`) and builds seamless layer strips (ordered-dither crossfade across the seam, 96 px overlap).
@@ -40,19 +64,15 @@ hunt preview + form selector, per-layer toggles, parallax factor sliders, camera
 ## PixelLab expenditure
 Phase 2 so far: **0 credits**. Project total unchanged at 29 of 2,000 (Feeding Grounds cap 250). See `docs/PIXELLAB_LEDGER.md`. Account balance was not queried (nothing spent).
 
-## STEP D - the three training creature designs (for approval)
-All three share the 64x64 canvas family (Stage I is about 40 px wide), the established palette (flesh pink/red, bone cream, rust, amber, dark burgundy; green only from the environment), a 1 px dark outline and the same pixel density as Stage I. Side view facing right.
+## Known issues
+* Skitter *leap* has only two stretched poses (the PixelLab leap frames grew spurious antennae and were rejected); the arc is code-driven. Shellback defend/death are procedural.
+* The animation strips are AI-generated; the Crawler's mouth drifts a little in later crawl frames.
+* Human playtime to first evolution and enemy tuning are bot-measured only; no keyboard play-test by a human yet.
+* Samples are one-shot per hunt. Contracts are chosen automatically (no board). Only Stage I->II evolution has a requirement defined; Stage II+ hunting works but has no further evolution cost yet.
+* Audio is synthesised placeholder: machinery hum, distant growls, steam, door, footsteps, loot chime.
+* Atmosphere: bubbling tanks (particles from sample tanks), steam jets, flickering red lamps, door glow, dust motes; the baked far/mid layers do not animate.
+* The developer room never writes the campaign save (extraction/evolution there are sandboxed).
+* Browsers may cache old JS after an update; hard-reload (Ctrl+F5) if the build looks out of date.
 
-**1. Crawler** (64x40 used of 64x64). A slug-like lump of pink-grey flesh with a wet sheen, a blunt toothless mouth-slit at the front, two stalk-less milky eyes, and a row of short stubby cilia/legs underneath. Soft and low: it should read as "harmless meat". Behaviour: patrols slowly, flees when hurt/cornered, a weak snap when pinned. Animations: idle, crawl, attack, death (4+6+4+5 frames). Drop: common biomass ($5).
-
-**2. Shellback** (64x48). A tortoise/beetle hybrid: a thick rust-and-bone ridged shell dome with amber growth rings, a small soft pink head and two stubby legs poking out. Defensive posture: head and legs pull in, shell seals, only a thin seam glows (attacks bounce off). Attack: head thrusts out and bites then withdraws, which is the opening. Animations: idle, move, attack, defend (retract), death (4+6+5+3+5). Drop: bone fragments ($20).
-
-**3. Skitter** (64x48). A lean parasite built from a small burgundy body, one large eye cluster, and four long articulated insect legs with a hind pair that bends like a grasshopper. Telegraph = crouch with hind legs coiled and a visible shiver, leap = legs extended, trailing a short streak. Animations: idle, move, leap attack (crouch/launch/air/land), death (4+6+6+5). Drop: neural tissue ($30).
-
-Estimated generation cost (to be verified against the real balance before any request): 3 characters (~4-5 credits each incl. 4-direction cleanup not needed, side view only) plus ~6-8 animation jobs each at ~1 credit per frame batch = roughly 55-75 credits, inside the 50-80 allowance.
-
-### ChatGPT image prompts (concept art for you to review; I will not generate art myself)
-Shared suffix for all three: *"Side view facing right, full body, single creature centred on a plain flat #FF00FF background, retro 16-bit pixel art on a clean pixel grid, 1px dark outline, limited palette (flesh pink and red, bone cream, rust orange, amber, dark burgundy shadows), dark body-horror laboratory creature, no text, no ground, no shadow."*
-1. *"A small fleshy slug-like crawler specimen, low blunt body of wet pink-grey flesh, toothless slit mouth, two milky eyes, row of stubby cilia legs underneath, harmless looking meat. "* + shared suffix
-2. *"A small armored beetle-tortoise creature, thick ridged rust-and-bone shell dome with amber growth rings, small soft pink head and two stubby legs, plus a second image of the same creature fully retracted inside its sealed shell with a thin glowing seam. "* + shared suffix
-3. *"A fast agile parasite, small burgundy body with one large cluster of eyes and four long articulated insect legs, hind legs bent like a grasshopper; include a second pose crouched with hind legs coiled ready to leap. "* + shared suffix
+## Tests
+`node tools/sim_test.js`, `node tools/accept_test.js` (championship combat), `node tools/reach_test.js` (traversal, camera, gate), `node tools/hunt_test.js` (22 checks: waves, drops, shellback seal vs exposure, knockout rescue, anti stun-lock, extraction, contracts per form, door spawn height): **all pass**. In-browser: scripted run hunt -> extraction -> lab sell -> evolve -> card -> Leech fight verified end to end.

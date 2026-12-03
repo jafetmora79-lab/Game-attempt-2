@@ -35,5 +35,8 @@ Not recommended: regenerating idle/walk/evolution clips or the whole six-stage c
 | Item | Credits |
 |---|---|
 | Environment: extraction, atlas, parallax, terrain (all local Python/PIL, no generation) | 0 |
-| Three training creatures | 0 (designs awaiting approval) |
-Running total: 29 of 2,000 (unchanged).
+| Three training creatures: 13 animation jobs (Crawler 4, Shellback 3, Skitter 4 + leap retry; 1 credit each) | 13 |
+| Shellback defend / death / attack retries (stronger prompts; defend/death ended up procedural) | 3 |
+| Skitter leap, first request (HTTP 422, free) | 0 |
+Balance 1,912 -> 1,896 (read from the account). **Phase 2 spent 16 of 250.** Running total: 45 of 2,000.
+Bases were extracted free from the approved concept sheet by `tools/extract_creatures.py`; strips built by `tools/build_enemies.py`.

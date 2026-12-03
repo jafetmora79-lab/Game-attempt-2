@@ -16,3 +16,17 @@ so the per-job `spent` column in `pixellab_ledger.csv` is polluted by overlappin
 Not paid: The Leech base sprite (extracted free from the approved reference sheet by `tools/extract_leech.py`); Specimen 007 base, idle, walk and regular attack
 (existing frames from the earlier lab, `assets/source/specimen007_original/`); all UI (LibreSprite-style PIL authoring, `tools/build_ui.py`); the arena (existing layered LibreSprite file).
 No credits were spent on arenas or UI. The API key is read from a file outside the repo (`PIXELLAB_KEY_FILE`) and appears in no commit, log or browser code.
+
+## Phase 1B
+
+**Spent: 0 credits.** Everything reused existing generated frames, procedural pixel-row work and a hand-built arena extension. Running total: **29 credits**. No paid batch is started or authorised until approved.
+
+Estimate for the art that is still temporary (about 2 credits per `animate-with-text-v3` job):
+
+| Batch | Contents | Jobs | Credits |
+|---|---|---|---|
+| A (early game) | Stage I: bite, hit, KO, jump; Stage II: attack, high, low, block, low block, hit, KO, crouch, jump; training organism: idle, flee, hurt, dead | 17 | ~34 |
+| B | Stages III-IV: full move set + special 1 each | ~18 | ~36 |
+| C | Stage V + Stage VI refinements | ~11 | ~22 |
+
+Not recommended: regenerating idle/walk/evolution clips or the whole six-stage collection.

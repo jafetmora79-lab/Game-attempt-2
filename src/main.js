@@ -9,9 +9,9 @@
     constructor(canvas, opts) {
       this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.ctx.imageSmoothingEnabled = false; this.opts = opts || {};
       this.state = 'loading'; this.t = 0; this.acc = 0; this.last = 0; this.sel = 0; this.menuSel = 0; this.progress = 0; this.fps = { dt: 0, avg: 16.7, worst: 0, frames: 0 };
-      this.player = B.creatures.specimen007; this.enemy = B.creatures.leech; this.debug = {}; this.speed = 1; this.paused = false; this.stepOnce = false;
+      this.player = B.creatures.stage2; this.enemy = B.creatures.leechFirst; this.cam = new B.Camera(); this.mode = 'free'; this.debug = {}; this.speed = 1; this.paused = false; this.stepOnce = false;
       this.title = null; this.match = null; this.ai = null; this.dummy = null; this.hooks = {};
-      window.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden && this.state === 'match') this.pause(); });
+      window.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden && (this.state === 'match' || this.state === 'training')) this.pause(); });
       this.fit();
     }
     fit() { const s = this.opts.scale || Math.max(1, Math.floor(Math.min(window.innerWidth / K.W, window.innerHeight / K.H))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
@@ -19,17 +19,40 @@
       In.load(); In.attach(window); A.vol = SETTINGS.volume;
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
-      await R.loadAll([this.player, this.enemy], p => { this.progress = p; }); R.lift([this.player, this.enemy]);
-      this.title = new B.Match(this.player, this.enemy); this.state = this.opts.startState || 'title';
+      B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i);
+      await R.loadAll(all, p => { this.progress = p; }); R.lift(all);
+      this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title';
       if (this.opts.onReady) this.opts.onReady(this);
     }
+    // ---- the story: Training -> Evolution -> first official fight -> reward
+    S() { return B.Save.data; }
+    startTraining() {
+      const d = this.S(); this.mode = 'training'; const tr = this.train = new B.Training(B.STAGES[1], { biomass: d.biomass });
+      tr.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); tr.say('HUNT THE SPECIMEN: [' + In.label('atk') + '] BITE, [' + In.label('high') + '/' + In.label('low') + '] HIGH/LOW, [' + In.label('block') + '] BLOCK');
+      this.cam.snap([tr.f]); this.state = 'training'; this.menuSel = 0; this.t = 0; this.back = 'training';
+    }
+    startEvolve() {
+      const d = this.S(); this.ev = { t: 0, dur: 13 * 40, from: d.biomass || B.TRAIN.goal }; this.state = 'evolve'; B.sound('guardbreak');
+    }
+    finishEvolve() {
+      const d = this.S(); d.stage = 2; d.biomass = 0; d.evolved = true; d.firstFight = 'pending'; d.unlocked.stages = [1, 2]; B.Save.save(); this.state = 'card'; this.menuSel = 0; B.sound('ok');
+    }
+    startFight() {
+      const d = this.S(); this.mode = 'story'; this.player = B.STAGES[d.stage]; this.enemy = B.creatures.leechFirst; this.newMatch({ story: true }); this.back = 'match';
+    }
+    storyEnd() {
+      const m = this.match, d = this.S(), won = m.result && m.result.winner === 0; if (this.rewarded) return; this.rewarded = true;
+      if (won) { d.firstFight = 'won'; d.wins++; d.money += 150; this.reward = 150; } else { d.losses++; this.reward = 0; }
+      B.Save.save();
+    }
     newMatch(opts) {
-      const m = this.match = new B.Match(this.player, this.enemy, Object.assign({ timer: SETTINGS.timer }, opts || {}));
+      this.rewarded = false; if (!(opts && opts.story)) this.mode = 'free';
+      const m = this.match = new B.Match(this.player, this.enemy, Object.assign({ timer: SETTINGS.timer }, opts || {})); this.cam.snap(m.fighters);
       m.on('sfx', n => { if (!this.muteSfx) B.sound(n); });
       this.ai = new B.AI(m, 1, SETTINGS.difficulty); this.ghost = [1, 1]; this.t = 0; this.state = 'match'; this.menuSel = 0;
       if (this.hooks.newMatch) this.hooks.newMatch(m);
     }
-    pause() { if (this.state === 'match' && this.match.phase !== 'over') { this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
+    pause() { if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
     // ------------------------------------------------------------------ loop
     frame(now) {
       requestAnimationFrame(t => this.frame(t));
@@ -44,39 +67,49 @@
       if (this.hooks.tick && this.hooks.tick()) return;
       this.t++; let k; while ((k = In.menu())) this.menuKey(k);
       if (this.state === 'title') { const m = this.title; m.step(B.emptyInput(), B.emptyInput()); if (m.phase !== 'intro') { m.phase = 'intro'; m.pt = 0; } }
+      else if (this.state === 'training') {
+        const inp = In.poll(); if (inp.pause) { this.pause(); return; } const tr = this.train; tr.step(inp); this.cam.update([tr.f]);
+        if (tr.ready && inp.pressed.evolve) { const d = this.S(); d.biomass = tr.biomass; B.Save.save(); this.startEvolve(); }
+        if (tr.frame % 120 === 0) { this.S().biomass = tr.biomass; B.Save.save(); }
+      } else if (this.state === 'evolve') { if (++this.ev.t >= this.ev.dur) this.finishEvolve(); }
       else if (this.state === 'match') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
         const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
-        m.step(this.hooks.input ? this.hooks.input(inp) : inp, other);
-        if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; }
+        m.step(this.hooks.input ? this.hooks.input(inp) : inp, other); this.cam.update(m.fighters);
+        if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
       }
     }
     // ------------------------------------------------------------------ menus
     items() {
-      if (this.state === 'title') return ['FIGHT', 'DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'CONTROLS', 'VOLUME  < ' + Math.round(SETTINGS.volume * 10) + ' >'];
-      if (this.state === 'pause') return ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
+      if (this.state === 'title') { const d = ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'CONTROLS', 'VOLUME  < ' + Math.round(SETTINGS.volume * 10) + ' >']; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(d); }
+      if (this.state === 'pause') return this.back === 'training' ? ['RESUME', 'CONTROLS', 'QUIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end') return ['REMATCH', 'QUIT TO TITLE'];
+      if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
     }
+    again() { if (this.mode === 'story') this.startFight(); else this.newMatch(); }
     menuKey(k) {
       if (this.state === 'controls') return this.controlsKey(k);
       const it = this.items(); if (!it.length) return;
       if (k === 'up') { this.menuSel = (this.menuSel + it.length - 1) % it.length; B.sound('ui'); }
       else if (k === 'down') { this.menuSel = (this.menuSel + 1) % it.length; B.sound('ui'); }
-      else if (k === 'rematch' && this.state === 'end') { this.newMatch(); }
+      else if (k === 'rematch' && this.state === 'end') { this.again(); }
       else if (k === 'left' || k === 'right') {
-        const d = k === 'right' ? 1 : -1;
-        if (this.state === 'title' && this.menuSel === 1) { const L = ['easy', 'normal', 'hard']; SETTINGS.difficulty = L[(L.indexOf(SETTINGS.difficulty) + d + 3) % 3]; saveSettings(); B.sound('ui'); }
-        if (this.state === 'title' && this.menuSel === 3) { SETTINGS.volume = Math.max(0, Math.min(1, Math.round((SETTINGS.volume + d * 0.1) * 10) / 10)); A.setVol(SETTINGS.volume); saveSettings(); B.sound('ui'); }
+        const d = k === 'right' ? 1 : -1, s = it[this.menuSel] || '';
+        if (this.state === 'title' && s.startsWith('DIFFICULTY')) { const L = ['easy', 'normal', 'hard']; SETTINGS.difficulty = L[(L.indexOf(SETTINGS.difficulty) + d + 3) % 3]; saveSettings(); B.sound('ui'); }
+        if (this.state === 'title' && s.startsWith('VOLUME')) { SETTINGS.volume = Math.max(0, Math.min(1, Math.round((SETTINGS.volume + d * 0.1) * 10) / 10)); A.setVol(SETTINGS.volume); saveSettings(); B.sound('ui'); }
       } else if (k === 'ok') {
         B.sound('ok'); const s = it[this.menuSel];
-        if (s === 'FIGHT' || s === 'REMATCH') this.newMatch();
-        else if (s === 'RESUME') { this.state = 'match'; }
+        if (s === 'NEW GAME') { B.Save.reset(); this.startTraining(); }
+        else if (s === 'CONTINUE') { const n = B.Save.next(); if (n === 'training') this.startTraining(); else this.startFight(); }
+        else if (s === 'BEGIN THE FIRST FIGHT') this.startFight();
+        else if (s === 'REMATCH') this.again();
+        else if (s === 'RESUME') { this.state = this.back || 'match'; }
         else if (s === 'CONTROLS') { this.from = this.state; this.state = 'controls'; this.sel = 0; }
-        else if (s === 'QUIT TO TITLE') { this.state = 'title'; this.menuSel = 0; this.match = null; }
-      } else if (k === 'back') { if (this.state === 'pause') this.state = 'match'; else if (this.state === 'end') { this.state = 'title'; this.menuSel = 0; } }
+        else if (s === 'QUIT TO TITLE') { this.state = 'title'; this.menuSel = 0; this.match = null; this.train = null; this.cam.snap(this.title.fighters); }
+      } else if (k === 'back') { if (this.state === 'pause') this.state = this.back || 'match'; else if (this.state === 'end') { this.state = 'title'; this.menuSel = 0; this.cam.snap(this.title.fighters); } }
     }
     controlsKey(k) {
       const acts = Object.keys(B.ACTION_LABEL), n = acts.length + 1;
@@ -90,32 +123,70 @@
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
       if (this.state === 'loading') { R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       if (this.state === 'title') return this.drawTitle(ctx);
-      if (this.state === 'controls') { this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
+      if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
+      if (this.state === 'evolve') return this.drawEvolve(ctx);
+      if (this.state === 'card') return this.drawCard(ctx);
+      if (this.state === 'training' || (this.state === 'pause' && this.back === 'training')) { this.drawTraining(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
       const m = this.match; this.drawScene(ctx, m, true);
       if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90);
       if (this.state === 'end') this.drawEnd(ctx);
     }
+    /** camera-space scene: slow back layers, then the world (fighters, fx, debug) translated by the camera, then the foreground */
     drawScene(ctx, m, hud) {
       let ox = 0, oy = 0; if (m.shakeT > 0 && m.shakeAmp) { ox = ((m.frame * 7) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; oy = ((m.frame * 5) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; }
-      ctx.save(); ctx.translate(ox, oy);
-      R.arena(ctx, 5);
+      const cx = this.cam.ix; ctx.save(); ctx.translate(ox, oy);
+      R.arena(ctx, cx, 0, 5);
+      ctx.save(); ctx.translate(-cx, 0);
       const order = m.fighters.slice().sort((a, b) => (a.state === 'ko' ? -1 : 0) - (b.state === 'ko' ? -1 : 0) || (a.state === 'move' ? 1 : 0) - (b.state === 'move' ? 1 : 0));
-      order.forEach(f => R.fighter(ctx, f)); R.fx(ctx, m);
-      ctx.drawImage(R.img['L6_foreground_pipes_and_barriers'], 0, 0); ctx.drawImage(R.img['L7_lighting_and_environmental_details'], 0, 0); R.lamps(ctx, this.t);
-      if (this.debug && (this.debug.hit || this.debug.hurt || this.debug.anchor || this.debug.push)) this.drawDebug(ctx, m);
+      order.forEach(f => R.fighter(ctx, f)); R.fx(ctx, m); ctx.restore();
+      R.arena(ctx, cx, 5, 7); ctx.save(); ctx.translate(-cx, 0); R.lamps(ctx, this.t); ctx.restore();
+      if (this.debug && (this.debug.hit || this.debug.hurt || this.debug.anchor || this.debug.push || this.debug.cam)) { ctx.save(); ctx.translate(-cx, 0); this.drawDebug(ctx, m.fighters, m); ctx.restore(); }
       ctx.restore();
       if (m.hitstop > 3 && m.shakeAmp >= 3) { ctx.fillStyle = 'rgba(255,230,200,0.08)'; ctx.fillRect(0, 0, K.W, K.H); }
-      if (hud) { R.pops(ctx, m); this.hudAndOverlay(ctx, m); }
+      if (hud) { ctx.save(); ctx.translate(-cx, 0); R.pops(ctx, m); ctx.restore(); this.hudAndOverlay(ctx, m); }
     }
-    drawDebug(ctx, m) {
-      const D = this.debug;
-      m.fighters.forEach(f => {
-        const x = Math.round(f.x), y = Math.round(f.y);
-        if (D.hurt) { const h = f.hurt; ctx.strokeStyle = '#4ed08a'; ctx.strokeRect(Math.round(h.x) + 0.5, Math.round(h.y) + 0.5, h.w, h.h); }
-        if (D.hit && f.moveDef) { const w = B.boxWorld(f.moveDef.box, f.x, f.y - f.lift, f.facing); ctx.strokeStyle = f.activeNow ? '#ff3a2a' : '#7a3a3a'; ctx.strokeRect(Math.round(w.x) + 0.5, Math.round(w.y) + 0.5, w.w, w.h); }
-        if (D.push) { ctx.strokeStyle = '#4a90e0'; ctx.strokeRect(x - f.stats.push + 0.5, y - 8.5, f.stats.push * 2, 8); }
-        if (D.anchor) { ctx.fillStyle = '#ffff00'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x, y - 3, 1, 7); }
+    /** the three collision systems, drawn separately: PUSH blue, HURT green, HIT red (dim before/after the active frames) */
+    drawDebug(ctx, fighters, m) {
+      const D = this.debug, rect = (r, col, dash) => { ctx.strokeStyle = col; ctx.setLineDash(dash || []); ctx.strokeRect(Math.round(r.x0) + 0.5, Math.round(r.y0) + 0.5, Math.round(r.x1 - r.x0), Math.round(r.y1 - r.y0)); ctx.setLineDash([]); };
+      fighters.forEach(f => {
+        if (D.push) rect(f.pushRect, '#4a90e0');
+        if (D.hurt) f.hurts.forEach(h => rect(h, '#4ed08a'));
+        if (D.hit && f.moveDef) { const r = f.hitRect; rect(r, f.activeNow ? '#ff3a2a' : '#7a3a3a', f.activeNow ? null : [2, 2]); }
+        if (D.anchor) { const x = Math.round(f.x), y = Math.round(f.y); ctx.fillStyle = '#ffff00'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x, y - 3, 1, 7); }
       });
+      if (D.cam) { ctx.strokeStyle = '#f0c030'; const c = this.cam; ctx.strokeRect(Math.round(c.x) + 0.5, 0.5, K.W - 1, K.H - 1); ctx.strokeStyle = '#a06020'; ctx.strokeRect(K.LEFT + 0.5, 4.5, K.RIGHT - K.LEFT, K.H - 8); if (m && m.bounds) { ctx.strokeStyle = '#ff8040'; ctx.strokeRect(m.bounds.l + 0.5, 8.5, m.bounds.r - m.bounds.l, K.H - 16); } }
+    }
+    drawTraining(ctx) {
+      const tr = this.train, f = tr.f, o = tr.org, cx = this.cam.ix; let ox = 0, oy = 0; if (tr.shakeT > 0 && tr.shakeAmp) { ox = (tr.frame * 7) % (tr.shakeAmp * 2 + 1) - tr.shakeAmp; oy = (tr.frame * 5) % (tr.shakeAmp * 2 + 1) - tr.shakeAmp; }
+      ctx.save(); ctx.translate(ox, oy); R.arena(ctx, cx, 0, 5); ctx.save(); ctx.translate(-cx, 0);
+      if (o.state !== 'gone') R.organism(ctx, o, this.t);
+      R.fighter(ctx, f); R.fx(ctx, tr); ctx.restore(); R.arena(ctx, cx, 5, 7); ctx.save(); ctx.translate(-cx, 0); R.lamps(ctx, this.t); R.pops(ctx, tr);
+      if (this.debug && (this.debug.hit || this.debug.hurt || this.debug.anchor || this.debug.push || this.debug.cam)) { this.drawDebug(ctx, [f], null); const r = tr.orgRect; ctx.strokeStyle = '#4ed08a'; ctx.strokeRect(r.x + 0.5, r.y + 0.5, r.w, r.h); }
+      if (tr.carcassNear && !tr.ready) { R.text(ctx, '[' + In.label('feed') + '] HOLD TO FEED', o.x, o.y - 22, '#3fbf80', { align: 'center', outline: true }); }
+      ctx.restore(); ctx.restore(); R.trainHud(ctx, this);
+    }
+    drawEvolve(ctx) {
+      const e = this.ev, t = e.t, fr = Math.min(12, Math.floor(t / 40)), im = R.img.evolve1, ph = t / e.dur;
+      ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); R.arena(ctx, 480, 0, 5);
+      ctx.fillStyle = `rgba(10,6,8,${0.55 + 0.25 * Math.sin(t / 22)})`; ctx.fillRect(0, 0, K.W, K.H);
+      const glow = Math.sin(ph * Math.PI); ctx.fillStyle = `rgba(63,191,128,${0.10 + 0.22 * glow})`; ctx.fillRect(0, 150, K.W, 90);
+      ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 20); ctx.fillRect(0, 250, K.W, 20);
+      const ex = 240 - 74, ey = 130 - 56 + 20; ctx.drawImage(im, fr * 148, 0, 148, 112, ex, ey, 148, 112);
+      for (let i = 0; i < 14; i++) { const a = (t * 0.03 + i) * 1.7, r = 40 + (t * 0.7 + i * 23) % 70; ctx.fillStyle = i % 2 ? '#3fbf80' : '#9cf0c4'; ctx.fillRect(Math.round(240 + Math.cos(a) * r), Math.round(200 - ((t * 0.9 + i * 31) % 120)), 2, 2); }
+      R.text(ctx, 'EVOLUTION', 240, 30, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+      R.text(ctx, 'STAGE I  SPECIMEN   >>   STAGE II  ADAPTATION', 240, 52, '#d8d0c0', { align: 'center' });
+      const spent = Math.round(e.from * (1 - ph)); R.text(ctx, 'BIOMASS CONSUMED  ' + (Math.round(e.from) - spent) + ' / ' + Math.round(e.from), 240, 232, '#3fbf80', { align: 'center' });
+      R.bar(ctx, 140, 244, 200, 4, 1 - ph, ['#1f6a46', '#3fbf80', '#9cf0c4'], false);
+      R.text(ctx, ph < 0.35 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : ph < 0.75 ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.', 240, 70, '#a8905a', { align: 'center' });
+    }
+    drawCard(ctx) {
+      ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); R.arena(ctx, 480, 0, 5); ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(0, 0, K.W, K.H);
+      R.panel(ctx, 70, 18, 340, 234); R.text(ctx, 'STAGE II  -  ADAPTATION', 240, 28, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+      const d = B.STAGES[2], im = d.sheets.idle, fi = Math.floor(this.t / 4) % d.anims.idle.frames; ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(240 - 28, 119, 56, 2);
+      ctx.drawImage(im, fi * d.cell[0], 0, d.cell[0], d.cell[1], 240 - d.anchor[0], 118 - d.anchor[1], d.cell[0], d.cell[1]);
+      const lines = [['YOU HAVE EVOLVED.', '#3fbf80'], ['NEW:  LEAP - CROUCH - HIGH/LOW STRIKES - BLOCKS', '#d8d0c0'], ['', 0], ['THE FIRST OFFICIAL FIGHT:  YOU AGAINST THE LEECH.', '#d8d0c0'], ['IT IS FASTER AND HEAVIER. YOU ARE THE UNDERDOG.', '#a8905a'], ['WATCH ITS TELLS. BLOCK, THEN STRIKE BACK.', '#a8905a']];
+      let y = 134; lines.forEach(([l, c]) => { if (l) R.text(ctx, l, 240, y, c, { align: 'center' }); y += 11; });
+      this.drawMenu(ctx, null, this.items(), 150, 212);
     }
     hudAndOverlay(ctx, m) {
       R.hud(ctx, this);
@@ -130,17 +201,17 @@
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       } else if (m.phase === 'fight' && m.fightFrames < 420) {
-        const tx = B.Input; R.text(ctx, `${tx.label('atk')} ATTACK   ${tx.label('high')} HIGH   ${tx.label('low')} LOW   ${tx.label('block')} BLOCK   ${tx.label('sp1')}/${tx.label('sp2')} SPECIALS`, 240, 256, '#a8905a', { align: 'center' });
+        const tx = B.Input; const sp = f[0].def.moves.special1 ? `   ${tx.label('sp1')}/${tx.label('sp2')} SPECIALS` : ''; R.text(ctx, `${tx.label('atk')} ATTACK   ${tx.label('high')} HIGH   ${tx.label('low')} LOW   ${tx.label('block')} BLOCK   ${tx.label('crouch')} CROUCH${sp}`, 240, 256, '#a8905a', { align: 'center' });
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       }
     }
     drawTitle(ctx) {
-      this.drawScene(ctx, this.title, false); ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(0, 0, K.W, K.H);
+      this.cam.snap(this.title.fighters); this.drawScene(ctx, this.title, false); ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(0, 0, K.W, K.H);
       R.text(ctx, 'BRED TO KILL', 240, 28, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       R.text(ctx, "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, 50, '#d8d0c0', { align: 'center' });
-      this.drawMenu(ctx, null, this.items(), 150, 62);
-      R.text(ctx, 'COMBAT PROTOTYPE  -  PHASE 1', 240, 250, '#6a5a50', { align: 'center' });
+      this.drawMenu(ctx, null, this.items(), 150, B.Save.has() ? 58 : 66);
+      R.text(ctx, 'EARLY PROGRESSION  -  PHASE 1B', 240, 250, '#6a5a50', { align: 'center' });
     }
     drawMenu(ctx, title, items, x, y) {
       const w = 180, h = 22 + items.length * 16 + (title ? 16 : 0);
@@ -149,11 +220,11 @@
       items.forEach((s, i) => { const sel = i === this.menuSel; if (sel) R.panel(ctx, x + 8, cy - 3, w - 16, 14, 'sel'); R.text(ctx, s, x + w / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
     }
     drawControls(ctx) {
-      ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(0, 0, K.W, K.H); R.panel(ctx, 100, 14, 280, 242);
+      ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(0, 0, K.W, K.H); R.panel(ctx, 100, 10, 280, 250);
       R.text(ctx, 'CONTROLS', 240, 24, '#f5b53a', { align: 'center' });
-      const acts = Object.keys(B.ACTION_LABEL); let y = 42;
-      acts.forEach((a, i) => { const sel = i === this.sel; if (sel) R.panel(ctx, 108, y - 3, 264, 15, 'sel'); R.text(ctx, B.ACTION_LABEL[a], 118, y, sel ? '#ffe08a' : '#a8905a'); R.text(ctx, In.rebind === a ? 'PRESS A KEY...' : In.label(a), 360, y, In.rebind === a ? '#ff3a2a' : '#d8d0c0', { align: 'right' }); y += 15; });
-      const sel = this.sel === acts.length; if (sel) R.panel(ctx, 108, y - 3, 264, 15, 'sel'); R.text(ctx, 'RESET TO DEFAULTS', 240, y, sel ? '#ffe08a' : '#a8905a', { align: 'center' });
+      const acts = Object.keys(B.ACTION_LABEL); let y = 36;
+      acts.forEach((a, i) => { const sel = i === this.sel; if (sel) R.panel(ctx, 108, y - 3, 264, 13, 'sel'); R.text(ctx, B.ACTION_LABEL[a], 118, y, sel ? '#ffe08a' : '#a8905a'); R.text(ctx, In.rebind === a ? 'PRESS A KEY...' : In.label(a), 360, y, In.rebind === a ? '#ff3a2a' : '#d8d0c0', { align: 'right' }); y += 13; });
+      const sel = this.sel === acts.length; if (sel) R.panel(ctx, 108, y - 3, 264, 13, 'sel'); R.text(ctx, 'RESET TO DEFAULTS', 240, y, sel ? '#ffe08a' : '#a8905a', { align: 'center' });
       R.text(ctx, 'ENTER: CHANGE KEY    ESC: BACK', 240, 242, '#6a5a50', { align: 'center' });
     }
     drawEnd(ctx) {
@@ -167,6 +238,7 @@
         if (i === 0) { R.text(ctx, r2[1], 330, y, '#f5b53a', { align: 'right' }); R.text(ctx, r2[2], 400, y, '#d8d0c0', { align: 'right' }); y += 12; return; }
         R.text(ctx, r2[0], 70, y, '#a8905a'); [0, 1].forEach(s => { let v = get(m.stats[s], r2[1]); R.text(ctx, typeof v === 'number' && v % 1 ? v.toFixed(0) : String(v), s ? 400 : 330, y, '#d8d0c0', { align: 'right' }); }); y += 11;
       });
+      if (this.mode === 'story') { const d = this.S(); R.text(ctx, win ? 'FIRST FIGHT WON:  +' + (this.reward || 0) + ' MONEY  (TOTAL ' + d.money + ')' : 'THE LEECH WINS THIS ONE. BLOCK ITS TELLS, THEN STRIKE BACK.', 240, 197, win ? '#f5b53a' : '#a8905a', { align: 'center' }); }
       this.menuSel = Math.min(this.menuSel, 1); const it = this.items(); y = 212;
       it.forEach((s, i) => { const sel = i === this.menuSel, x = 120 + i * 130; if (sel) R.panel(ctx, x - 6, y - 4, 112, 17, 'sel'); R.text(ctx, i === 0 ? 'REMATCH [R]' : 'TITLE [ESC]', x + 50, y, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); });
       if (this.menuSel === 0 && false) y = 0;

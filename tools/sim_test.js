@@ -1,6 +1,6 @@
 // headless rule tests: node tools/sim_test.js
 global.window = global;
-require('../data/creatures.js'); require('../src/combat.js');
+require('../data/creatures.js'); require('../data/forms.js'); require('../data/roster.js'); require('../src/combat.js');
 const B = window.BTK, K = B.K;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const I = (o = {}) => { const i = B.emptyInput(); Object.assign(i, o); return i; };

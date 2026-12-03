@@ -2,7 +2,7 @@
 Light from the lamps above: warm amber from the top, burgundy bounce. python tools/pit/pit.py -> assets/wip/pit/"""
 import math, random, os
 from PIL import Image
-W, H = 480, 270
+W, H = int(os.environ.get("ARENA_W", 480)), 270
 PAL = {k: tuple(int(v[i:i+2], 16) for i in (1, 3, 5)) for k, v in dict(
     k0='#0a0608', k1='#140c0f', k2='#1e1216',
     c0='#1b1413', c1='#2a1f1c', c2='#3b2c26', c3='#524034', c4='#715a48',

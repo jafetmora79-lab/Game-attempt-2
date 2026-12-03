@@ -2,7 +2,8 @@ import math, random
 from pit import *
 FLOOR_Y = 180
 LAMPS = [(99, 50), (152, 50), (316, 50)]
-PILLAR = (224, 256)
+_O = (W - 480) // 2
+PILLAR = (224 + _O, 256 + _O); VPXC = 240 + _O
 
 def wall():
     L = Layer('1 distant walls')
@@ -47,7 +48,7 @@ def structures():
         L.vline(x, 12, 30, 'k0'); L.vline(x + 1, 12, 30, 'c3')
     steel(L, 0, 30, W - 1, 34, vertical=False)
     # long rusty ceiling pipes
-    pipe(L, 0, 15, 215, 21); pipe(L, 262, 15, W - 1, 21)
+    pipe(L, 0, 15, PILLAR[0] - 9, 21); pipe(L, PILLAR[1] + 6, 15, W - 1, 21)
     pipe(L, 0, 24, 108, 28, ramp=('r0', 'r1', 'r2', 'r3', 'r4'))
     # vertical pipes either side of the centre pillar, with an elbow into the wall
     pipe(L, 205, 34, 211, 178, vertical=True); pipe(L, 269, 34, 275, 178, vertical=True)
@@ -92,7 +93,7 @@ def crowd():
             side = rnd.choice((-1, 1)); ax = cx + side * (half - 1)
             for i in range(13): L.px(ax + side * (i // 4), hy + 7 - i, 'k1'); L.px(ax + side * (i // 4) + side, hy + 7 - i, 'k1'); L.px(ax + side * (i // 4) + 2 * side, hy + 7 - i, 'k1')
             L.rect(ax + side * 3 - 2, hy - 8, ax + side * 3 + 1, hy - 5, 'k1'); L.px(ax + side * 3 - 2, hy - 8, 'b3')
-    for lo, hi in ((20, 212), (262, 460)):
+    for lo, hi in ((20, PILLAR[0] - 12), (PILLAR[1] + 6, W - 20)):
         x = lo + 6
         while x < hi:
             person(x + rnd.randint(-1, 1), 119 + rnd.randint(-2, 2), rnd.random() < .5, rnd.random() < .45)
@@ -110,7 +111,7 @@ def fences():
     L = Layer('4 containment fences and pillars')
     rnd = random.Random(8)
     TOP, BOT = 112, 174
-    for lo, hi in ((20, 224), (256, 460)):
+    for lo, hi in ((20, PILLAR[0]), (PILLAR[1], W - 20)):
         # chain link: crossed diagonals every 5px
         for y in range(TOP + 3, BOT):
             for x in range(lo, hi):
@@ -120,7 +121,7 @@ def fences():
         steel(L, lo, TOP, hi, TOP + 4, vertical=False); steel(L, lo, BOT - 3, hi, BOT + 1, vertical=False)
         for x in range(lo, hi, 36 if lo < 100 else 34): steel(L, x, TOP - 3, x + 4, BOT + 1)                 # posts
     # side pillars
-    for x0, x1 in ((0, 21), (459, 479)):
+    for x0, x1 in ((0, 21), (W - 21, W - 1)):
         steel(L, x0, 0, x1, FLOOR_Y + 2)
         for y in (40, 90, 150): rivet(L, x0 + 6, y); rivet(L, x1 - 8, y)
         L.rect(x0, 112, x1, 124, 'y0')                                                                    # hazard band
@@ -129,7 +130,7 @@ def fences():
         L.hline(x0, x1, 112, 'k0'); L.hline(x0, x1, 124, 'k0')
         for y in range(40, 110, 3): L.px(x0 + 12, y, 'r1')                                                # rust streak
         # red emergency light
-        cx = 10 if x0 == 0 else 469
+        cx = 10 if x0 == 0 else W - 11
         L.rect(cx - 5, 66, cx + 5, 84, 'k0'); L.rect(cx - 4, 67, cx + 4, 83, 'c2'); L.rect(cx - 3, 70, cx + 3, 80, 'b2')
         L.rect(cx - 2, 72, cx + 2, 78, 'rd'); L.px(cx - 1, 73, 'rd2'); L.px(cx - 1, 74, 'rd2')
     # the central pillar
@@ -160,6 +161,7 @@ def fences():
 def floor():
     L = Layer('5 fighting surface')
     rnd = random.Random(2)
+    VPX = VPXC; KR = int(max(VPX, W - VPX) / 34) + 2
     VPY = 96                                                          # the floor's vanishing height
     L.rect(0, FLOOR_Y + 3, W - 1, H - 1, 'c1')
     # back edge: a metal kickplate with a hot lit top
@@ -167,27 +169,27 @@ def floor():
     # seams: horizontal rows spaced wider toward the viewer, verticals converging on the vanishing point
     rows = [188, 199, 213, 231, 254]
     for y in rows: L.hline(0, W - 1, y, 'k0'); L.hline(0, W - 1, y + 1, 'c3')
-    for k in range(-9, 10):
-        xb = 240 + k * 64
+    for k in range(-KR, KR + 1):
+        xb = VPX + k * 64
         for y in range(FLOOR_Y + 6, H):
-            x = round(240 + (xb - 240) * (y - VPY) / (H - VPY))
+            x = round(VPX + (xb - VPX) * (y - VPY) / (H - VPY))
             if 0 <= x < W: L.px(x, y, 'k0'); L.px(x + 1, y, 'c2')
     # plate tone: alternate plates a step lighter/darker so the surface reads as separate panels
     for yi in range(len(rows) - 1):
         y0, y1 = rows[yi] + 2, rows[yi + 1] - 1
-        for k in range(-9, 9):
+        for k in range(-KR, KR):
             if (k + yi) % 2: continue
             for y in range(y0, y1 + 1):
-                xa = round(240 + (240 + k * 64 - 240) * (y - VPY) / (H - VPY)); xb2 = round(240 + ((k + 1) * 64) * (y - VPY) / (H - VPY))
+                xa = round(VPX + (k * 64) * (y - VPY) / (H - VPY)); xb2 = round(VPX + ((k + 1) * 64) * (y - VPY) / (H - VPY))
                 for x in range(xa + 2, xb2):
                     if 0 <= x < W and (x + y) % 2 == 0 and L.get(x, y)[:3] == PAL['c1']: L.px(x, y, 'c2')
     # rivets at plate corners
     for y in rows:
-        for k in range(-9, 10):
-            x = round(240 + (k * 64) * (y - VPY) / (H - VPY)) + 4
+        for k in range(-KR, KR + 1):
+            x = round(VPX + (k * 64) * (y - VPY) / (H - VPY)) + 4
             if 4 < x < W - 6: rivet(L, x, y + 3)
     # the central drainage grate
-    gx0, gx1, gy0, gy1 = 204, 276, 232, 246
+    gx0, gx1, gy0, gy1 = 204 + _O, 276 + _O, 232, 246
     L.rect(gx0 - 1, gy0 - 1, gx1 + 1, gy1 + 1, 'c0'); L.rect(gx0, gy0, gx1, gy1, 'c0')
     for x in range(gx0 + 2, gx1, 3): L.vline(x, gy0 + 1, gy1 - 1, 'c2')
     for y in (gy0 + 6,): L.hline(gx0, gx1, y, 'c3')

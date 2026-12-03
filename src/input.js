@@ -1,8 +1,8 @@
 /* Configurable action mappings (saved in localStorage) + per-tick input snapshots with press edges. */
 (function () {
   const B = window.BTK;
-  B.DEFAULT_KEYS = { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], crouch: ['KeyS'], atk: ['KeyJ'], high: ['KeyK'], low: ['KeyL'], block: ['Space'], sp1: ['KeyU'], sp2: ['KeyI'], pause: ['Escape'] };
-  B.ACTION_LABEL = { left: 'MOVE LEFT', right: 'MOVE RIGHT', jump: 'JUMP / LEAP', crouch: 'CROUCH', atk: 'REGULAR ATTACK', high: 'HIGH ATTACK', low: 'LOW ATTACK', block: 'BLOCK', sp1: 'SPECIAL 1', sp2: 'SPECIAL 2', pause: 'PAUSE' };
+  B.DEFAULT_KEYS = { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], crouch: ['KeyS'], atk: ['KeyJ'], high: ['KeyK'], low: ['KeyL'], block: ['Space'], sp1: ['KeyU'], sp2: ['KeyI'], feed: ['KeyF'], evolve: ['KeyE'], pause: ['Escape'] };
+  B.ACTION_LABEL = { left: 'MOVE LEFT', right: 'MOVE RIGHT', jump: 'JUMP / LEAP', crouch: 'CROUCH', atk: 'REGULAR ATTACK', high: 'HIGH ATTACK', low: 'LOW ATTACK', block: 'BLOCK', sp1: 'SPECIAL 1', sp2: 'SPECIAL 2', feed: 'FEED', evolve: 'EVOLVE', pause: 'PAUSE' };
   const Input = B.Input = {
     keys: JSON.parse(JSON.stringify(B.DEFAULT_KEYS)), down: new Set(), edge: new Set(), menuQ: [], rebind: null,
     load() { try { const k = JSON.parse(localStorage.getItem('btk.keys')); if (k) Object.keys(k).forEach(a => { if (this.keys[a] && Array.isArray(k[a])) this.keys[a] = k[a]; }); } catch (e) {} },

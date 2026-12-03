@@ -3,13 +3,15 @@
 (function () {
   const B = window.BTK, K = B.K;
   const R = B.Render = { img: {}, tints: {}, fx: null };
-  const LAYERS = ['1_distant_walls', '2_background_pipes_and_structures', '3_spectator_silhouettes', '4_containment_fences_and_pillars', '5_fighting_surface', '6_foreground_pipes_and_barriers', '7_lighting_and_environmental_details'];
+  // the world art is 1200 px wide (2.5 screens): layers 1 and 3 scroll slower than the camera (depth), the rest move 1:1 with the fighters
+  const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [0.85, 1, 0.93, 1, 1, 1, 1];
   const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'icon_bite', 'icon_lash', 'icon_lunge', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src + '?v=' + (B.VERSION || 1); });
   R.loadAll = async function (defs, onProgress) {
     const jobs = [];
-    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/the_pit/${n}.png`])); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`]));
+    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`]));
     defs.forEach(d => { d.sheets = {}; Object.keys(d.anims).forEach(a => jobs.push([d, `${d.dir}${a}.png`, a])); });
+    R.defs = defs;
     let done = 0;
     await Promise.all(jobs.map(async j => { const im = await load(j[1]); if (typeof j[0] === 'string') R.img[j[0]] = im; else j[0].sheets[j[2]] = im; onProgress && onProgress(++done / jobs.length); }));
   };
@@ -40,7 +42,16 @@
   R.panel = (ctx, x, y, w, h, sel) => R.slice(ctx, R.img[sel === 'sel' ? 'button_sel' : sel === 'btn' ? 'button' : 'panel'], x, y, w, h);
 
   // ------------------------------------------------------------------ scene
-  R.arena = function (ctx, upTo) { for (let i = 0; i < upTo; i++) ctx.drawImage(R.img['L' + LAYERS[i]], 0, 0); };
+  R.arena = function (ctx, camX, from, to) {
+    for (let i = from || 0; i < (to == null ? 5 : to); i++) ctx.drawImage(R.img['L' + LAYERS[i]], -Math.round(camX * PARALLAX[i]), 0);
+  };
+  R.portrait = function (ctx, d, px, py) {      // 32x32 window on the creature's idle frame (no scaling)
+    const key = d.portrait && d.portrait.split('/').pop().replace('.png', '');
+    if (key && R.img[key]) { ctx.drawImage(R.img[key], px, py); return; }
+    const sh = d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.save(); ctx.beginPath(); ctx.rect(px, py, 32, 32); ctx.clip(); ctx.fillStyle = '#1b0e10'; ctx.fillRect(px, py, 32, 32);
+    const cx = ax + (d.nativeFacing === -1 ? -4 : 4), cy = ay - Math.min(26, ay * 0.55);
+    ctx.drawImage(sh, 0, 0, cw, ch, px + 16 - cx, py + 16 - cy, cw, ch); ctx.restore();
+  };
   R.flash = document.createElement('canvas');
   R.fighter = function (ctx, f) {
     const d = f.def, sheet = d.sheets[f.anim] || d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor;
@@ -63,7 +74,7 @@
     const m = f.moveDef;
     if (m && m.trail && f.activeNow) {      // lash streak: a pixel arc along the strike
       ctx.fillStyle = 'rgba(216,208,192,0.85)';
-      for (let i = 0; i <= 40; i++) { const t = i / 40, px = x + f.facing * (24 + t * 120), py = y - 70 + Math.sin(t * Math.PI) * -14 + t * 12; ctx.fillRect(Math.round(px), Math.round(py), 2, 1); }
+      const bx = m.box; for (let i = 0; i <= 40; i++) { const t = i / 40, px = x + f.facing * (bx.x + t * bx.w), py = y + bx.y + bx.h * 0.5 + Math.sin(t * Math.PI) * -10 + t * 8; ctx.fillRect(Math.round(px), Math.round(py), 2, 1); }      // the streak is exactly the lash's hitbox span
     }
   };
   R.fx = function (ctx, m) {
@@ -71,7 +82,7 @@
   };
   R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, p.x, p.y, p.col, { align: 'center', outline: true }); }); };
   R.lamps = function (ctx, t) {      // restrained lamp flicker over the baked lighting layer
-    [[99, 50], [152, 50], [316, 50]].forEach(([lx, ly], i) => {
+    [[99, 50], [152, 50], [316, 50], [929, 50], [982, 50]].forEach(([lx, ly], i) => {
       const fl = 0.05 + 0.025 * Math.sin(t * 0.07 + i * 2) + (((t + i * 37) % 211) < 3 ? -0.04 : 0);
       ctx.fillStyle = `rgba(245,181,58,${Math.max(0, fl)})`; ctx.fillRect(lx - 14, ly + 12, 28, 6); ctx.fillRect(lx - 22, ly + 18, 44, 8); ctx.fillRect(lx - 30, ly + 26, 60, 12);
     });
@@ -92,7 +103,7 @@
     g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = f.hp / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
     [0, 1].forEach(i => {
       const f = F[i], d = f.def, left = i === 0, bx = left ? 46 : 480 - 46 - 150, px = left ? 4 : 436;
-      ctx.drawImage(R.img[d.portrait.split('/').pop().replace('.png', '')], px + 4, 8); ctx.drawImage(R.img.portrait_frame, px, 4);
+      R.portrait(ctx, d, px + 4, 8); ctx.drawImage(R.img.portrait_frame, px, 4);
       if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px + 4, 8, 32, 32); }
       R.text(ctx, d.name, left ? bx : bx + 150, 3, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right' });
       bar(ctx, bx + 4, 18, 142, 6, f.hp / f.stats.hp, COL.hp, !left, g.ghost[i]); ctx.drawImage(R.img.bar_hp, bx, 14);
@@ -106,9 +117,9 @@
     const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 8, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // the player's two abilities
     const f = F[0];
-    [['sp1', 'U'], ['sp2', 'I']].forEach(([a, key], i) => {
+    if (g.match && !g.noHud) [['sp1', 'U'], ['sp2', 'I']].forEach(([a, key], i) => {
       const mv = f.def.moves[a === 'sp1' ? 'special1' : 'special2']; if (!mv) return; const ix = 46 + i * 74, iy = 58, ready = f.bio >= mv.bioCost && f.st >= mv.stamina;
-      ctx.drawImage(R.img.icon_frame, ix, iy); ctx.drawImage(R.img[mv.icon.split('/').pop().replace('.png', '')], ix + 3, iy + 3);
+      ctx.drawImage(R.img.icon_frame, ix, iy); ctx.drawImage(R.img[(mv.icon || (a === 'sp1' ? 'icon_bite' : 'icon_lash')).split('/').pop().replace('.png', '')], ix + 3, iy + 3);
       if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(ix + 3, iy + 3, 16, 16); }
       else if (Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(ix, iy + 22, 22, 1); }
       R.text(ctx, Input_label(a), ix + 24, iy + 2, ready ? '#d8d0c0' : '#6a5a50', { shadow: false });
@@ -117,4 +128,30 @@
   };
   const Input_label = a => B.Input.label(a);
   B.Render.bar = bar;
+  /** the small training organism: drawn in code (temporary art - a final sprite is on the remaining-artwork list) */
+  R.organism = function (ctx, o, t) {
+    const x = Math.round(o.x), y = Math.round(o.y), dir = o.dir || -1, w = Math.round(Math.sin(o.wig * 0.3) * 1.2), fl = o.flash > 0;
+    const body = fl ? '#ffffff' : '#4ed08a', dark = fl ? '#ffffff' : '#1f6a46', lite = fl ? '#ffffff' : '#9cf0c4';
+    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(x - 9, K.GROUND, 18, 1);
+    if (o.state === 'dead') { ctx.fillStyle = '#4a0c10'; ctx.fillRect(x - 12, y - 3, 24, 3); ctx.fillStyle = dark; ctx.fillRect(x - 9, y - 6, 18, 3); ctx.fillStyle = '#7a1416'; ctx.fillRect(x - 4, y - 5, 5, 2);
+      if (o.carcass > 0) { ctx.fillStyle = '#1b0e10'; ctx.fillRect(x - 11, y - 12, 22, 3); ctx.fillStyle = '#3fbf80'; ctx.fillRect(x - 11, y - 12, Math.round(22 * o.carcass / B.TRAIN.perKill), 3); } return; }
+    ctx.fillStyle = dark; ctx.fillRect(x - 9, y - 6 + w, 6, 6); ctx.fillRect(x - 3, y - 8 - w, 7, 8); ctx.fillRect(x + 4, y - 6 + w, 5, 6);
+    ctx.fillStyle = body; ctx.fillRect(x - 8, y - 6 + w, 5, 5); ctx.fillRect(x - 3, y - 9 - w, 7, 8); ctx.fillRect(x + 4, y - 7 + w, 4, 5);
+    ctx.fillStyle = lite; ctx.fillRect(x - 2, y - 9 - w, 5, 1);
+    const hx = dir < 0 ? x - 13 : x + 8; ctx.fillStyle = body; ctx.fillRect(hx, y - 8, 5, 6); ctx.fillStyle = '#ff3a2a'; ctx.fillRect(hx + (dir < 0 ? 1 : 3), y - 7, 1, 1);
+    if (o.state === 'fight') { ctx.fillStyle = '#d8d0c0'; ctx.fillRect(hx + (dir < 0 ? -1 : 4), y - 4, 2, 1); }
+  };
+  R.trainHud = function (ctx, g) {
+    const tr = g.train, f = tr.f, d = f.def, T = B.TRAIN; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);
+    R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, f.hp / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
+    bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, 'STA', 160, 29, '#a8905a', { shadow: false });
+    const frac = tr.biomass / T.goal; R.text(ctx, 'BIOMASS  ' + Math.floor(tr.biomass) + ' / ' + T.goal, 330, 3, tr.ready ? '#9cf0c4' : '#3fbf80', { align: 'center' });
+    ctx.fillStyle = '#0a0608'; ctx.fillRect(238, 13, 184, 12); bar(ctx, 241, 16, 178, 6, frac, COL.bio); ctx.strokeStyle = '#524034'; ctx.strokeRect(238.5, 13.5, 183, 11);
+    if (tr.ready && Math.floor(g.t / 20) % 2) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(238, 26, 184, 1); }
+    R.text(ctx, 'KILLS ' + tr.kills, 330, 30, '#a8905a', { align: 'center', shadow: false });
+    if (tr.msgT > 0) { const a = Math.min(1, tr.msgT / 20); ctx.fillStyle = `rgba(10,6,8,${0.6 * a})`; ctx.fillRect(0, 232, 480, 16); ctx.globalAlpha = a; R.text(ctx, tr.msg, 240, 236, '#f5b53a', { align: 'center' }); ctx.globalAlpha = 1; }
+    if (tr.ready) { ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(120, 90, 240, 26); R.text(ctx, '[' + B.Input.label('evolve') + ']  EVOLVE TO STAGE II', 240, 99, Math.floor(g.t / 24) % 2 ? '#9cf0c4' : '#f5b53a', { align: 'center', outline: true }); }
+    if (tr.faint > 0) { ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(0, 0, 480, 270); R.text(ctx, 'EXHAUSTED', 240, 120, '#ff3a2a', { font: 'font_big', align: 'center', outline: true }); }
+    if (tr.frame < 700 && !tr.ready) R.text(ctx, `${B.Input.label('left')}/${B.Input.label('right')} MOVE   ${B.Input.label('atk')} BITE   ${B.Input.label('block')} BLOCK   ${B.Input.label('feed')} FEED`, 240, 256, '#a8905a', { align: 'center' });
+  };
 })();

@@ -3,7 +3,7 @@ foreground kept out of the combat space, aged signage. Builds on layers.py (the 
 import math, random
 import layers as A
 from pit import *
-LAMPS = A.LAMPS; FLOOR_Y = A.FLOOR_Y
+LAMPS = A.LAMPS; FLOOR_Y = A.FLOOR_Y; REDS = [10, W - 11]
 def h2(x, y, s=0):
     return ((x * 73856093) ^ (y * 19349663) ^ (s * 83492791)) % 1000 / 1000.0
 def lamp_i(x, y, reach=1.0):
@@ -194,7 +194,7 @@ def crowd():
         if pose == 'lean': limb(cx - sx, hy + 10, cx - sx - 6, hy + 14, 1)
         people.append((m, row, lit))
     poses = ['idle', 'fist_r', 'fist_l', 'both', 'cap', 'hood', 'point', 'lean', 'idle', 'fist_r', 'both', 'idle']
-    for lo, hi in ((24, 218), (262, 458)):
+    for lo, hi in ((24, A.PILLAR[0] - 6), (A.PILLAR[1] + 6, W - 22)):
         x = lo + 8
         while x < hi:                                                                          # back row: smaller, higher, fainter
             person(x + 5, 110 + rnd.randint(-3, 1), rnd.choice(poses), 'back', rnd.choice((0.85, 0.9, 1.0)), rnd.random() < .12); x += rnd.randint(14, 22)
@@ -331,7 +331,7 @@ def light():
             ang = rnd.random() * math.tau; rr = 18 + rnd.random() * 20
             x = int(lx + math.cos(ang) * rr * 1.3); y = int(ly + 4 + math.sin(ang) * rr * .6)
             if 38 < y < 76 and L.get(x, y)[3] == 0: L.rect(x, y, x + 1, y + 1, 'b1')
-    for cx in (10, 469):                                                                      # the red lamps: two solid steps of glow
+    for cx in REDS:                                                                      # the red lamps: two solid steps of glow
         for r, c in ((13, 'b1'), (8, 'b2')):
             for dy in range(-r, r + 1):
                 for dx in range(-r, r + 1):

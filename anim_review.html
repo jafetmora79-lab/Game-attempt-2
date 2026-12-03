@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><title>007 animation review</title>
+<style>body{background:#161c1a;color:#ddd;font:14px monospace;margin:16px}canvas{background:#2a3430;image-rendering:pixelated;border:1px solid #555}button,select{font:inherit;margin:2px}.row{display:flex;gap:16px;flex-wrap:wrap}</style>
+<h3>Specimen 007 - animation review (dev only)</h3>
+<div>Animation: <select id=sel></select> Speed: <select id=spd><option value=1>1x</option><option value=.5>1/2</option><option value=.25>1/4</option></select>
+<button id=play>pause</button><button id=prev>&lt;</button><button id=next>&gt;</button> <span id=info></span></div>
+<div class=row><canvas id=c width=400 height=300></canvas><canvas id=c2 width=400 height=300></canvas></div>
+<p>Left = selected. Right = the old game animation of the same move for comparison (idle/walk/crouch use the old 160px sheets).</p>
+<script>
+const D='assets/sprites/specimen007/', P='assets/source/pixellab/form6/';
+const strip=(p,n,w,t)=>({kind:'strip',p,n,w,t}), files=(pre,n,t)=>({kind:'files',pre,n,t});
+const A={
+ 'RIG idle (in game)':[strip(D+'idle.png',16,200,4),strip(D+'old160/idle.png',16,160,4)],
+ 'RIG walk (in game)':[strip(D+'walk.png',8,200,5),strip(D+'old160/walk.png',8,160,5)],
+ 'RIG crouch (in game)':[strip(D+'crouch.png',4,200,6),strip(D+'old160/crouch.png',4,160,6)]};
+for(const k of ['attack','high','low','special1','special2']) A['RIG '+k+' (rejected candidate)']=[strip('docs/rig007/candidates/'+k+'.png',9,200,5),strip(D+'old160/'+k+'.png',9,160,5)];
+for(const [k,n] of [['atk','regular'],['high','high'],['low','low'],['bite','bite'],['lash','tendril lash']]) A['PIXELLAB '+n+' (trial)']=[files(P+k+'_',9,6),strip(D+'old160/'+({atk:'attack',high:'high',low:'low',bite:'special1',lash:'special2'})[k]+'.png',9,160,5)];
+const sel=document.getElementById('sel');for(const k in A)sel.add(new Option(k,k));
+const load=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=s+'?v='+Date.now()});
+let cur=null,fr=0,t=0,playing=true;
+async function setAnim(){const [a,b]=A[sel.value];cur={};
+ for(const [key,d] of [['a',a],['b',b]]){ if(d.kind=='strip'){const im=await load(d.p);cur[key]={n:d.n,t:d.t,draw:(x,f,ox,oy)=>x.drawImage(im,f*d.w,0,d.w,120,ox,oy,d.w*2,240),w:d.w}}
+  else{const ims=[];for(let i=0;i<d.n;i++)ims.push(await load(d.pre+i+'.png'));cur[key]={n:ims.filter(Boolean).length,t:d.t,draw:(x,f,ox,oy)=>{const im=ims[f];if(im)x.drawImage(im,ox,oy+20,148*2,112*2)},w:148}}}
+ fr=0;t=0}
+function draw(){for(const [id,key] of [['c','a'],['c2','b']]){const cv=document.getElementById(id),x=cv.getContext('2d');x.imageSmoothingEnabled=false;x.clearRect(0,0,400,300);const o=cur&&cur[key];if(!o)continue;
+ x.strokeStyle='#445';x.beginPath();x.moveTo(0,252);x.lineTo(400,252);x.stroke();o.draw(x,fr%o.n,(400-o.w*2)/2,10)}
+ document.getElementById('info').textContent=cur?'frame '+(fr%cur.a.n+1)+'/'+cur.a.n:''}
+let last=0;function loop(ts){const s=+document.getElementById('spd').value;if(cur&&playing&&ts-last>(cur.a.t*1000/60)/s){last=ts;fr++}draw();requestAnimationFrame(loop)}
+sel.onchange=setAnim;play.onclick=()=>{playing=!playing;play.textContent=playing?'pause':'play'};prev.onclick=()=>{playing=false;play.textContent='play';fr=(fr+cur.a.n-1)%cur.a.n};next.onclick=()=>{playing=false;play.textContent='play';fr++};
+setAnim().then(()=>requestAnimationFrame(loop));
+</script>

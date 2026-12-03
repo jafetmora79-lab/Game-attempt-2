@@ -55,3 +55,4 @@ thinner and moved details between frames (the same problem as before), so the re
 
 ## Phase 3c (laboratory v2 from the user's concept art)
 The user's own concept images (`assets/reference/concept/`) were cleaned of HUD and the creature (tools/concept_guides.py), downscaled to 480x270 and used only as an init-image layout guide for `create-image-pixflux-background` (strength 260, two 400x268 halves joined at x=336). The shipped art is PixelLab output, not a conversion of the concept. Credits about 4 for the lab, plus about 5 for an unused arena attempt (inpaint-v3 needs Tier 2). Balance 1,834 / 2,000.
+Arena v2 (from the user's arena concept): sides are built from different concept sections (no mirroring), then 5 chained 400x268 windows (init = previous window's right half), colour-matched across the width. 8 credits for two earlier attempts (seams, rejected) + 5 for the chain. Balance 1,826 / 2,000. Scripts: tools/arena_chain.py, tools/build_pl_env.py.

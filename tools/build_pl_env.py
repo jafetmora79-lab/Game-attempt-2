@@ -36,3 +36,6 @@ W.putalpha(255); W.save('assets/lab/lab_bg.png'); json.dump(pos, open('assets/la
 
 # ---- lab v2 (from the user's concept art as layout guide; see tools/concept_guides.py): final composite replaces the earlier assembly
 import shutil; shutil.copy(E_ + 'labC_join.png', 'assets/lab/lab_bg.png')
+
+# ---- arena v2: chained PixelLab world from the user's concept (tools/arena_chain.py), colour-matched across its width
+a2 = Image.new('RGBA', (1200, 270)); a2.paste(Image.open(E_ + 'arenaE_graded.png').convert('RGBA'), (0, 0)); a2.paste(a2.crop((0, 267, 1200, 268)), (0, 268)); a2.paste(a2.crop((0, 267, 1200, 268)), (0, 269)); a2.putalpha(255); a2.save('assets/arena/world/1.png')

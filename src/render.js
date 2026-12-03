@@ -9,7 +9,7 @@
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src + '?v=' + (B.VERSION || 1); });
   R.loadAll = async function (defs, onProgress) {
     const jobs = [];
-    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`]));
+    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png']);
     defs.forEach(d => { d.sheets = {}; Object.keys(d.anims).forEach(a => jobs.push([d, `${d.dir}${a}.png`, a])); });
     R.defs = defs;
     let done = 0;
@@ -81,12 +81,7 @@
     m.particles.forEach(p => { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); });
   };
   R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, p.x, p.y, p.col, { align: 'center', outline: true }); }); };
-  R.lamps = function (ctx, t) {      // restrained lamp flicker over the baked lighting layer
-    [[99, 50], [152, 50], [316, 50], [929, 50], [982, 50]].forEach(([lx, ly], i) => {
-      const fl = 0.05 + 0.025 * Math.sin(t * 0.07 + i * 2) + (((t + i * 37) % 211) < 3 ? -0.04 : 0);
-      ctx.fillStyle = `rgba(245,181,58,${Math.max(0, fl)})`; ctx.fillRect(lx - 14, ly + 12, 28, 6); ctx.fillRect(lx - 22, ly + 18, 44, 8); ctx.fillRect(lx - 30, ly + 26, 60, 12);
-    });
-  };
+  R.lamps = function () {};      // the PixelLab arena has its own baked lamps
 
   // ------------------------------------------------------------------ HUD
   const ramp = (c, lo, mid, hi) => ({ lo, mid, hi });

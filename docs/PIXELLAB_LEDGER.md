@@ -49,3 +49,6 @@ thinner and moved details between frames (the same problem as before), so the re
 
 ## Phase 3 (laboratory)
 **0 credits** spent (laboratory art is drawn in code). Earlier in the 007 animation pass: 5 attack-trial jobs, **15 credits** (balance 1,881 -> 1,866). Balance verified before this phase: 1,866 of 2,000.
+
+## Phase 3b (laboratory and fight background redone with PixelLab)
+`create-image-pixflux-background`, side view, 400x268 (max width 400; sizes divisible by 4). Lab: 3 isometric tries (rejected), 2 flat walls (labwall_2 used), tank x2, analyzer, terminal, medical x2, generator. Arena: 3 text-only tries (perspective, rejected), 5 init-image strength tests (60-600), 3 final panels (init = slices of the old arena, strength 130). About **32 credits**, balance 1,866 -> 1,843 (see `pixellab_ledger.csv` for per-job rows). Composition is local (`tools/build_pl_env.py`): no scaling, tank is a 9-slice nearest stretch. Old arena layers kept in `assets/arena/world/orig/`.

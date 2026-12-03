@@ -52,3 +52,6 @@ thinner and moved details between frames (the same problem as before), so the re
 
 ## Phase 3b (laboratory and fight background redone with PixelLab)
 `create-image-pixflux-background`, side view, 400x268 (max width 400; sizes divisible by 4). Lab: 3 isometric tries (rejected), 2 flat walls (labwall_2 used), tank x2, analyzer, terminal, medical x2, generator. Arena: 3 text-only tries (perspective, rejected), 5 init-image strength tests (60-600), 3 final panels (init = slices of the old arena, strength 130). About **32 credits**, balance 1,866 -> 1,843 (see `pixellab_ledger.csv` for per-job rows). Composition is local (`tools/build_pl_env.py`): no scaling, tank is a 9-slice nearest stretch. Old arena layers kept in `assets/arena/world/orig/`.
+
+## Phase 3c (laboratory v2 from the user's concept art)
+The user's own concept images (`assets/reference/concept/`) were cleaned of HUD and the creature (tools/concept_guides.py), downscaled to 480x270 and used only as an init-image layout guide for `create-image-pixflux-background` (strength 260, two 400x268 halves joined at x=336). The shipped art is PixelLab output, not a conversion of the concept. Credits about 4 for the lab, plus about 5 for an unused arena attempt (inpaint-v3 needs Tier 2). Balance 1,834 / 2,000.

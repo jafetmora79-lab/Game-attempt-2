@@ -4,9 +4,9 @@
   const B = window.BTK, K = B.K, R = B.Render, L = B.Lab, C = B.LAB;
   const AMB = '#f5b53a', TXT = '#d8d0c0', DIM = '#a8905a', RED = '#ff3a2a', GRN = '#3fbf80', GRY = '#6a5a4a', ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
   const ST = {
-    analyzer: { x: 2, y: 83, w: 88, h: 133, label: 'GENETIC ANALYZER', side: 'right' }, medical: { x: 92, y: 88, w: 54, h: 128, label: 'MEDICAL STATION', side: 'right' },
-    chamber: { x: 146, y: 32, w: 146, h: 186, label: 'CONTAINMENT CHAMBER', side: 'right' }, lab: { x: 296, y: 101, w: 76, h: 115, label: 'LAB UPGRADES', side: 'left' },
-    terminal: { x: 374, y: 122, w: 104, h: 94, label: 'COMPUTER TERMINAL', side: 'left' } };
+    analyzer: { x: 8, y: 60, w: 130, h: 116, label: 'GENETIC ANALYZER', side: 'right' }, medical: { x: 140, y: 118, w: 34, h: 58, label: 'MEDICAL STATION', side: 'right' },
+    chamber: { x: 174, y: 10, w: 136, h: 180, label: 'CONTAINMENT CHAMBER', side: 'right' }, lab: { x: 324, y: 105, w: 42, h: 78, label: 'LAB UPGRADES', side: 'left' },
+    terminal: { x: 368, y: 98, w: 102, h: 86, label: 'COMPUTER TERMINAL', side: 'left' } };
   const ICON = { biomass: ['.xxx..', 'xxoxx.', 'xxxxxx', 'xxxxxx', '.xxxx.', '..xx..'], muscle: ['xoxoxx', 'xxxxxx', 'oxxoxx', 'xxxxxx', 'xoxxox', '.xxxx.'], bone: ['xx..xx', 'xxxxxx', '.xooxx', '.xxxxx', 'xxxxxx', 'xx..xx'],
     neural: ['.xxxx.', 'xoxxox', 'xxoxxx', 'xoxxxx', 'xxxoxx', '.xxxx.'], rare: ['..oo..', '.oxxo.', 'oxxxxo', 'oxxxxo', '.xxxx.', '..xx..'] };
   const icon = (ctx, m, x, y) => { const rows = ICON[m], col = B.MATERIALS[m].col; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, y - 1, 8, 8); rows.forEach((r, j) => { for (let i = 0; i < 6; i++) { const c = r[i]; if (c === '.') continue; ctx.fillStyle = c === 'o' ? '#fff3d0' : col; ctx.fillRect(x + i, y + j, 1, 1); } }); };
@@ -20,7 +20,7 @@
   const cable = (c, x0, y0, x1, y1, sag, col) => { c.fillStyle = col; const n = Math.abs(x1 - x0); for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag; c.fillRect(Math.round(x), Math.round(y), 1, 2); } };
   let BG = null;
   function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
-  const tankRect = { x: 160, y: 56, w: 118, h: 132 }, TCX = 219;
+  const tankRect = { x: 186, y: 72, w: 118, h: 100 }, TCX = 245, TBASE = 172;
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null };
   L.enter = function (g, msg) { ui.open = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
   L.say = (s, col) => { ui.msg = s; ui.msgT = 220; ui.msgCol = col || AMB; };
@@ -32,31 +32,27 @@
   const bar = (ctx, x, y, w, h, f, cols) => { ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#241618'; ctx.fillRect(x, y, w, h); const n = Math.round(w * Math.max(0, Math.min(1, f))); ctx.fillStyle = cols[1]; ctx.fillRect(x, y, n, h); ctx.fillStyle = cols[2]; ctx.fillRect(x, y, n, 1); };
   const panelRect = id => { const s = ST[id] || { side: 'right' }; return id === 'menu' ? { x: 170, y: 90, w: 140, h: 70 } : s.side === 'right' ? { x: 236, y: 20, w: 240, h: 230 } : { x: 4, y: 20, w: 340, h: 230 }; };
   function equipment(ctx, t, lv) {
-    let s = ST.analyzer;      // DNA monitor: a scan line sweeps the screen, vial LEDs blink
-    ctx.fillStyle = 'rgba(190,255,220,0.18)'; ctx.fillRect(s.x + 10, s.y + 10 + ((t >> 1) % 46), 56, 2);
-    [[14, '#ff3a2a'], [22, '#f5b53a'], [30, '#3fbf80']].forEach(([x, col], i) => { if ((t + i * 17) % 90 < 60) { ctx.fillStyle = col; ctx.fillRect(s.x + x, s.y + 117, 3, 3); } });
-    s = ST.medical; const pk = 0.5 + 0.5 * Math.sin(t * 0.08); ctx.fillStyle = `rgba(255,60,60,${0.1 + 0.25 * pk})`; ctx.fillRect(s.x + 14, s.y + 16, 24, 20);
-    s = ST.lab; const fl = 0.6 + 0.4 * Math.sin(t * 0.3 + Math.sin(t * 0.07) * 3); ctx.fillStyle = `rgba(255,${130 + Math.round(60 * fl)},40,${0.12 + 0.22 * fl})`; ctx.fillRect(s.x + 22, s.y + 28, 32, 30); glow(ctx, s.x + 38, s.y + 43, 22, '255,150,40', 0.18 + 0.2 * fl);
-    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < lv ? '#f5b53a' : '#2a1a14'; ctx.fillRect(s.x + 29 + i * 7, s.y + 10, 4, 4); }
-    if (t % 140 < 40) { ctx.fillStyle = 'rgba(200,190,180,0.25)'; const k = (t % 140); ctx.fillRect(s.x + 37 + Math.round(Math.sin(k / 5) * 2), s.y - 2 - k / 3, 4, 3); }
-    s = ST.terminal; for (let i = 0; i < 6; i++) { const w = 12 + ((i * 37 + (t >> 4) * 11) % 40); ctx.fillStyle = i === 5 && (t >> 4) % 2 ? '#d8ffe8' : '#0a5a2a'; ctx.fillRect(s.x + 20, s.y + 8 + i * 5, w, 2); }
-    ctx.fillStyle = 'rgba(200,255,220,0.12)'; ctx.fillRect(s.x + 18, s.y + 6 + ((t >> 1) % 32), 68, 2);
+    let s = ST.analyzer;      // DNA monitor: scan line sweeps the screen
+    ctx.fillStyle = 'rgba(190,255,220,0.22)'; ctx.fillRect(82, 92 + ((t >> 1) % 34), 48, 2);
+    s = ST.medical; const pk = 0.5 + 0.5 * Math.sin(t * 0.08); ctx.fillStyle = `rgba(255,60,60,${0.08 + 0.2 * pk})`; ctx.fillRect(s.x + 11, s.y + 13, 14, 16); glow(ctx, s.x + 17, s.y + 21, 16, '255,60,60', 0.08 + 0.12 * pk);
+    s = ST.lab; for (let i = 0; i < 3; i++) { ctx.fillStyle = i < lv ? '#f5b53a' : '#2a1a14'; ctx.fillRect(s.x + 6 + i * 7, s.y + 56, 4, 4); }
+    ctx.fillStyle = (t >> 4) % 2 ? 'rgba(255,60,60,0.35)' : 'rgba(255,60,60,0.12)'; ctx.fillRect(s.x + 30, s.y + 11, 12, 10);
+    s = ST.terminal; for (let i = 0; i < 5; i++) { const w = 10 + ((i * 37 + (t >> 4) * 11) % 28); ctx.fillStyle = i === 4 && (t >> 4) % 2 ? '#d8ffe8' : 'rgba(10,90,42,0.8)'; ctx.fillRect(390, 109 + i * 6, w, 2); }
+    ctx.fillStyle = 'rgba(200,255,220,0.14)'; ctx.fillRect(386, 106 + ((t >> 1) % 30), 70, 2);
     if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 4, s.y + 4, 4, 4); }
   }
   function chamber(ctx, g, t, evo) {
     const r = tankRect, d = evo ? null : B.STAGES[L.stage()], glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
-    const bands = ['#07211a', '#0a2c22', '#0d3a2a', '#114632', '#16553b', '#1c6644']; bands.forEach((b, i) => { ctx.fillStyle = b; ctx.fillRect(r.x, r.y + Math.round(r.h * i / 6), r.w, Math.ceil(r.h / 6)); });
-    ctx.fillStyle = `rgba(156,240,196,${0.05 + 0.07 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
-    for (let i = 0; i < 6; i++) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(r.x, r.y + 20 + i * 24 + ((t >> 3) % 2), r.w, 1); }
+    ctx.fillStyle = `rgba(4,40,24,${0.22 + 0.04 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(r.x + 20, r.y + r.h - 4, r.w - 40, 2);
-    if (evo) { const fr = Math.min(12, Math.floor(evo.t / C.evolveTicks)), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, 188 - 106, 148, 112); }
-    else { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, 188 - ay, cw, ch); }
+    if (evo) { const fr = Math.min(12, Math.floor(evo.t / C.evolveTicks)), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
+    else { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, TBASE - ay, cw, ch); }
     ctx.fillStyle = 'rgba(40,200,120,0.14)'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
     ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(r.x + 8, r.y + 4, 4, r.h - 12); ctx.fillRect(r.x + 16, r.y + 8, 1, r.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(r.x + r.w - 6, r.y, 6, r.h);
     ctx.restore();
-    glow(ctx, TCX, 118, 86, '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
+    glow(ctx, TCX, 122, 80, '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
   }
   L.drawScene = function (ctx, g, evo) {
     const t = g.t; ui.t = t; if (!BG) BG = buildBG(); ctx.drawImage(BG, 0, 0);
@@ -173,7 +169,7 @@
   };
   L.drawEvolve = function (ctx, g) {
     const e = g.ev; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); L.drawScene(ctx, g, e); const ph = e.t / e.dur, pulse = Math.sin(ph * Math.PI);
-    ctx.fillStyle = `rgba(10,6,8,${0.35 * (1 - pulse)})`; ctx.fillRect(0, 0, K.W, K.H); glow(ctx, TCX, 110, 120, '156,240,196', 0.25 + 0.35 * pulse); if (ph > 0.55 && ph < 0.62) { ctx.fillStyle = 'rgba(220,255,235,0.35)'; ctx.fillRect(0, 0, K.W, K.H); }
+    ctx.fillStyle = `rgba(10,6,8,${0.35 * (1 - pulse)})`; ctx.fillRect(0, 0, K.W, K.H); glow(ctx, TCX, 120, 120, '156,240,196', 0.25 + 0.35 * pulse); if (ph > 0.55 && ph < 0.62) { ctx.fillStyle = 'rgba(220,255,235,0.35)'; ctx.fillRect(0, 0, K.W, K.H); }
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 18); ctx.fillRect(0, 252, K.W, 18);
     T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to] + '   ' + B.STAGES[e.to].title, 240, 258, TXT, { align: 'center' });
     T(ctx, ph < 0.35 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : ph < 0.75 ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.', 240, 238, DIM, { align: 'center' }); if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });

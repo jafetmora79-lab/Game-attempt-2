@@ -33,3 +33,6 @@ def stretch(im, size, l, r, tp, b):
 tank = stretch(t, (TW, TH), L, R, T, Bm); tx, ty = 146, FLOOR - TH + 2; sh = Image.new('RGBA', (TW + 12, 5)); sh.paste((0, 0, 0, 120), (0, 0, TW + 12, 5)); W.alpha_composite(sh, (tx - 6, FLOOR - 3)); W.alpha_composite(tank, (tx, ty))
 pos['tank'] = [tx, ty, TW, TH, L, T, R, Bm]
 W.putalpha(255); W.save('assets/lab/lab_bg.png'); json.dump(pos, open('assets/lab/lab_pos.json', 'w')); print(pos)
+
+# ---- lab v2 (from the user's concept art as layout guide; see tools/concept_guides.py): final composite replaces the earlier assembly
+import shutil; shutil.copy(E_ + 'labC_join.png', 'assets/lab/lab_bg.png')

@@ -17,6 +17,9 @@
     fit() { const s = this.opts.scale || Math.max(1, Math.floor(Math.min(window.innerWidth / K.W, window.innerHeight / K.H))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
     async boot() {
       In.load(); In.attach(window); A.vol = SETTINGS.volume;
+      const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
+      this.canvas.addEventListener('mousemove', e => { const [x, y] = pos(e); B.Lab.move(x, y); });
+      this.canvas.addEventListener('mousedown', e => { A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i);
@@ -32,48 +35,42 @@
       this.cam.snap([tr.f]); this.state = 'training'; this.menuSel = 0; this.t = 0; this.back = 'training';
     }
     startHunt(def, o) {
-      o = o || {}; const d = this.S(), lv = B.feedingLevel; def = def || B.STAGES[Math.max(1, d.stage)]; const stage = Math.max(1, B.STAGES.indexOf(def)); this.mode = 'hunt';
-      const h = this.hunt = new B.Hunt(def, lv, { stage, contract: B.nextContract(stage, d.contractsDone), lootMul: Math.max(0.35, 1 - 0.3 * (d.hunts || 0)), diff: o.diff || 1 });
-      h.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); h.on('extract', () => this.extract()); h.on('contract', c => { d.money += c.bonus; (d.contractsDone = d.contractsDone || []).push(c.id); B.Save.save(); });
+      o = o || {}; const d = this.S(), lv = B.feedingLevel, L = B.Lab; const stage = Math.max(1, def ? B.STAGES.indexOf(def) : d.stage); def = L.bred(B.STAGES[stage]); this.mode = 'hunt';
+      const h = this.hunt = new B.Hunt(def, lv, { stage, contract: L.activeContract(), lootMul: Math.max(0.35, 1 - 0.3 * (d.hunts || 0)) * L.lootBonus(), diff: o.diff || 1 });
+      h.f.hp = h.f.stats.hp * L.hp(); h.tele = L.newTele();
+      h.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); h.on('extract', () => this.extract()); h.on('contract', c => { (d.contractsDone = d.contractsDone || []).push(c.id); (d.claim = d.claim || []).push(c.id); d.contract = null; B.Save.save(); });
       this.state = 'hunt'; this.back = 'hunt'; this.t = 0; this.menuSel = 0;
     }
     // ---- extraction: bank what the hunt carried, then the laboratory exchange
     extract() {
-      const h = this.hunt, d = this.S(), n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1; B.Save.save();
-      this.lab = { sel: 0, qty: {}, msg: n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED' }; this.state = 'lab'; this.menuSel = 0; B.sound('ok');
+      const h = this.hunt, d = this.S(), L = B.Lab, n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1;
+      L.setHp(h.f.hp / h.f.stats.hp); const un = L.commit(h.tele, { alive: true, extracted: true }); B.Save.save(); this.toLab((n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '')); B.sound('ok');
     }
-    surplus(k) { const d = this.S(), req = B.EVO_REQ[d.stage] || {}; return Math.max(0, ((d.inv || {})[k] || 0) - (req[k] || 0)); }
-    canEvolve() { const d = this.S(), req = B.EVO_REQ[d.stage]; return !!req && Object.keys(req).every(k => ((d.inv || {})[k] || 0) >= req[k]); }
-    labActions() {
-      const d = this.S(), a = [{ id: 'surplus', label: 'SELL ALL SURPLUS (KEEPS WHAT EVOLUTION NEEDS)', on: B.MAT_ORDER.some(k => this.surplus(k) > 0) }];
-      if (d.stage === 1) a.push({ id: 'evolve', label: this.canEvolve() ? 'EVOLVE: STAGE I -> STAGE II' : 'EVOLVE: NEED ' + Object.keys(B.EVO_REQ[1]).map(k => B.EVO_REQ[1][k] + ' ' + B.MATERIALS[k].short).join(' + '), on: this.canEvolve() });
-      else if (d.firstFight !== 'won') a.push({ id: 'fight', label: 'FIRST OFFICIAL CONTRACT: FIGHT THE LEECH', on: true });
-      a.push({ id: 'hunt', label: 'RETURN TO THE FEEDING GROUNDS', on: true }); return a;
-    }
-    labKey(k) {
-      const lab = this.lab, acts = this.labActions(), n = 5 + acts.length, d = this.S(); d.inv = d.inv || {};
-      if (k === 'up') lab.sel = (lab.sel + n - 1) % n; else if (k === 'down') lab.sel = (lab.sel + 1) % n; else if (k === 'back') return this.startHunt();
-      else if ((k === 'left' || k === 'right') && lab.sel < 5) { const m = B.MAT_ORDER[lab.sel], have = d.inv[m] || 0; lab.qty[m] = Math.max(1, Math.min(have || 1, (lab.qty[m] || 1) + (k === 'right' ? 1 : -1))); }
-      else if (k === 'ok') {
-        if (lab.sel < 5) { const m = B.MAT_ORDER[lab.sel], q = Math.min(lab.qty[m] || 1, d.inv[m] || 0); if (q > 0) { const req = (B.EVO_REQ[d.stage] || {})[m] || 0, cut = Math.max(0, req - ((d.inv[m] || 0) - q)); d.inv[m] -= q; d.money += q * B.MATERIALS[m].price; lab.msg = 'SOLD ' + q + ' ' + B.MATERIALS[m].short + ' FOR $' + q * B.MATERIALS[m].price + (cut ? ' - NOW SHORT FOR EVOLUTION' : ''); B.sound('loot'); lab.qty[m] = 1; B.Save.save(); } }
-        else { const a = acts[lab.sel - 5]; if (!a || !a.on) { B.sound('ui'); return; }
-          if (a.id === 'surplus') { let tot = 0; B.MAT_ORDER.forEach(m => { const s = this.surplus(m); if (s > 0) { d.inv[m] -= s; tot += s * B.MATERIALS[m].price; } }); d.money += tot; lab.msg = 'SOLD SURPLUS FOR $' + tot; B.sound('loot'); B.Save.save(); }
-          else if (a.id === 'evolve') this.evolveFromLab(); else if (a.id === 'fight') this.startFight(); else this.startHunt(); }
-      }
-    }
-    evolveFromLab() { const d = this.S(), req = B.EVO_REQ[d.stage]; Object.keys(req).forEach(k => { d.inv[k] -= req[k]; }); d.biomass = req.biomass || 0; B.Save.save(); this.startEvolve(); }
-    startEvolve() {
-      const d = this.S(); this.ev = { t: 0, dur: 13 * 40, from: d.biomass || B.TRAIN.goal }; this.state = 'evolve'; B.sound('guardbreak');
+    // ---- laboratory hub (see lab.js / labui.js / data/lab.js)
+    toLab(msg) { this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
+    toTitle() { this.state = 'title'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
+    beginEvolution() {
+      const L = B.Lab, from = L.stage(); if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
+      this.ev = { t: 0, from, to: from + 1, dur: 13 * B.LAB.evolveTicks, skippable: seen }; this.state = 'evolve'; L.ui.open = null; B.sound('guardbreak'); L.save();
     }
     finishEvolve() {
-      const d = this.S(); d.stage = 2; d.biomass = 0; d.evolved = true; d.firstFight = 'pending'; d.unlocked.stages = [1, 2]; B.Save.save(); this.state = 'card'; this.menuSel = 0; B.sound('ok');
+      const L = B.Lab, e = this.ev; L.lab().seenEvo[e.from] = true; L.applyEvolution(e.to); B.sound('bell');
+      const gain = e.to === 2 ? 'NEW: LEAP, CROUCH, HIGH/LOW STRIKES, BLOCK. THE LEECH WAITS AT THE TERMINAL.' : 'EVOLVED TO STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][e.to];
+      this.toLab(gain); L.ui.open = 'chamber'; L.ui.tab.chamber = 'status';
     }
-    startFight() {
-      const d = this.S(); this.mode = 'story'; this.player = B.STAGES[d.stage]; this.enemy = B.creatures.leechFirst; this.newMatch({ story: true }); this.back = 'match';
+    startEvolve() { this.ev = { t: 0, from: 1, to: 2, dur: 13 * B.LAB.evolveTicks, skippable: true }; this.state = 'evolve'; B.sound('guardbreak'); }   // developer room training chamber only
+    heroDef(stage) { return B.Lab.bred(B.STAGES[Math.max(1, stage)]); }
+    startFight(entry) {
+      const d = this.S(), L = B.Lab; entry = entry || B.LAB.champ[0]; if (!L.canEnter(entry)) return; this.fightEntry = entry;
+      this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
+      this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele();
     }
     storyEnd() {
-      const m = this.match, d = this.S(), won = m.result && m.result.winner === 0; if (this.rewarded) return; this.rewarded = true;
-      if (won) { d.firstFight = 'won'; d.wins++; d.money += 150; this.reward = 150; } else { d.losses++; this.reward = 0; }
+      const m = this.match, d = this.S(), L = B.Lab, won = m.result && m.result.winner === 0; if (this.rewarded) return; this.rewarded = true;
+      const e = this.fightEntry || B.LAB.champ[0], st = m.stats[0], f = m.fighters[0], T = { block: st.blocks, regular: st.hits.atk, special: st.hits.special, evade: st.evades, taken: st.taken };
+      this.unlockMsg = L.commit(T, { alive: won });
+      if (won) { const prize = L.prize(e); d.firstFight = 'won'; d.wins++; d.money += prize; this.reward = prize; L.setHp(f.hp / f.stats.hp); }
+      else { d.losses++; this.reward = 0; L.setHp(0.3); }
       B.Save.save();
     }
     newMatch(opts) {
@@ -103,8 +100,8 @@
         if (tr.ready && inp.pressed.evolve) { const d = this.S(); d.biomass = tr.biomass; B.Save.save(); this.startEvolve(); }
         if (tr.frame % 120 === 0) { this.S().biomass = tr.biomass; B.Save.save(); }
       } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp);
-      } else if (this.state === 'lab') { const inp = In.poll(); if (inp.pressed.evolve && this.canEvolve()) this.evolveFromLab();
-      } else if (this.state === 'evolve') { if (++this.ev.t >= this.ev.dur) this.finishEvolve(); }
+      } else if (this.state === 'lab') { In.poll();
+      } else if (this.state === 'evolve') { In.poll(); if (++this.ev.t >= this.ev.dur) this.finishEvolve(); }
       else if (this.state === 'match') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
@@ -122,9 +119,10 @@
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
     }
-    again() { if (this.mode === 'story') this.startFight(); else this.newMatch(); }
+    again() { if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
     menuKey(k) {
-      if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return this.labKey(k);
+      if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
+      if (this.state === 'evolve') { if (this.ev.skippable && (k === 'ok' || k === 'back')) this.finishEvolve(); return; }
       const it = this.items(); if (!it.length) return;
       if (k === 'up') { this.menuSel = (this.menuSel + it.length - 1) % it.length; B.sound('ui'); }
       else if (k === 'down') { this.menuSel = (this.menuSel + 1) % it.length; B.sound('ui'); }
@@ -135,14 +133,14 @@
         if (this.state === 'title' && s.startsWith('VOLUME')) { SETTINGS.volume = Math.max(0, Math.min(1, Math.round((SETTINGS.volume + d * 0.1) * 10) / 10)); A.setVol(SETTINGS.volume); saveSettings(); B.sound('ui'); }
       } else if (k === 'ok') {
         B.sound('ok'); const s = it[this.menuSel];
-        if (s === 'NEW GAME') { B.Save.reset(); this.startHunt(); }
-        else if (s === 'CONTINUE') { const n = B.Save.next(); if (n === 'hunt') this.startHunt(); else if (n === 'fight') { this.lab = { sel: 0, qty: {}, msg: '' }; this.state = 'lab'; this.menuSel = 0; } else this.startFight(); }
-        else if (s === 'BACK TO THE LAB') { this.lab = { sel: 0, qty: {}, msg: '' }; this.state = 'lab'; this.menuSel = 0; }
+        if (s === 'NEW GAME') { B.Save.reset(); this.toLab('YOUR LABORATORY. USE THE TERMINAL TO ENTER THE FEEDING GROUNDS.'); }
+        else if (s === 'CONTINUE') this.toLab();
+        else if (s === 'BACK TO THE LAB') this.toLab();
         else if (s === 'BEGIN THE FIRST FIGHT') this.startFight();
         else if (s === 'REMATCH') this.again();
         else if (s === 'RESUME') { this.state = this.back || 'match'; }
         else if (s === 'CONTROLS') { this.from = this.state; this.state = 'controls'; this.sel = 0; }
-        else if (s === 'QUIT TO TITLE') { this.state = 'title'; this.menuSel = 0; this.match = null; this.train = null; this.cam.snap(this.title.fighters); }
+        else if (s === 'QUIT TO TITLE') this.toTitle();
       } else if (k === 'back') { if (this.state === 'pause') this.state = this.back || 'match'; else if (this.state === 'end') { this.state = 'title'; this.menuSel = 0; this.cam.snap(this.title.fighters); } }
     }
     controlsKey(k) {
@@ -159,8 +157,8 @@
       if (this.state === 'title') return this.drawTitle(ctx);
       if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
       if (this.state === 'hunt' || (this.state === 'pause' && this.back === 'hunt')) { this.drawHunt(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
-      if (this.state === 'lab') return R.lab(ctx, this);
-      if (this.state === 'evolve') return this.drawEvolve(ctx);
+      if (this.state === 'lab') return B.Lab.draw(ctx, this);
+      if (this.state === 'evolve') return B.Lab.drawEvolve(ctx, this);
       if (this.state === 'card') return this.drawCard(ctx);
       if (this.state === 'training' || (this.state === 'pause' && this.back === 'training')) { this.drawTraining(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
       const m = this.match; this.drawScene(ctx, m, true);
@@ -257,7 +255,7 @@
       R.text(ctx, 'BRED TO KILL', 240, 28, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       R.text(ctx, "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, 50, '#d8d0c0', { align: 'center' });
       this.drawMenu(ctx, null, this.items(), 150, B.Save.has() ? 58 : 66);
-      R.text(ctx, 'EARLY PROGRESSION  -  PHASE 1B', 240, 250, '#6a5a50', { align: 'center' });
+      R.text(ctx, 'PHASE 3  -  THE LABORATORY', 240, 250, '#6a5a50', { align: 'center' });
     }
     drawMenu(ctx, title, items, x, y) {
       const w = 180, h = 22 + items.length * 16 + (title ? 16 : 0);

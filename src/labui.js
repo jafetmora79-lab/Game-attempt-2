@@ -4,9 +4,9 @@
   const B = window.BTK, K = B.K, R = B.Render, L = B.Lab, C = B.LAB;
   const AMB = '#f5b53a', TXT = '#d8d0c0', DIM = '#a8905a', RED = '#ff3a2a', GRN = '#3fbf80', GRY = '#6a5a4a', ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
   const ST = {
-    analyzer: { x: 4, y: 70, w: 76, h: 146, label: 'GENETIC ANALYZER', side: 'right' }, medical: { x: 82, y: 108, w: 38, h: 108, label: 'MEDICAL STATION', side: 'right' },
-    chamber: { x: 122, y: 30, w: 158, h: 186, label: 'CONTAINMENT CHAMBER', side: 'right' }, lab: { x: 286, y: 112, w: 58, h: 104, label: 'LAB UPGRADES', side: 'left' },
-    terminal: { x: 350, y: 96, w: 126, h: 120, label: 'COMPUTER TERMINAL', side: 'left' } };
+    analyzer: { x: 2, y: 83, w: 88, h: 133, label: 'GENETIC ANALYZER', side: 'right' }, medical: { x: 92, y: 88, w: 54, h: 128, label: 'MEDICAL STATION', side: 'right' },
+    chamber: { x: 146, y: 32, w: 146, h: 186, label: 'CONTAINMENT CHAMBER', side: 'right' }, lab: { x: 296, y: 101, w: 76, h: 115, label: 'LAB UPGRADES', side: 'left' },
+    terminal: { x: 374, y: 122, w: 104, h: 94, label: 'COMPUTER TERMINAL', side: 'left' } };
   const ICON = { biomass: ['.xxx..', 'xxoxx.', 'xxxxxx', 'xxxxxx', '.xxxx.', '..xx..'], muscle: ['xoxoxx', 'xxxxxx', 'oxxoxx', 'xxxxxx', 'xoxxox', '.xxxx.'], bone: ['xx..xx', 'xxxxxx', '.xooxx', '.xxxxx', 'xxxxxx', 'xx..xx'],
     neural: ['.xxxx.', 'xoxxox', 'xxoxxx', 'xoxxxx', 'xxxoxx', '.xxxx.'], rare: ['..oo..', '.oxxo.', 'oxxxxo', 'oxxxxo', '.xxxx.', '..xx..'] };
   const icon = (ctx, m, x, y) => { const rows = ICON[m], col = B.MATERIALS[m].col; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, y - 1, 8, 8); rows.forEach((r, j) => { for (let i = 0; i < 6; i++) { const c = r[i]; if (c === '.') continue; ctx.fillStyle = c === 'o' ? '#fff3d0' : col; ctx.fillRect(x + i, y + j, 1, 1); } }); };
@@ -19,31 +19,8 @@
   const vpipe = (c, x, y0, y1, w, col) => { c.fillStyle = col || '#4a3a34'; c.fillRect(x, y0, w, y1 - y0); c.fillStyle = '#6a5348'; c.fillRect(x, y0, 1, y1 - y0); c.fillStyle = '#241a18'; c.fillRect(x + w - 1, y0, 1, y1 - y0); for (let y = y0 + 20; y < y1 - 6; y += 46) { c.fillStyle = '#2a201c'; c.fillRect(x - 1, y, w + 2, 5); } };
   const cable = (c, x0, y0, x1, y1, sag, col) => { c.fillStyle = col; const n = Math.abs(x1 - x0); for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag; c.fillRect(Math.round(x), Math.round(y), 1, 2); } };
   let BG = null;
-  function buildBG() {
-    const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; const c = cv.getContext('2d');
-    c.fillStyle = '#150e0f'; c.fillRect(0, 0, K.W, K.H);
-    for (let y = 14; y < 214; y += 20) for (let x = -20; x < K.W; x += 40) { const o = (y / 20) % 2 ? 20 : 0; c.fillStyle = '#1d1314'; c.fillRect(x + o, y, 39, 19); c.fillStyle = '#251a1a'; c.fillRect(x + o, y, 39, 1); c.fillStyle = '#100a0b'; c.fillRect(x + o, y + 19, 40, 1); if ((x * 7 + y * 3) % 11 < 3) { c.fillStyle = '#2a1c18'; c.fillRect(x + o + 6, y + 6, 9, 3); } }
-    c.fillStyle = '#0c0708'; c.fillRect(0, 14, K.W, 18); pipe(c, 0, 17, K.W, 5, '#5a4034'); pipe(c, 0, 25, K.W, 4, '#3c2f2c'); vpipe(c, 6, 14, 214, 5); vpipe(c, 118, 28, 108, 4, '#5a4034'); vpipe(c, 284, 28, 112, 4, '#5a4034'); vpipe(c, 472, 14, 214, 5);
-    cable(c, 10, 32, 118, 32, 14, '#3a0e16'); cable(c, 122, 30, 284, 30, 10, '#2a2a2e'); cable(c, 288, 32, 470, 38, 16, '#4a1016'); cable(c, 14, 60, 80, 70, 8, '#2a2a2e'); cable(c, 346, 90, 400, 96, 6, '#3a0e16');
-    c.fillStyle = '#7a1c20'; for (let x = 20; x < 470; x += 38) { c.fillRect(x, 33 + Math.round(Math.sin(((x - 10) / 460) * Math.PI) * 5), 2, 2); }
-    [[64, 34], [380, 34]].forEach(([x, y]) => { box(c, x - 9, y - 4, 18, 6, '#2a2220', '#5a4a40', '#120c0c'); c.fillStyle = '#f5b53a'; c.fillRect(x - 6, y + 2, 12, 2); });
-    c.fillStyle = '#120c0d'; c.fillRect(0, 214, K.W, 56); c.fillStyle = '#2a1c1c'; c.fillRect(0, 214, K.W, 2);
-    for (let x = 0; x < K.W; x += 8) { c.fillStyle = '#1b1213'; c.fillRect(x, 218, 1, 52); } for (let y = 222; y < 270; y += 8) { c.fillStyle = '#1b1213'; c.fillRect(0, y, K.W, 1); }
-    for (let x = 0; x < K.W; x += 16) { c.fillStyle = '#d99a1a'; c.fillRect(x, 216, 8, 2); c.fillStyle = '#1a1010'; c.fillRect(x + 8, 216, 8, 2); }
-    let s = ST.analyzer; box(c, s.x, s.y, s.w, s.h, '#4c2e26', '#7a4a3a', '#1c1010'); rivets(c, s.x, s.y, s.w, s.h); box(c, s.x + 6, s.y + 8, s.w - 12, 50, '#120a0b', '#000', '#3a2a28'); c.fillStyle = '#0a1a14'; c.fillRect(s.x + 8, s.y + 10, s.w - 16, 46);
-    box(c, s.x + 6, s.y + 66, s.w - 12, 34, '#2c1c1a', '#4a3430', '#120a0a'); for (let i = 0; i < 5; i++) { c.fillStyle = '#0c0808'; c.fillRect(s.x + 10 + i * 12, s.y + 70, 9, 26); c.fillStyle = '#6a8a80'; c.fillRect(s.x + 10 + i * 12, s.y + 70, 1, 26); }
-    for (let i = 0; i < 6; i++) { c.fillStyle = '#1a0e0e'; c.fillRect(s.x + 8, s.y + 108 + i * 5, s.w - 16, 3); } c.fillStyle = '#d99a1a'; c.fillRect(s.x + 4, s.y + s.h - 6, s.w - 8, 2);
-    s = ST.medical; box(c, s.x, s.y, s.w, s.h, '#2c2628', '#52464a', '#100c0e'); rivets(c, s.x, s.y, s.w, s.h); box(c, s.x + 5, s.y + 6, s.w - 10, 22, '#0a0a0a', '#000', '#3a3a3a'); c.fillStyle = '#7a1c20'; c.fillRect(s.x + 15, s.y + 40, 8, 22); c.fillRect(s.x + 8, s.y + 47, 22, 8); c.fillStyle = '#a02830'; c.fillRect(s.x + 15, s.y + 40, 8, 1); c.fillRect(s.x + 8, s.y + 47, 22, 1);
-    box(c, s.x + 4, s.y + 72, s.w - 8, 32, '#1a1416', '#383034', '#0a0808'); c.fillStyle = '#4a3a3e'; c.fillRect(s.x + 8, s.y + 78, s.w - 16, 2); c.fillRect(s.x + 8, s.y + 90, s.w - 16, 2);
-    s = ST.lab; box(c, s.x, s.y + 20, s.w, s.h - 20, '#4a3028', '#7a5444', '#1a0e0c'); rivets(c, s.x, s.y + 20, s.w, s.h - 20); for (let y = s.y + 34; y < s.y + s.h - 6; y += 12) { c.fillStyle = '#2a1a16'; c.fillRect(s.x, y, s.w, 2); }
-    box(c, s.x + 8, s.y + 56, 22, 18, '#0c0808', '#000', '#5a3a30'); vpipe(c, s.x + s.w - 12, s.y, s.y + 22, 6, '#5a4034'); box(c, s.x + 6, s.y + 24, 30, 24, '#1a1210', '#3a2c28', '#0a0808'); c.fillStyle = '#d99a1a'; c.fillRect(s.x + 4, s.y + s.h - 6, s.w - 8, 2);
-    s = ST.terminal; box(c, s.x, s.y + 74, s.w, 46, '#3a2e2a', '#6a544a', '#140e0c'); rivets(c, s.x, s.y + 74, s.w, 46); for (let x = s.x + 6; x < s.x + s.w - 6; x += 20) { c.fillStyle = '#1a1210'; c.fillRect(x, s.y + 90, 16, 24); c.fillStyle = '#4a3a34'; c.fillRect(x, s.y + 90, 16, 1); }
-    box(c, s.x + 10, s.y + 6, 106, 64, '#2a2a2c', '#5a5a5c', '#0e0e10'); c.fillStyle = '#04100c'; c.fillRect(s.x + 16, s.y + 12, 94, 52); box(c, s.x + 22, s.y + 68, 82, 8, '#1a1a1c', '#44444a', '#08080a');
-    s = ST.chamber; box(c, s.x, s.y, s.w, 12, '#2c2220', '#5a4a40', '#0c0808'); box(c, s.x - 4, s.y + 12, 8, 150, '#2a201e', '#4a3a34', '#0c0808'); box(c, s.x + s.w - 4, s.y + 12, 8, 150, '#2a201e', '#4a3a34', '#0c0808'); box(c, s.x - 6, s.y + 162, s.w + 12, 24, '#3a2a26', '#6a5044', '#120a0a'); rivets(c, s.x - 6, s.y + 162, s.w + 12, 24);
-    for (let i = 0; i < 7; i++) { c.fillStyle = '#d99a1a'; c.fillRect(s.x + 8 + i * 22, s.y + 176, 10, 3); } for (let x = s.x + 14; x < s.x + s.w - 14; x += 38) vpipe(c, x, 14, s.y + 2, 4, '#5a4034');
-    return cv;
-  }
-  const tankRect = { x: 126, y: 42, w: 150, h: 150 };
+  function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
+  const tankRect = { x: 160, y: 56, w: 118, h: 132 }, TCX = 219;
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null };
   L.enter = function (g, msg) { ui.open = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
   L.say = (s, col) => { ui.msg = s; ui.msgT = 220; ui.msgCol = col || AMB; };
@@ -55,19 +32,16 @@
   const bar = (ctx, x, y, w, h, f, cols) => { ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#241618'; ctx.fillRect(x, y, w, h); const n = Math.round(w * Math.max(0, Math.min(1, f))); ctx.fillStyle = cols[1]; ctx.fillRect(x, y, n, h); ctx.fillStyle = cols[2]; ctx.fillRect(x, y, n, 1); };
   const panelRect = id => { const s = ST[id] || { side: 'right' }; return id === 'menu' ? { x: 170, y: 90, w: 140, h: 70 } : s.side === 'right' ? { x: 236, y: 20, w: 240, h: 230 } : { x: 4, y: 20, w: 340, h: 230 }; };
   function equipment(ctx, t, lv) {
-    let s = ST.analyzer, cx = s.x + 38;
-    for (let i = 0; i < 14; i++) { const y = s.y + 12 + i * 3, a = Math.sin(t * 0.06 + i * 0.55), x1 = Math.round(cx + a * 20), x2 = Math.round(cx - a * 20); ctx.fillStyle = '#1f6a46'; if (i % 2 === 0) ctx.fillRect(Math.min(x1, x2), y, Math.abs(x1 - x2), 1); ctx.fillStyle = '#9cf0c4'; ctx.fillRect(x1, y, 2, 2); ctx.fillStyle = '#3fbf80'; ctx.fillRect(x2, y, 2, 2); }
-    for (let i = 0; i < 5; i++) { const m = B.MAT_ORDER[i], lvl = 6 + Math.round(10 * (0.5 + 0.5 * Math.sin(t * 0.03 + i))); ctx.fillStyle = B.MATERIALS[m].col; ctx.globalAlpha = 0.75; ctx.fillRect(s.x + 11 + i * 12, s.y + 96 - lvl, 7, lvl); ctx.globalAlpha = 1; if ((t + i * 13) % 50 < 3) { ctx.fillStyle = '#fff'; ctx.fillRect(s.x + 13 + i * 12, s.y + 96 - lvl - 3 - ((t >> 1) % 4), 1, 1); } }
-    [[8, '#ff3a2a'], [14, '#f5b53a'], [20, '#3fbf80']].forEach(([x, col], i) => { ctx.fillStyle = (t + i * 17) % 90 < 60 ? col : '#2a1a1a'; ctx.fillRect(s.x + x, s.y + 132, 3, 3); });
-    s = ST.medical; ctx.fillStyle = '#04120c'; ctx.fillRect(s.x + 6, s.y + 7, s.w - 12, 20); ctx.fillStyle = '#3fbf80'; for (let i = 0; i < s.w - 14; i++) { const ph = (i * 3 - t * 2) % 40, y = ph > 30 && ph < 34 ? -8 : ph >= 34 && ph < 38 ? 5 : 0; ctx.fillRect(s.x + 7 + i, s.y + 17 + y, 1, 1); }
-    ctx.fillStyle = '#7a1018'; const drip = (t >> 3) % 9; ctx.fillRect(s.x + 9, s.y + 78, 8, 22); ctx.fillStyle = '#c02830'; ctx.fillRect(s.x + 11, s.y + 82 + (drip > 6 ? drip - 6 : 0), 1, 2);
-    s = ST.lab; const pf = 0.5 + 0.5 * Math.sin(t * 0.04); ctx.fillStyle = '#e8d8b0'; ctx.fillRect(s.x + 10, s.y + 28, 22, 16); ctx.fillStyle = '#120a08'; const ang = -0.9 + 1.8 * pf; for (let r = 0; r < 8; r++) ctx.fillRect(Math.round(s.x + 21 + Math.cos(ang - 1.57) * r * 1.2), Math.round(s.y + 42 + Math.sin(ang - 1.57) * r), 1, 1);
-    ctx.fillStyle = '#120804'; ctx.fillRect(s.x + 10, s.y + 58, 18, 14); const fl = 0.6 + 0.4 * Math.sin(t * 0.3 + Math.sin(t * 0.07) * 3); ctx.fillStyle = `rgba(255,${120 + Math.round(60 * fl)},30,${0.5 + 0.4 * fl})`; ctx.fillRect(s.x + 11, s.y + 66 - Math.round(6 * fl), 16, 5 + Math.round(6 * fl));
-    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < lv ? '#f5b53a' : '#2a1a14'; ctx.fillRect(s.x + 38 + i * 5, s.y + 60, 3, 6); }
-    if (t % 140 < 40) { ctx.fillStyle = 'rgba(200,190,180,0.25)'; const k = (t % 140); ctx.fillRect(s.x + s.w - 11 + Math.round(Math.sin(k / 5) * 2), s.y - 2 - k / 3, 4, 3); }
-    s = ST.terminal; for (let i = 0; i < 9; i++) { const w = 20 + ((i * 37 + (t >> 4) * 11) % 60); ctx.fillStyle = i === 8 && (t >> 4) % 2 ? '#9cf0c4' : '#3fbf80'; ctx.fillRect(s.x + 20, s.y + 15 + i * 5, w, 2); }
-    ctx.fillStyle = 'rgba(63,191,128,0.07)'; ctx.fillRect(s.x + 16, s.y + 12 + ((t >> 1) % 52), 94, 3);
-    if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 8, s.y + 8, 3, 3); }
+    let s = ST.analyzer;      // DNA monitor: a scan line sweeps the screen, vial LEDs blink
+    ctx.fillStyle = 'rgba(190,255,220,0.18)'; ctx.fillRect(s.x + 10, s.y + 10 + ((t >> 1) % 46), 56, 2);
+    [[14, '#ff3a2a'], [22, '#f5b53a'], [30, '#3fbf80']].forEach(([x, col], i) => { if ((t + i * 17) % 90 < 60) { ctx.fillStyle = col; ctx.fillRect(s.x + x, s.y + 117, 3, 3); } });
+    s = ST.medical; const pk = 0.5 + 0.5 * Math.sin(t * 0.08); ctx.fillStyle = `rgba(255,60,60,${0.1 + 0.25 * pk})`; ctx.fillRect(s.x + 14, s.y + 16, 24, 20);
+    s = ST.lab; const fl = 0.6 + 0.4 * Math.sin(t * 0.3 + Math.sin(t * 0.07) * 3); ctx.fillStyle = `rgba(255,${130 + Math.round(60 * fl)},40,${0.12 + 0.22 * fl})`; ctx.fillRect(s.x + 22, s.y + 28, 32, 30); glow(ctx, s.x + 38, s.y + 43, 22, '255,150,40', 0.18 + 0.2 * fl);
+    for (let i = 0; i < 3; i++) { ctx.fillStyle = i < lv ? '#f5b53a' : '#2a1a14'; ctx.fillRect(s.x + 29 + i * 7, s.y + 10, 4, 4); }
+    if (t % 140 < 40) { ctx.fillStyle = 'rgba(200,190,180,0.25)'; const k = (t % 140); ctx.fillRect(s.x + 37 + Math.round(Math.sin(k / 5) * 2), s.y - 2 - k / 3, 4, 3); }
+    s = ST.terminal; for (let i = 0; i < 6; i++) { const w = 12 + ((i * 37 + (t >> 4) * 11) % 40); ctx.fillStyle = i === 5 && (t >> 4) % 2 ? '#d8ffe8' : '#0a5a2a'; ctx.fillRect(s.x + 20, s.y + 8 + i * 5, w, 2); }
+    ctx.fillStyle = 'rgba(200,255,220,0.12)'; ctx.fillRect(s.x + 18, s.y + 6 + ((t >> 1) % 32), 68, 2);
+    if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 4, s.y + 4, 4, 4); }
   }
   function chamber(ctx, g, t, evo) {
     const r = tankRect, d = evo ? null : B.STAGES[L.stage()], glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
@@ -76,13 +50,13 @@
     ctx.fillStyle = `rgba(156,240,196,${0.05 + 0.07 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
     for (let i = 0; i < 6; i++) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(r.x, r.y + 20 + i * 24 + ((t >> 3) % 2), r.w, 1); }
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(r.x + 20, r.y + r.h - 4, r.w - 40, 2);
-    if (evo) { const fr = Math.min(12, Math.floor(evo.t / C.evolveTicks)), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, 200 - 73, 188 - 106, 148, 112); }
-    else { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, 200 - ax, 188 - ay, cw, ch); }
+    if (evo) { const fr = Math.min(12, Math.floor(evo.t / C.evolveTicks)), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, 188 - 106, 148, 112); }
+    else { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, 188 - ay, cw, ch); }
     ctx.fillStyle = 'rgba(40,200,120,0.14)'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
     ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(r.x + 8, r.y + 4, 4, r.h - 12); ctx.fillRect(r.x + 16, r.y + 8, 1, r.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(r.x + r.w - 6, r.y, 6, r.h);
     ctx.restore();
-    glow(ctx, 200, 118, 86, '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
+    glow(ctx, TCX, 118, 86, '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
   }
   L.drawScene = function (ctx, g, evo) {
     const t = g.t; ui.t = t; if (!BG) BG = buildBG(); ctx.drawImage(BG, 0, 0);
@@ -199,7 +173,7 @@
   };
   L.drawEvolve = function (ctx, g) {
     const e = g.ev; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); L.drawScene(ctx, g, e); const ph = e.t / e.dur, pulse = Math.sin(ph * Math.PI);
-    ctx.fillStyle = `rgba(10,6,8,${0.35 * (1 - pulse)})`; ctx.fillRect(0, 0, K.W, K.H); glow(ctx, 200, 110, 120, '156,240,196', 0.25 + 0.35 * pulse); if (ph > 0.55 && ph < 0.62) { ctx.fillStyle = 'rgba(220,255,235,0.35)'; ctx.fillRect(0, 0, K.W, K.H); }
+    ctx.fillStyle = `rgba(10,6,8,${0.35 * (1 - pulse)})`; ctx.fillRect(0, 0, K.W, K.H); glow(ctx, TCX, 110, 120, '156,240,196', 0.25 + 0.35 * pulse); if (ph > 0.55 && ph < 0.62) { ctx.fillStyle = 'rgba(220,255,235,0.35)'; ctx.fillRect(0, 0, K.W, K.H); }
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 18); ctx.fillRect(0, 252, K.W, 18);
     T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to] + '   ' + B.STAGES[e.to].title, 240, 258, TXT, { align: 'center' });
     T(ctx, ph < 0.35 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : ph < 0.75 ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.', 240, 238, DIM, { align: 'center' }); if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });

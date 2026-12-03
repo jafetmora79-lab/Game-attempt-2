@@ -216,7 +216,7 @@
       const blocked = blocking && (mv.level === 'mid' || (mv.level === 'high' && !def.blockLow) || (mv.level === 'low' && def.blockLow));
       const cx = (Math.max(wb.x, hb.x) + Math.min(wb.x + wb.w, hb.x + hb.w)) / 2, cy = (Math.max(wb.y, hb.y) + Math.min(wb.y + wb.h, hb.y + hb.h)) / 2;
       const kind = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : 'special';
-      const dmgBase = mv.dmg * cfg.dmgMul, S = this.stats;
+      const dmgBase = mv.dmg * cfg.dmgMul * (1 - (def.stats.armor || 0)), S = this.stats;
       if (blocked) {
         const cost = dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
         def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; att.vx = 0;

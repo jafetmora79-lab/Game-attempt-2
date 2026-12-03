@@ -1,10 +1,13 @@
-# BRED TO KILL - Phase 2: the Feeding Grounds (hunt, harvest, sell or feed, evolve, compete)
+# BRED TO KILL - Phase 3: the Laboratory (hunt, harvest, feed, adapt, evolve, compete)
 
 *Champions aren't born. They're bred.* Plain HTML5 canvas (480x270 native, 60 Hz fixed step), no dependencies, no runtime AI calls.
 
 **Play:** https://jafetmora79-lab.github.io/Game-attempt-2/  -  **Developer room:** https://jafetmora79-lab.github.io/Game-attempt-2/dev.html (not linked from the game)
 
-## Phase 2 loop (current campaign)
+## Phase 3: the laboratory hub
+NEW GAME and CONTINUE open the **laboratory**: click the equipment (chamber, genetic analyzer, medical, generator, terminal). Details: `docs/PHASE_3_REPORT.md`. Test: `node tools/lab_test.js`.
+
+## Phase 2 loop
 NEW GAME starts in the **Feeding Grounds**: hunt crawlers, shellbacks and skitters, collect their drops, extract (E at the extraction door), sell or keep materials in the lab, evolve Stage I -> II, fight the Leech. Details: `docs/PHASE_2_REPORT.md`. Extra tests: `node tools/reach_test.js`, `node tools/hunt_test.js`. Hunt controls: A/D move, W jump, S+W drop through platforms, J bite, hold F at a tank to harvest, E extract.
 
 ## Phase 1B early game (the training chamber is now only used by the dev room)

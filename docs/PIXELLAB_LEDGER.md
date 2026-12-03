@@ -45,3 +45,7 @@ Bases were extracted free from the approved concept sheet by `tools/extract_crea
 Five Stage I-V walk jobs (8 frames each, 148x112) were generated from the new reference bases: **15 credits** (balance 1,896 -> 1,881). The generator re-drew the limbs
 thinner and moved details between frames (the same problem as before), so the results were **not used**; the walks are built procedurally from the reference base instead
 (`tools/build_form_frames.py`). Phase 2 total: 31 of 250. Project total: 60 of 2,000. Frames are kept in `assets/source/pixellab/form1..5/` for reference.
+
+
+## Phase 3 (laboratory)
+**0 credits** spent (laboratory art is drawn in code). Earlier in the 007 animation pass: 5 attack-trial jobs, **15 credits** (balance 1,881 -> 1,866). Balance verified before this phase: 1,866 of 2,000.

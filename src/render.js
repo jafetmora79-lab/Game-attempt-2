@@ -57,9 +57,9 @@
     const d = f.def, sheet = d.sheets[f.anim] || d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor;
     const fi = f.frame(), x = Math.round(f.x), y = Math.round(f.y - f.lift), flip = f.facing !== d.nativeFacing;
     // contact shadow: stepped, solid, shrinks with height
-    const h = Math.max(0, K.GROUND - f.y), sc = 1 - Math.min(0.55, h / 150), rx = Math.round(d.shadow * sc);
-    ctx.fillStyle = 'rgba(8,4,6,0.5)'; [[1, 0], [0.88, 1], [0.66, 2]].forEach(([k, r]) => ctx.fillRect(x - Math.round(rx * k), K.GROUND + 1 + r - 1, Math.round(rx * k) * 2, 1));
-    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(x - Math.round(rx * 0.55), K.GROUND + 1, Math.round(rx * 1.1), 1);
+    const gy = f.ground, h = Math.max(0, gy - f.y), sc = 1 - Math.min(0.55, h / 150), rx = Math.round(d.shadow * sc);
+    ctx.fillStyle = 'rgba(8,4,6,0.5)'; [[1, 0], [0.88, 1], [0.66, 2]].forEach(([k, r]) => ctx.fillRect(x - Math.round(rx * k), gy + 1 + r - 1, Math.round(rx * k) * 2, 1));
+    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(x - Math.round(rx * 0.55), gy + 1, Math.round(rx * 1.1), 1);
     const draw = (c, ox, oy) => {
       c.save(); c.translate(ox, oy);
       if (flip) { c.scale(-1, 1); c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch); } else c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch);
@@ -140,6 +140,14 @@
     ctx.fillStyle = lite; ctx.fillRect(x - 2, y - 9 - w, 5, 1);
     const hx = dir < 0 ? x - 13 : x + 8; ctx.fillStyle = body; ctx.fillRect(hx, y - 8, 5, 6); ctx.fillStyle = '#ff3a2a'; ctx.fillRect(hx + (dir < 0 ? 1 : 3), y - 7, 1, 1);
     if (o.state === 'fight') { ctx.fillStyle = '#d8d0c0'; ctx.fillRect(hx + (dir < 0 ? -1 : 4), y - 4, 2, 1); }
+  };
+  R.huntHud = function (ctx, g) {
+    const h = g.hunt, f = h.f, d = f.def; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);
+    R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, f.hp / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
+    bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, 'STA', 160, 29, '#a8905a', { shadow: false });
+    R.text(ctx, h.zoneName, 474, 3, '#a8905a', { align: 'right' });
+    if (h.prompt) { const w = R.textW(h.prompt); ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(240 - w / 2 - 4, 40, w + 8, 12); R.text(ctx, h.prompt, 240, 42, '#9cf0c4', { align: 'center' }); }
+    if (h.frame < 600) R.text(ctx, `${B.Input.label('left')}/${B.Input.label('right')} MOVE   ${B.Input.label('jump')} JUMP   ${B.Input.label('crouch')}+${B.Input.label('jump')} DROP THROUGH   ${B.Input.label('atk')} BITE`, 240, 256, '#a8905a', { align: 'center' });
   };
   R.trainHud = function (ctx, g) {
     const tr = g.train, f = tr.f, d = f.def, T = B.TRAIN; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);

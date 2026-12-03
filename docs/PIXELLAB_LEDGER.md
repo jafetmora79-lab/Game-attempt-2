@@ -30,3 +30,10 @@ Estimate for the art that is still temporary (about 2 credits per `animate-with-
 | C | Stage V + Stage VI refinements | ~11 | ~22 |
 
 Not recommended: regenerating idle/walk/evolution clips or the whole six-stage collection.
+
+## Phase 2 - The Feeding Grounds (cap 250, total project cap 2,000)
+| Item | Credits |
+|---|---|
+| Environment: extraction, atlas, parallax, terrain (all local Python/PIL, no generation) | 0 |
+| Three training creatures | 0 (designs awaiting approval) |
+Running total: 29 of 2,000 (unchanged).

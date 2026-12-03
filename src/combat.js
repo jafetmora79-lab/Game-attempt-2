@@ -1,0 +1,224 @@
+/* Fixed-timestep (60 Hz) combat simulation. No drawing here. Fighters are driven only by input objects, so the player,
+   the AI, the training dummy and the dev room all go through the same rules. */
+(function () {
+  const B = window.BTK;
+  const K = B.K = { W: 480, H: 270, GROUND: 236, LEFT: 34, RIGHT: 446, BUF: 6, LAND: 4, COMBO_LIMIT: 3, GB_FRAMES: 46 };
+  const ACTIONS = ['left', 'right', 'jump', 'crouch', 'atk', 'high', 'low', 'block', 'sp1', 'sp2'];
+  B.emptyInput = () => { const i = { pressed: {} }; ACTIONS.forEach(a => { i[a] = false; i.pressed[a] = false; }); return i; };
+  const MOVE_OF = { atk: 'attack', high: 'high', low: 'low', sp1: 'special1', sp2: 'special2' };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const world = (b, x, y, f) => ({ x: f > 0 ? x + b.x : x - b.x - b.w, y: y + b.y, w: b.w, h: b.h });
+  const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  B.boxWorld = world;
+
+  class Fighter {
+    constructor(def, side, match) { this.def = def; this.side = side; this.m = match; this.stats = Object.assign({}, def.stats); this.reset(); }
+    reset() {
+      const S = this.stats;
+      Object.assign(this, { x: this.side === 0 ? 160 : 320, y: K.GROUND, vx: 0, vy: 0, facing: this.side === 0 ? 1 : -1, state: 'intro',
+        anim: 'idle', animT: 0, hp: S.hp, st: S.stamina, bio: S.bioStart, moveId: null, seq: 0, tick: 0, moveHit: false, moveNear: false,
+        stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0 });
+    }
+    get crouching() { return this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow); }
+    get hurt() { const h = this.def.hurt[this.crouching ? 'crouch' : 'stand']; return world(h, this.x, this.y - this.lift, 1); }
+    face(o) { if (o.x !== this.x) this.facing = o.x > this.x ? 1 : -1; }
+    setAnim(a) { if (this.anim !== a) { this.anim = a; this.animT = 0; } }
+    get moveDef() { return this.moveId ? this.def.moves[this.moveId] : null; }
+    get activeNow() { const m = this.moveDef; return !!m && this.state === 'move' && this.seq >= m.active[0] && this.seq <= m.active[1]; }
+    /** which frame of the sheet is on screen */
+    frame() {
+      const d = this.def.anims[this.anim] || this.def.anims.idle, m = this.moveDef;
+      if (this.state === 'move' && m) return m.seq[Math.min(this.seq, m.seq.length - 1)];
+      const t = d.ticks || 4, i = Math.floor(this.animT / t);
+      return d.loop ? i % d.frames : Math.min(d.frames - 1, i);
+    }
+    queue(inp) { for (const a of ['atk', 'high', 'low', 'sp1', 'sp2', 'jump']) if (inp.pressed[a]) this.buffer.push({ a, t: K.BUF }); }
+    startMove(id) {
+      const mv = this.def.moves[id], cfg = this.m.cfg;
+      this.st = Math.max(0, this.st - mv.stamina * cfg.stMul); this.bio -= mv.bioCost || 0;
+      Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0 });
+      this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) this.m.tele(this.side, 'specials');
+      this.m.sfx(mv.sfx === 'chomp' ? 'windup' : 'swing');
+    }
+    update(inp, opp) {
+      const m = this.m, cfg = m.cfg;
+      if (this.invuln > 0) this.invuln--; if (this.flash > 0) this.flash--;
+      if (cfg.infiniteSt[this.side]) this.st = this.stats.stamina; if (cfg.infiniteHp[this.side]) this.hp = this.stats.hp;
+      this.buffer = this.buffer.filter(b => --b.t > 0);
+      this.animT++;
+      switch (this.state) {
+        case 'intro': this.setAnim('idle'); this.face(opp); break;
+        case 'win': this.setAnim('victory'); break;
+        case 'ko': this.vx *= 0.88; this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT); if (this.y < K.GROUND) this.fall(); break;
+        case 'hit': case 'blockstun': case 'guardbreak':
+          this.vx *= 0.86; this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT); if (this.y < K.GROUND) this.fall();
+          if (--this.stun <= 0 && this.y >= K.GROUND) this.endStun(inp);
+          break;
+        case 'move': this.runMove(opp); break;
+        case 'air': this.runAir(); break;
+        case 'land': this.vx = 0; this.setAnim('crouch'); this.animT = 3; if (--this.stun <= 0) this.state = 'idle'; break;
+        default: this.runFree(inp, opp);
+      }
+    }
+    fall() { this.y += this.vy; this.vy += this.stats.gravity; if (this.y >= K.GROUND) { this.y = K.GROUND; this.vy = 0; } }
+    endStun(inp) {
+      const was = this.state; this.vx = 0;
+      if (was === 'hit' && this.combo >= K.COMBO_LIMIT) this.invuln = 18;      // a combo can never run forever
+      if (was === 'guardbreak') this.invuln = 12;
+      this.combo = 0; this.state = (was === 'blockstun' && inp.block) ? 'block' : 'idle';
+    }
+    runFree(inp, opp) {
+      const S = this.stats; this.face(opp); this.vx = 0; this.lift = 0;
+      // buffered actions, most committed first; unaffordable ones are dropped with feedback
+      for (const a of ['sp1', 'sp2', 'high', 'low', 'atk', 'jump']) {
+        const i = this.buffer.findIndex(b => b.a === a); if (i < 0) continue;
+        this.buffer.splice(i, 1);
+        if (a === 'jump') { if (this.st >= S.jumpCost) { this.st -= S.jumpCost; this.jump(inp); return; } this.m.pop(this, 'TIRED', '#f0c030'); continue; }
+        const mv = this.def.moves[MOVE_OF[a]]; if (!mv) continue;
+        const noBio = (mv.bioCost || 0) > this.bio, noSt = this.st < mv.stamina * this.m.cfg.stMul;
+        if (!noBio && !noSt) { this.startMove(MOVE_OF[a]); return; }
+        this.m.pop(this, noBio ? 'NO BIO' : 'TIRED', noBio ? '#4ed08a' : '#f0c030');
+      }
+      if (inp.block) {
+        if (this.st <= 0) { this.guardBreak(); return; }
+        this.state = 'block'; this.blockLow = !!inp.crouch; this.setAnim(this.blockLow ? 'lowblock' : 'block'); this.st = Math.max(0, this.st - S.blockDrain);
+        if (this.st <= 0) this.guardBreak();
+        return;
+      }
+      this.blockLow = false;
+      this.st = Math.min(S.stamina, this.st + S.staminaRegen * (inp.crouch ? 1.3 : 1));
+      if (inp.crouch) { this.state = 'crouch'; this.setAnim('crouch'); return; }
+      const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT); this.state = 'walk'; this.setAnim('walk'); }
+      else { this.state = 'idle'; this.setAnim('idle'); }
+    }
+    jump(inp) {
+      const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      Object.assign(this, { state: 'air', vy: -this.stats.jumpV, vx: dir * this.stats.speed * 0.95 }); this.setAnim('jump'); this.animT = 0; this.m.sfx('jump');
+    }
+    runAir() {
+      this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT); this.fall();
+      if (this.y >= K.GROUND) { this.state = 'land'; this.stun = K.LAND; this.vx = 0; this.m.sfx('land'); }
+    }
+    runMove(opp) {
+      const mv = this.moveDef; if (!mv) { this.state = 'idle'; return; }
+      this.vx = (mv.vx ? mv.vx[Math.min(this.seq, mv.vx.length - 1)] : 0) * this.facing; this.lift = mv.lift ? mv.lift[Math.min(this.seq, mv.lift.length - 1)] : 0;
+      this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT);
+      if (++this.tick >= mv.ticks[this.seq]) {
+        this.tick = 0; this.seq++;
+        if (this.seq >= mv.seq.length) {
+          if (!this.moveHit && this.moveNear && opp.state !== 'ko') this.m.evaded(opp);
+          this.state = 'idle'; this.moveId = null; this.vx = 0; this.lift = 0; this.setAnim('idle');
+        }
+      }
+    }
+    guardBreak() {
+      this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.2; this.st = 0;
+      this.m.tele(1 - this.side, 'guardBreaks'); this.m.pop(this, 'GUARD BREAK', '#ff3a2a'); this.m.sfx('guardbreak'); this.m.shake(3);
+    }
+  }
+
+  class Match {
+    constructor(defA, defB, opts) {
+      this.cfg = Object.assign({ timer: 60, dmgMul: 1, stMul: 1, infiniteHp: [false, false], infiniteSt: [false, false] }, opts || {});
+      this.defs = [defA, defB]; this.fighters = [new Fighter(defA, 0, this), new Fighter(defB, 1, this)];
+      this.listeners = {}; this.restart();
+    }
+    on(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); }
+    emit(n, ...a) { (this.listeners[n] || []).forEach(f => f(...a)); }
+    sfx(n, v) { this.emit('sfx', n, v); }
+    restart() {
+      this.fighters.forEach(f => f.reset());
+      Object.assign(this, { phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], pops: [], result: null, koT: 0,
+        stats: [0, 1].map(() => ({ moves: 0, specials: 0, hits: { atk: 0, high: 0, low: 0, special: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
+    }
+    tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
+    pop(f, text, col) { this.pops.push({ x: f.x, y: f.y - 98 - (this.pops.length % 2) * 9, text, col, life: 48 }); }
+    shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 8; }
+    evaded(def) { if (def.state === 'ko') return; this.stats[def.side].evades++; this.pop(def, 'EVADED', '#d8d0c0'); }
+    get timeLeft() { return Math.max(0, Math.ceil(this.cfg.timer - this.fightFrames / 60)); }
+    step(inA, inB) {
+      this.frame++; this.updateFx();
+      const F = this.fighters, none = B.emptyInput();
+      if (this.phase === 'intro') { if (++this.pt >= 130) { this.phase = 'count'; this.pt = 0; } F.forEach((f, i) => f.update(none, F[1 - i])); return; }
+      if (this.phase === 'count') {
+        const prev = Math.floor(this.pt / 60); this.pt++; const n = Math.floor(this.pt / 60);
+        if (this.pt === 1 || n !== prev) this.sfx(n < 3 ? 'beep' : 'go');
+        if (this.pt >= 190) { this.phase = 'fight'; this.pt = 0; F.forEach(f => { f.state = 'idle'; }); }
+        F.forEach((f, i) => f.update(none, F[1 - i])); return;
+      }
+      F[0].queue(inA); F[1].queue(inB);
+      if (this.hitstop > 0) { this.hitstop--; return; }
+      if (this.phase === 'fight') this.fightFrames++;
+      F[0].update(this.phase === 'fight' ? inA : none, F[1]); F[1].update(this.phase === 'fight' ? inB : none, F[0]);
+      this.separate();
+      if (this.phase === 'fight') { this.resolve(F[0], F[1]); this.resolve(F[1], F[0]); if (this.phase === 'fight' && this.timeLeft <= 0) this.finish(); }
+      else if (this.phase === 'ko') { if (++this.koT > 150) this.phase = 'over'; }
+    }
+    separate() {
+      const [a, b] = this.fighters, need = a.stats.push + b.stats.push, d = b.x - a.x;
+      if (Math.min(a.y, b.y) < K.GROUND - 34 || Math.abs(d) >= need) return;          // a jumper passes over the opponent
+      const push = (need - Math.abs(d)) / 2, s = d >= 0 ? 1 : -1;
+      let ax = a.x - s * push, bx = b.x + s * push;
+      if (ax < K.LEFT) { bx += K.LEFT - ax; ax = K.LEFT; } if (bx > K.RIGHT) { ax -= bx - K.RIGHT; bx = K.RIGHT; }
+      if (bx < K.LEFT) { ax += K.LEFT - bx; bx = K.LEFT; } if (ax > K.RIGHT) { bx -= ax - K.RIGHT; ax = K.RIGHT; }
+      a.x = clamp(ax, K.LEFT, K.RIGHT); b.x = clamp(bx, K.LEFT, K.RIGHT);
+    }
+    resolve(att, def) {
+      if (!att.activeNow || att.moveHit) return;
+      const mv = att.moveDef, wb = world(mv.box, att.x, att.y - att.lift, att.facing), hb = def.hurt;
+      if (wb.x < hb.x + hb.w && wb.x + wb.w > hb.x) att.moveNear = true;
+      if (def.state === 'ko' || def.invuln > 0 || !overlap(wb, hb)) return;
+      att.moveHit = true;
+      const cfg = this.cfg, dir = att.facing, id = att.moveId;
+      const blocking = (def.state === 'block' || def.state === 'blockstun') && def.y >= K.GROUND;
+      const blocked = blocking && (mv.level === 'mid' || (mv.level === 'high' && !def.blockLow) || (mv.level === 'low' && def.blockLow));
+      const cx = (Math.max(wb.x, hb.x) + Math.min(wb.x + wb.w, hb.x + hb.w)) / 2, cy = (Math.max(wb.y, hb.y) + Math.min(wb.y + wb.h, hb.y + hb.h)) / 2;
+      const kind = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : 'special';
+      const dmgBase = mv.dmg * cfg.dmgMul, S = this.stats;
+      if (blocked) {
+        const cost = dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
+        def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; att.vx = 0;
+        if (def.x <= K.LEFT + 20 || def.x >= K.RIGHT - 20) att.x = clamp(att.x - dir * 6, K.LEFT, K.RIGHT);     // cornered: the attacker is pushed back instead
+        def.hp = Math.max(1, def.hp - dmgBase * 0.1); def.st = Math.max(0, def.st - cost); def.bio = Math.min(def.stats.bio, def.bio + 3);
+        S[def.side].blocks++; S[att.side].dealt += dmgBase * 0.1; S[def.side].taken += dmgBase * 0.1;
+        this.hitstop = Math.round(mv.hitstop * 0.55); this.pop(def, 'BLOCKED', '#8fb4e0'); this.sfx('block'); this.shake(1);
+        this.burst(cx, cy, dir, 5, '#8fb4e0', 1);
+        if (def.st <= 0) def.guardBreak();
+        return;
+      }
+      const scale = [1, 1, 0.85, 0.7, 0.55][Math.min(def.combo, 4)], dmg = Math.min(dmgBase * scale, def.hp);
+      def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;
+      def.hp = Math.max(cfg.infiniteHp[def.side] ? def.stats.hp : 0, def.hp - dmg);
+      def.state = 'hit'; def.stun = Math.max(10, Math.round(mv.hitstun * Math.pow(0.82, def.combo - 1))); def.setAnim('hit');
+      def.vx = dir * mv.kb * (def.combo >= K.COMBO_LIMIT ? 1.8 : 1); def.flash = 3; def.moveId = null; def.lift = 0;
+      def.bio = Math.min(def.stats.bio, def.bio + dmg * 0.5); att.bio = Math.min(att.stats.bio, att.bio + (mv.bio || 0));
+      const heal = (mv.heal || 0) + (mv.drain || 0);
+      if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); }
+      S[att.side].hits[kind]++; S[att.side].dealt += dmg; S[def.side].taken += dmg;
+      this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
+      this.sfx(kind === 'special' ? 'hitheavy' : 'hit'); this.burst(cx, cy, dir, kind === 'special' ? 16 : 9, '#9c1c1c', 2);
+      if (def.hp <= 0) this.ko(def, att);
+    }
+    ko(def, att) {
+      def.state = 'ko'; def.setAnim('ko'); def.animT = 0; def.vx = att.facing * 2.4; att.state = 'win'; att.vx = 0;
+      this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4);
+    }
+    finish() {
+      const [a, b] = this.fighters, pa = a.hp / a.stats.hp, pb = b.hp / b.stats.hp;
+      const w = Math.abs(pa - pb) < 1e-6 ? -1 : (pa > pb ? 0 : 1);
+      this.result = { winner: w, timeout: true }; this.phase = 'ko'; this.koT = 60;
+      if (w >= 0) { this.fighters[w].state = 'win'; this.fighters[w].vx = 0; }
+      this.sfx('bell');
+    }
+    burst(x, y, dir, n, col, size) {
+      for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: dir * (0.6 + Math.random() * 2.4) + (Math.random() - 0.5) * 1.2, vy: -(Math.random() * 2.6 + 0.4), life: 22 + Math.random() * 18, col, s: Math.random() < 0.3 ? size + 1 : size });
+    }
+    updateFx() {
+      this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.97; if (p.y > K.GROUND + 8) { p.y = K.GROUND + 8; p.vy = 0; p.vx *= 0.5; } return --p.life > 0; });
+      this.pops = this.pops.filter(p => { p.y -= 0.25; return --p.life > 0; });
+      if (this.shakeT > 0 && --this.shakeT === 0) this.shakeAmp = 0;
+    }
+  }
+  B.Fighter = Fighter; B.Match = Match; B.ACTIONS = ACTIONS;
+})();

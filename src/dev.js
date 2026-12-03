@@ -3,7 +3,7 @@
 (function () {
   const B = window.BTK, K = B.K, R = () => B.Render, $ = id => document.getElementById(id);
   const g = window.game = new B.Game($('c'), { scale: 2, startState: 'match', onReady: ready });
-  g.boot();
+  g.boot(); B.Save.save = () => {};   // the developer room never writes the campaign save
   const ids = B.FORM_ORDER.concat(['leech', 'leechFirst']); let mode = 'train';
   const V = { f: null, playing: true, acc: 0, tick: 0, orig: {} };
   function fill(sel, vals, cur) { sel.innerHTML = ''; vals.forEach(v => { const o = document.createElement('option'); o.textContent = v; o.value = v; if (v === cur) o.selected = true; sel.appendChild(o); }); }
@@ -43,7 +43,16 @@
     $('hRestart').onclick = () => { mode = 'hunt'; document.querySelector('input[value=hunt]').checked = true; hunt(); }; $('hForm').onchange = () => { if (mode === 'hunt') hunt(); };
     $('hGate').onclick = () => { if (g.hunt) g.hunt.openGate(!g.hunt.gateOpen); };
     $('hExtract').onclick = () => { if (g.hunt) { g.hunt.f.x = 1800; g.hunt.cam.snap(g.hunt.f); g.hunt.emit('extract', {}); g.hunt.flash = 'EXTRACTED'; } };
-    $('oTerr').onchange = ovl;
+    $('oTerr').onchange = ovl; const H = () => g.hunt;
+    $('eSpawn').onclick = () => { const h = H(); if (!h) return; const e = new B.Enemy($('eType').value, h.f.x + 90 * h.f.facing, h, { dir: -h.f.facing, hpMul: h.diff }); e.state = 'idle'; h.enemies.push(e); };
+    $('eClear').onclick = () => { const h = H(); if (h) { h.enemies = []; h.pending = []; } };
+    $('dDrop').onclick = () => { const h = H(); if (h) h.loot.push({ x: h.f.x + 50 * h.f.facing, y: h.f.y - 30, vx: 0.5 * h.f.facing, vy: -3, kind: $('dKind').value, t: 0, rest: false }); };
+    $('dKill').onclick = () => { const h = H(); if (!h) return; const e = h.enemies.filter(x => !x.dead).sort((a, b) => Math.abs(a.x - h.f.x) - Math.abs(b.x - h.f.x))[0]; if (e) { e.damage(999, h.f.facing); h.killed(e); } };
+    $('wdiff').oninput = () => { $('wdv').textContent = $('wdiff').value; if (H()) H().diff = +$('wdiff').value; };
+    $('wStart').onclick = () => { const h = H(); if (!h) return; const i = h.waveState.findIndex(w => !w.started); if (i >= 0) { if (i === 2) h.openGate(true); h.startWave(i); } };
+    $('hInfHp').onclick = () => { const h = H(); if (h) { h.cfg.infiniteHp[0] = !h.cfg.infiniteHp[0]; h.cfg.infiniteSt[0] = h.cfg.infiniteHp[0]; h.say('INFINITE HP ' + (h.cfg.infiniteHp[0] ? 'ON' : 'OFF'), 90); } };
+    const fillAn = () => fill($('aAn'), Object.keys(B.enemyAtlas[$('aCr').value].anims)); $('aCr').onchange = fillAn; fillAn();
+    setInterval(() => { const h = H(); if (h && $('eFreeze').checked) h.enemies.forEach(e => { if (!e.dead && e.state !== 'spawn') { e.cd = 99; e.vx = 0; } }); }, 16);
     setInterval(info, 250);
   }
   function setMode(m) { mode = m; if (m === 'hunt') { $('hRestart').onclick(); return; } if (m === 'assets') return; if (m === 'viewer' || m === 'compare') initViewer(); if (m === 'chamber') { g.startTraining(); g.train.on('sfx', () => {}); } else if (m === 'train') start(); }
@@ -128,6 +137,9 @@
   const BG = { dark: '#0a0608', green: '#1d4a30', rust: '#6a3a1e', white: '#e8e8e8', magenta: '#ff00ff' }; let aPage = 0;
   function drawAssets(ctx) {
     const Rn = R(), A = B.feedingAtlas.rects, kinds = ['terrain', 'props', 'fg']; ctx.fillStyle = BG[$('aBg').value]; ctx.fillRect(0, 0, K.W, K.H);
+    { const c = $('aCr').value, an = $('aAn').value, m = B.enemyAtlas[c], a2 = m.anims[an], sh = Rn.eSheets[c][an]; if (sh) { const [cw, ch] = m.cell, t = g.t, fi = a2.loop ? Math.floor(t * a2.fps / 60) % a2.n : Math.min(a2.n - 1, Math.floor((t % 180) * a2.fps / 60));
+      ctx.drawImage(sh, fi * cw, 0, cw, ch, 380, 20, cw, ch); ctx.drawImage(sh, fi * cw, 0, cw, ch, 380, 20 + ch + 4, cw, ch); for (let i = 0; i < a2.n; i++) ctx.drawImage(sh, i * cw, 0, cw, ch, 4 + i * (cw + 2) % 470, 214 + 0, cw, ch);
+      Rn.text(ctx, c + ' / ' + an + ' ' + a2.n + 'f @' + a2.fps, 380, 8, '#f5b53a', { shadow: false }); } }
     let x = 4, y = 4, rowH = 0; kinds.forEach(k => { Object.keys(A[k]).forEach(id => { const r = A[k][id]; if (x + r[2] > K.W - 4) { x = 4; y += rowH + 4; rowH = 0; } if (y + r[3] > K.H) return; ctx.drawImage(Rn.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); x += r[2] + 4; rowH = Math.max(rowH, r[3]); }); });
   }
   function info() {

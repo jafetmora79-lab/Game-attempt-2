@@ -26,6 +26,12 @@
         case 'go': this.tone(660, 880, 0.3, 'square', 0.28); this.noise(0.15, 0.3, 1500); break;
         case 'bell': this.tone(880, 860, 0.7, 'sine', 0.3); this.tone(1320, 1300, 0.5, 'sine', 0.15); break;
         case 'ui': this.tone(520, 620, 0.05, 'square', 0.12); break;
+        case 'step': this.noise(0.04, 0.12, 380, 0, 1.2); break;
+        case 'door': this.noise(0.35, 0.35, 260, 0, 0.7); this.tone(70, 45, 0.4, 'sawtooth', 0.18); this.noise(0.08, 0.3, 2200, 0.32, 3); break;
+        case 'loot': this.tone(700, 1100, 0.07, 'square', 0.14); this.tone(1100, 1500, 0.06, 'square', 0.1, 0.06); break;
+        case 'steam': this.noise(0.5, 0.1, 3500, 0, 0.5); break;
+        case 'hum': this.tone(55, 54, 1.6, 'sine', 0.05); this.tone(110, 108, 1.4, 'sine', 0.02); break;
+        case 'growl': this.tone(95, 48, 0.7, 'sawtooth', 0.05); this.noise(0.5, 0.06, 240, 0, 0.6); break;
         case 'ok': this.tone(420, 840, 0.1, 'square', 0.18); break;
       }
     }

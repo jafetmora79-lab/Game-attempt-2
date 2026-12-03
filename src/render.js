@@ -144,10 +144,35 @@
   R.huntHud = function (ctx, g) {
     const h = g.hunt, f = h.f, d = f.def; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);
     R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, f.hp / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
-    bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, 'STA', 160, 29, '#a8905a', { shadow: false });
+    const canBlock = (B.FORM_ABILITIES[h.stage] || []).includes('block'); bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, canBlock ? 'STA' : 'STA', 160, 29, '#a8905a', { shadow: false });
     R.text(ctx, h.zoneName, 474, 3, '#a8905a', { align: 'right' });
-    if (h.prompt) { const w = R.textW(h.prompt); ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(240 - w / 2 - 4, 40, w + 8, 12); R.text(ctx, h.prompt, 240, 42, '#9cf0c4', { align: 'center' }); }
-    if (h.frame < 600) R.text(ctx, `${B.Input.label('left')}/${B.Input.label('right')} MOVE   ${B.Input.label('jump')} JUMP   ${B.Input.label('crouch')}+${B.Input.label('jump')} DROP THROUGH   ${B.Input.label('atk')} BITE`, 240, 256, '#a8905a', { align: 'center' });
+    // carried materials (lost partly on a knockout until banked)
+    let x = 474; ctx.fillStyle = 'rgba(10,6,8,0.55)'; ctx.fillRect(344, 12, 134, 13); R.text(ctx, 'HELD', 347, 15, '#a8905a', { shadow: false });
+    B.MAT_ORDER.forEach((k, i) => { const px = 378 + i * 20; ctx.drawImage(R.icons[k], px, 14); R.text(ctx, String(h.held[k] || 0), px + 10, 15, h.held[k] ? '#f0e8d0' : '#6a5a4a', { shadow: false }); });
+    if (h.contract) { const c = h.contract; ctx.fillStyle = 'rgba(10,6,8,0.55)'; ctx.fillRect(344, 27, 134, 12); R.text(ctx, h.contractDone ? 'CONTRACT DONE +$' + c.bonus : c.text + ' ' + h.cprog + '/' + c.n, 348, 30, h.contractDone ? '#9cf0c4' : '#e8d8b0', { shadow: false }); }
+    const nx = h.lv.extract.map(e => e.x).filter(x => x > f.x - 20 && (x < 1900 || h.gateOpen)).sort((a, b) => a - b)[0];
+    const ready = h.waveState.some(w => w.cleared); R.text(ctx, h.extractNear ? 'EXTRACTION: HERE' : nx ? 'EXTRACTION: ' + (nx > f.x ? '>>' : '<<') + (ready ? ' READY' : '') : 'EXTRACTION: -', 474, 41, h.extractNear || ready ? '#9cf0c4' : '#a8905a', { align: 'right' });
+    if (h.harvest) { const w = 40; ctx.fillStyle = '#1b0e10'; ctx.fillRect(240 - w / 2, 60, w, 4); ctx.fillStyle = '#9cf0c4'; ctx.fillRect(240 - w / 2, 60, Math.round(w * h.harvest.t / 70), 4); }
+    if (h.prompt) { const w = R.textW(h.prompt); ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(240 - w / 2 - 4, 44, w + 8, 12); R.text(ctx, h.prompt, 240, 46, '#9cf0c4', { align: 'center' }); }
+    if (h.notice.t > 0) { const w = R.textW(h.notice.text); ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(240 - w / 2 - 5, 78, w + 10, 13); R.text(ctx, h.notice.text, 240, 81, '#f5b53a', { align: 'center' }); }
+    if (h.ko) { ctx.fillStyle = `rgba(10,4,6,${Math.min(0.75, h.ko.t / 80)})`; ctx.fillRect(0, 0, K.W, K.H); R.text(ctx, 'KNOCKED OUT', 240, 120, '#ff3a2a', { align: 'center', outline: true }); }
+    if (h.frame < 600 && !h.ko) R.text(ctx, `${B.Input.label('left')}/${B.Input.label('right')} MOVE  ${B.Input.label('jump')} JUMP  ${B.Input.label('crouch')}+${B.Input.label('jump')} DROP  ${B.Input.label('atk')} BITE  ${B.Input.label('feed')} HARVEST`, 240, 256, '#a8905a', { align: 'center' });
+  };
+  /** laboratory exchange: sell surplus or keep materials for development */
+  R.lab = function (ctx, g) {
+    const d = g.S(), inv = d.inv || {}, lab = g.lab, req = B.EVO_REQ[d.stage] || null;
+    ctx.fillStyle = '#0c1612'; ctx.fillRect(0, 0, K.W, K.H); ctx.fillStyle = '#12261c'; for (let y = 0; y < K.H; y += 4) ctx.fillRect(0, y, K.W, 1);
+    R.panel(ctx, 14, 10, 452, 250); R.text(ctx, 'LABORATORY - BIOMATERIAL EXCHANGE', 240, 18, '#f5b53a', { align: 'center' });
+    R.text(ctx, 'MONEY $' + d.money, 454, 18, '#9cf0c4', { align: 'right' });
+    R.text(ctx, 'MATERIAL', 54, 36, '#a8905a', { shadow: false }); R.text(ctx, 'STORED', 200, 36, '#a8905a', { shadow: false }); R.text(ctx, 'PRICE', 250, 36, '#a8905a', { shadow: false }); R.text(ctx, 'SELL', 305, 36, '#a8905a', { shadow: false }); R.text(ctx, req ? 'EVOLVE NEEDS' : '', 410, 36, '#a8905a', { align: 'center', shadow: false });
+    B.MAT_ORDER.forEach((k, i) => { const y = 48 + i * 22, sel = lab.sel === i, n = inv[k] || 0, need = req ? (req[k] || 0) : 0, m = B.MATERIALS[k];
+      if (sel) { ctx.fillStyle = 'rgba(245,181,58,0.14)'; ctx.fillRect(20, y - 4, 440, 20); R.text(ctx, '>', 24, y + 2, '#f5b53a'); }
+      ctx.drawImage(R.icons[k], 36, y); R.text(ctx, m.name, 54, y + 2, sel ? '#f0e8d0' : '#c8b898'); R.text(ctx, String(n), 214, y + 2, n ? '#f0e8d0' : '#6a5a4a', { align: 'right' }); R.text(ctx, '$' + m.price, 262, y + 2, '#d8c070', { align: 'center' });
+      if (n) R.text(ctx, '< ' + Math.min(lab.qty[k] || 1, n) + ' >', 322, y + 2, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); else R.text(ctx, '-', 322, y + 2, '#6a5a4a', { align: 'center' });
+      if (req) R.text(ctx, need ? Math.min(n, need) + '/' + need : '-', 410, y + 2, need ? (n >= need ? '#9cf0c4' : '#ff8a5a') : '#6a5a4a', { align: 'center' }); });
+    const acts = g.labActions(); acts.forEach((a, j) => { const y = 168 + j * 17, sel = lab.sel === 5 + j; R.panel(ctx, 60, y, 360, 14, sel ? 'sel' : 'btn'); R.text(ctx, a.label, 240, y + 4, a.on ? (sel ? '#ffe08a' : '#e8d8b0') : '#6a5a4a', { align: 'center' }); });
+    R.text(ctx, lab.msg || '', 240, 238, '#f5b53a', { align: 'center' });
+    R.text(ctx, 'W/S SELECT   A/D QUANTITY   ENTER CONFIRM   [' + B.Input.label('evolve') + '] EVOLVE', 240, 248, '#a8905a', { align: 'center' });
   };
   R.trainHud = function (ctx, g) {
     const tr = g.train, f = tr.f, d = f.def, T = B.TRAIN; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);

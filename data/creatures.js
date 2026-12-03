@@ -1,10 +1,10 @@
 /* Creature manifests. The engine knows nothing about a specific creature: everything here is data.
    Box coordinates are in sprite pixels relative to the feet anchor, creature facing RIGHT (x forward, y up is negative).
    Moves: seq = animation frame indices in play order, ticks = 60 Hz ticks each, active = [first,last] seq indices that can damage. */
-window.BTK = window.BTK || {}; BTK.VERSION = 4;
+window.BTK = window.BTK || {}; BTK.VERSION = 6;
 BTK.creatures = {
   specimen007: {
-    name: 'SPECIMEN 007', short: '007', dir: 'assets/sprites/specimen007/', nativeFacing: -1, cell: [160, 120], anchor: [73, 106],
+    name: 'SPECIMEN 007', short: '007', dir: 'assets/sprites/specimen007/', nativeFacing: -1, cell: [200, 120], anchor: [113, 106],
     portrait: 'assets/ui/portrait_specimen007.png', shadow: 40, bright: 1.3,
     stats: { hp: 100, stamina: 100, bio: 100, bioStart: 0, speed: 1.55, backSpeed: 1.25, jumpV: 7.6, gravity: 0.4, jumpCost: 8, staminaRegen: 0.13, blockDrain: 0.14 },
     col: { push: { stand: { x: -22, w: 44, h: 58 }, crouch: { x: -24, w: 48, h: 42 } },

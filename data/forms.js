@@ -10,12 +10,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage1/",
   "nativeFacing": -1,
   "cell": [
-   58,
-   59
+   55,
+   49
   ],
   "anchor": [
-   29,
-   56
+   27,
+   46
   ],
   "portrait": null,
   "shadow": 15,
@@ -38,27 +38,27 @@ BTK.stageForms = {
     "stand": {
      "x": -9,
      "w": 17,
-     "h": 25
+     "h": 26
     },
     "crouch": {
      "x": -9,
      "w": 17,
-     "h": 17
+     "h": 18
     }
    },
    "hurt": {
     "stand": [
      {
       "x": -12,
-      "y": -33,
+      "y": -34,
       "w": 24,
-      "h": 33
+      "h": 34
      },
      {
       "x": 2,
-      "y": -39,
+      "y": -40,
       "w": 15,
-      "h": 20
+      "h": 21
      }
     ],
     "crouch": [
@@ -70,7 +70,7 @@ BTK.stageForms = {
      },
      {
       "x": 2,
-      "y": -25,
+      "y": -26,
       "w": 15,
       "h": 16
      }
@@ -185,7 +185,7 @@ BTK.stageForms = {
   },
   "body": {
    "w": 43,
-   "h": 41
+   "h": 42
   },
   "temp": true
  },
@@ -198,12 +198,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage2/",
   "nativeFacing": -1,
   "cell": [
-   81,
-   62
+   79,
+   63
   ],
   "anchor": [
-   40,
-   59
+   39,
+   60
   ],
   "portrait": null,
   "shadow": 24,
@@ -226,41 +226,41 @@ BTK.stageForms = {
     "stand": {
      "x": -13,
      "w": 27,
-     "h": 31
+     "h": 35
     },
     "crouch": {
      "x": -13,
      "w": 27,
-     "h": 21
+     "h": 24
     }
    },
    "hurt": {
     "stand": [
      {
       "x": -19,
-      "y": -40,
+      "y": -45,
       "w": 38,
-      "h": 40
+      "h": 45
      },
      {
       "x": 3,
-      "y": -48,
+      "y": -53,
       "w": 23,
-      "h": 25
+      "h": 28
      }
     ],
     "crouch": [
      {
       "x": -19,
-      "y": -28,
+      "y": -31,
       "w": 38,
-      "h": 28
+      "h": 31
      },
      {
       "x": 3,
-      "y": -31,
+      "y": -35,
       "w": 23,
-      "h": 19
+      "h": 21
      }
     ]
    }
@@ -356,9 +356,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 7,
-     "y": -36,
+     "y": -40,
      "w": 30,
-     "h": 23
+     "h": 26
     },
     "dmg": 4,
     "hitstun": 14,
@@ -409,9 +409,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 5,
-     "y": -56,
+     "y": -63,
      "w": 31,
-     "h": 21
+     "h": 24
     },
     "dmg": 6,
     "hitstun": 18,
@@ -459,9 +459,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 7,
-     "y": -13,
+     "y": -15,
      "w": 32,
-     "h": 13
+     "h": 15
     },
     "dmg": 5,
     "hitstun": 16,
@@ -476,7 +476,7 @@ BTK.stageForms = {
   },
   "body": {
    "w": 67,
-   "h": 50
+   "h": 56
   },
   "temp": true
  },
@@ -489,12 +489,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage3/",
   "nativeFacing": -1,
   "cell": [
-   106,
-   82
+   104,
+   87
   ],
   "anchor": [
    52,
-   79
+   84
   ],
   "portrait": null,
   "shadow": 33,
@@ -517,41 +517,41 @@ BTK.stageForms = {
     "stand": {
      "x": -18,
      "w": 37,
-     "h": 43
+     "h": 50
     },
     "crouch": {
      "x": -18,
      "w": 37,
-     "h": 29
+     "h": 34
     }
    },
    "hurt": {
     "stand": [
      {
       "x": -26,
-      "y": -55,
+      "y": -64,
       "w": 52,
-      "h": 55
+      "h": 64
      },
      {
       "x": 5,
-      "y": -66,
+      "y": -76,
       "w": 31,
-      "h": 34
+      "h": 40
      }
     ],
     "crouch": [
      {
       "x": -26,
-      "y": -38,
+      "y": -44,
       "w": 52,
-      "h": 38
+      "h": 44
      },
      {
       "x": 5,
-      "y": -43,
+      "y": -50,
       "w": 31,
-      "h": 26
+      "h": 30
      }
     ]
    }
@@ -650,9 +650,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 9,
-     "y": -50,
+     "y": -58,
      "w": 41,
-     "h": 32
+     "h": 37
     },
     "dmg": 5,
     "hitstun": 14,
@@ -703,9 +703,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 7,
-     "y": -77,
+     "y": -90,
      "w": 43,
-     "h": 29
+     "h": 34
     },
     "dmg": 7,
     "hitstun": 18,
@@ -753,9 +753,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 9,
-     "y": -18,
+     "y": -21,
      "w": 44,
-     "h": 18
+     "h": 21
     },
     "dmg": 6,
     "hitstun": 16,
@@ -814,9 +814,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 5,
-     "y": -59,
+     "y": -68,
      "w": 56,
-     "h": 45
+     "h": 52
     },
     "dmg": 12,
     "heal": 5,
@@ -834,7 +834,7 @@ BTK.stageForms = {
   },
   "body": {
    "w": 92,
-   "h": 69
+   "h": 80
   },
   "temp": true
  },
@@ -847,11 +847,11 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage4/",
   "nativeFacing": -1,
   "cell": [
-   110,
+   107,
    86
   ],
   "anchor": [
-   54,
+   53,
    83
   ],
   "portrait": null,
@@ -875,41 +875,41 @@ BTK.stageForms = {
     "stand": {
      "x": -19,
      "w": 38,
-     "h": 46
+     "h": 49
     },
     "crouch": {
      "x": -19,
      "w": 38,
-     "h": 32
+     "h": 33
     }
    },
    "hurt": {
     "stand": [
      {
       "x": -27,
-      "y": -60,
+      "y": -63,
       "w": 53,
-      "h": 60
+      "h": 63
      },
      {
       "x": 5,
-      "y": -71,
+      "y": -75,
       "w": 32,
-      "h": 38
+      "h": 40
      }
     ],
     "crouch": [
      {
       "x": -27,
-      "y": -41,
+      "y": -43,
       "w": 53,
-      "h": 41
+      "h": 43
      },
      {
       "x": 5,
-      "y": -46,
+      "y": -49,
       "w": 32,
-      "h": 28
+      "h": 30
      }
     ]
    }
@@ -1008,9 +1008,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 10,
-     "y": -54,
+     "y": -57,
      "w": 43,
-     "h": 34
+     "h": 36
     },
     "dmg": 6,
     "hitstun": 14,
@@ -1061,9 +1061,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 8,
-     "y": -84,
+     "y": -88,
      "w": 45,
-     "h": 32
+     "h": 33
     },
     "dmg": 8,
     "hitstun": 18,
@@ -1111,9 +1111,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 10,
-     "y": -20,
+     "y": -21,
      "w": 45,
-     "h": 20
+     "h": 21
     },
     "dmg": 7,
     "hitstun": 16,
@@ -1172,9 +1172,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 5,
-     "y": -64,
+     "y": -67,
      "w": 57,
-     "h": 49
+     "h": 51
     },
     "dmg": 14,
     "heal": 5,
@@ -1192,7 +1192,7 @@ BTK.stageForms = {
   },
   "body": {
    "w": 95,
-   "h": 75
+   "h": 79
   },
   "temp": true
  },
@@ -1205,12 +1205,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage5/",
   "nativeFacing": -1,
   "cell": [
-   121,
-   98
+   117,
+   91
   ],
   "anchor": [
-   60,
-   95
+   58,
+   88
   ],
   "portrait": null,
   "shadow": 37,
@@ -1233,41 +1233,41 @@ BTK.stageForms = {
     "stand": {
      "x": -21,
      "w": 42,
-     "h": 53
+     "h": 52
     },
     "crouch": {
      "x": -21,
      "w": 42,
-     "h": 36
+     "h": 35
     }
    },
    "hurt": {
     "stand": [
      {
       "x": -29,
-      "y": -69,
+      "y": -67,
       "w": 59,
-      "h": 69
+      "h": 67
      },
      {
       "x": 5,
-      "y": -82,
+      "y": -80,
       "w": 36,
-      "h": 43
+      "h": 42
      }
     ],
     "crouch": [
      {
       "x": -29,
-      "y": -47,
+      "y": -46,
       "w": 59,
-      "h": 47
+      "h": 46
      },
      {
       "x": 5,
-      "y": -53,
+      "y": -52,
       "w": 36,
-      "h": 33
+      "h": 32
      }
     ]
    }
@@ -1369,9 +1369,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 10,
-     "y": -62,
+     "y": -60,
      "w": 47,
-     "h": 40
+     "h": 39
     },
     "dmg": 7,
     "hitstun": 14,
@@ -1422,9 +1422,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 8,
-     "y": -96,
+     "y": -94,
      "w": 49,
-     "h": 36
+     "h": 35
     },
     "dmg": 9,
     "hitstun": 18,
@@ -1533,9 +1533,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 5,
-     "y": -73,
+     "y": -71,
      "w": 64,
-     "h": 56
+     "h": 55
     },
     "dmg": 16,
     "heal": 5,
@@ -1583,9 +1583,9 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 32,
-     "y": -64,
+     "y": -63,
      "w": 110,
-     "h": 26
+     "h": 25
     },
     "dmg": 12,
     "hitstun": 20,
@@ -1602,7 +1602,7 @@ BTK.stageForms = {
   },
   "body": {
    "w": 105,
-   "h": 86
+   "h": 84
   },
   "temp": true
  }

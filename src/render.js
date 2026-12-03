@@ -1,0 +1,120 @@
+/* Rendering: native 480x270 canvas, integer positions, nearest-neighbour only. Sprites/arena/UI come from PNGs;
+   the engine adds shadows, hit flashes, particles, lamp flicker and screen shake. */
+(function () {
+  const B = window.BTK, K = B.K;
+  const R = B.Render = { img: {}, tints: {}, fx: null };
+  const LAYERS = ['1_distant_walls', '2_background_pipes_and_structures', '3_spectator_silhouettes', '4_containment_fences_and_pillars', '5_fighting_surface', '6_foreground_pipes_and_barriers', '7_lighting_and_environmental_details'];
+  const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'icon_bite', 'icon_lash', 'icon_lunge', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
+  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src; });
+  R.loadAll = async function (defs, onProgress) {
+    const jobs = [];
+    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/the_pit/${n}.png`])); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`]));
+    defs.forEach(d => { d.sheets = {}; Object.keys(d.anims).forEach(a => jobs.push([d, `${d.dir}${a}.png`, a])); });
+    let done = 0;
+    await Promise.all(jobs.map(async j => { const im = await load(j[1]); if (typeof j[0] === 'string') R.img[j[0]] = im; else j[0].sheets[j[2]] = im; onProgress && onProgress(++done / jobs.length); }));
+  };
+  R.lift = function (defs) {       // one-time lift of the creature sheets so thin dark tendrils read against the dark arena (pixels are not resampled)
+    defs.forEach(d => { if (!d.bright) return; Object.keys(d.sheets).forEach(a => { const s = d.sheets[a], c = document.createElement('canvas'); c.width = s.width; c.height = s.height;
+      const g = c.getContext('2d'); g.filter = `brightness(${d.bright}) saturate(1.12)`; g.drawImage(s, 0, 0); d.sheets[a] = c; }); });
+  };
+  const FONT = n => B.fontMeta[n];
+  R.tinted = function (font, color) {
+    const k = font + color; if (R.tints[k]) return R.tints[k];
+    const src = R.img[font], c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
+    g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return (R.tints[k] = c);
+  };
+  R.textW = function (s, font) { const m = FONT(font || 'font_small'); let w = 0; for (const ch of s) { const g = m.glyphs[ch.charCodeAt(0) - 32]; w += g ? g[1] + 1 : 0; } return w; };
+  R.text = function (ctx, s, x, y, color, o) {
+    o = o || {}; const font = o.font || 'font_small', m = FONT(font), w = R.textW(s, font);
+    x = Math.round(o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x); y = Math.round(y);
+    const draw = (col, dx, dy) => { const t = R.tinted(font, col); let cx = x + dx; for (const ch of s) { const g = m.glyphs[ch.charCodeAt(0) - 32]; if (!g) continue; ctx.drawImage(t, g[0], 0, g[1] + 1, m.h, cx, y + dy, g[1] + 1, m.h); cx += g[1] + 1; } };
+    if (o.shadow !== false) { draw('#0a0608', 1, 1); if (o.outline) { draw('#0a0608', -1, 0); draw('#0a0608', 0, -1); draw('#0a0608', 1, 0); draw('#0a0608', 0, 1); } }
+    draw(color, 0, 0); return w;
+  };
+  R.slice = function (ctx, im, x, y, w, h, b) {
+    b = b || 6; const W = im.width, H = im.height, S = (sx, sy, sw, sh, dx, dy, dw, dh) => { if (sw > 0 && sh > 0 && dw > 0 && dh > 0) ctx.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); };
+    S(0, 0, b, b, x, y, b, b); S(W - b, 0, b, b, x + w - b, y, b, b); S(0, H - b, b, b, x, y + h - b, b, b); S(W - b, H - b, b, b, x + w - b, y + h - b, b, b);
+    S(b, 0, W - 2 * b, b, x + b, y, w - 2 * b, b); S(b, H - b, W - 2 * b, b, x + b, y + h - b, w - 2 * b, b); S(0, b, b, H - 2 * b, x, y + b, b, h - 2 * b); S(W - b, b, b, H - 2 * b, x + w - b, y + b, b, h - 2 * b);
+    S(b, b, W - 2 * b, H - 2 * b, x + b, y + b, w - 2 * b, h - 2 * b);
+  };
+  R.panel = (ctx, x, y, w, h, sel) => R.slice(ctx, R.img[sel === 'sel' ? 'button_sel' : sel === 'btn' ? 'button' : 'panel'], x, y, w, h);
+
+  // ------------------------------------------------------------------ scene
+  R.arena = function (ctx, upTo) { for (let i = 0; i < upTo; i++) ctx.drawImage(R.img['L' + LAYERS[i]], 0, 0); };
+  R.flash = document.createElement('canvas');
+  R.fighter = function (ctx, f) {
+    const d = f.def, sheet = d.sheets[f.anim] || d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor;
+    const fi = f.frame(), x = Math.round(f.x), y = Math.round(f.y - f.lift), flip = f.facing !== d.nativeFacing;
+    // contact shadow: stepped, solid, shrinks with height
+    const h = Math.max(0, K.GROUND - f.y), sc = 1 - Math.min(0.55, h / 150), rx = Math.round(d.shadow * sc);
+    ctx.fillStyle = 'rgba(8,4,6,0.5)'; [[1, 0], [0.88, 1], [0.66, 2]].forEach(([k, r]) => ctx.fillRect(x - Math.round(rx * k), K.GROUND + 1 + r - 1, Math.round(rx * k) * 2, 1));
+    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(x - Math.round(rx * 0.55), K.GROUND + 1, Math.round(rx * 1.1), 1);
+    const draw = (c, ox, oy) => {
+      c.save(); c.translate(ox, oy);
+      if (flip) { c.scale(-1, 1); c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch); } else c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch);
+      c.restore();
+    };
+    draw(ctx, x, y);
+    if (f.flash > 0) {      // hit flash: white silhouette of the current frame
+      const fc = R.flash; if (fc.width !== cw + 4) { fc.width = cw + 4; fc.height = ch + 4; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, ax + 2, ay + 2);
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fc.width, fc.height);
+      ctx.globalAlpha = 0.75; ctx.drawImage(fc, x - ax - 2, y - ay - 2); ctx.globalAlpha = 1;
+    }
+    const m = f.moveDef;
+    if (m && m.trail && f.activeNow) {      // lash streak: a pixel arc along the strike
+      ctx.fillStyle = 'rgba(216,208,192,0.85)';
+      for (let i = 0; i <= 40; i++) { const t = i / 40, px = x + f.facing * (24 + t * 120), py = y - 70 + Math.sin(t * Math.PI) * -14 + t * 12; ctx.fillRect(Math.round(px), Math.round(py), 2, 1); }
+    }
+  };
+  R.fx = function (ctx, m) {
+    m.particles.forEach(p => { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); });
+  };
+  R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, p.x, p.y, p.col, { align: 'center', outline: true }); }); };
+  R.lamps = function (ctx, t) {      // restrained lamp flicker over the baked lighting layer
+    [[99, 50], [152, 50], [316, 50]].forEach(([lx, ly], i) => {
+      const fl = 0.05 + 0.025 * Math.sin(t * 0.07 + i * 2) + (((t + i * 37) % 211) < 3 ? -0.04 : 0);
+      ctx.fillStyle = `rgba(245,181,58,${Math.max(0, fl)})`; ctx.fillRect(lx - 14, ly + 12, 28, 6); ctx.fillRect(lx - 22, ly + 18, 44, 8); ctx.fillRect(lx - 30, ly + 26, 60, 12);
+    });
+  };
+
+  // ------------------------------------------------------------------ HUD
+  const ramp = (c, lo, mid, hi) => ({ lo, mid, hi });
+  const COL = { hp: ['#6a1d1f', '#b8402e', '#e0643c'], st: ['#8f6a10', '#f0c030', '#ffe08a'], bio: ['#1f6a46', '#3fbf80', '#9cf0c4'], drain: '#ffe08a' };
+  function bar(ctx, x, y, w, h, frac, cols, rtl, ghost) {
+    frac = Math.max(0, Math.min(1, frac)); const fw = Math.round(w * frac), gw = Math.round(w * Math.max(frac, ghost == null ? frac : ghost));
+    const rect = (px, py, pw, ph, c) => { ctx.fillStyle = c; ctx.fillRect(rtl ? x + w - px - pw : x + px, y + py, pw, ph); };
+    rect(0, 0, w, h, '#1b0e10');
+    if (gw > fw) rect(fw, 0, gw - fw, h, '#e8d8b0');
+    if (fw > 0) { rect(0, 0, fw, h, cols[1]); rect(0, 0, fw, 1, cols[2]); rect(0, h - 2, fw, 2, cols[0]); }
+  }
+  R.hud = function (ctx, g) {
+    const m = g.match, F = m.fighters, t = g.t;
+    g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = f.hp / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
+    [0, 1].forEach(i => {
+      const f = F[i], d = f.def, left = i === 0, bx = left ? 46 : 480 - 46 - 150, px = left ? 4 : 436;
+      ctx.drawImage(R.img[d.portrait.split('/').pop().replace('.png', '')], px + 4, 8); ctx.drawImage(R.img.portrait_frame, px, 4);
+      if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px + 4, 8, 32, 32); }
+      R.text(ctx, d.name, left ? bx : bx + 150, 3, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right' });
+      bar(ctx, bx + 4, 18, 142, 6, f.hp / f.stats.hp, COL.hp, !left, g.ghost[i]); ctx.drawImage(R.img.bar_hp, bx, 14);
+      const sx = left ? bx : bx + 150 - 110;
+      bar(ctx, sx + 3, 33, 104, 4, f.st / f.stats.stamina, COL.st, !left); ctx.drawImage(R.img.bar_small, sx, 30);
+      bar(ctx, sx + 3, 45, 104, 4, f.bio / f.stats.bio, COL.bio, !left); ctx.drawImage(R.img.bar_small, sx, 42);
+      R.text(ctx, 'STA', left ? bx + 114 : bx + 150 - 114, 29, '#a8905a', { align: left ? 'left' : 'right', shadow: false });
+      R.text(ctx, 'BIO', left ? bx + 114 : bx + 150 - 114, 41, '#3fbf80', { align: left ? 'left' : 'right', shadow: false });
+    });
+    ctx.drawImage(R.img.timer, 217, 4);
+    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 8, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+    // the player's two abilities
+    const f = F[0];
+    [['sp1', 'U'], ['sp2', 'I']].forEach(([a, key], i) => {
+      const mv = f.def.moves[a === 'sp1' ? 'special1' : 'special2']; if (!mv) return; const ix = 46 + i * 74, iy = 58, ready = f.bio >= mv.bioCost && f.st >= mv.stamina;
+      ctx.drawImage(R.img.icon_frame, ix, iy); ctx.drawImage(R.img[mv.icon.split('/').pop().replace('.png', '')], ix + 3, iy + 3);
+      if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(ix + 3, iy + 3, 16, 16); }
+      else if (Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(ix, iy + 22, 22, 1); }
+      R.text(ctx, Input_label(a), ix + 24, iy + 2, ready ? '#d8d0c0' : '#6a5a50', { shadow: false });
+      R.text(ctx, mv.bioCost + ' BIO', ix + 24, iy + 11, ready ? '#3fbf80' : '#4a5a50', { shadow: false });
+    });
+  };
+  const Input_label = a => B.Input.label(a);
+  B.Render.bar = bar;
+})();

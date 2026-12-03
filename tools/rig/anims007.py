@@ -18,15 +18,17 @@ def idle(n=16):
     fr = []
     for f in range(n):
         t = f / n; p = {}
-        br = S(t); lift = round(br * 1.2)
-        p['root'] = (0, -lift, 0)                      # flesh mass breathing; feet re-planted below
-        p['head'] = (round(-0.8 * math.sin(2 * math.pi * (t - 0.1))), round(0.8 * math.sin(2 * math.pi * (t + 0.2))), 0)
-        p['jaw'] = (0, 0, -(2.0 + 2.0 * math.sin(2 * math.pi * (t + 0.35))))   # slow jaw working (negative = lower jaw opens)
-        p['TA'] = (0, 0, 16 * math.sin(2 * math.pi * (t + 0.00)))               # tentacles curl/uncurl on staggered phases
-        p['TB'] = (0, 0, 14 * math.sin(2 * math.pi * (t + 0.25)))
-        p['TC'] = (0, 0, 7 * math.sin(2 * math.pi * (t + 0.50)))
-        p['TD'] = (0, 0, 6 * math.sin(2 * math.pi * (t + 0.75)))
-        p['FL'] = (0, 0, 3 * math.sin(2 * math.pi * (t + 0.5))); p['FR'] = (0, 0, -3 * math.sin(2 * math.pi * t))   # muscle contractions in the forearms
+        br = S(t); lift = round(br * 3)                 # chest/crest rise and settle 3 px per breath; feet re-planted below
+        p['root'] = (0, -lift, 0)
+        p['crest'] = (0, -round(S((t + 0.1) % 1) * 2), -3 * math.sin(2 * math.pi * t))        # armour plates lag the breath and tilt slightly
+        p['head'] = (round(-2.0 * math.sin(2 * math.pi * (t - 0.1))), round(1.5 * math.sin(2 * math.pi * (t + 0.2))), 0)
+        p['jaw'] = (0, 0, -(5 + 6 * math.sin(2 * math.pi * (t + 0.35))))   # jaw hangs and works (negative = opens)
+        p['TA'] = (0, 0, 38 * math.sin(2 * math.pi * (t + 0.00)))          # tentacles curl/uncurl on staggered phases
+        p['TB'] = (0, 0, 32 * math.sin(2 * math.pi * (t + 0.25)))
+        p['TC'] = (0, 0, 20 * math.sin(2 * math.pi * (t + 0.50)))
+        p['TD'] = (0, 0, 16 * math.sin(2 * math.pi * (t + 0.75)))
+        p['FL'] = (round(1.5 * math.sin(2 * math.pi * (t + 0.5))), 0, 9 * math.sin(2 * math.pi * (t + 0.5)))   # forearm muscle contractions
+        p['FR'] = (round(-1.5 * math.sin(2 * math.pi * t)), 0, -9 * math.sin(2 * math.pi * t))
         for nm in GROUND: a = p.get(nm, (0, 0, 0)); p[nm] = (a[0], a[1] + lift, a[2])
         fr.append(p)
     return fr
@@ -76,7 +78,7 @@ def tendril(n=9): # TENDRIL LASH: the lower tentacle coils back under the body, 
     kf = [(0, {}), (2, cu), (4, cu), (5, ex), (6, ex), (7, {'root': (-7, 0, -3), 'TD': (-14, -10, -22)}), (8, {})]
     return keys(kf, n)
 BL = lambda n, hit: [(2 if i in hit else 0) for i in range(n)]
-ANIMS = {'idle': (idle(16), [0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0]), 'walk': (walk(8), None), 'crouch': (crouch(), None), 'attack': (attack(), None), 'high': (high(), None),
+ANIMS = {'idle': (idle(16), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 0, 0]), 'walk': (walk(8), None), 'crouch': (crouch(), None), 'attack': (attack(), None), 'high': (high(), None),
          'low': (low(), None), 'special1': (bite(), None), 'special2': (tendril(), None)}
 def render(name):
     poses, bl = ANIMS[name]; return [compose(p, (bl[i] if bl else 0)) for i, p in enumerate(poses)]

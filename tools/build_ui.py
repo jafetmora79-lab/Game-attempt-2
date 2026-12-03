@@ -70,7 +70,7 @@ for n, r in ICONS.items(): save(icon(r), f'icon_{n}.png')
 # ---------------- portraits: native crops of the fighters' own art in the frame ----------------
 def portrait(src, box, name):
     im = Image.open(src).convert('RGBA').crop(box); bg = Image.new('RGBA', (32, 32), C('k1')); bg.alpha_composite(im, (0, 0)); save(bg, name)
-portrait('assets/sprites/specimen007/base.png', (6, 4, 38, 36), 'portrait_specimen007.png')
+portrait('assets/sprites/specimen007/base.png', (22, 18, 54, 50), 'portrait_specimen007.png')
 portrait('assets/sprites/leech/base.png', (88, 4, 120, 36), 'portrait_leech.png')
 json.dump(meta, open('work/ui_meta.json', 'w'))
 open('data/ui_meta.js', 'w').write('window.BTK = window.BTK || {}; BTK.fontMeta = ' + json.dumps(meta) + ';\n') if os.path.isdir('data') else None

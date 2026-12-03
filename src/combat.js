@@ -2,25 +2,49 @@
    the AI, the training dummy and the dev room all go through the same rules. */
 (function () {
   const B = window.BTK;
-  const K = B.K = { W: 480, H: 270, GROUND: 236, LEFT: 34, RIGHT: 446, BUF: 6, LAND: 4, COMBO_LIMIT: 3, GB_FRAMES: 46 };
-  const ACTIONS = ['left', 'right', 'jump', 'crouch', 'atk', 'high', 'low', 'block', 'sp1', 'sp2'];
+  // W/H = what the player sees (view); WW = the whole arena (world). MAXSEP keeps both fighters inside one view.
+  const K = B.K = { W: 480, H: 270, WW: 1200, GROUND: 236, LEFT: 40, RIGHT: 1160, MAXSEP: 380, BUF: 6, LAND: 4, COMBO_LIMIT: 3, GB_FRAMES: 46 };
+  const ACTIONS = ['left', 'right', 'jump', 'crouch', 'atk', 'high', 'low', 'block', 'sp1', 'sp2', 'feed', 'evolve'];
   B.emptyInput = () => { const i = { pressed: {} }; ACTIONS.forEach(a => { i[a] = false; i.pressed[a] = false; }); return i; };
   const MOVE_OF = { atk: 'attack', high: 'high', low: 'low', sp1: 'special1', sp2: 'special2' };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const world = (b, x, y, f) => ({ x: f > 0 ? x + b.x : x - b.x - b.w, y: y + b.y, w: b.w, h: b.h });
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   B.boxWorld = world;
+  const rectOf = (b, x, y, f) => { const w = world(b, x, y, f); return { x0: w.x, x1: w.x + w.w, y0: w.y, y1: w.y + w.h }; };
+
+  /** the three collision systems, each independent:
+      PUSHBOX  (def.col.push[stand|crouch] = {x,w,h}, from the feet)   - body-vs-body blocking only
+      HURTBOX  (def.col.hurt[stand|crouch] = [ {x,y,w,h} ... ])        - where this creature can be damaged (body, head; never tendrils/claws)
+      HITBOX   (def.moves[m].box)                                       - exists only during a move's active frames */
 
   class Fighter {
     constructor(def, side, match) { this.def = def; this.side = side; this.m = match; this.stats = Object.assign({}, def.stats); this.reset(); }
     reset() {
-      const S = this.stats;
-      Object.assign(this, { x: this.side === 0 ? 160 : 320, y: K.GROUND, vx: 0, vy: 0, facing: this.side === 0 ? 1 : -1, state: 'intro',
+      const S = this.stats, c = (this.m.bounds ? (this.m.bounds.l + this.m.bounds.r) / 2 : 600), sp = this.m.startGap || 120;
+      Object.assign(this, { x: this.side === 0 ? c - sp : c + sp, y: K.GROUND, vx: 0, vy: 0, facing: this.side === 0 ? 1 : -1, state: 'intro',
         anim: 'idle', animT: 0, hp: S.hp, st: S.stamina, bio: S.bioStart, moveId: null, seq: 0, tick: 0, moveHit: false, moveNear: false,
         stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0 });
     }
     get crouching() { return this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow); }
-    get hurt() { const h = this.def.hurt[this.crouching ? 'crouch' : 'stand']; return world(h, this.x, this.y - this.lift, 1); }
+    get pushKey() { return this.crouching || this.state === 'ko' ? 'crouch' : 'stand'; }
+    /** pushbox as {x0,x1,y0,y1} in world pixels */
+    get pushRect() { const p = this.def.col.push[this.pushKey], y = this.y - this.lift; return { x0: this.x + p.x, x1: this.x + p.x + p.w, y0: y - p.h, y1: y }; }
+    /** every hurtbox as {x0,x1,y0,y1} in world pixels (follows facing and jump height) */
+    get hurts() { return this.def.col.hurt[this.crouching ? 'crouch' : 'stand'].map(b => rectOf(b, this.x, this.y - this.lift, this.facing)); }
+    get hitRect() { const m = this.moveDef; return m ? rectOf(m.box, this.x, this.y - this.lift, this.facing) : null; }
+    get bounds() { return this.m.bounds || { l: K.LEFT, r: K.RIGHT }; }
+    /** the one way a fighter changes x: arena walls and the max separation from the opponent are enforced here. Returns the distance actually moved. */
+    move(dx) {
+      if (!dx) return 0; const b = this.bounds, o = this.m.other ? this.m.other(this) : null; let nx = clamp(this.x + dx, b.l, b.r);
+      if (o) { const sep = Math.abs(nx - o.x), cur = Math.abs(this.x - o.x); if (sep > K.MAXSEP && sep > cur) nx = o.x + Math.sign(nx - o.x) * Math.max(K.MAXSEP, cur); }
+      const d = nx - this.x; this.x = nx; return d;
+    }
+    /** knockback / momentum: if a wall stops the target, part of it is passed on to the attacker so nobody is trapped inside the wall */
+    slide(opp) {
+      if (!this.vx) return; const want = this.vx, got = this.move(want), rem = want - got;
+      if (opp && Math.abs(rem) > 0.05 && opp.state !== 'ko') opp.move(-rem * 0.6);
+    }
     face(o) { if (o.x !== this.x) this.facing = o.x > this.x ? 1 : -1; }
     setAnim(a) { if (this.anim !== a) { this.anim = a; this.animT = 0; } }
     get moveDef() { return this.moveId ? this.def.moves[this.moveId] : null; }
@@ -49,14 +73,14 @@
       switch (this.state) {
         case 'intro': this.setAnim('idle'); this.face(opp); break;
         case 'win': this.setAnim('victory'); break;
-        case 'ko': this.vx *= 0.88; this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT); if (this.y < K.GROUND) this.fall(); break;
+        case 'ko': this.vx *= 0.88; this.slide(null); if (this.y < K.GROUND) this.fall(); break;
         case 'hit': case 'blockstun': case 'guardbreak':
-          this.vx *= 0.86; this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT); if (this.y < K.GROUND) this.fall();
+          this.vx *= 0.86; this.slide(opp); if (this.y < K.GROUND) this.fall();
           if (--this.stun <= 0 && this.y >= K.GROUND) this.endStun(inp);
           break;
         case 'move': this.runMove(opp); break;
-        case 'air': this.runAir(); break;
-        case 'land': this.vx = 0; this.setAnim('crouch'); this.animT = 3; if (--this.stun <= 0) this.state = 'idle'; break;
+        case 'air': this.runAir(opp); break;
+        case 'land': this.vx = 0; this.setAnim('crouch'); this.animT = 3; if (--this.stun <= 0) { this.state = 'idle'; this.face(opp); } break;
         default: this.runFree(inp, opp);
       }
     }
@@ -89,21 +113,21 @@
       this.st = Math.min(S.stamina, this.st + S.staminaRegen * (inp.crouch ? 1.3 : 1));
       if (inp.crouch) { this.state = 'crouch'; this.setAnim('crouch'); return; }
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT); this.state = 'walk'; this.setAnim('walk'); }
+      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); this.move(this.vx); this.state = 'walk'; this.setAnim('walk'); }
       else { this.state = 'idle'; this.setAnim('idle'); }
     }
     jump(inp) {
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
       Object.assign(this, { state: 'air', vy: -this.stats.jumpV, vx: dir * this.stats.speed * 0.95 }); this.setAnim('jump'); this.animT = 0; this.m.sfx('jump');
     }
-    runAir() {
-      this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT); this.fall();
+    runAir(opp) {
+      this.move(this.vx); this.fall();
       if (this.y >= K.GROUND) { this.state = 'land'; this.stun = K.LAND; this.vx = 0; this.m.sfx('land'); }
     }
     runMove(opp) {
       const mv = this.moveDef; if (!mv) { this.state = 'idle'; return; }
       this.vx = (mv.vx ? mv.vx[Math.min(this.seq, mv.vx.length - 1)] : 0) * this.facing; this.lift = mv.lift ? mv.lift[Math.min(this.seq, mv.lift.length - 1)] : 0;
-      this.x = clamp(this.x + this.vx, K.LEFT, K.RIGHT);
+      this.move(this.vx);
       if (++this.tick >= mv.ticks[this.seq]) {
         this.tick = 0; this.seq++;
         if (this.seq >= mv.seq.length) {
@@ -121,14 +145,15 @@
   class Match {
     constructor(defA, defB, opts) {
       this.cfg = Object.assign({ timer: 60, dmgMul: 1, stMul: 1, infiniteHp: [false, false], infiniteSt: [false, false] }, opts || {});
-      this.defs = [defA, defB]; this.fighters = [new Fighter(defA, 0, this), new Fighter(defB, 1, this)];
+      this.bounds = { l: K.LEFT, r: K.RIGHT }; this.order = 1; this.defs = [defA, defB]; this.fighters = [new Fighter(defA, 0, this), new Fighter(defB, 1, this)];
       this.listeners = {}; this.restart();
     }
+    other(f) { return this.fighters[1 - f.side]; }
     on(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); }
     emit(n, ...a) { (this.listeners[n] || []).forEach(f => f(...a)); }
     sfx(n, v) { this.emit('sfx', n, v); }
     restart() {
-      this.fighters.forEach(f => f.reset());
+      this.order = 1; this.fighters.forEach(f => f.reset());
       Object.assign(this, { phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], pops: [], result: null, koT: 0,
         stats: [0, 1].map(() => ({ moves: 0, specials: 0, hits: { atk: 0, high: 0, low: 0, special: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
     }
@@ -155,20 +180,33 @@
       if (this.phase === 'fight') { this.resolve(F[0], F[1]); this.resolve(F[1], F[0]); if (this.phase === 'fight' && this.timeLeft <= 0) this.finish(); }
       else if (this.phase === 'ko') { if (++this.koT > 150) this.phase = 'over'; }
     }
+    /** pushbox resolution. Two grounded bodies never overlap; a jumper only collides while the boxes overlap vertically. `order` (+1: fighter 0 is on the left)
+        only flips while the boxes are vertically apart (a jump over), so landing on top of someone pushes you out on the side you came from, never through. */
     separate() {
-      const [a, b] = this.fighters, need = a.stats.push + b.stats.push, d = b.x - a.x;
-      if (Math.min(a.y, b.y) < K.GROUND - 34 || Math.abs(d) >= need) return;          // a jumper passes over the opponent
-      const push = (need - Math.abs(d)) / 2, s = d >= 0 ? 1 : -1;
-      let ax = a.x - s * push, bx = b.x + s * push;
-      if (ax < K.LEFT) { bx += K.LEFT - ax; ax = K.LEFT; } if (bx > K.RIGHT) { ax -= bx - K.RIGHT; bx = K.RIGHT; }
-      if (bx < K.LEFT) { ax += K.LEFT - bx; bx = K.LEFT; } if (ax > K.RIGHT) { bx -= ax - K.RIGHT; ax = K.RIGHT; }
-      a.x = clamp(ax, K.LEFT, K.RIGHT); b.x = clamp(bx, K.LEFT, K.RIGHT);
+      const [a, b] = this.fighters, pa = a.pushRect, pb = b.pushRect;
+      const vo = pa.y0 < pb.y1 - 1 && pa.y1 > pb.y0 + 1;
+      if (!vo) { if (Math.abs(b.x - a.x) > 1) this.order = b.x > a.x ? 1 : -1; return; }
+      // vault: an airborne body whose feet are above the middle of the other body slides off it in its direction of travel (so a jump can cross over), at most 8px per tick
+      const air = [a, b].find(f => f.state === 'air' && f.y < K.GROUND - 1), opp = air && (air === a ? b : a);
+      if (air && opp.state !== 'air') {
+        const pj = air === a ? pa : pb, po = air === a ? pb : pa;
+        if (pj.y1 <= po.y0 + (po.y1 - po.y0) * 0.8 && Math.min(pj.x1, po.x1) > Math.max(pj.x0, po.x0)) {
+          const dir = air.vx ? Math.sign(air.vx) : (air.x !== opp.x ? Math.sign(air.x - opp.x) : -this.order * (air === a ? 1 : -1));
+          const need = dir > 0 ? po.x1 - pj.x0 : po.x0 - pj.x1, mv = air.move(Math.sign(need) * Math.min(Math.abs(need), 8));
+          if (mv) { this.order = (air === a ? 1 : -1) * Math.sign(opp.x - air.x) || this.order; return; }
+        }
+      }
+      const L = this.order > 0 ? a : b, Rr = this.order > 0 ? b : a, pl = this.order > 0 ? pa : pb, pr = this.order > 0 ? pb : pa;
+      const ov = pl.x1 - pr.x0; if (ov <= 0) return;
+      const m1 = L.move(-ov / 2), m2 = Rr.move(ov / 2), rest = ov - (-m1) - m2;       // whatever a wall refused goes to the other body
+      if (rest > 0.001) { const mm1 = L.move(-rest); if (Math.abs(mm1) < rest - 0.001) Rr.move(rest + mm1); }
     }
     resolve(att, def) {
       if (!att.activeNow || att.moveHit) return;
-      const mv = att.moveDef, wb = world(mv.box, att.x, att.y - att.lift, att.facing), hb = def.hurt;
-      if (wb.x < hb.x + hb.w && wb.x + wb.w > hb.x) att.moveNear = true;
-      if (def.state === 'ko' || def.invuln > 0 || !overlap(wb, hb)) return;
+      const mv = att.moveDef, wb = world(mv.box, att.x, att.y - att.lift, att.facing), hbs = def.hurts.map(h => ({ x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 }));
+      if (hbs.some(hb => wb.x < hb.x + hb.w && wb.x + wb.w > hb.x)) att.moveNear = true;
+      const hb = hbs.find(h => overlap(wb, h));
+      if (def.state === 'ko' || def.invuln > 0 || !hb) return;
       att.moveHit = true;
       const cfg = this.cfg, dir = att.facing, id = att.moveId;
       const blocking = (def.state === 'block' || def.state === 'blockstun') && def.y >= K.GROUND;
@@ -179,7 +217,7 @@
       if (blocked) {
         const cost = dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
         def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; att.vx = 0;
-        if (def.x <= K.LEFT + 20 || def.x >= K.RIGHT - 20) att.x = clamp(att.x - dir * 6, K.LEFT, K.RIGHT);     // cornered: the attacker is pushed back instead
+        if (def.x <= this.bounds.l + 20 || def.x >= this.bounds.r - 20) att.move(-dir * 6);     // cornered: the attacker is pushed back instead
         def.hp = Math.max(1, def.hp - dmgBase * 0.1); def.st = Math.max(0, def.st - cost); def.bio = Math.min(def.stats.bio, def.bio + 3);
         S[def.side].blocks++; S[att.side].dealt += dmgBase * 0.1; S[def.side].taken += dmgBase * 0.1;
         this.hitstop = Math.round(mv.hitstop * 0.55); this.pop(def, 'BLOCKED', '#8fb4e0'); this.sfx('block'); this.shake(1);

@@ -1,7 +1,7 @@
 /* Creature manifests. The engine knows nothing about a specific creature: everything here is data.
    Box coordinates are in sprite pixels relative to the feet anchor, creature facing RIGHT (x forward, y up is negative).
    Moves: seq = animation frame indices in play order, ticks = 60 Hz ticks each, active = [first,last] seq indices that can damage. */
-window.BTK = window.BTK || {}; BTK.VERSION = 6;
+window.BTK = window.BTK || {}; BTK.VERSION = 7;
 BTK.creatures = {
   specimen007: {
     name: 'SPECIMEN 007', short: '007', dir: 'assets/sprites/specimen007/', nativeFacing: -1, cell: [200, 120], anchor: [113, 106],
@@ -10,7 +10,7 @@ BTK.creatures = {
     col: { push: { stand: { x: -22, w: 44, h: 58 }, crouch: { x: -24, w: 48, h: 42 } },
            hurt: { stand: [{ x: -30, y: -78, w: 58, h: 78 }, { x: 2, y: -96, w: 34, h: 26 }], crouch: [{ x: -32, y: -50, w: 62, h: 50 }] } },
     anims: {
-      idle: { frames: 16, ticks: 4, loop: true }, walk: { frames: 8, ticks: 5, loop: true }, crouch: { frames: 4, ticks: 3 }, jump: { frames: 7, ticks: 4 },
+      idle: { frames: 16, ticks: 6, loop: true }, walk: { frames: 8, ticks: 5, loop: true }, crouch: { frames: 4, ticks: 3 }, jump: { frames: 7, ticks: 4 },
       attack: { frames: 9 }, high: { frames: 9 }, low: { frames: 9 }, special1: { frames: 9 }, special2: { frames: 9 },
       block: { frames: 4, ticks: 3 }, lowblock: { frames: 4, ticks: 3 }, hit: { frames: 5, ticks: 3 }, guardbreak: { frames: 4, ticks: 8 }, ko: { frames: 9, ticks: 6 }, victory: { frames: 16, ticks: 4, loop: true } },
     moves: {

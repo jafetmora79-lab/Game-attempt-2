@@ -1,7 +1,7 @@
 /* Creature manifests. The engine knows nothing about a specific creature: everything here is data.
    Box coordinates are in sprite pixels relative to the feet anchor, creature facing RIGHT (x forward, y up is negative).
    Moves: seq = animation frame indices in play order, ticks = 60 Hz ticks each, active = [first,last] seq indices that can damage. */
-window.BTK = window.BTK || {}; BTK.VERSION = 9;
+window.BTK = window.BTK || {}; BTK.VERSION = 10;
 BTK.creatures = {
   specimen007: {
     name: 'SPECIMEN 007', short: '007', dir: 'assets/sprites/specimen007/', nativeFacing: -1, cell: [200, 120], anchor: [113, 106],

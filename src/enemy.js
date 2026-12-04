@@ -5,11 +5,11 @@
   // box: {x (in front of the feet, mirrored by facing), y (up from feet, negative), w, h}. Tick numbers count from the start of the attack.
   B.enemyDefs = {
     crawler: { name: 'CRAWLER', hp: 6, speed: 0.38, flee: 0.85, hurt: { x: -21, y: -23, w: 42, h: 23 }, push: 14, shadow: 18,
-      atk: { tele: 20, active: [20, 28], total: 46, cd: 110, dmg: 2, box: { x: 8, y: -20, w: 26, h: 18 }, range: 30 } },
+      atk: { tele: 20, active: [20, 28], total: 46, cd: 90, dmg: 3, box: { x: 8, y: -20, w: 26, h: 18 }, range: 30 } },
     shellback: { name: 'SHELLBACK', hp: 12, speed: 0.3, hurt: { x: -26, y: -38, w: 52, h: 38 }, hurtDefend: { x: -26, y: -24, w: 52, h: 24 }, push: 20, shadow: 24,
       atk: { tele: 24, active: [24, 34], total: 60, cd: 90, dmg: 4, box: { x: 14, y: -30, w: 38, h: 28 }, range: 56 }, defendMin: 50 },
     skitter: { name: 'SKITTER', hp: 8, speed: 1.0, retreat: 1.7, hurt: { x: -22, y: -46, w: 46, h: 46 }, push: 14, shadow: 22,
-      atk: { tele: 26, leapVx: 2.9, leapVy: -5.4, g: 0.36, dmg: 3, box: { x: -10, y: -42, w: 54, h: 40 }, cd: 120, range: 150, recover: 34 } }
+      atk: { tele: 26, leapVx: 2.9, leapVy: -5.4, g: 0.36, dmg: 4, box: { x: -10, y: -42, w: 54, h: 40 }, cd: 120, range: 150, recover: 34 } }
   };
   // what each organism leaves behind: [kind, base chance (1 = guaranteed), extra]; chances of non-guaranteed drops scale with hunt loot multiplier
   B.DROPS = {
@@ -79,10 +79,10 @@
         case 'tele': this.setAnim('attack'); this.dir = dx > 0 ? 1 : -1; if (this.t >= a.tele - 2) { this.state = 'attack'; this.struck = false; } break;
         case 'attack': this.setAnim('attack'); if (this.t > a.total) { this.state = 'recover'; this.t = 0; this.cd = a.cd; } break;
         default:
-          if (this.flee === undefined) this.flee = Math.random() < 0.55;
-          if (ad < 80 && ((scared && !cornered) || (this.flee && !cornered && this.hp >= this.max))) { this.dir = dx > 0 ? -1 : 1; this.x += this.dir * this.def.flee * (this.speedMul || 1); this.setAnim('move'); }
+          if (ad < 80 && scared && !cornered) { this.dir = dx > 0 ? -1 : 1; this.x += this.dir * this.def.flee * (this.speedMul || 1); this.setAnim('move'); }
           else if (ad < a.range && this.cd <= 0 && h.attackSlot(this)) { this.state = 'tele'; this.t = 0; this.dir = dx > 0 ? 1 : -1; h.tele(this); }
           else if (ad < 90 && cornered) { this.dir = dx > 0 ? 1 : -1; this.setAnim('idle'); }
+          else if (ad < 220 && Math.abs(f.y - this.y) < 50 && !scared) { this.dir = dx > 0 ? 1 : -1; this.x += this.dir * this.def.speed * 1.7 * (this.speedMul || 1); this.setAnim('move'); }
           else this.patrol(this.def.speed, bl, br);
       }
     }
@@ -98,6 +98,7 @@
         case 'attack': this.setAnim('attack'); if (this.t > a.total) { this.state = 'sealing'; this.t = 0; this.cd = a.cd; } break;
         default:
           if (ad < 85 && this.cd <= 20) { this.state = 'sealing'; this.t = 0; this.dir = dx > 0 ? 1 : -1; this.setAnim('defend'); }
+          else if (ad < 200 && Math.abs(f.y - this.y) < 50) { this.dir = dx > 0 ? 1 : -1; this.x += this.dir * this.def.speed * 1.3; this.setAnim('move'); }
           else this.patrol(this.def.speed, bl, br);
       }
     }
@@ -115,7 +116,7 @@
           if (this.hopCd <= 0 && !this.air) { const p = h.platforms.find(q => Math.abs(q.x0 + (q.x1 - q.x0) / 2 - this.x) < 70 && q.top < this.y - 10 && this.y - q.top <= 40); this.hopCd = 160 + Math.random() * 160; if (p && Math.random() < 0.7) { this.air = true; this.vy = -(Math.sqrt(2 * 0.36 * (this.y - p.top + 6))); this.vx = Math.sign(p.x0 + (p.x1 - p.x0) / 2 - this.x) * 0.9; this.state = 'hop'; this.t = 0; break; } }
           if (ad < a.range && ad > 40 && this.cd <= 0 && Math.abs(f.y - this.y) < 60 && h.attackSlot(this)) { this.state = 'tele'; this.t = 0; this.dir = dx > 0 ? 1 : -1; h.tele(this); }
           else if (ad < 70) { this.dir = dx > 0 ? -1 : 1; this.x += this.dir * this.def.speed; this.setAnim('move'); }
-          else if (ad > 180) { this.dir = dx > 0 ? 1 : -1; this.x += this.dir * this.def.speed; this.setAnim('move'); }
+          else if (ad > 120) { this.dir = dx > 0 ? 1 : -1; this.x += this.dir * this.def.speed; this.setAnim('move'); }
           else { this.dir = dx > 0 ? 1 : -1; this.setAnim('idle'); this.x += Math.sin(h.frame * 0.05 + this.id) * 0.5; }
       }
       this.x = Math.max(bl, Math.min(br, this.x));

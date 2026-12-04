@@ -4,7 +4,7 @@
   const B = window.BTK, K = B.K;
   const R = B.Render = { img: {}, tints: {}, fx: null };
   // the world art is 1200 px wide (2.5 screens): layers 1 and 3 scroll slower than the camera (depth), the rest move 1:1 with the fighters
-  const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [0.85, 1, 0.93, 1, 1, 1, 1];
+  const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [1, 1, 1, 1, 1, 1, 1];      // the PixelLab arena is one 1:1 layer, so floor, pillar and fighters never drift apart
   const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'icon_bite', 'icon_lash', 'icon_lunge', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src + '?v=' + (B.VERSION || 1); });
   R.loadAll = async function (defs, onProgress) {
@@ -42,8 +42,25 @@
   R.panel = (ctx, x, y, w, h, sel) => R.slice(ctx, R.img[sel === 'sel' ? 'button_sel' : sel === 'btn' ? 'button' : 'panel'], x, y, w, h);
 
   // ------------------------------------------------------------------ scene
+  // Cheering crowd: the silhouettes in the arena image are cut into 5 px slices (only slices that really contain crowd, found once from the pixels);
+  // each slice stretches up by 0-2 px on its own phase, with a wave of raised arms rolling across now and then. Pure redraw of the same pixels, no extra art.
+  const CROWD = { y0: 74, y1: 108, w: 5, slices: null };
+  function crowdInit(img) {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = CROWD.y1 - CROWD.y0; const g = c.getContext('2d'); g.drawImage(img, 0, -CROWD.y0); const d = g.getImageData(0, 0, c.width, c.height).data, out = [];
+    for (let x = 0; x + CROWD.w <= c.width; x += CROWD.w) { let dark = 0, n = 0; for (let y = c.height - 20; y < c.height; y++) for (let i = 0; i < CROWD.w; i++) { const k = (y * c.width + x + i) * 4, lum = d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; n++; if (lum < 40) dark++; } if (dark / n > 0.3) out.push(x); }
+    for (let k = 0; k < d.length; k += 4) { const lum = d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; if (lum >= 48) d[k + 3] = 0; }      // keep only the dark silhouette pixels, so rising figures never drag the lit wall with them
+    g.putImageData(new ImageData(d, c.width, c.height), 0, 0); CROWD.sil = c; CROWD.slices = out;
+  }
+  R.crowd = function (ctx, camX, t) {
+    const img = R.img.L1; if (!CROWD.slices) crowdInit(img); const h = CROWD.y1 - CROWD.y0, cx = Math.round(camX), wave = t % 420 < 150 ? 1 : 0;
+    CROWD.slices.forEach(x => {
+      if (x + CROWD.w < cx || x > cx + 480) return; const s = x / CROWD.w;
+      let up = Math.sin(t * 0.07 + s * 1.9) > 0.35 ? 1 : 0; if (wave && Math.sin(t * 0.16 - s * 0.22) > 0.55) up += 1; if (!up) return;
+      ctx.drawImage(CROWD.sil, x, 0, CROWD.w, h, x - cx, CROWD.y0 - up, CROWD.w, h);
+    });
+  };
   R.arena = function (ctx, camX, from, to) {
-    for (let i = from || 0; i < (to == null ? 5 : to); i++) ctx.drawImage(R.img['L' + LAYERS[i]], -Math.round(camX * PARALLAX[i]), 0);
+    for (let i = from || 0; i < (to == null ? 5 : to); i++) { ctx.drawImage(R.img['L' + LAYERS[i]], -Math.round(camX * PARALLAX[i]), 0); if (i === 0) R.crowd(ctx, camX * PARALLAX[0], Math.floor(performance.now() / 16.667)); }
   };
   R.portrait = function (ctx, d, px, py) {      // 32x32 window on the creature's idle frame (no scaling)
     const key = d.portrait && d.portrait.split('/').pop().replace('.png', '');

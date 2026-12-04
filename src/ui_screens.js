@@ -8,6 +8,11 @@
   U.menuBtn = function (ctx, x, y, w, h, label, sel, o) { o = o || {}; R.panel(ctx, x, y, w, h, sel ? 'sel' : 'btn'); T(ctx, label, x + (w >> 1), y + Math.round((h - 7) / 2), sel ? (o.primary ? C.hi : C.hi) : C.txt, { align: 'center' }); };
   const keycap = (ctx, x, y, label, on) => { const w = Math.max(11, R.textW(label) + 5); ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, 11); ctx.fillStyle = on ? '#d8c8a0' : '#6a5a48'; ctx.fillRect(x + 1, y + 1, w - 2, 9); ctx.fillStyle = on ? '#fff4d0' : '#8a7860'; ctx.fillRect(x + 1, y + 1, w - 2, 1); T(ctx, label, x + (w >> 1), y + 2, C.ink, { align: 'center', shadow: false }); return w; };
   U.keycap = keycap;
+  /** a centred row of key caps with labels (control reminders) */
+  U.keyRow = function (ctx, items, y, alpha) {
+    let w = 0; items.forEach(([k, l]) => { w += Math.max(11, R.textW(k) + 5) + R.textW(l) + 12; }); let x = 240 - w / 2; ctx.globalAlpha = alpha === undefined ? 1 : alpha; ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(x - 6, y - 2, w + 6, 15);
+    items.forEach(([k, l]) => { x += keycap(ctx, x, y, k, true) + 3; T(ctx, l, x, y + 2, C.txt, { shadow: false }); x += R.textW(l) + 9; }); ctx.globalAlpha = 1;
+  };
   // ------------------------------------------------------------------------------------------------ HUNTING HUD
   const hb = (ctx, x, y, w, h, f, cols) => { ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, h); const n = Math.round(w * Math.max(0, Math.min(1, f))); ctx.fillStyle = cols[1]; ctx.fillRect(x, y, n, h); ctx.fillStyle = cols[2]; ctx.fillRect(x, y, n, 1); ctx.fillStyle = cols[0]; ctx.fillRect(x, y + h - 1, n, 1); };
   function huntObjective(h) {
@@ -27,13 +32,13 @@
     ctx.fillStyle = 'rgba(10,6,8,0.55)'; ctx.fillRect(46, 5, 150, 36); ctx.drawImage(U.icon('heart'), 50, 9); hb(ctx, 63, 10, 100, 7, hp, hp < 0.3 ? [C.ink, '#8a1c1c', '#e0584a'] : [C.ink, '#2a8a58', '#78dc98']); T(ctx, Math.ceil(f.hp) + '/' + f.stats.hp, 168, 9, hp < 0.3 ? C.red : C.txt, { shadow: false });
     ctx.fillStyle = '#f0c030'; ctx.fillRect(52, 25, 6, 7); ctx.fillStyle = C.ink; ctx.fillRect(54, 26, 2, 5); hb(ctx, 63, 26, 100, 5, f.st / f.stats.stamina, [C.ink, '#8f6a10', '#ffd860']); T(ctx, 'Stamina', 168, 25, C.dim, { shadow: false });
     // right cluster: zone, carried materials, objective, extraction
-    const ob = huntObjective(h), cw = 156, cx = 480 - cw - 4, tx = cx + 6; let ch = 46; const showC = !!h.contract; if (showC) ch += 12;
+    const ob = huntObjective(h), cw = 156, cx = 480 - cw - 4, tx = cx + 6; let ch = 58; const showC = !!h.contract; if (showC) ch += 12;
     ctx.fillStyle = 'rgba(10,6,8,0.58)'; ctx.fillRect(cx, 4, cw, ch); ctx.fillStyle = 'rgba(245,181,58,0.5)'; ctx.fillRect(cx, 4, cw, 1);
     T(ctx, h.zoneName.charAt(0) + h.zoneName.slice(1).toLowerCase(), tx, 8, C.dim, { shadow: false }); T(ctx, h.heldValue ? '$' + h.heldValue : 'Carrying', cx + cw - 6, 8, h.heldValue ? C.amb : C.mute, { align: 'right', shadow: false });
     B.MAT_ORDER.forEach((k, i) => { const px = tx + i * 29, n = h.held[k] || 0; ctx.drawImage(U.icon(k, !n), px, 19); T(ctx, String(n), px + 12, 20, n ? C.txt : C.mute, { shadow: false }); });
     T(ctx, ob.text, tx, 33, ob.col, { shadow: false }); const nx = h.lv.extract.map(e => e.x).filter(x => x > f.x - 20 && (x < 1900 || h.gateOpen)).sort((a, b) => a - b)[0], ready = h.waveState.some(w => w.cleared);
-    if (nx !== undefined && !h.extractNear) T(ctx, 'Extraction ' + (nx > f.x ? '>>' : '<<') + (ready ? ' ready' : ''), cx + cw - 6, 33 + 0, ready ? C.grn : C.mute, { align: 'right', shadow: false });
-    if (showC) { const c = h.contract; T(ctx, h.contractDone ? 'Contract done +$' + c.bonus : cap(c.text) + ' ' + h.cprog + '/' + c.n, tx, 45, h.contractDone ? C.grn : C.txt, { shadow: false }); }
+    if (nx !== undefined && !h.extractNear) T(ctx, 'Extraction ' + (nx > f.x ? '>>' : '<<') + (ready ? ' ready' : ''), tx, 45, ready ? C.grn : C.mute, { shadow: false });
+    if (showC) { const c = h.contract; T(ctx, h.contractDone ? 'Contract done +$' + c.bonus : cap(c.text) + ' ' + h.cprog + '/' + c.n, tx, 57, h.contractDone ? C.grn : C.txt, { shadow: false }); }
     if (h.harvest) { const w = 50; ctx.fillStyle = C.ink; ctx.fillRect(240 - w / 2 - 1, 59, w + 2, 6); ctx.fillStyle = '#2a1618'; ctx.fillRect(240 - w / 2, 60, w, 4); ctx.fillStyle = '#9cf0c4'; ctx.fillRect(240 - w / 2, 60, Math.round(w * h.harvest.t / 70), 4); }
     if (h.prompt) { const w = R.textW(h.prompt) + 12; ctx.fillStyle = 'rgba(10,6,8,0.72)'; ctx.fillRect(240 - w / 2, 66, w, 13); ctx.fillStyle = 'rgba(156,240,196,0.6)'; ctx.fillRect(240 - w / 2, 66, w, 1); T(ctx, h.prompt, 240, 70, '#9cf0c4', { align: 'center' }); }
     if (h.notice.t > 0) { const w = R.textW(h.notice.text) + 16, a = Math.min(1, h.notice.t / 20); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,6,8,0.78)'; ctx.fillRect(240 - w / 2, 84, w, 14); ctx.fillStyle = 'rgba(245,181,58,0.7)'; ctx.fillRect(240 - w / 2, 84, w, 1); T(ctx, h.notice.text, 240, 88, C.amb, { align: 'center' }); ctx.globalAlpha = 1; }
@@ -45,15 +50,15 @@
   const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
   G.drawExtSum = function (ctx) {
     const u = this.sum, t = u.t; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); ctx.fillStyle = '#12100e'; for (let y = 0; y < K.H; y += 6) ctx.fillRect(0, y, K.W, 1);
-    const w = 330, x = (K.W - w) >> 1, y = 10, h = 248, op = Math.min(1, t / 10); U.begin({ btns: [], mx: -1, my: -1, t });
+    const w = 340, x = (K.W - w) >> 1, y = 5, h = 260, op = Math.min(1, t / 10); U.begin({ btns: [], mx: -1, my: -1, t });
     const p = U.panelBox(ctx, x, y, w, h, 'EXTRACTION COMPLETE', null, op); ctx.drawImage(U.icon('check'), x + w - 20, y + 6);
     const lx = x + 12, rw = w - 24; let cy = y + 28;
     U.heading(ctx, 'MATERIALS CARRIED OUT', lx, cy, rw); cy += 14; let shown = 0;
     if (!u.rows.length) { T(ctx, 'Nothing was carried out.', lx + 4, cy, C.mute); cy += 14; }
-    u.rows.forEach((r, i) => { const rt = t - 10 - i * 7; if (rt < 0) return; shown++; const n = Math.min(r[1], Math.floor(rt / 2) + 1), key = r[3]; U.socket(ctx, key, lx, cy - 2, 14); T(ctx, NAMES[key], lx + 20, cy + 1, C.txt); T(ctx, 'x' + n, lx + rw - 70, cy + 1, C.hi, { align: 'right' }); T(ctx, '$' + n * B.MATERIALS[key].price, lx + rw, cy + 1, C.amb, { align: 'right' }); if (rt === 0) B.sound('loot'); cy += 16; });
+    u.rows.forEach((r, i) => { const rt = t - 10 - i * 7; if (rt < 0) return; shown++; const n = Math.min(r[1], Math.floor(rt / 2) + 1), key = r[3]; U.socket(ctx, key, lx, cy - 2, 14); T(ctx, NAMES[key], lx + 20, cy + 1, C.txt); T(ctx, 'x' + n, lx + rw - 70, cy + 1, C.hi, { align: 'right' }); T(ctx, '$' + n * B.MATERIALS[key].price, lx + rw, cy + 1, C.amb, { align: 'right' }); if (rt === 0) B.sound('loot'); cy += 15; });
     const tot = Math.min(u.value, Math.floor(Math.max(0, t - 12) * Math.max(2, u.value / 40))); ctx.fillStyle = '#4a3326'; ctx.fillRect(lx, cy, rw, 1); cy += 5; ctx.drawImage(U.icon('money'), lx, cy - 1); T(ctx, 'Materials worth', lx + 16, cy + 1, C.dim); T(ctx, '$' + tot, lx + rw, cy + 1, C.amb, { align: 'right', font: 'font_small' }); cy += 15;
-    U.heading(ctx, 'HUNT REPORT', lx, cy, rw); cy += 14; const stats = [['Organisms defeated', u.kills], ['Containers smashed', u.smashed], ['Rare variants', u.rare], ['Time in the Feeding Grounds', clock(u.time)]];
-    stats.forEach(([a, v]) => { T(ctx, a, lx + 4, cy, C.dim); T(ctx, String(v), lx + rw, cy, a === 'Rare variants' && v ? '#f5d060' : C.txt, { align: 'right' }); cy += 11; });
+    U.heading(ctx, 'HUNT REPORT', lx, cy, rw); cy += 14; const stats = [['Organisms defeated', u.kills], ['Containers smashed', u.smashed], ['Rare variants', u.rare], ['Time', clock(u.time)]];
+    stats.forEach(([a, v], i) => { const sx = lx + 4 + (i % 2) * (rw / 2 + 4), sw = rw / 2 - 8; T(ctx, a, sx, cy, C.dim); T(ctx, String(v), sx + sw, cy, a === 'Rare variants' && v ? '#f5d060' : C.txt, { align: 'right' }); if (i % 2) cy += 11; });
     T(ctx, 'Condition', lx + 4, cy, C.dim); hb(ctx, lx + 100, cy + 1, 110, 6, u.hp / 100, u.hp < 35 ? [C.ink, '#8a1c1c', '#e0584a'] : [C.ink, '#2a8a58', '#78dc98']); T(ctx, u.hp + '%', lx + rw, cy, C.txt, { align: 'right' }); cy += 15;
     U.heading(ctx, 'RESEARCH', lx, cy, rw); cy += 14; let any = false;
     (u.prog || []).forEach(r => { any = true; ctx.drawImage(U.icon(U.adaptIcon(r.id)), lx + 2, cy - 1); T(ctx, cap(r.name), lx + 18, cy, C.txt); U.bar(ctx, lx + 160, cy + 1, 80, 5, r.to / r.goal, U.AMBER, { key: 'xs' + r.id }); T(ctx, r.to + '/' + r.goal, lx + rw, cy, r.to >= r.goal ? C.grn : C.txt, { align: 'right' }); if (r.to >= r.goal && r.from < r.goal) T(ctx, 'READY', lx + 252, cy, C.hi, { shadow: false }); cy += 11; });

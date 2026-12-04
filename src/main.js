@@ -266,7 +266,7 @@
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       } else if (m.phase === 'fight' && m.fightFrames < 420) {
-        const tx = B.Input; const sp = f[0].def.moves.special1 ? `   ${tx.label('sp1')}/${tx.label('sp2')} SPECIALS` : ''; R.text(ctx, `${tx.label('atk')} ATTACK   ${tx.label('high')} HIGH   ${tx.label('low')} LOW   ${tx.label('block')} BLOCK   ${tx.label('crouch')} CROUCH${sp}`, 240, 256, '#a8905a', { align: 'center' });
+        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], [tx.label('block'), 'Block'], [tx.label('crouch'), 'Crouch']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, 253, Math.min(1, (420 - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       }

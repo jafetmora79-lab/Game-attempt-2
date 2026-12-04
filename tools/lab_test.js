@@ -14,8 +14,8 @@ L.feed('bone'); ok(!L.evoStatus().ok, 'feeding a catalyst material can leave the
 d.inv.bone = 2; ok(L.evoStatus().ok, 'evolution available with growth and catalyst');
 ok(L.evolve() && L.lab().growth >= 0, 'evolve consumes growth and materials'); L.applyEvolution(2); ok(d.stage === 2 && B.STAGES[d.stage].stageNo === 2, 'stage updated to II');
 // sequential gating: cannot skip forms, championship wins and lab level required
-L.lab().growth = 500; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; d.wins = 0; ok(!L.evoStatus().ok, 'Stage III needs a championship win');
-d.wins = 1; ok(L.evoStatus().ok, 'Stage III available after one win'); L.evolve(); L.applyEvolution(3); d.wins = 9; L.lab().growth = 500; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 };
+L.lab().growth = 500; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; d.beaten = []; ok(!L.evoStatus().ok, 'Stage III needs the Leech beaten');
+d.beaten = ['leech']; ok(L.evoStatus().ok, 'Stage III available after beating the Leech'); L.evolve(); L.applyEvolution(3); d.beaten = ['leech', 'butcher', 'vesper', 'experiment']; L.lab().growth = 500; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 };
 ok(!L.evoStatus().ok && L.evoStatus().items.some(i => i.lab && !i.ok), 'Stage IV blocked by laboratory level 1'); ok(L.upgradeLab() === false || d.money >= 0, 'lab upgrade needs money'); d.money = 5000; ok(L.upgradeLab() && L.level() === 2, 'lab upgrade to level 2 pays money + materials');
 ok(L.evoStatus().ok, 'Stage IV supported at level 2'); L.evolve(); L.applyEvolution(4); L.lab().growth = 999; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; L.evolve(); L.applyEvolution(5);
 L.lab().growth = 999; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; ok(!L.evoStatus().ok, 'final form needs laboratory level 3'); L.upgradeLab(); ok(L.level() === 3 && L.evoStatus().ok, 'level 3 supports Stage VI'); L.evolve(); L.applyEvolution(6); ok(L.stage() === 6 && L.evoStatus().final, 'Stage VI is final');
@@ -36,7 +36,7 @@ d.inv = { biomass: 4 }; d.money = 0; ok(L.sell('biomass', 2) === 10 && d.money =
 // contracts: accept, complete (claim list), claim once
 const c = L.contractList()[0]; ok(L.accept(c.id) && L.contractState(c) === 'active' && !L.accept(L.contractList()[1].id), 'one active contract at a time'); d.claim.push(c.id); d.contract = null; const m0 = d.money; ok(L.contractState(c) === 'ready' && L.claim(c.id) === c.bonus && d.money === m0 + c.bonus && L.claim(c.id) === 0, 'claim pays once');
 // championship: only the Leech is open
-ok(L.canEnter(C.champ[0]) && C.champ.slice(1).every(e => e.locked && !L.canEnter(e)), 'Leech open at Stage II; later opponents locked'); d.firstFight = 'pending'; d.wins = 0; ok(L.prize(C.champ[0]) === 150, 'first win pays 150'); d.firstFight = 'won'; d.wins = 1; ok(L.prize(C.champ[0]) === 60, 'rematch pays less');
+ok(L.canEnter(C.champ[0]) && C.champ.slice(1).every(e => !e.available && !L.canEnter(e)), 'Leech open at Stage II; later opponents unavailable'); d.beaten = []; d.firstFight = 'pending'; ok(L.prize(C.champ[0]) === 150, 'first win pays 150'); d.beaten = ['leech']; ok(L.prize(C.champ[0]) === 60, 'rematch pays less');
 // save round trip and old-save compatibility
 B.Save.save(); const snap = localStorage.getItem('btk.save.v1'); B.Save.reset(); ok(B.Save.load() === true && B.Save.data.lab.level >= 1, 'save loads'); localStorage.setItem('btk.save.v1', JSON.stringify({ stage: 2, money: 77, inv: { bone: 1 }, firstFight: 'won', wins: 1, unlocked: { stages: [1, 2] } }));
 ok(B.Save.load() && B.Save.data.money === 77 && B.Save.data.lab && B.Save.data.lab.level === 1 && L.hp() === 1, 'old (pre-lab) save still loads with lab defaults');

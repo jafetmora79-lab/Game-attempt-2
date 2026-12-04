@@ -1,0 +1,55 @@
+// Phase 4 campaign foundation (headless): node tools/campaign_test.js  -- unique-opponent progression, migration, deadlock guards, chamber and sector frameworks.
+global.window = global; global.localStorage = { s: {}, getItem(k) { return this.s[k] || null; }, setItem(k, v) { this.s[k] = String(v); } };
+require('../data/creatures.js'); require('../data/forms.js'); require('../data/roster.js'); require('../src/combat.js');
+window.BTK.Render = {}; window.BTK.Input = { label: x => x }; require('../data/contracts.js'); require('../src/enemy.js'); require('../src/save.js'); require('../data/lab.js'); require('../src/lab.js'); require('../data/feeding_atlas.js'); require('../data/feeding_level.js'); require('../data/sectors.js');
+const B = window.BTK, L = B.Lab, C = B.LAB; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+const rich = () => { const d = B.Save.data; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; L.lab().growth = 999; d.money = 99999; return d; };
+// ---- 1 unique opponents
+B.Save.reset(); let d = rich(); L.applyEvolution(2);
+ok(C.champ.map(e => e.id).join() === 'leech,butcher,vesper,experiment,champion', 'ladder order: Leech, Butcher, Vesper, Experiment, Champion');
+ok(C.champ.filter(e => e.available).length === 1 && C.champ[0].available, 'only the Leech is built; no placeholder fights exist');
+ok(C.champ.slice(1).every(e => !e.creature && !L.canEnter(e)), 'unbuilt opponents have no creature and cannot be entered');
+ok(!L.evoStatus().ok && L.evoStatus().items.some(i => i.beat === 'leech' && !i.ok), 'Stage II -> III needs the Leech beaten');
+let r = L.recordWin(C.champ[0]); ok(r.first && r.prize === 150 && d.beaten.join() === 'leech' && d.firstFight === 'won', 'first Leech win: milestone and full prize');
+const m = d.money; r = L.recordWin(C.champ[0]); ok(!r.first && r.prize === 60 && d.money === m + 60 && d.beaten.length === 1 && d.wins === 2, 'rematch pays less, counts as a win record only');
+for (let i = 0; i < 20; i++) L.recordWin(C.champ[0]); ok(d.beaten.length === 1, 'twenty more Leech rematches add no milestones');
+ok(L.evoStatus().ok, 'Stage III available after the Leech'); L.evolve(); L.applyEvolution(3); rich(); d.lab.level = 3;
+const ev = L.evoStatus(); const bt = ev.items.find(i => i.beat === 'butcher');
+ok(!ev.ok && bt && bt.unavailable && !bt.ok, 'Stage III -> IV needs the Butcher and flags him as unbuilt, even with every resource and wins counted');
+ok(L.blockedBy() && L.blockedBy().beat === 'butcher', 'blockedBy names the unfinished content (no silent dead end)');
+ok(!L.why(C.champ[1]).includes('first') && /not built/i.test(L.why(C.champ[1])), 'locked reason is plain: opponent not built yet');
+// ---- 2 ladder cannot be skipped (simulated future content)
+const fut = C.champ.map(e => e.available); C.champ.forEach(e => { e.available = true; });
+d.stage = 4; d.beaten = ['leech']; ok(!L.canEnter(C.champ[2]) && /Defeat/.test(L.why(C.champ[2])), 'Vesper stays closed until the Butcher is beaten');
+d.stage = 3; ok(L.canEnter(C.champ[1]), 'Butcher opens at Stage III after the Leech');
+d.beaten = ['leech', 'butcher']; L.applyEvolution(3); ok(L.evoStatus().ok, 'with the Butcher built and beaten, Stage IV is available at lab level 3');
+C.champ.forEach((e, i) => { e.available = fut[i]; });
+// ---- 3 migration
+const old = o => { localStorage.setItem('btk.save.v1', JSON.stringify(o)); B.Save.load(); return B.Save.data; };
+ok(old({ stage: 1, firstFight: 'pending', unlocked: { stages: [1] } }).beaten.length === 0, 'migration: fresh Stage I save has no opponents beaten');
+ok(old({ stage: 2, firstFight: 'won', wins: 5 }).beaten.join() === 'leech', 'migration: Leech beaten stays beaten; five old wins do not unlock more');
+ok(old({ stage: 2, firstFight: 'pending', wins: 0 }).beaten.length === 0, 'migration: Stage II without a win must still face the Leech');
+ok(old({ stage: 4, firstFight: 'won', wins: 9 }).beaten.join() === 'leech,butcher', 'migration: a save already at Stage IV is credited the opponents below it only');
+ok(old({ stage: 3, beaten: ['leech'], wins: 1 }).beaten.join() === 'leech', 'new-format saves are left alone');
+// ---- 4 no deadlock inside built content
+B.Save.reset(); d = B.Save.data; const items = []; let stage = 1;
+while (C.evolve[stage]) { const q = C.evolve[stage]; if (q.beat && !C.champ.find(e => e.id === q.beat).available) break; stage++; }
+ok(stage === 3, 'every requirement up to Stage III is reachable with built content (stops at ' + stage + ')');
+Object.keys(C.evolve).forEach(k => { const q = C.evolve[k]; ok(Object.keys(q.mats || {}).every(x => B.MATERIALS[x] && B.SECTORS.find(s => s.open).resources.includes(x)), 'Stage ' + (+k + 1) + ' materials all drop in an open sector'); });
+ok(C.levels.every((l, i) => !i || !l.cost || Object.keys(l.cost.mats).every(x => B.SECTORS[0].resources.includes(x))), 'lab upgrade materials all drop in an open sector');
+ok(B.CONTRACTS.every(c => !c.type || B.SECTORS[0].enemies.includes(c.type)), 'every contract targets an enemy that exists in an open sector');
+ok(L.contractList().length > 0 && B.Save.data.contract === null, 'a Stage I player always has a contract available');
+// ---- 5 chambers
+ok([1, 2, 3].every(l => C.chambers[C.levels[l].chamber]), 'each lab level names a chamber module');
+const cover = []; [1, 2, 3].forEach(l => { const c = C.chambers[C.levels[l].chamber]; for (let s = c.stages[0]; s <= c.stages[1]; s++) cover.push(s); });
+ok(cover.join() === '1,2,3,4,5,6', 'chambers cover stages I-VI exactly once');
+ok([1, 2, 3].every(l => C.chambers[C.levels[l].chamber].stages[1] === C.levels[l].maxStage), 'chamber stage range matches what the lab level supports (3 / 5 / 6)');
+let fit = true; [1, 2, 3].forEach(l => { const c = C.chambers[C.levels[l].chamber]; for (let s = c.stages[0]; s <= c.stages[1]; s++) { const k = C.stageInk[s]; if (!k) continue; if (k[0] + C.clearance > c.interior.w || k[1] + C.clearance > c.interior.h) { fit = false; console.log('     stage', s, k, 'in', c.name, c.interior); } } });
+ok(fit, 'every measured form fits its chamber with clearance, unscaled');
+ok(L.chamber(1).id === 'tank1' && L.chamber(3).id === 'tank3', 'L.chamber(level) resolves the module');
+// ---- 6 sectors
+ok(B.SECTORS.length === 4 && B.SECTORS.map(s => s.name).join() === 'FEEDING GROUNDS,DRAINAGE WORKS,COLD STORAGE,INFESTATION', 'four sectors registered in order');
+ok(B.validateSector(B.feedingLevel).length === 0, 'Feeding Grounds passes the sector schema: ' + B.validateSector(B.feedingLevel).join(';'));
+ok(B.sectorLevel('S02') === null && B.SECTORS.slice(1).every(s => !s.open && s.status === 'planned' && s.needs.length), 'planned sectors are closed and list what they still need');
+ok(B.validateSector({ id: 'X' }).length > 5, 'schema rejects an incomplete sector module');
+console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

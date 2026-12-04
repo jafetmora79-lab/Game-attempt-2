@@ -36,7 +36,7 @@
       this.cam.snap([tr.f]); this.state = 'training'; this.menuSel = 0; this.t = 0; this.back = 'training';
     }
     startHunt(def, o) {
-      o = o || {}; const d = this.S(), lv = B.feedingLevel, L = B.Lab; const stage = Math.max(1, def ? B.STAGES.indexOf(def) : d.stage); def = L.bred(B.STAGES[stage]); this.mode = 'hunt';
+      o = o || {}; const d = this.S(), lv = B.sectorLevel(o.sector || 'S01'), L = B.Lab; const stage = Math.max(1, def ? B.STAGES.indexOf(def) : d.stage); def = L.bred(B.STAGES[stage]); this.mode = 'hunt';
       const h = this.hunt = new B.Hunt(def, lv, { stage, contract: L.activeContract(), lootMul: Math.max(0.35, 1 - 0.3 * (d.hunts || 0)) * L.lootBonus(), diff: o.diff || 1 });
       h.f.hp = h.f.stats.hp * L.hp(); h.tl = L.newTele();
       h.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); h.on('extract', () => this.extract()); h.on('contract', c => { (d.contractsDone = d.contractsDone || []).push(c.id); (d.claim = d.claim || []).push(c.id); d.contract = null; B.Save.save(); });
@@ -73,7 +73,7 @@
       const m = this.match, d = this.S(), L = B.Lab, won = m.result && m.result.winner === 0; if (this.rewarded) return; this.rewarded = true;
       const e = this.fightEntry || B.LAB.champ[0], st = m.stats[0], f = m.fighters[0], T = { block: st.blocks, regular: st.hits.atk, special: st.hits.special, evade: st.evades, taken: st.taken };
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
-      if (won) { const prize = L.prize(e); d.firstFight = 'won'; d.wins++; d.money += prize; this.reward = prize; L.setHp(f.hp / f.stats.hp); }
+      if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
       B.Save.save();
     }

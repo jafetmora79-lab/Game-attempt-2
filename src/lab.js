@@ -50,7 +50,7 @@
       const inv = this.inv(), items = [];
       items.push({ label: 'GROWTH', have: Math.floor(lab.growth), need: req.growth, ok: lab.growth >= req.growth });
       Object.keys(req.mats).forEach(k => items.push({ label: B.MATERIALS[k].short, mat: k, have: inv[k] || 0, need: req.mats[k], ok: (inv[k] || 0) >= req.mats[k] }));
-      if (req.wins) items.push({ label: 'CHAMPIONSHIP WINS', have: d.wins || 0, need: req.wins, ok: (d.wins || 0) >= req.wins });
+      if (req.beat) { const e = this.champ(req.beat); items.push({ label: 'DEFEAT ' + e.name, beat: e.id, have: this.beaten(e.id) ? 1 : 0, need: 1, ok: this.beaten(e.id), unavailable: !e.available }); }
       const sup = C.levels[this.level()].maxStage >= st + 1; items.push({ label: 'LAB SUPPORTS STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][st + 1], have: sup ? 1 : 0, need: 1, ok: sup, lab: true });
       return { final: false, next: st + 1, req, items, ok: items.every(i => i.ok) };
     },
@@ -83,8 +83,19 @@
     activeContract() { const id = this.d().contract; return id ? B.CONTRACTS.find(c => c.id === id) || null : null; },
     // ------------------------------------------------------------ championship
     champEntries() { return C.champ; },
-    canEnter(e) { return !e.locked && this.stage() >= e.minStage; },
-    prize(e) { return (this.d().wins || 0) > 0 && this.d().firstFight === 'won' ? e.prize[1] : e.prize[0]; }
+    champ(id) { return C.champ.find(e => e.id === id); },
+    beaten(id) { return (this.d().beaten || []).includes(id); },
+    /** a fight can start only when the opponent is built, the form is high enough and the previous opponent is down (so the ladder can never be skipped) */
+    canEnter(e) { if (!e.available || this.stage() < e.minStage) return false; const i = C.champ.indexOf(e); return i === 0 || this.beaten(C.champ[i - 1].id); },
+    /** why a fight is closed, in the player's words (null when open) */
+    why(e) { if (!e.available) return 'Opponent not built yet'; if (this.stage() < e.minStage) return 'Needs Stage ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][e.minStage]; const i = C.champ.indexOf(e); if (i > 0 && !this.beaten(C.champ[i - 1].id)) return 'Defeat ' + C.champ[i - 1].name.toLowerCase().replace(/^the /, 'the ').replace(/(^| )./g, c => c.toUpperCase()) + ' first'; return null; },
+    prize(e) { return this.beaten(e.id) ? e.prize[1] : e.prize[0]; },
+    /** record a fight result. Only the first victory over an opponent is a milestone; rematches pay money and change nothing else. Returns { prize, first } */
+    recordWin(e) { const d = this.d(), first = !this.beaten(e.id), prize = this.prize(e); if (first) { d.beaten = (d.beaten || []).concat(e.id); } if (e.id === 'leech') d.firstFight = 'won'; d.wins = (d.wins || 0) + 1; d.money += prize; this.save(); return { prize, first }; },
+    /** the first evolution requirement that cannot be met because its content is unbuilt (null if none). Used to explain a stalled campaign instead of leaving a dead end. */
+    blockedBy() { const s = this.evoStatus(); return s.final ? null : (s.items.find(i => i.unavailable && !i.ok) || null); },
+    /** chamber module for the current laboratory level (data/lab.js chambers) */
+    chamber(level) { const lv = C.levels[level == null ? this.level() : level]; return Object.assign({ id: lv.chamber }, C.chambers[lv.chamber]); }
   };
   B.FORM_ABILITIES[6] = B.FORM_ABILITIES[5];
 })();

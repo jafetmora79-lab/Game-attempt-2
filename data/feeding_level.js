@@ -7,6 +7,8 @@
 window.BTK = window.BTK || {};
 BTK.feedingLevel = {
   id: 'S01', name: 'SECTOR 01 - THE FEEDING GROUNDS', ground: 236, tile: 36, main: 1920, width: 2880, top: -40,
+  // painted set for this sector (the engine loads whatever a sector names here) and hazards/contracts the sector offers. hazards: [] = none in S01 (the engine has no hazard types yet)
+  art: { dir: 'assets/feeding', atlas: 'feedingAtlas', layers: ['layer1_far', 'layer2_mid', 'layer3_rear', 'layer5_fg'] }, hazards: [], contracts: ['popctl', 'armor', 'predator', 'breach'],
   // scroll factors; world (everything you can stand on, every door, wall, ladder) is always 1.0
   parallax: { far: 0.15, mid: 0.35, rear: 0.65, world: 1.0, fg: 1.10 },
   zones: [{ name: 'ENTRY CONTAINMENT', x0: 0, x1: 420, safe: true }, { name: 'FEEDING CHAMBER', x0: 420, x1: 900 }, { name: 'MAINTENANCE CORRIDORS', x0: 900, x1: 1500 }, { name: 'BREACHED CONTAINMENT', x0: 1500, x1: 1920 }, { name: 'DEEP CONTAINMENT', x0: 1920, x1: 2880, deep: true }],

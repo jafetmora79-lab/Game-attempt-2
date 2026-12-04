@@ -23,13 +23,13 @@
   B.HUNT_CFG = CFG;
   class Hunt {
     constructor(def, level, opts) {
-      opts = opts || {}; this.lv = level; this.def = def; this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 0.35, dmgMul: 1.5 }; this.startGap = 0; this.listeners = {};
+      opts = opts || {}; B.activeAtlas = B[(level.art && level.art.atlas) || 'feedingAtlas']; this.lv = level; this.def = def; this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 0.35, dmgMul: 1.5 }; this.startGap = 0; this.listeners = {};
       this.bounds = { l: level.bounds.l, r: level.bounds.r }; this.freeFacing = true; this.gateOpen = false; this.frame = 0; this.particles = []; this.pops = []; this.shakeT = 0; this.shakeAmp = 0; this.hitstop = 0;
       this.enemies = []; this.drop = 0; this.dropSurface = null; this.prompt = ''; this.zoneName = ''; this.loot = []; this.held = {}; this.kills = {}; this.blocks = 0; this.surviveT = 0; this.notice = { text: '', t: 0 };
       this.diff = opts.diff || 1; this.lootMul = opts.lootMul != null ? opts.lootMul : 1; this.stage = opts.stage || 1; this.pending = []; this.waveState = level.waves.map(() => ({ started: false, spawned: 0, cleared: false })); this.harvested = {}; this.harvest = null;
       this.sold = 0; this.ko = null; this.koCount = 0; this.extracted = false; this.contractDone = false; this.contract = opts.contract ? Object.assign({}, opts.contract) : null; this.cprog = 0; this.mat = {}; this.hitSet = new Set(); this.ambientT = 0; this.motes = [];
       for (let i = 0; i < 14; i++) this.motes.push({ x: Math.random() * K.W, y: Math.random() * K.H, vx: 0.05 + Math.random() * 0.1, vy: -0.03 - Math.random() * 0.05 });
-      this.platforms = level.platforms.map(p => { const r = B.feedingAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
+      this.platforms = level.platforms.map(p => { const r = B.activeAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
       const surf = id => id === 'floor' ? level.ground : (this.platforms.find(p => p.id === id) || {}).top;
       this.platforms.forEach(p => { const b = level.platforms.find(q => q.id === p.id).base; p.baseY = b ? surf(b) : level.ground; });
       this.ladders = (level.ladders || []).map(l => ({ id: l.id, x: l.x, bottom: surf(l.from), top: surf(l.to), from: l.from, to: l.to })); this.climb = null;
@@ -56,8 +56,8 @@
       return g;
     }
     zone() { const x = this.f.x; return this.lv.zones.find(z => x >= z.x0 && x < z.x1) || this.lv.zones[0]; }
-    propX(p) { return p.x + B.feedingAtlas.rects.props[p.s][2] / 2; }
-    nearby(kind, r) { return this.lv.props.find(p => { if (!p[kind] || Math.abs(this.f.x - this.propX(p)) >= (r || 40)) return false; const base = (p.y != null ? p.y : this.lv.ground - B.feedingAtlas.rects.props[p.s][3]) + B.feedingAtlas.rects.props[p.s][3]; return Math.abs(this.f.y - base) < 22; }); }
+    propX(p) { return p.x + B.activeAtlas.rects.props[p.s][2] / 2; }
+    nearby(kind, r) { return this.lv.props.find(p => { if (!p[kind] || Math.abs(this.f.x - this.propX(p)) >= (r || 40)) return false; const base = (p.y != null ? p.y : this.lv.ground - B.activeAtlas.rects.props[p.s][3]) + B.activeAtlas.rects.props[p.s][3]; return Math.abs(this.f.y - base) < 22; }); }
     /** only a couple of organisms may be committed to an attack at once (no stun-lock gang-ups) */
     attackSlot(e) { return this.enemies.filter(o => o !== e && !o.dead && (o.attacking || o.state === 'leap')).length < CFG.maxAttackers; }
     // ---------------------------------------------------------------- spawning, waves
@@ -136,7 +136,7 @@
     }
     smashBreakables(wb, f) {
       const g = this.lv.ground; for (const b of this.brk) {
-        if (b.dead || this.hitSet.has('b' + b.id)) continue; const r = B.feedingAtlas.rects.props[b.s], bb = { x: b.x - 6, y: g - r[3] - 8, w: r[2] + 12, h: r[3] + 8 }; if (Math.abs(f.y - g) > 30 || !B.boxOverlap(wb, bb)) continue;
+        if (b.dead || this.hitSet.has('b' + b.id)) continue; const r = B.activeAtlas.rects.props[b.s], bb = { x: b.x - 6, y: g - r[3] - 8, w: r[2] + 12, h: r[3] + 8 }; if (Math.abs(f.y - g) > 30 || !B.boxOverlap(wb, bb)) continue;
         this.hitSet.add('b' + b.id); b.hpNow--; b.flash = 5; this.sfx('hit'); this.burst(b.x + r[2] / 2, g - r[3] / 2, f.facing, 5, '#a08a60', 1);
         if (b.hpNow <= 0) { b.dead = true; this.stat.smashed++; this.sfx('smash'); this.burst(b.x + r[2] / 2, g - r[3] / 2, 0, 16, '#8a6a40', 2); this.pop({ x: b.x + r[2] / 2, y: g + 30 }, b.name + ' SMASHED', '#e8d4a0'); this.shake(1);
           b.loot.forEach(([kind, ch]) => { if (ch >= 1 || Math.random() < ch) this.loot.push({ x: b.x + r[2] / 2 + (Math.random() - 0.5) * 18, y: g - r[3] / 2, vx: (Math.random() - 0.5) * 2.2, vy: -2.2 - Math.random(), kind, t: 0, rest: false }); }); } }
@@ -225,14 +225,17 @@
       this.extractNear = !!x; if (x && inp.pressed.evolve && !this.extracted) { this.extracted = true; this.emit('extract', x); }
     }
   }
-  B.Hunt = Hunt; B.HuntCamera = HuntCamera;
+  B.activeAtlas = B.feedingAtlas; B.Hunt = Hunt; B.HuntCamera = HuntCamera;
   // ---------------------------------------------------------------- rendering
   R.hunt = { layers: [true, true, true, true, true], names: ['far', 'mid', 'rear', 'world', 'fg'] };
-  R.loadFeeding = async function () {
+  /** load one sector's painted set (data/<sector>.js `art`): atlas image + four parallax layers. Only S01 exists today; a new sector just supplies its own art block. */
+  R.loadSector = async function (lv) {
+    const art = lv.art || { dir: 'assets/feeding', layers: ['layer1_far', 'layer2_mid', 'layer3_rear', 'layer5_fg'] };
     const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing ' + src)); i.src = src + '?v=' + B.VERSION; });
-    [R.fAtlas, R.fFar, R.fMid, R.fRear, R.fFg] = await Promise.all(['atlas', 'layer1_far', 'layer2_mid', 'layer3_rear', 'layer5_fg'].map(n => load(`assets/feeding/${n}.png`)));
+    [R.fAtlas, R.fFar, R.fMid, R.fRear, R.fFg] = await Promise.all(['atlas'].concat(art.layers).map(n => load(`${art.dir}/${n}.png`)));
   };
-  const spr = (ctx, kind, id, x, y, flip) => { const r = B.feedingAtlas.rects[kind][id]; if (flip) { ctx.save(); ctx.translate(x + r[2], y); ctx.scale(-1, 1); ctx.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); ctx.restore(); } else ctx.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); };
+  R.loadFeeding = () => R.loadSector(B.feedingLevel);
+  const spr = (ctx, kind, id, x, y, flip) => { const r = B.activeAtlas.rects[kind][id]; if (flip) { ctx.save(); ctx.translate(x + r[2], y); ctx.scale(-1, 1); ctx.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); ctx.restore(); } else ctx.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); };
   const strip = (ctx, im, f, cam, yOff) => { const W = im.width, ox = -(Math.round(cam.x * f) % W) - (cam.x * f < 0 ? W : 0), oy = Math.round(-cam.y * f) + (yOff || 0); for (let x = ox; x < K.W; x += W) ctx.drawImage(im, x, oy); };
   R.huntScene = function (ctx, h, t, o) {
     o = o || {}; const lv = h.lv, cam = h.cam, cx = cam.ix, cy = cam.iy, L = R.hunt.layers, P = lv.parallax;
@@ -245,8 +248,8 @@
       // back props + platforms with their supports
       R.walls(ctx, lv, cx);
       Object.keys(lv.entrances || {}).forEach(id => { const en = lv.entrances[id]; if (en.x + 70 < cx || en.x > cx + K.W) return; R.entrance(ctx, lv, en, h.ent[id], t); });
-      lv.props.forEach(p => { if (p.layer !== 'back') return; const r = B.feedingAtlas.rects.props[p.s]; if (p.x + r[2] < cx - 4 || p.x > cx + K.W + 4) return; spr(ctx, 'props', p.s, p.x, p.y != null ? p.y : g - r[3]); });
-      h.brk.forEach(b => { const r = B.feedingAtlas.rects.props[b.s]; if (b.x + r[2] < cx - 4 || b.x > cx + K.W + 4) return;
+      lv.props.forEach(p => { if (p.layer !== 'back') return; const r = B.activeAtlas.rects.props[p.s]; if (p.x + r[2] < cx - 4 || p.x > cx + K.W + 4) return; spr(ctx, 'props', p.s, p.x, p.y != null ? p.y : g - r[3]); });
+      h.brk.forEach(b => { const r = B.activeAtlas.rects.props[b.s]; if (b.x + r[2] < cx - 4 || b.x > cx + K.W + 4) return;
         if (b.dead) { ctx.fillStyle = '#3a2a1c'; ctx.fillRect(b.x + 6, g - 3, r[2] - 12, 3); ctx.fillStyle = '#6a4a2c'; ctx.fillRect(b.x + 10, g - 5, 9, 2); ctx.fillRect(b.x + r[2] - 22, g - 4, 8, 2); return; }
         spr(ctx, 'props', b.s, b.x + (b.flash > 0 ? (b.flash % 2 ? 1 : -1) : 0), g - r[3]); if (b.hpNow < b.hp) { ctx.fillStyle = 'rgba(10,6,8,0.5)'; ctx.fillRect(b.x + 8, g - r[3] + 4, r[2] - 16, 1); } });
       h.ladders.forEach(L => { if (L.x + 14 < cx || L.x - 14 > cx + K.W) return; ctx.save(); ctx.beginPath(); ctx.rect(L.x - 12, L.top - 3, 24, L.bottom - L.top + 3); ctx.clip(); for (let y = L.bottom; y > L.top - 36; y -= 36) spr(ctx, 'terrain', 33, L.x - 10, y - 39); ctx.restore(); });
@@ -256,7 +259,7 @@
       for (let i = i0; i < i1; i++) { if (i * T >= lv.width) break; const id = lv.floorVariants[i] != null ? lv.floorVariants[i] : (i % 2 ? 1 : 0); spr(ctx, 'terrain', id, i * T, g); }
       if (!h.gateOpen) { for (let y = 0; y < 80; y += 20) spr(ctx, 'terrain', 16, lv.solids[0].x - 8, g - 27 - y); }
       (o.world || []).forEach(fn => fn(ctx));
-      lv.props.forEach(p => { if (p.layer === 'front') { const r = B.feedingAtlas.rects.props[p.s]; spr(ctx, 'props', p.s, p.x, p.y); } });
+      lv.props.forEach(p => { if (p.layer === 'front') { const r = B.activeAtlas.rects.props[p.s]; spr(ctx, 'props', p.s, p.x, p.y); } });
       ctx.restore();
     }
     R.huntMotes(ctx, h);
@@ -296,16 +299,16 @@
   R.huntAtmos = function (ctx, h, t) {
     const lv = h.lv;
     lv.props.forEach((p, i) => {
-      if (p.s === 8 || p.s === 9 || p.s === 10) { const r = B.feedingAtlas.rects.props[p.s], cx = p.x + r[2] / 2, cy = (p.y != null ? p.y : lv.ground - r[3]) + r[3] / 2; const fl = 0.07 + 0.04 * Math.sin(t * 0.09 + i * 2) + (((t + i * 53) % 233) < 4 ? -0.06 : 0);
+      if (p.s === 8 || p.s === 9 || p.s === 10) { const r = B.activeAtlas.rects.props[p.s], cx = p.x + r[2] / 2, cy = (p.y != null ? p.y : lv.ground - r[3]) + r[3] / 2; const fl = 0.07 + 0.04 * Math.sin(t * 0.09 + i * 2) + (((t + i * 53) % 233) < 4 ? -0.06 : 0);
         ctx.fillStyle = `rgba(255,70,40,${Math.max(0, fl)})`; ctx.fillRect(cx - 12, cy - 10, 24, 20); ctx.fillRect(cx - 20, cy - 14, 40, 28); }
     });
   };
   // ---------------------------------------------------------------- structure: wall bands, entrances
   const WSET = { clean: [[48, 49, 45, 46], [49, 48, 46, 45]], chamber: [[44, 46, 47, 45], [45, 47, 48, 46]], pipes: [[45, 50, 52, 51], [51, 45, 52, 50], [50, 52, 45, 46]], damaged: [[44, 46, 47, 50], [46, 44, 50, 47]], deep: [[44, 47, 52, 50], [46, 52, 44, 51], [47, 50, 44, 52]] };
   const WTINT = { chamber: 'rgba(10,60,30,0.14)', damaged: 'rgba(170,20,10,0.17)', deep: 'rgba(0,0,0,0.30)' };
-  const sprTo = (g, kind, id, x, y) => { const r = B.feedingAtlas.rects[kind][id]; g.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); };
+  const sprTo = (g, kind, id, x, y) => { const r = B.activeAtlas.rects[kind][id]; g.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); };
   const wallCanvas = seg => {
-    if (seg._cv) return seg._cv; const S = WSET[seg.style], H = seg.rows * 47 + 27, W = seg.x1 - seg.x0, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const T = B.feedingAtlas.rects.terrain;
+    if (seg._cv) return seg._cv; const S = WSET[seg.style], H = seg.rows * 47 + 27, W = seg.x1 - seg.x0, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const T = B.activeAtlas.rects.terrain;
     for (let r = 0; r < seg.rows; r++) { let x = 0, i = 0; const y = H - (r + 1) * 47, row = S[r % S.length]; while (x < W) { const id = row[(i * 3 + r * 2 + (seg.x0 / 20 | 0)) % row.length]; sprTo(g, 'terrain', id, x, y); x += T[id][2] - 1; i++; } }
     const pil = x => { for (let k = 0; k * 44 < seg.rows * 47 + 4; k++) sprTo(g, 'terrain', 25, x, H - (k + 1) * 44 + 2); };
     pil(0); pil(W - 22); for (let x = 150; x < W - 60; x += 170 + ((x * 7) % 40)) pil(x);
@@ -316,7 +319,7 @@
   R.walls = function (ctx, lv, cx) { lv.walls.forEach(seg => { if (seg.x1 < cx || seg.x0 > cx + K.W) return; const cv = wallCanvas(seg); ctx.drawImage(cv, seg.x0, lv.ground - cv.height); }); };
   /** doors slide up, vents rattle then drop their grate, nests swell and burst, tanks glow, crack and shatter */
   R.entrance = function (ctx, lv, en, E, t) {
-    const g = lv.ground, warn = E.state === 'warn', k = E.t, P = (kind, id) => B.feedingAtlas.rects[kind][id];
+    const g = lv.ground, warn = E.state === 'warn', k = E.t, P = (kind, id) => B.activeAtlas.rects[kind][id];
     if (en.kind === 'door') {
       const open = warn ? Math.min(1, k / 26) : E.state === 'open' ? (E.t < 80 ? 1 : Math.max(0, 1 - (E.t - 80) / 20)) : 0;
       ctx.fillStyle = '#26160e'; ctx.fillRect(en.x - 4, g - 68, 59, 68); ctx.fillStyle = '#050d09'; ctx.fillRect(en.x - 1, g - 65, 53, 65);

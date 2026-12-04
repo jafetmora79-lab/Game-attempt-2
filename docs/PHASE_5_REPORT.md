@@ -15,7 +15,17 @@ Live: https://jafetmora79-lab.github.io/Game-attempt-2/  |  Dev room: /dev.html 
 ## v48 rig improvements
 Pose-driven additions to the rig, no new art: a visible overhead wind-up (arm lifted and moved back so the blade stands above the head), anticipation dips, leg weight shifts on strikes, dithered motion smears along the cleaver swing (attack, high, low, charge), and hard-pixel dust on impacts and the charge. Cell is now 258x143, anchor (125,130).
 
-## Balance (AI vs AI, Stage III vs Butcher, 60 fights each)
+## v49 final animation pass (0 additional credits; total Phase 5 PixelLab spend stays 5)
+- **Rig rebuilt** (`tools/butcher_rig.py`): 13 parts instead of 6 - torso; head + jaw; each cleaver arm as shoulder/upper limb + biological cleaver; each leg as thigh + shin + foot claws. Parent/child joints (forward kinematics) so a shoulder moves its cleaver. Each part is composed into one rigid transform and resampled once with nearest neighbour (no blur). Parents keep a 3 px collar under their child so joints stay closed; a repair pass closes 1 px seams and drops stray pixels. Rest pose reproduces the approved sprite (20 px differ, all seam fill).
+- **Planted feet:** two-bone IK on both legs; walk strides equal the engine speed (walk is now 5 ticks per frame), so feet do not slide. Cleaver tips use a continuous planted-tip constraint instead of the old snap clamp.
+- **Per-pose layering:** `behind` / `front` lists per pose (e.g. the raised overhead cleaver and the block guard are drawn in front).
+- **Timing:** attack 8-6-2-4-6-10 ticks, overhead 6-7-9-8 wind-up, 3-tick strike, 14-tick recovery, sweep 6-8-8 then 3-3, charge unchanged. Moves are poses, not tweens: slow anticipation, fast execution, brief impact, controlled recovery.
+- **Combat sync:** `tools/butcher_reach.py` prints the visible blade bounds for each frame; hitboxes were set to match (attack box 44..124 x -58..-12, overhead active only on the descending strike f4 with a box that still misses a crouching Stage III, sweep 40..134, charge 18..132). Checked in the dev room: damage lands on the first active frame, never during the wind-up (attack f2, overhead f4, sweep f3).
+- **Review:** `butcher_review.html` now has a "motion smears + dust" toggle; effects off shows the raw movement (`NOFX=1 python -m tools.build_butcher`). Balance after retiming: Stage III vs Butcher 32% normal / 62% hard (hp 106, strikes 8/13/9).
+- **Improved:** idle (independent jaw, shoulders, cleavers, planted feet), walk (alternating IK steps), crouch (folding legs), attack (cocked back then thrust), overhead (clear raise, hold, crash), sweep, charge (stride coordination), block (crossed guard), hit (larger local recoil), KO (progressive buckle), victory.
+- **Remaining limitations:** raised blade in the overhead reads as a crest behind the head at 1x; shin/thigh pixels get ragged at deep knee bends because the legs are cut from one painted image; no hand-painted in-betweens (repair is algorithmic, not LibreSprite); the charge's actual displacement is engine-driven and its feet cannot be planted.
+
+## Balance (v47 numbers; see v49 above for the current ones) (AI vs AI, Stage III vs Butcher, 60 fights each)
 Normal 33% win (avg 41 s), hard 62% (53 s). Winnable with good play, not a gift.
 
 ## Manually corrected frames

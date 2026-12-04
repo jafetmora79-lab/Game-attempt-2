@@ -18,7 +18,7 @@ function run(opts, ticks, hook) { const h = new B.Hunt(B.STAGES[1], B.feedingLev
 { const h = run({ stage: 1 }, 60 * 220, h => h.waveState[1].cleared && h.loot.length === 0);
   ok(h.waveState[0].cleared, 'wave 1 cleared'); ok(h.waveState[1].cleared, 'wave 2 cleared (' + (h.ticks / 60).toFixed(0) + ' s, ko ' + h.koCount + ')'); ok(h.gateOpen, 'deep containment unlocked after the main hunt');
   const need = B.EVO_REQ[1]; ok(Object.keys(need).every(k => (h.held[k] || 0) >= need[k]), 'carried materials cover the first evolution: ' + JSON.stringify(h.held));
-  ok(h.ticks / 60 > 40 && h.ticks / 60 < 200, 'clearing the first sector takes ' + (h.ticks / 60).toFixed(0) + ' s of bot play'); }
+  ok(h.ticks / 60 > 30 && h.ticks / 60 < 200, 'clearing the first sector takes ' + (h.ticks / 60).toFixed(0) + ' s of bot play'); }
 // 2 enemies are different: speeds, attack timing, drops
 { const e = ['crawler', 'shellback', 'skitter'].map(t => B.enemyDefs[t]); ok(e[0].hp < e[1].hp && e[2].speed > e[0].speed * 2, 'crawler is the easy one, skitter is fast, shellback is tanky');
   ok(JSON.stringify(B.DROPS.crawler[0]) === '["biomass",1]' && B.DROPS.shellback[0][0] === 'bone' && B.DROPS.skitter[0][0] === 'neural', 'primary drops: biomass / bone / neural'); }

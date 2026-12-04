@@ -22,7 +22,7 @@
   B.HUNT_CFG = CFG;
   class Hunt {
     constructor(def, level, opts) {
-      opts = opts || {}; this.lv = level; this.def = def; this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 1, dmgMul: 1 }; this.startGap = 0; this.listeners = {};
+      opts = opts || {}; this.lv = level; this.def = def; this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 0.35, dmgMul: 1.5 }; this.startGap = 0; this.listeners = {};
       this.bounds = { l: level.bounds.l, r: level.bounds.r }; this.freeFacing = true; this.gateOpen = false; this.frame = 0; this.particles = []; this.pops = []; this.shakeT = 0; this.shakeAmp = 0; this.hitstop = 0;
       this.enemies = []; this.drop = 0; this.dropSurface = null; this.prompt = ''; this.zoneName = ''; this.loot = []; this.held = {}; this.kills = {}; this.blocks = 0; this.surviveT = 0; this.notice = { text: '', t: 0 };
       this.diff = opts.diff || 1; this.lootMul = opts.lootMul != null ? opts.lootMul : 1; this.stage = opts.stage || 1; this.pending = []; this.waveState = level.waves.map(() => ({ started: false, spawned: 0, cleared: false })); this.harvested = {}; this.harvest = null;
@@ -162,7 +162,7 @@
       if (canHarvest && inp.feed) { this.harvest = this.harvest && this.harvest.id === site.sample ? this.harvest : { id: site.sample, t: 0 }; this.harvest.t++; inp = Object.assign(B.emptyInput(), { crouch: true });
         if (this.harvest.t % 14 === 0) this.sfx('ui');
         if (this.harvest.t >= 70) { this.harvested[site.sample] = true; this.harvest = null; this.loot.push({ x: this.propX(site), y: this.lv.ground - 24, vx: 0, vy: -2.5, kind, t: 0, rest: false }); this.sfx('ok'); this.pop(f, 'SAMPLE', '#9cf0c4'); } } else this.harvest = null;
-      f.queue(inp); this.target.x = f.x + f.facing * 60; this.target.y = f.y; f.update(inp, this.target);
+      if (f.state !== 'move' && f.state !== 'ko') f.st = Math.min(f.stats.stamina, f.st + 0.14); f.queue(inp); this.target.x = f.x + f.facing * 60; this.target.y = f.y; f.update(inp, this.target);
       f.x = Math.max(this.bounds.l, Math.min(this.bounds.r, f.x)); if (!this.gateOpen && f.x > this.lv.bounds.r) f.x = this.lv.bounds.r;
       this.updateWaves(); this.enemies.forEach(e => e.step(this, f)); this.separate(); this.playerHits(); this.enemiesHit(); this.stepLoot();
       this.enemies = this.enemies.filter(e => !(e.dead && e.t > 260));

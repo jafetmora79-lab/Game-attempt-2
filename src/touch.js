@@ -4,7 +4,7 @@
   if (!(window.matchMedia && matchMedia('(pointer: coarse)').matches)) return;
   const css = document.createElement('style');
   css.textContent = `body{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-  #tc{position:fixed;inset:0;pointer-events:none;z-index:5;font:700 13px monospace}
+  canvas{touch-action:none}#tc{position:fixed;inset:0;pointer-events:none;z-index:5;font:700 13px monospace}
   #tc .b{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;background:rgba(30,12,10,.38);border:2px solid rgba(245,181,58,.45);color:#f5d58a;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;-webkit-tap-highlight-color:transparent}
   #tc .b.on{background:rgba(190,40,24,.75)}
   #tc .sq{border-radius:10px}

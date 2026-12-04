@@ -18,8 +18,8 @@
     async boot() {
       In.load(); In.attach(window); A.vol = SETTINGS.volume;
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
-      this.canvas.addEventListener('mousemove', e => { const [x, y] = pos(e); B.Lab.move(x, y); });
-      this.canvas.addEventListener('mousedown', e => { A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); });
+      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));

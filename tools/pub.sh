@@ -1,0 +1,14 @@
+#!/bin/bash
+# Publish the current game to GitHub Pages:  bash tools/pub.sh "commit message"
+# Pages is served from the gh-pages branch of the same repo; PAGES_DIR is a local clone of that branch (see HANDOFF.md to recreate it).
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+PAGES_DIR="${PAGES_DIR:-$HOME/btk-pages}"
+BASE="${PAGES_BASE:-https://jafetmora79-lab.github.io/Game-attempt-2}"   # change after the repo rename: https://jafetmora79-lab.github.io/bred-to-kill
+[ -d "$PAGES_DIR/.git" ] || { echo "no gh-pages clone at $PAGES_DIR (git clone -b gh-pages <repo url> $PAGES_DIR)"; exit 1; }
+cd "$REPO" && P="$PAGES_DIR"
+mkdir -p $P/data $P/src $P/assets/ui $P/docs $P/assets/sprites/butcher/nofx
+cp index.html dev.html butcher_review.html $P/; cp data/*.js $P/data/; cp src/*.js $P/src/; cp assets/ui/*.png $P/assets/ui/; cp -r docs/screenshots $P/docs/ 2>/dev/null
+cp assets/sprites/butcher/*.png $P/assets/sprites/butcher/; cp assets/sprites/butcher/nofx/*.png $P/assets/sprites/butcher/nofx/
+cd $P && git add -A && git commit -q -m "$1" 2>/dev/null; git push -q origin HEAD 2>&1 | grep -v warning | tail -1
+V=$(grep -o "VERSION = [0-9]*" "$REPO/data/creatures.js")
+for i in $(seq 1 10); do v=$(curl -s "$BASE/data/creatures.js?$RANDOM" | grep -o "VERSION = [0-9]*"); [ "$v" = "$V" ] && echo live $v && exit 0; sleep 15; done; echo notlive

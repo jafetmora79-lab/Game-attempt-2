@@ -1,4 +1,8 @@
-# BRED TO KILL - Phase 3: the Laboratory (hunt, harvest, feed, adapt, evolve, compete)
+# BRED TO KILL
+
+**Continuing this project? Read `HANDOFF.md` first** (tools, release routine, architecture, working agreements). The sections below are the older phase notes.
+
+## Phase 3: the Laboratory (hunt, harvest, feed, adapt, evolve, compete)
 
 *Champions aren't born. They're bred.* Plain HTML5 canvas (480x270 native, 60 Hz fixed step), no dependencies, no runtime AI calls.
 

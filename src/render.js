@@ -159,7 +159,7 @@
     const canBlock = (B.FORM_ABILITIES[h.stage] || []).includes('block'); bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, canBlock ? 'STA' : 'STA', 160, 29, '#a8905a', { shadow: false });
     R.text(ctx, h.zoneName, 474, 3, '#a8905a', { align: 'right' });
     // carried materials (lost partly on a knockout until banked)
-    let x = 474; ctx.fillStyle = 'rgba(10,6,8,0.55)'; ctx.fillRect(344, 12, 134, 13); R.text(ctx, 'HELD', 347, 15, '#a8905a', { shadow: false });
+    let x = 474; ctx.fillStyle = 'rgba(10,6,8,0.55)'; ctx.fillRect(344, 12, 134, 13); R.text(ctx, h.heldValue ? '$' + h.heldValue : 'HELD', 347, 15, h.heldValue ? '#f5d060' : '#a8905a', { shadow: false });
     B.MAT_ORDER.forEach((k, i) => { const px = 378 + i * 20; ctx.drawImage(R.icons[k], px, 14); R.text(ctx, String(h.held[k] || 0), px + 10, 15, h.held[k] ? '#f0e8d0' : '#6a5a4a', { shadow: false }); });
     if (h.contract) { const c = h.contract; ctx.fillStyle = 'rgba(10,6,8,0.55)'; ctx.fillRect(344, 27, 134, 12); R.text(ctx, h.contractDone ? 'CONTRACT DONE +$' + c.bonus : c.text + ' ' + h.cprog + '/' + c.n, 348, 30, h.contractDone ? '#9cf0c4' : '#e8d8b0', { shadow: false }); }
     const nx = h.lv.extract.map(e => e.x).filter(x => x > f.x - 20 && (x < 1900 || h.gateOpen)).sort((a, b) => a - b)[0];

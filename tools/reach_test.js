@@ -14,6 +14,8 @@ while (grew) { grew = false; for (const p of plats) { if (reached[p.id]) continu
   const srcs = [{ id: 'floor', y: 236, a: p.x0 - 90, b: p.x1 + 90 }].concat(plats.filter(q => reached[q.id] && q !== p && q.top >= p.top && q.top - p.top <= 40).map(q => ({ id: q.id, y: q.top, a: q.x0, b: q.x1 })));
   outer: for (const s of srcs) for (let fx = Math.max(30, s.a); fx <= s.b; fx += 3) for (const dir of [1, -1]) for (let t = 0; t <= 40; t += 4) {
     const [x, y, st] = jumpLand(fx, s.y, dir, t); if (Math.abs(y - p.top) < 1.5 && x >= p.x0 && x <= p.x1) { reached[p.id] = true; how[p.id] = s.id; grew = true; break outer; } } } }
+// ladders connect a reachable surface to the deck above it
+B.feedingLevel.ladders.forEach(l => { const p = plats.find(q => q.id === l.to); if (p && !reached[p.id] && (l.from === 'floor' || reached[l.from])) { reached[p.id] = true; how[p.id] = 'ladder ' + l.id; } });
 plats.forEach(p => ok(reached[p.id], 'Stage I reaches platform ' + p.id + (how[p.id] ? ' from ' + how[p.id] : '')));
 // drop-through
 { const h = mkHunt(); h.f.x = 720; h.f.y = 208; const i = I({ crouch: true }); i.pressed.jump = true; h.step(i); for (let k = 0; k < 30; k++) h.step(I({ crouch: true })); ok(h.f.y > 230, 'crouch+jump drops through a one-way platform'); }

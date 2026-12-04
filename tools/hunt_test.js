@@ -15,8 +15,8 @@ function bot(h, stage) {   // simple but not stupid: go to the next wave trigger
 }
 function run(opts, ticks, hook) { const h = new B.Hunt(B.STAGES[1], B.feedingLevel, opts); let n = 0; for (; n < ticks; n++) { h.step(bot(h)); if (hook && hook(h, n)) break; } h.ticks = n; return h; }
 // 1 waves 1+2 can be cleared by Stage I with the simple bot; gate opens; materials for the first evolution were dropped
-{ const h = run({ stage: 1 }, 60 * 220, h => h.waveState[1].cleared && h.loot.length === 0);
-  ok(h.waveState[0].cleared, 'wave 1 cleared'); ok(h.waveState[1].cleared, 'wave 2 cleared (' + (h.ticks / 60).toFixed(0) + ' s, ko ' + h.koCount + ')'); ok(h.gateOpen, 'deep containment unlocked after the main hunt');
+{ const h = run({ stage: 1 }, 60 * 220, h => h.waveState[2].cleared && h.loot.length === 0);
+  ok(h.waveState[0].cleared, 'wave 1 cleared'); ok(h.waveState[1].cleared && h.waveState[2].cleared, 'waves 2 and 3 cleared (' + (h.ticks / 60).toFixed(0) + ' s, ko ' + h.koCount + ')'); ok(h.gateOpen, 'deep containment unlocked after the main hunt');
   const need = B.EVO_REQ[1]; ok(Object.keys(need).every(k => (h.held[k] || 0) >= need[k]), 'carried materials cover the first evolution: ' + JSON.stringify(h.held));
   ok(h.ticks / 60 > 30 && h.ticks / 60 < 200, 'clearing the first sector takes ' + (h.ticks / 60).toFixed(0) + ' s of bot play'); }
 // 2 enemies are different: speeds, attack timing, drops
@@ -43,9 +43,24 @@ function run(opts, ticks, hook) { const h = new B.Hunt(B.STAGES[1], B.feedingLev
 // 9 contract progress counts kills
 { const c = B.nextContract(1, []); const h = new B.Hunt(B.STAGES[1], B.feedingLevel, { stage: 1, contract: c }); for (let k = 0; k < 8; k++) { const e = new B.Enemy('crawler', 300, h, {}); h.enemies.push(e); e.damage(99, 1); h.killed(e); } ok(h.contractDone, 'killing 8 crawlers completes Population Control'); }
 // 10 doors under catwalks spawn on the floor, not on the platform above
-{ const h = new B.Hunt(B.STAGES[1], B.feedingLevel, { stage: 1 }); const e = h.spawn('crawler', 'B1', 2, 1); ok(Math.abs(e.y - 236) < 0.5, 'spawned organisms stand on the floor under catwalks (y ' + e.y + ')'); }
+{ const h = new B.Hunt(B.STAGES[1], B.feedingLevel, { stage: 1 }); h.on('sfx', () => {}); h.spawn('crawler', 'B1', 2, 1); for (let k = 0; k < 120 && !h.enemies.length; k++) h.step(I()); const e = h.enemies[0]; ok(e && Math.abs(e.y - 236) < 0.5, 'spawned organisms stand on the floor under catwalks (y ' + e.y + ')'); }
 // repeat bites with telemetry attached (the campaign sets h.tl): the same organism can be hit again and again
 { const h = new B.Hunt(B.STAGES[1], B.feedingLevel, { stage: 1 }); h.on('sfx', () => {}); h.tele = { regular: 0, special: 0, evade: 0, block: 0, taken: 0, moves: 0 }; const f = h.f; for (let n = 0; n < 30; n++) h.step(I());
   const e = new B.Enemy('crawler', f.x + 45, h, { dir: -1, hpMul: 6 }); e.state = 'idle'; h.enemies.push(e); const hps = []; for (let n = 0; n < 320; n++) { const i = I(); if (n % 40 === 0) { i.pressed.atk = true; i.atk = true; } e.x = f.x + 45; h.step(i); if (n % 40 === 39) hps.push(e.hp); }
   ok(hps.length === 8 && hps.every((v, k) => k === 0 || v < hps[k - 1]), 'every bite damages the same organism (hp ' + hps.join(',') + ')'); }
+// Phase 3.5: ladders, entrances, breakables, rare variants, camera/accel
+{ const mk = () => { const h = new B.Hunt(B.STAGES[1], B.feedingLevel, { stage: 1 }); h.on('sfx', () => {}); return h; };
+  { const h = mk(), L = h.ladders.find(l => l.id === 'L2'); h.f.x = L.x; h.f.y = 236; h.step(I()); const j = I({ jump: true }); j.pressed.jump = true; h.step(j); ok(!!h.climb, 'standing at a ladder, the jump key grabs it');
+    for (let k = 0; k < 120; k++) h.step(I({ jump: true })); ok(Math.abs(h.f.y - L.top) < 2 && !h.climb && h.f.state === 'idle', 'ladder: climbs from the floor onto the deck (y ' + h.f.y.toFixed(0) + ')');
+    h.step(I({ crouch: true })); ok(!!h.climb, 'crouch at the top starts the climb down'); for (let k = 0; k < 120; k++) h.step(I({ crouch: true })); ok(h.f.y === 236 && !h.climb, 'ladder: climbs back down to the floor'); }
+  { const h = mk(); h.spawn('crawler', 'A1', 1, 1); let early = null, t = 0; while (!h.enemies.length && t < 200) { h.step(I()); t++; if (t === 15) early = h.ent.A1.state; }
+    ok(early === 'warn' && t >= 36, 'a door opens (warning ' + t + ' ticks) before the organism walks out'); ok(h.enemies.length === 1 && Math.abs(h.enemies[0].x - 545.5) < 30, 'it emerges at the door'); }
+  { const h = mk(); h.spawn('skitter', 'V1', 1, 1); let t = 0; while (!h.enemies.length && t < 200) { h.step(I()); t++; } const e = h.enemies[0], y0 = e.y; let ly = null; for (let k = 0; k < 90 && ly === null; k++) { h.step(I()); if (!e.air) ly = e.y; } if (ly !== null) e.y = ly;
+    ok(y0 < 200 && Math.abs(e.y - 208) < 2, 'vent drop: starts at the vent (y ' + y0.toFixed(0) + ') and lands on the catwalk (y ' + e.y.toFixed(0) + ')'); }
+  { const h = mk(); h.spawn('shellback', 'T1', 3, 1); for (let k = 0; k < 60; k++) h.step(I()); ok(h.enemies.length === 1 && h.ent.T1.state === 'spent', 'a tank shatters and releases its organism'); }
+  { const h = mk(), b = h.brk.find(q => q.id === 'b2'); h.f.x = b.x + 26 + 30; h.f.y = 236; h.f.facing = -1; let n = 0; for (let k = 0; k < 400 && !b.dead; k++) { const i = I(); if (k % 30 === 0) { i.pressed.atk = true; i.atk = true; } h.step(i); n = k; }
+    ok(b.dead && h.loot.length >= 1 && h.stat.smashed === 1, 'a crate can be smashed for material (' + n + ' ticks)'); }
+  { const h = mk(); h.spawn('crawler', 'A1', 1, 1, 'rare'); for (let k = 0; k < 60; k++) h.step(I()); const e = h.enemies[0]; ok(e && e.rare && e.max > B.enemyDefs.crawler.hp, 'rare variants are tougher'); h.killed(Object.assign(e, { hp: 0 })); ok(h.stat.rare === 1, 'rare kills are counted'); }
+  { const h = mk(); const i = I({ right: true }); h.step(i); const v1 = h.f.x; for (let k = 0; k < 4; k++) h.step(i); const sp = h.f.runV; ok(sp > 0 && sp < h.f.stats.speed, 'movement accelerates (' + sp.toFixed(2) + ' of ' + h.f.stats.speed + ' after 5 ticks)'); for (let k = 0; k < 40; k++) h.step(I()); ok(h.f.runV === 0, 'and slides to a stop'); }
+}
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

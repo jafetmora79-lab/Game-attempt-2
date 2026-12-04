@@ -45,7 +45,10 @@
     // ---- extraction: bank what the hunt carried, then the laboratory exchange
     extract() {
       const h = this.hunt, d = this.S(), L = B.Lab, n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1;
-      L.setHp(h.f.hp / h.f.stats.hp); const un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save(); this.toLab((n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '')); B.sound('ok');
+      L.setHp(h.f.hp / h.f.stats.hp); const un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save();
+      const msg = (n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '');
+      this.sum = { msg, rows: B.MAT_ORDER.filter(k => h.held[k]).map(k => [B.MATERIALS[k].short, h.held[k], B.MATERIALS[k].col]), value: h.heldValue, kills: h.stat.kills, smashed: h.stat.smashed, rare: h.stat.rare, time: Math.round(h.frame / 60), adapt: un[0] || '', hp: Math.round(100 * h.f.hp / h.f.stats.hp), t: 0 };
+      this.state = 'extsum'; this.hunt = null; this.match = null; B.sound('ok');
     }
     // ---- laboratory hub (see lab.js / labui.js / data/lab.js)
     toLab(msg) { this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
@@ -102,6 +105,7 @@
         if (tr.frame % 120 === 0) { this.S().biomass = tr.biomass; B.Save.save(); }
       } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp);
       } else if (this.state === 'lab') { In.poll();
+      } else if (this.state === 'extsum') { In.poll(); this.sum.t++;
       } else if (this.state === 'evolve') { In.poll(); if (++this.ev.t >= this.ev.dur) this.finishEvolve(); }
       else if (this.state === 'match') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
@@ -123,6 +127,7 @@
     again() { if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
     menuKey(k) {
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
+      if (this.state === 'extsum') { if (this.sum.t > 20 && (k === 'ok' || k === 'back')) this.toLab(this.sum.msg); return; }
       if (this.state === 'evolve') { if (this.ev.skippable && (k === 'ok' || k === 'back')) this.finishEvolve(); return; }
       if (this.state === 'title') {
         if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; B.sound('ok'); return; }
@@ -153,6 +158,7 @@
     /** tap / click on a menu row: select it and confirm (also works with a mouse) */
     tapMenu(x, y) {
       const st = this.state; if (st === 'controls') { In.menuQ.push('Escape'); return; }
+      if (st === 'extsum') { In.menuQ.push('Enter'); return; }
       if (st === 'title' && (this.tsub === 'splash' || this.tsub === 'credits')) { In.menuQ.push('Enter'); return; }
       if (!['title', 'pause', 'end', 'card'].includes(st)) return;
       const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) { this.menuSel = h.i; In.menuQ.push('Enter'); }
@@ -171,6 +177,7 @@
       this.hits = []; if (this.state === 'title') return this.drawTitle(ctx);
       if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
       if (this.state === 'hunt' || (this.state === 'pause' && this.back === 'hunt')) { this.drawHunt(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
+      if (this.state === 'extsum') return this.drawExtSum(ctx);
       if (this.state === 'lab') return B.Lab.draw(ctx, this);
       if (this.state === 'evolve') return B.Lab.drawEvolve(ctx, this);
       if (this.state === 'card') return this.drawCard(ctx);
@@ -300,6 +307,19 @@
       ctx.drawImage(this._lk.gold, x, y, dw, dh);
       const sw = ((T * 1.6) % 360) - 60; ctx.save(); ctx.beginPath(); ctx.rect(x + sw, y, 26, dh); ctx.clip(); ctx.globalAlpha = 0.55; ctx.drawImage(this._lk.hi, x, y, dw, dh); ctx.restore();
       ctx.fillStyle = '#8a1410'; ctx.fillRect(x + 8, y + dh + 10, dw - 16, 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(x + dw / 2 - 20, y + dh + 10, 40, 2);
+    }
+    drawExtSum(ctx) {
+      const u = this.sum, a = Math.min(1, u.t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, 480, 270); ctx.globalAlpha = a;
+      const x = 120, y = 28, w = 240, rows = Math.max(1, u.rows.length), h = 120 + rows * 12; R.panel(ctx, x, y, w, h);
+      R.text(ctx, 'EXTRACTION COMPLETE', 240, y + 10, '#f5b53a', { align: 'center' });
+      let cy = y + 28; R.text(ctx, 'CARRIED OUT', x + 12, cy, '#a89070', { shadow: false }); cy += 12;
+      if (!u.rows.length) { R.text(ctx, 'NOTHING', x + 16, cy, '#7a6a58', { shadow: false }); cy += 12; }
+      u.rows.forEach(r => { const n = Math.min(r[1], Math.floor(u.t / 3)); R.text(ctx, r[0], x + 16, cy, r[2], { shadow: false }); R.text(ctx, 'x' + n, x + w - 16, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
+      cy += 4; const L = [['VALUE', u.value], ['ORGANISMS DOWN', u.kills], ['CONTAINERS SMASHED', u.smashed], ['RARE VARIANTS', u.rare], ['TIME', Math.floor(u.time / 60) + ':' + String(u.time % 60).padStart(2, '0')], ['CONDITION', u.hp + '%']];
+      L.forEach(r => { R.text(ctx, r[0], x + 12, cy, '#a89070', { shadow: false }); R.text(ctx, String(r[1]), x + w - 12, cy, r[0] === 'RARE VARIANTS' && r[1] ? '#f5d060' : '#e8dcc0', { align: 'right', shadow: false }); cy += 11; });
+      if (u.adapt) R.text(ctx, 'ADAPTATION READY: ' + u.adapt, 240, cy + 4, '#6fd08c', { align: 'center', shadow: false });
+      if (u.t > 20 && (u.t >> 5) % 2 === 0) R.text(ctx, 'PRESS ENTER', 240, y + h + 8, '#ffe08a', { align: 'center' });
+      this.hits = [{ x: 0, y: 0, w: 480, h: 270, i: 0 }]; ctx.globalAlpha = 1;
     }
     drawMenu(ctx, title, items, x, y) {
       const w = 180, h = 22 + items.length * 16 + (title ? 16 : 0);

@@ -6,7 +6,7 @@ Live: https://jafetmora79-lab.github.io/Game-attempt-2/  |  Dev room: /dev.html 
 
 ## What was built
 - Second championship opponent, Stage III fight in The Pit. Beating him for the first time unlocks the Stage IV evolution requirement (`evolve[3].beat = 'butcher'`). Rematches pay 90 and add no milestone; wins are saved (`beaten`).
-- Sprite: native facing right, 255x122 cell, anchor (125,109), hard edges, transparent. About 30% larger than Specimen 007 / Stage III in The Pit (checked in the dev room).
+- Sprite: native facing right, 255x122 cell, anchor (125,109), hard edges, transparent. Ink height 107 px vs 81 px for the Stage III form (+32%; width 196 vs 97 because of the spread cleavers). Checked side by side in the dev room.
 - Animations: idle 8, walk 8, crouch 4, jump 6, attack 6, high (overhead) 8, low (ground sweep) 8, special CRUSHING CHARGE 8, block 4, low block 4, hit 4, guard break 4, KO 8, victory 8.
 - Personality (`def.ai`): slow (speed 1.1 vs 1.35), 96 HP vs 80, telegraphed strikes (>= 10 ticks startup), 12+ ticks recovery, mostly attack/high/low. The AI only sees the opponent through its reaction-delayed snapshot.
 - Reusable intro (`src/intro.js`): data from the opponent's `intro` block (round, name, text, style, art, background). About 6 s, skippable by any key or click, canvas-only effects (parallax drift, art slide, dust, lamp flicker, typed text, fade). Played once per session per opponent; rematches skip it. Opponent assets load on demand only.

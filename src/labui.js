@@ -59,8 +59,12 @@
     ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
     // GENETIC ANALYZER: DNA strands scroll on the monitor, status lights blink faster when hot
     let s = ST.analyzer, h = H('analyzer'), cx = 106;
-    ctx.fillStyle = `rgba(160,255,200,${0.05 + 0.1 * h})`; ctx.fillRect(84, 94, 44, 30);
-    for (let y = 96; y < 122; y += 2) { const a = Math.sin(y * 0.32 + t * (0.05 + 0.08 * h)) * 9, al = 0.35 + 0.5 * h; ctx.fillStyle = `rgba(120,255,190,${al})`; ctx.fillRect(Math.round(cx + a), y, 2, 1); ctx.fillStyle = `rgba(90,200,255,${al})`; ctx.fillRect(Math.round(cx - a), y, 2, 1); if ((y >> 1) % 3 === 0) { ctx.fillStyle = `rgba(200,255,230,${0.18 + 0.3 * h})`; ctx.fillRect(Math.round(cx - Math.abs(a)), y, Math.round(Math.abs(a) * 2), 1); } }
+    // wall screen: cover the painted text, then draw a spinning DNA helix and the real clock (local time and date)
+    ctx.fillStyle = '#0e2a1c'; ctx.fillRect(85, 95, 43, 28); ctx.fillStyle = '#16402a'; ctx.fillRect(85, 95, 43, 1); ctx.fillRect(85, 122, 43, 1);
+    for (let y = 97; y < 121; y++) { const ph = y * 0.5 + t * (0.07 + 0.06 * h), a = Math.sin(ph) * 5, z = Math.cos(ph), hx = 92; ctx.fillStyle = z > 0 ? '#9affc4' : '#3fa070'; ctx.fillRect(Math.round(hx + a), y, 2, 1); ctx.fillStyle = z > 0 ? '#3fa070' : '#9affc4'; ctx.fillRect(Math.round(hx - a), y, 2, 1); if (y % 4 === 0) { ctx.fillStyle = '#2a7a52'; const w = Math.round(Math.abs(a) * 2); ctx.fillRect(Math.round(hx - Math.abs(a)) + 2, y, Math.max(0, w - 2), 1); } }
+    const now = new Date(), p2 = n => String(n).padStart(2, '0');
+    T(ctx, p2(now.getHours()) + (Math.floor(Date.now() / 500) % 2 ? ':' : ' ') + p2(now.getMinutes()), 103, 98, '#baffd8', { shadow: false });
+    T(ctx, p2(now.getDate()) + '/' + p2(now.getMonth() + 1), 103, 108, '#6fd8a0', { shadow: false }); T(ctx, String(now.getFullYear()), 103, 116, '#6fd8a0', { shadow: false });
     for (let i = 0; i < 4; i++) { const on = ((t >> (h > 0.3 ? 3 : 5)) + i * 3) % 7 < 3; ctx.fillStyle = on ? (i % 2 ? '#7affb0' : '#f5b53a') : '#241a14'; ctx.fillRect(s.x + 14 + i * 7, s.y + 6, 3, 3); }
     if (h > 0.05) glow(ctx, cx, 108, 40, '120,255,190', 0.16 * h);
     // MEDICAL STATION: cross pulse and a heartbeat trace that jumps on healing

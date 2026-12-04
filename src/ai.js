@@ -15,7 +15,8 @@
     set(level) { this.level = level; this.p = B.DIFFICULTY[level] || B.DIFFICULTY.normal; }
     reach(def, id) { const m = def.moves[id]; return m ? (m.box.x + m.box.w) + (m.vx ? m.vx.reduce((a, v, i) => a + v * m.ticks[i], 0) : 0) : 0; }
     input() {
-      const me = this.m.fighters[this.side], op = this.m.fighters[1 - this.side], def = me.def, P = this.p, r = this.rng;
+      const me = this.m.fighters[this.side], op = this.m.fighters[1 - this.side], def = me.def, A = def.ai || {}, r = this.rng;
+      const P = A.aggression || A.block || A.think ? Object.assign({}, this.p, { aggression: Math.min(0.95, this.p.aggression + (A.aggression || 0)), block: Math.min(0.95, this.p.block + (A.block || 0)), think: this.p.think + (A.think || 0) }) : this.p;       // per-creature personality (data/butcher.js)
       this.hist.push(snap(op)); if (this.hist.length > 60) this.hist.shift();
       const o = this.hist[Math.max(0, this.hist.length - 1 - P.reaction)];       // what the opponent looked like a reaction-time ago
       const want = {}; const dir = o.x >= me.x ? 1 : -1, dx = Math.abs(o.x - me.x), toward = dir > 0 ? 'right' : 'left', away = dir > 0 ? 'left' : 'right';
@@ -55,7 +56,7 @@
         case 'poke': {
           const rr = this.reach(def, 'attack'), rl = this.reach(def, 'low');
           if (dx > Math.max(rr, rl) + 6) { want[toward] = true; break; }
-          const pick = standBlock ? 'low' : crouchBlock ? 'high' : (o.crouch ? 'atk' : ['atk', 'high', 'low'][Math.floor(r() * 3)]);
+          const pick = standBlock ? 'low' : crouchBlock ? 'high' : (o.crouch ? 'atk' : (A.pick || ['atk', 'high', 'low'])[Math.floor(r() * (A.pick || [0, 0, 0]).length)]);
           if (dx <= this.reach(def, pick === 'atk' ? 'attack' : pick) + 4) { want[{ atk: 'atk', high: 'high', low: 'low' }[pick]] = true; this.plan = 'wait'; this.planT = 12 + Math.floor(r() * 10); }
           else want[toward] = true;
           break; }

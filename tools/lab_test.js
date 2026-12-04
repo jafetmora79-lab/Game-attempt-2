@@ -36,7 +36,7 @@ d.inv = { biomass: 4 }; d.money = 0; ok(L.sell('biomass', 2) === 10 && d.money =
 // contracts: accept, complete (claim list), claim once
 const c = L.contractList()[0]; ok(L.accept(c.id) && L.contractState(c) === 'active' && !L.accept(L.contractList()[1].id), 'one active contract at a time'); d.claim.push(c.id); d.contract = null; const m0 = d.money; ok(L.contractState(c) === 'ready' && L.claim(c.id) === c.bonus && d.money === m0 + c.bonus && L.claim(c.id) === 0, 'claim pays once');
 // championship: only the Leech is open
-ok(L.canEnter(C.champ[0]) && C.champ.slice(1).every(e => !e.available && !L.canEnter(e)), 'Leech open at Stage II; later opponents unavailable'); d.beaten = []; d.firstFight = 'pending'; ok(L.prize(C.champ[0]) === 150, 'first win pays 150'); d.beaten = ['leech']; ok(L.prize(C.champ[0]) === 60, 'rematch pays less');
+ok(L.canEnter(C.champ[0]) && C.champ.slice(1).every(e => !L.canEnter(e)), 'Leech open at Stage II; later opponents closed'); d.beaten = []; d.firstFight = 'pending'; ok(L.prize(C.champ[0]) === 150, 'first win pays 150'); d.beaten = ['leech']; ok(L.prize(C.champ[0]) === 60, 'rematch pays less');
 // save round trip and old-save compatibility
 B.Save.save(); const snap = localStorage.getItem('btk.save.v1'); B.Save.reset(); ok(B.Save.load() === true && B.Save.data.lab.level >= 1, 'save loads'); localStorage.setItem('btk.save.v1', JSON.stringify({ stage: 2, money: 77, inv: { bone: 1 }, firstFight: 'won', wins: 1, unlocked: { stages: [1, 2] } }));
 ok(B.Save.load() && B.Save.data.money === 77 && B.Save.data.lab && B.Save.data.lab.level === 1 && L.hp() === 1, 'old (pre-lab) save still loads with lab defaults');

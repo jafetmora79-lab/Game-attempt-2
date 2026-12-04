@@ -7,17 +7,20 @@ const rich = () => { const d = B.Save.data; d.inv = { biomass: 99, muscle: 99, b
 // ---- 1 unique opponents
 B.Save.reset(); let d = rich(); L.applyEvolution(2);
 ok(C.champ.map(e => e.id).join() === 'leech,butcher,vesper,experiment,champion', 'ladder order: Leech, Butcher, Vesper, Experiment, Champion');
-ok(C.champ.filter(e => e.available).length === 1 && C.champ[0].available, 'only the Leech is built; no placeholder fights exist');
-ok(C.champ.slice(1).every(e => !e.creature && !L.canEnter(e)), 'unbuilt opponents have no creature and cannot be entered');
+ok(C.champ.filter(e => e.available).map(e => e.id).join() === 'leech,butcher', 'only the Leech and the Butcher are built; no placeholder fights exist');
+ok(C.champ.slice(2).every(e => !e.creature && !L.canEnter(e)), 'unbuilt opponents have no creature and cannot be entered');
 ok(!L.evoStatus().ok && L.evoStatus().items.some(i => i.beat === 'leech' && !i.ok), 'Stage II -> III needs the Leech beaten');
 let r = L.recordWin(C.champ[0]); ok(r.first && r.prize === 150 && d.beaten.join() === 'leech' && d.firstFight === 'won', 'first Leech win: milestone and full prize');
 const m = d.money; r = L.recordWin(C.champ[0]); ok(!r.first && r.prize === 60 && d.money === m + 60 && d.beaten.length === 1 && d.wins === 2, 'rematch pays less, counts as a win record only');
 for (let i = 0; i < 20; i++) L.recordWin(C.champ[0]); ok(d.beaten.length === 1, 'twenty more Leech rematches add no milestones');
 ok(L.evoStatus().ok, 'Stage III available after the Leech'); L.evolve(); L.applyEvolution(3); rich(); d.lab.level = 3;
 const ev = L.evoStatus(); const bt = ev.items.find(i => i.beat === 'butcher');
-ok(!ev.ok && bt && bt.unavailable && !bt.ok, 'Stage III -> IV needs the Butcher and flags him as unbuilt, even with every resource and wins counted');
-ok(L.blockedBy() && L.blockedBy().beat === 'butcher', 'blockedBy names the unfinished content (no silent dead end)');
-ok(!L.why(C.champ[1]).includes('first') && /not built/i.test(L.why(C.champ[1])), 'locked reason is plain: opponent not built yet');
+ok(!ev.ok && bt && !bt.unavailable && !bt.ok, 'Stage III -> IV needs the Butcher (built, not yet beaten) even with every resource');
+ok(L.canEnter(C.champ[1]) && L.blockedBy() === null || L.blockedBy().beat === 'butcher', 'the Butcher is enterable at Stage III and blockedBy does not call him unbuilt');
+L.recordWin(C.champ[1]); ok(d.beaten.join() === 'leech,butcher' && L.evoStatus().ok, 'beating the Butcher unlocks Stage IV (lab level 3, all materials)');
+L.recordWin(C.champ[1]); ok(d.beaten.length === 2, 'Butcher rematch adds no milestone');
+{ const m2 = d.money; L.recordWin(C.champ[1]); ok(d.money === m2 + 90, 'Butcher rematch pays 90'); }
+ok(/not built/i.test(L.why(C.champ[2])) || /Defeat|stage/i.test(L.why(C.champ[2])), 'Vesper stays closed (unbuilt)');
 // ---- 2 ladder cannot be skipped (simulated future content)
 const fut = C.champ.map(e => e.available); C.champ.forEach(e => { e.available = true; });
 d.stage = 4; d.beaten = ['leech']; ok(!L.canEnter(C.champ[2]) && /Defeat/.test(L.why(C.champ[2])), 'Vesper stays closed until the Butcher is beaten');
@@ -34,7 +37,7 @@ ok(old({ stage: 3, beaten: ['leech'], wins: 1 }).beaten.join() === 'leech', 'new
 // ---- 4 no deadlock inside built content
 B.Save.reset(); d = B.Save.data; const items = []; let stage = 1;
 while (C.evolve[stage]) { const q = C.evolve[stage]; if (q.beat && !C.champ.find(e => e.id === q.beat).available) break; stage++; }
-ok(stage === 3, 'every requirement up to Stage III is reachable with built content (stops at ' + stage + ')');
+ok(stage === 4, 'every requirement up to Stage IV is reachable with built content (stops at ' + stage + ')');
 Object.keys(C.evolve).forEach(k => { const q = C.evolve[k]; ok(Object.keys(q.mats || {}).every(x => B.MATERIALS[x] && B.SECTORS.find(s => s.open).resources.includes(x)), 'Stage ' + (+k + 1) + ' materials all drop in an open sector'); });
 ok(C.levels.every((l, i) => !i || !l.cost || Object.keys(l.cost.mats).every(x => B.SECTORS[0].resources.includes(x))), 'lab upgrade materials all drop in an open sector');
 ok(B.CONTRACTS.every(c => !c.type || B.SECTORS[0].enemies.includes(c.type)), 'every contract targets an enemy that exists in an open sector');

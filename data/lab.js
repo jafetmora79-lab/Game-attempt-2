@@ -38,7 +38,8 @@ BTK.LAB = {
   // available:false = content not built yet: the entry stays locked, there is no placeholder fight, and any requirement that depends on it says so.
   champ: [
     { id: 'leech', name: 'THE LEECH', stage: 2, minStage: 2, fee: 0, prize: [150, 60], creature: 'leechFirst', available: true, text: 'FAST, HEAVY, HUNGRY' },
-    { id: 'butcher', name: 'THE BUTCHER', stage: 3, minStage: 3, prize: [260, 90], available: false, text: 'NOT BUILT YET' },
+    { id: 'butcher', name: 'THE BUTCHER', stage: 3, minStage: 3, fee: 0, diff: 3, prize: [260, 90], creature: 'butcher', available: true, text: 'HEAVY, AGGRESSIVE',
+      intro: { round: 'CHAMPIONSHIP - ROUND 02', name: 'THE BUTCHER', text: 'Bred for slaughter, not survival. Its massive bone cleavers can tear through even reinforced carapaces. Every devastating strike leaves an opening - if you survive long enough to exploit it.', style: 'Heavy / Aggressive', art: 'assets/ui/butcher_intro.png', bg: 'assets/ui/intro_bg.png' } },
     { id: 'vesper', name: 'SISTER VESPER', stage: 4, minStage: 4, prize: [420, 140], available: false, text: 'NOT BUILT YET' },
     { id: 'experiment', name: 'THE EXPERIMENT', stage: 5, minStage: 5, prize: [650, 200], available: false, text: 'NOT BUILT YET' },
     { id: 'champion', name: 'THE CHAMPION', stage: 6, minStage: 6, prize: [1000, 300], available: false, final: true, text: 'NOT BUILT YET' }]

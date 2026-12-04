@@ -38,7 +38,6 @@
     s = ST.medical; const pk = 0.5 + 0.5 * Math.sin(t * 0.08); ctx.fillStyle = `rgba(255,60,60,${0.08 + 0.2 * pk})`; ctx.fillRect(s.x + 11, s.y + 13, 14, 16); glow(ctx, s.x + 17, s.y + 21, 16, '255,60,60', 0.08 + 0.12 * pk);
     s = ST.lab; for (let i = 0; i < 3; i++) { ctx.fillStyle = i < lv ? '#f5b53a' : '#2a1a14'; ctx.fillRect(s.x + 6 + i * 7, s.y + 56, 4, 4); }
     ctx.fillStyle = (t >> 4) % 2 ? 'rgba(255,60,60,0.35)' : 'rgba(255,60,60,0.12)'; ctx.fillRect(s.x + 30, s.y + 11, 12, 10);
-    s = ST.terminal; for (let i = 0; i < 5; i++) { const w = 10 + ((i * 37 + (t >> 4) * 11) % 28); ctx.fillStyle = i === 4 && (t >> 4) % 2 ? '#d8ffe8' : 'rgba(10,90,42,0.8)'; ctx.fillRect(390, 109 + i * 6, w, 2); }
     ctx.fillStyle = 'rgba(200,255,220,0.14)'; ctx.fillRect(386, 106 + ((t >> 1) % 30), 70, 2);
     if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 4, s.y + 4, 4, 4); }
   }
@@ -82,8 +81,8 @@
     const gt = (t >> (h > 0.3 ? 1 : 3)) % 4; ctx.fillStyle = '#8a6a48'; ctx.fillRect(s.x + 28 + (gt === 0 || gt === 2 ? 1 : 0), s.y + 34, 1, 5); ctx.fillRect(s.x + 26, s.y + 36 + (gt === 1 ? 1 : 0), 5, 1);
     if (h > 0.05) glow(ctx, s.x + 21, s.y + 30, 28, '245,181,58', 0.16 * h);
     // TERMINAL: CRT bloom, scanline roll and a blinking cursor
-    s = ST.terminal; h = H('terminal'); ctx.fillStyle = `rgba(120,255,170,${0.04 + 0.1 * h + (t % 97 < 3 ? 0.05 : 0)})`; ctx.fillRect(386, 106, 70, 32);
-    for (let y = 106; y < 138; y += 3) { ctx.fillStyle = 'rgba(0,20,8,0.18)'; ctx.fillRect(386, y, 70, 1); }
+    h = H('terminal');
+
     if ((t >> 4) % 2) { ctx.fillStyle = '#d8ffe8'; ctx.fillRect(390, 134, 4, 2); }
     if (h > 0.05) glow(ctx, 421, 122, 48, '120,255,170', 0.18 * h);
     // steam from the two overhead pipes

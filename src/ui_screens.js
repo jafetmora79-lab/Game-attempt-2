@@ -53,19 +53,19 @@
     const w = 340, x = (K.W - w) >> 1, y = 5, h = 260, op = Math.min(1, t / 10); U.begin({ btns: [], mx: -1, my: -1, t });
     const p = U.panelBox(ctx, x, y, w, h, 'EXTRACTION COMPLETE', null, op); ctx.drawImage(U.icon('check'), x + w - 20, y + 6);
     const lx = x + 12, rw = w - 24; let cy = y + 28;
-    U.heading(ctx, 'MATERIALS CARRIED OUT', lx, cy, rw); cy += 14; let shown = 0;
-    if (!u.rows.length) { T(ctx, 'Nothing was carried out.', lx + 4, cy, C.mute); cy += 14; }
-    u.rows.forEach((r, i) => { const rt = t - 10 - i * 7; if (rt < 0) return; shown++; const n = Math.min(r[1], Math.floor(rt / 2) + 1), key = r[3]; U.socket(ctx, key, lx, cy - 2, 14); T(ctx, NAMES[key], lx + 20, cy + 1, C.txt); T(ctx, 'x' + n, lx + rw - 70, cy + 1, C.hi, { align: 'right' }); T(ctx, '$' + n * B.MATERIALS[key].price, lx + rw, cy + 1, C.amb, { align: 'right' }); if (rt === 0) B.sound('loot'); cy += 15; });
-    const tot = Math.min(u.value, Math.floor(Math.max(0, t - 12) * Math.max(2, u.value / 40))); ctx.fillStyle = '#4a3326'; ctx.fillRect(lx, cy, rw, 1); cy += 5; ctx.drawImage(U.icon('money'), lx, cy - 1); T(ctx, 'Materials worth', lx + 16, cy + 1, C.dim); T(ctx, '$' + tot, lx + rw, cy + 1, C.amb, { align: 'right', font: 'font_small' }); cy += 15;
-    U.heading(ctx, 'HUNT REPORT', lx, cy, rw); cy += 14; const stats = [['Organisms defeated', u.kills], ['Containers smashed', u.smashed], ['Rare variants', u.rare], ['Time', clock(u.time)]];
+    U.heading(ctx, 'MATERIALS CARRIED OUT', lx, cy, rw); cy += 13; let shown = 0;
+    if (!u.rows.length) { T(ctx, 'Nothing was carried out.', lx + 4, cy, C.mute); cy += 13; }
+    u.rows.forEach((r, i) => { const rt = t - 10 - i * 7; if (rt < 0) return; shown++; const n = Math.min(r[1], Math.floor(rt / 2) + 1), key = r[3]; U.socket(ctx, key, lx, cy - 2, 14); T(ctx, NAMES[key], lx + 20, cy + 1, C.txt); T(ctx, 'x' + n, lx + rw - 70, cy + 1, C.hi, { align: 'right' }); T(ctx, '$' + n * B.MATERIALS[key].price, lx + rw, cy + 1, C.amb, { align: 'right' }); if (rt === 0) B.sound('loot'); cy += 13; });
+    const tot = Math.min(u.value, Math.floor(Math.max(0, t - 12) * Math.max(2, u.value / 40))); ctx.fillStyle = '#4a3326'; ctx.fillRect(lx, cy, rw, 1); cy += 5; ctx.drawImage(U.icon('money'), lx, cy - 1); T(ctx, 'Materials worth', lx + 16, cy + 1, C.dim); T(ctx, '$' + tot, lx + rw, cy + 1, C.amb, { align: 'right', font: 'font_small' }); cy += 13;
+    U.heading(ctx, 'HUNT REPORT', lx, cy, rw); cy += 13; const stats = [['Organisms defeated', u.kills], ['Containers smashed', u.smashed], ['Rare variants', u.rare], ['Time', clock(u.time)]];
     stats.forEach(([a, v], i) => { const sx = lx + 4 + (i % 2) * (rw / 2 + 4), sw = rw / 2 - 8; T(ctx, a, sx, cy, C.dim); T(ctx, String(v), sx + sw, cy, a === 'Rare variants' && v ? '#f5d060' : C.txt, { align: 'right' }); if (i % 2) cy += 11; });
-    T(ctx, 'Condition', lx + 4, cy, C.dim); hb(ctx, lx + 100, cy + 1, 110, 6, u.hp / 100, u.hp < 35 ? [C.ink, '#8a1c1c', '#e0584a'] : [C.ink, '#2a8a58', '#78dc98']); T(ctx, u.hp + '%', lx + rw, cy, C.txt, { align: 'right' }); cy += 15;
-    U.heading(ctx, 'RESEARCH', lx, cy, rw); cy += 14; let any = false;
+    T(ctx, 'Condition', lx + 4, cy, C.dim); hb(ctx, lx + 100, cy + 1, 110, 6, u.hp / 100, u.hp < 35 ? [C.ink, '#8a1c1c', '#e0584a'] : [C.ink, '#2a8a58', '#78dc98']); T(ctx, u.hp + '%', lx + rw, cy, C.txt, { align: 'right' }); cy += 13;
+    U.heading(ctx, 'RESEARCH', lx, cy, rw); cy += 13; let any = false;
     (u.prog || []).forEach(r => { any = true; ctx.drawImage(U.icon(U.adaptIcon(r.id)), lx + 2, cy - 1); T(ctx, cap(r.name), lx + 18, cy, C.txt); U.bar(ctx, lx + 160, cy + 1, 80, 5, r.to / r.goal, U.AMBER, { key: 'xs' + r.id }); T(ctx, r.to + '/' + r.goal, lx + rw, cy, r.to >= r.goal ? C.grn : C.txt, { align: 'right' }); if (r.to >= r.goal && r.from < r.goal) T(ctx, 'READY', lx + 252, cy, C.hi, { shadow: false }); cy += 11; });
     if (u.contract) { any = true; ctx.drawImage(U.icon('kill'), lx + 2, cy - 1); T(ctx, 'Contract complete: ' + cap(u.contract.name) + ' +$' + u.contract.bonus, lx + 18, cy, C.grn); cy += 11; }
     if (!any) T(ctx, 'No research progress this hunt.', lx + 4, cy, C.mute);
     // next actions
-    const by = y + h - 28; this.hits = []; [['TO THE LABORATORY', 0], ['FEED THE SPECIMEN', 1]].forEach(([l, i]) => { const bx = x + 12 + i * (rw / 2 + 4), bw = rw / 2 - 4, sel = (this.sum.sel | 0) === i && t > 20; this.hits.push({ x: bx, y: by, w: bw, h: 18, i }); U.menuBtn(ctx, bx, by, bw, 18, l, sel); });
+    const by = y + h - 24; this.hits = []; [['TO THE LABORATORY', 0], ['FEED THE SPECIMEN', 1]].forEach(([l, i]) => { const bx = x + 12 + i * (rw / 2 + 4), bw = rw / 2 - 4, sel = (this.sum.sel | 0) === i && t > 20; this.hits.push({ x: bx, y: by, w: bw, h: 18, i }); U.menuBtn(ctx, bx, by, bw, 18, l, sel); });
     p.done();
   };
   // ------------------------------------------------------------------------------------------------ MENUS

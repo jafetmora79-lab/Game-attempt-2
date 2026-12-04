@@ -1,18 +1,18 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><title>The Butcher - animation review</title>
 <style>body{background:#14100e;color:#e8dcc0;font:13px monospace;margin:16px}h1{font-size:16px;color:#f5b53a}.g{display:flex;flex-wrap:wrap;gap:12px}.c{background:#241a16;border:1px solid #5a4636;padding:8px}canvas{background:#3a2c26;image-rendering:pixelated;display:block}a{color:#f5b53a}.s{image-rendering:pixelated;max-width:520px;display:block;margin-top:6px;background:#3a2c26}small{color:#a89878}</style></head><body>
 <h1>THE BUTCHER - animation review (feet line = anchor, hit/hurt boxes optional)</h1>
-<label><input type="checkbox" id="bx"> show hurt/hit boxes</label> &nbsp; <a href="dev.html">developer room</a> &nbsp; <small>Each strip is one PNG, frames left to right; looping animations: idle, walk, victory.</small>
+<label><input type="checkbox" id="bx"> show hurt/hit boxes</label> &nbsp; <label><input type="checkbox" id="fx" checked> motion smears + dust</label> &nbsp; <a href="dev.html">developer room</a> &nbsp; <small>Each strip is one PNG, frames left to right; looping animations: idle, walk, victory.</small>
 <div class="g" id="g"></div>
 <script src="data/creatures.js"></script><script src="data/butcher.js"></script>
 <script>
 const D=BTK.creatures.butcher,S=2,[cw,ch]=D.cell,[ax,ay]=D.anchor,g=document.getElementById('g'),list=[];
-Object.keys(D.anims).forEach(a=>{const A=D.anims[a],img=new Image();img.src=D.dir+a+'.png?v='+BTK.VERSION;const c=document.createElement('div');c.className='c';
+Object.keys(D.anims).forEach(a=>{const A=D.anims[a],img=new Image();img.src=D.dir+a+'.png?v='+BTK.VERSION;const fimg=new Image();fimg.src=D.dir+'nofx/'+a+'.png?v='+BTK.VERSION;const c=document.createElement('div');c.className='c';
  const cv=document.createElement('canvas');cv.width=cw*S;cv.height=ch*S;const mv=D.moves[a]||(a==='special1'?D.moves.special1:null);
  c.innerHTML='<b>'+a+'</b> <small>'+A.frames+' frames'+(A.loop?' (loop)':'')+'</small> <a href="'+D.dir+a+'.png" target="_blank">strip</a>';c.appendChild(cv);const sp=document.createElement('img');sp.className='s';sp.src=D.dir+a+'.png?v='+BTK.VERSION;c.appendChild(sp);g.appendChild(c);
- list.push({a,A,img,cv,x:cv.getContext('2d'),mv,t:0,i:0});});
+ list.push({a,A,img,fimg,cv,x:cv.getContext('2d'),mv,t:0,i:0});});
 function tick(){list.forEach(o=>{const m=o.mv,seq=m?m.seq:[...Array(o.A.frames).keys()],tk=m?m.ticks:Array(o.A.frames).fill(o.A.ticks||6);
  if(++o.t>=tk[o.i]){o.t=0;o.i=(o.i+1)%seq.length;if(o.i===0&&!o.A.loop&&!m)o.i=0;}
- const f=seq[o.i],x=o.x;x.clearRect(0,0,o.cv.width,o.cv.height);x.imageSmoothingEnabled=false;x.drawImage(o.img,f*cw,0,cw,ch,0,0,cw*S,ch*S);
+ const f=seq[o.i],x=o.x;x.clearRect(0,0,o.cv.width,o.cv.height);x.imageSmoothingEnabled=false;x.drawImage(fx.checked?o.img:o.fimg,f*cw,0,cw,ch,0,0,cw*S,ch*S);
  x.fillStyle='#0f0';x.fillRect(0,ay*S,cw*S,1);x.fillStyle='#f0f';x.fillRect(ax*S-1,ay*S-4,2,8);x.fillStyle='#fff';x.fillText(f,4,12);
  if(bx.checked){x.strokeStyle='#4f8';(D.col.hurt.stand).forEach(b=>x.strokeRect((ax+b.x)*S,(ay+b.y)*S,b.w*S,b.h*S));if(m&&m.active&&m.active.includes(o.i)){x.strokeStyle='#f44';const b=m.box;x.strokeRect((ax+b.x)*S,(ay+b.y)*S,b.w*S,b.h*S);}}});}
 setInterval(tick,1000/60);

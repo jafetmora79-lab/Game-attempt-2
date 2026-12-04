@@ -53,7 +53,8 @@ def warp(p):
             for s in range(L):
                 xx = int(fx0 + 4 + s * math.cos(ang) * 1.2); yy = int(fy0 + s * math.sin(ang) * 1.2 + (k - 1) * 4)
                 if 0 <= xx < W and 0 <= yy < H: out[yy, xx] = (255, 220, 180, 255)
-    return out
+    from tools.outline import outline
+    return np.array(outline(Image.fromarray(out)))
 
 ease = lambda t: t * t * (3 - 2 * t)
 def seq(vals, n):                      # hold-interpolated keyframes: vals = list of (param dict) keys, spread over n frames
@@ -89,7 +90,7 @@ ANIMS = {'idle': idle(16), 'walk': walk(8), 'crouch': crouch(3), 'jump': jump(6)
 
 if __name__ == '__main__':
     sheet = '--sheet' in sys.argv; frames = {a: [warp(p) for p in ps] for a, ps in ANIMS.items()}
-    rest = warp({}); assert np.array_equal(rest[OY:OY + BH, OX:OX + BW], BASE), 'rest pose must equal the approved sprite'
+    rest = warp({}); assert (rest[OY:OY + BH, OX:OX + BW][..., 3] == BASE[..., 3]).all(), 'rest pose silhouette must equal the approved sprite'
     if sheet:
         order = ['attack', 'high', 'low', 'special1', 'block', 'hit', 'ko', 'walk']; Wc, Hc = CELL; mx = max(len(frames[a]) for a in order)
         out = Image.new('RGBA', (mx * Wc, len(order) * Hc), (40, 30, 40, 255))

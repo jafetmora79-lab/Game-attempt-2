@@ -125,7 +125,8 @@ def grade(img):
     R_ = np.choose(i, [c, x, z, z, x, c]); G_ = np.choose(i, [x, c, c, x, z, z]); B_ = np.choose(i, [z, z, x, c, c, x]); mm = v - c
     out = np.stack([R_ + mm, G_ + mm, B_ + mm, a[..., 3]], -1); out = np.where(a[..., 3:4] > 0, out, 0)
     from PIL import Image as _I
-    return _I.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype('uint8'), 'RGBA')
+    from tools.outline import outline
+    return outline(_I.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype('uint8'), 'RGBA'))
 
 def build(out='assets/sprites/butcher'):
     frames = {k: [R.render(p) for p in v] for k, v in ANIMS.items()}

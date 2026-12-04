@@ -35,7 +35,10 @@
       this.say('HUNT THE CONTAINMENT BREACH - ' + level.name, 220);
     }
     on(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); } emit(n, ...a) { (this.listeners[n] || []).forEach(f => f(...a)); }
-    sfx(n, v) { this.emit('sfx', n, v); } tele(e) { if (!e || typeof e !== "object") return; this.sfx('windup'); this.pop({ x: e.x, y: e.y + 16 }, '!', '#ff3a2a'); } evaded() {} other() { return null; }
+    sfx(n, v) { this.emit('sfx', n, v); }
+    // older builds of main.js assigned the telemetry object to `tele`, which replaced this method; keep that harmless
+    get tele() { return this._tele; } set tele(v) { this.tl = v; }
+    _tele(e) { if (!e || typeof e !== "object") return; this.sfx('windup'); this.pop({ x: e.x, y: e.y + 16 }, '!', '#ff3a2a'); } evaded() {} other() { return null; }
     pop(f, text, col) { this.pops.push({ x: f.x, y: f.y - 70, text, col, life: 50 }); }
     say(t, n) { this.notice = { text: t, t: n || 150 }; }
     shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 6; }

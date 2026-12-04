@@ -45,7 +45,7 @@ function run(opts, ticks, hook) { const h = new B.Hunt(B.STAGES[1], B.feedingLev
 // 10 doors under catwalks spawn on the floor, not on the platform above
 { const h = new B.Hunt(B.STAGES[1], B.feedingLevel, { stage: 1 }); const e = h.spawn('crawler', 'B1', 2, 1); ok(Math.abs(e.y - 236) < 0.5, 'spawned organisms stand on the floor under catwalks (y ' + e.y + ')'); }
 // repeat bites with telemetry attached (the campaign sets h.tl): the same organism can be hit again and again
-{ const h = new B.Hunt(B.STAGES[1], B.feedingLevel, { stage: 1 }); h.on('sfx', () => {}); h.tl = { regular: 0, special: 0, evade: 0, block: 0, taken: 0, moves: 0 }; const f = h.f; for (let n = 0; n < 30; n++) h.step(I());
+{ const h = new B.Hunt(B.STAGES[1], B.feedingLevel, { stage: 1 }); h.on('sfx', () => {}); h.tele = { regular: 0, special: 0, evade: 0, block: 0, taken: 0, moves: 0 }; const f = h.f; for (let n = 0; n < 30; n++) h.step(I());
   const e = new B.Enemy('crawler', f.x + 45, h, { dir: -1, hpMul: 6 }); e.state = 'idle'; h.enemies.push(e); const hps = []; for (let n = 0; n < 320; n++) { const i = I(); if (n % 40 === 0) { i.pressed.atk = true; i.atk = true; } e.x = f.x + 45; h.step(i); if (n % 40 === 39) hps.push(e.hp); }
   ok(hps.length === 8 && hps.every((v, k) => k === 0 || v < hps[k - 1]), 'every bite damages the same organism (hp ' + hps.join(',') + ')'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

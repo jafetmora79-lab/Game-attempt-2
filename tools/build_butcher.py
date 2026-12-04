@@ -113,6 +113,20 @@ def vic(i):
     t = ph(i, 8); return P((0, 3 - 1.5 * C(t), -2 + S(t)), armR_u=(-46 - 22 * S(t), 0, 0), armR_c=(-22 - 10 * S(t - 0.6), 0, 0), armL_u=(18 + 14 * S(t + PI), 0, 0), armL_c=(6 * S(t), 0, 0),
                            head=(-5 * S(t) - 3, 0, 0), jaw=(max(0, S(t - 0.5)) * 12, 0, 0))
 ANIMS['victory'] = [vic(i) for i in range(8)]
+def grade(img):
+    """Colour grade so the Butcher sits in the arena: his approved art is about twice as bright (mean value .54, highlights .97) and more orange than the Stage sprites (.25-.28) and the pit (.19).
+    Value curve v' = .10 + .66 v^1.3 (highlights .73, mid .39), saturation x .84, hue nudged 5 degrees toward crimson. Geometry is untouched. Applied to every strip and the base image."""
+    import numpy as np
+    a = np.array(img.convert('RGBA')).astype(float) / 255.0; rgb = a[..., :3]; mx = rgb.max(-1); mn = rgb.min(-1); d = mx - mn
+    h = np.zeros_like(mx); m = d > 1e-6; r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    h = np.where(m & (mx == r), ((g - b) / np.where(m, d, 1)) % 6, h); h = np.where(m & (mx == g), (b - r) / np.where(m, d, 1) + 2, h); h = np.where(m & (mx == b), (r - g) / np.where(m, d, 1) + 4, h)
+    h = (h * 60 - 5 * (mx > 0.15)) % 360; sat = np.where(mx > 0, d / np.where(mx > 0, mx, 1), 0) * 0.84; v = 0.10 + 0.66 * mx ** 1.3
+    c = v * sat; hp = h / 60; x = c * (1 - np.abs(hp % 2 - 1)); z = np.zeros_like(c); i = np.floor(hp).astype(int) % 6
+    R_ = np.choose(i, [c, x, z, z, x, c]); G_ = np.choose(i, [x, c, c, x, z, z]); B_ = np.choose(i, [z, z, x, c, c, x]); mm = v - c
+    out = np.stack([R_ + mm, G_ + mm, B_ + mm, a[..., 3]], -1); out = np.where(a[..., 3:4] > 0, out, 0)
+    from PIL import Image as _I
+    return _I.fromarray((np.clip(out, 0, 1) * 255 + 0.5).astype('uint8'), 'RGBA')
+
 def build(out='assets/sprites/butcher'):
     frames = {k: [R.render(p) for p in v] for k, v in ANIMS.items()}
     x0 = y0 = 10 ** 9; x1 = y1 = -1
@@ -130,8 +144,8 @@ def build(out='assets/sprites/butcher'):
         for i, f in enumerate(fs):
             sheet.paste(f.crop((x0, y0, x1, y1)), (i * cw, 0)); bb = f.getchannel('A').getbbox()
             if bb and bb[3] > R.AY + 10: over.append((k, i, bb[3] - R.AY))
-        sheet.save(f'{out}/{k}.png'); info['frames'][k] = len(fs)
-    R.render({'body': (0, 0)}).crop((x0, y0, x1, y1)).save(f'{out}/base.png')
+        grade(sheet).save(f'{out}/{k}.png'); info['frames'][k] = len(fs)
+    grade(R.render({'body': (0, 0)}).crop((x0, y0, x1, y1))).save(f'{out}/base.png')
     json.dump(info, open(f'{out}/cell.json', 'w')); print(json.dumps(info)); print('frames dipping >10px below the feet anchor:', over)
     return info, frames
 if __name__ == '__main__': build('assets/sprites/butcher/nofx' if R.NOFX else 'assets/sprites/butcher')

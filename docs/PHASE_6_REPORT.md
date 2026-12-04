@@ -1,4 +1,4 @@
-# Phase 6 - narrative, cinematic intro, tutorial and atmosphere (build v61)
+# Phase 6 - narrative, cinematic intro, tutorial and atmosphere (build v62)
 
 PixelLab credits spent this phase: **0** (balance unchanged, 1549). No new art was made. Everything here is code, data and synthesized sound.
 
@@ -32,3 +32,4 @@ First evolution: the first time the real Stage II requirements are met the chamb
 * **Three rounds**: best-of-three with round pips beside the timer, ROUND n banner, per-round reset, a hurt specimen starts every round hurt, result screen shows "Rounds won 2 - 1". `node tools/rounds_test.js`.
 * **Leech**: all 14 animations regenerated procedurally from the approved clean pose (0 credits). Reach of the four attacks was widened to match the longer lunge. Strip cell is now 168x104.
 * **Portraits**: the Leech, Butcher and Specimen 007 portraits are rebuilt centred on the head (`tools/build_portraits.py`).
+* **Butcher colour grade (v62)**: measured value (brightness) of the Butcher was .54 mean / .97 highlights against .25-.28 for the Stage sprites and .19 for the pit, and his hue was more orange. `grade()` in `tools/build_butcher.py` now applies a value curve, 16% less saturation and a 5 degree shift toward crimson to every strip. Pixel grid was already identical (1:1, same run lengths), so only colour changed. Re-run the build to regrade after any pose change; never grade twice.

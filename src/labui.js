@@ -270,14 +270,14 @@
     } else if (tab === 'contracts') {
       T(ctx, 'One active contract at a time. Finish it during a single hunt.', x0, y, UC.dim, { shadow: false }); y += 14; const list = L.contractList();
       list.forEach(c => {
-        const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 34, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 8, 18, done);
-        T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 5, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 18, UC.dim, { shadow: false });
-        ctx.drawImage(U.icon('money'), x0 + 190, y + 12); T(ctx, '$' + c.bonus, x0 + 203, y + 14, done ? UC.mute : UC.amb);
-        const tag = { open: 'Open', active: 'Active', ready: 'Complete', done: 'Claimed' }[st]; T(ctx, tag, x0 + 240, y + 14, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
-        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 8, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !d.contract, why: 'Finish your active contract first.' });
-        else if (st === 'ready') U.btn(ctx, x0 + w - 62, y + 8, 58, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary' });
-        else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 12); }
-        y += 37; });
+        const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 28, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 5, 18, done);
+        T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 15, UC.dim, { shadow: false });
+        ctx.drawImage(U.icon('money'), x0 + 190, y + 9); T(ctx, '$' + c.bonus, x0 + 203, y + 11, done ? UC.mute : UC.amb);
+        const tag = { open: 'Open', active: 'Active', ready: 'Complete', done: 'Claimed' }[st]; T(ctx, tag, x0 + 240, y + 11, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
+        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !d.contract, why: 'Finish your active contract first.' });
+        else if (st === 'ready') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary' });
+        else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 9); }
+        y += 31; });
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
       const hp = L.hp(), S1 = (B.SECTORS || [])[0], ac = L.activeContract();
@@ -287,8 +287,8 @@
       T(ctx, 'Creatures', rx, y + 57, UC.mute, { shadow: false }); T(ctx, 'Crawler  Shellback  Skitter', rx, y + 67, UC.txt, { shadow: false }); T(ctx, 'Materials', rx, y + 79, UC.mute, { shadow: false }); B.MAT_ORDER.forEach((m, i) => { ctx.drawImage(U.icon(m), rx + 62 + i * 14, y + 77); U.tipAt(rx + 62 + i * 14, y + 77, 10, 10, matTip(m)); });
       T(ctx, 'Contracts', rx, y + 91, UC.mute, { shadow: false }); T(ctx, ac ? ac.name.charAt(0) + ac.name.slice(1).toLowerCase() : 'None active', rx + 62, y + 91, ac ? UC.grn : UC.mute, { shadow: false });
       U.btn(ctx, rx, y + 100, x0 + w - 6 - rx, 19, 'ENTER THE FEEDING GROUNDS', () => g.startHunt(), { kind: 'primary' }); y += 130;
-      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Sectors 02-04: sealed', x0 + 24, y + 5, UC.mute); T(ctx, 'Drainage, Cold Storage, Infestation: not built yet.', x0 + 24, y + 17, UC.mute, { shadow: false });
-      if (hp < 0.5) { ctx.drawImage(U.icon('heart'), x0 + w - 150, y + 10); T(ctx, 'Wounded: heal first', x0 + w - 136, y + 12, UC.red, { shadow: false }); }
+      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Sectors 02-04: sealed', x0 + 24, y + 5, UC.mute); T(ctx, 'Drainage, Cold Storage, Infestation.', x0 + 24, y + 17, UC.mute, { shadow: false });
+      if (hp < 0.5) { ctx.drawImage(U.icon('heart'), x0 + w - 110, y + 5); T(ctx, 'Wounded: heal first', x0 + w - 96, y + 7, UC.red, { shadow: false }); }
     } else {
       L.champEntries().forEach(e => {
         const ok = L.canEnter(e), won = L.beaten(e.id), nm = e.name.split(' ').map(cap1).join(' ').replace('The ', 'The '), why = L.why(e);

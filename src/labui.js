@@ -22,7 +22,7 @@
   function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
   const tankRect = { x: 186, y: 72, w: 118, h: 100 }, TCX = 245, TBASE = 172;
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [], confirm: null, openT: 2 };
-  const panelRect = id => id === 'menu' ? { x: 170, y: 80, w: 140, h: 92 } : { x: 104, y: 24, w: 370, h: 240 };
+  const panelRect = id => id === 'menu' ? { x: 170, y: 80, w: 140, h: 92 } : { x: 55, y: 24, w: 370, h: 240 };
   L.enter = function (g, msg) { ui.open = null; ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
   L.say = (s, col) => { ui.msg = s; ui.msgT = 220; ui.msgCol = col || AMB; };
   const bubble = () => ui.bub.push({ x: tankRect.x + 8 + Math.random() * (tankRect.w - 16), y: tankRect.y + tankRect.h - 4, v: 0.25 + Math.random() * 0.4, r: Math.random() < 0.3 ? 2 : 1 });
@@ -100,7 +100,7 @@
   // =====================================================================================================================
   // INTERFACE (built from src/ui.js): global HUD, objective tracker, station panels, terminal. Everything below draws with the shared kit.
   // =====================================================================================================================
-  const UC = U.C, P = { x: 104, y: 24, w: 370, h: 240 }, IN = { x: P.x + 10, y: P.y + 46, w: P.w - 20 }, LIMIT = P.y + P.h - 24, Y0 = P.y + 32;
+  const UC = U.C, P = { x: 55, y: 24, w: 370, h: 240 }, IN = { x: P.x + 10, y: P.y + 46, w: P.w - 20 }, LIMIT = P.y + P.h - 24, Y0 = P.y + 32;
   const cap1 = w => w.charAt(0) + w.slice(1).toLowerCase();
   const cap = s => cap1(String(s));
   const sentence = s => { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };

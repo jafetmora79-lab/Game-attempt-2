@@ -28,7 +28,7 @@ def font_atlas(ttf, size, name, bold=False):
         if g is not None: im.alpha_composite(g, (x, 0))
         xs.append((x, gw)); x += gw + 1
     save(im, name + '.png'); meta[name] = {'h': h, 'glyphs': xs}
-font_atlas('fonts/PixelOperator8.ttf', 8, 'font_small', True)
+font_atlas('fonts/PixelOperator8.ttf', 8, 'font_small', False)
 font_atlas('fonts/PixelOperator-Bold.ttf', 16, 'font_big', False)
 # ---------------- frames ----------------
 def bevel_frame(w, h, hole, ink='k0', hi='c4', mid='c2', lo='c1'):

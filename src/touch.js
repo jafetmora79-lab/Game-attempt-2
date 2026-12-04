@@ -39,6 +39,7 @@
   btn('SP2', 'sp2', { right: R0 + 'px', bottom: row(2) }, S - 12, 'sq');
   btn('F', 'feed', { right: (R0 + (S - 6) * 2 + G * 2 + 22) + 'px', bottom: '10px' }, 46, '', 'world');
   btn('E', 'evolve', { right: (R0 + (S - 6) * 2 + G * 2 + 22) + 'px', bottom: '64px' }, 46, '', 'world');
+  btn('RUN', 'sprint', { left: '14px', bottom: (S * 2 + G * 2 + 10 + S + G) + 'px' }, 44, 'sq', 'world');
   btn('| |', 'pause', { right: '10px', top: '8px' }, 40, '', 'any');
   const upd = () => {
     const g = window.game; if (!g) return; const st = g.state, fight = ['match', 'training', 'hunt'].includes(st), menu = !fight && st !== 'loading';

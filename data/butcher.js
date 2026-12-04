@@ -5,6 +5,7 @@ window.BTK = window.BTK || {};
 BTK.creatures.butcher = {
   name: 'THE BUTCHER', short: 'BUTCHER', dir: 'assets/sprites/butcher/', nativeFacing: 1, cell: [263, 134], anchor: [128, 120], lazy: true,
   portrait: 'assets/ui/portrait_butcher.png', shadow: 52, bright: 1.15,
+  drips: { attack: [2, 3, 4], high: [4, 5, 6], low: [3, 4, 5], special1: [4, 5, 6] }, splat: { high: [5], low: [4] },
   ai: { aggression: 0.12, block: 0.18, think: 4, pick: ['atk', 'atk', 'high', 'high', 'low'] },
   stats: { hp: 106, stamina: 110, bio: 100, bioStart: 20, speed: 1.1, backSpeed: 0.9, jumpV: 6.0, gravity: 0.4, jumpCost: 10, staminaRegen: 0.14, blockDrain: 0.09 },
   col: { push: { stand: { x: -30, w: 64, h: 58 }, crouch: { x: -32, w: 68, h: 40 } },

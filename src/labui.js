@@ -21,7 +21,7 @@
   let BG = null;
   function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
   const tankRect = { x: 186, y: 72, w: 118, h: 100 }, TCX = 245, TBASE = 172;
-  const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null };
+  const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [] };
   L.enter = function (g, msg) { ui.open = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
   L.say = (s, col) => { ui.msg = s; ui.msgT = 220; ui.msgCol = col || AMB; };
   const bubble = () => ui.bub.push({ x: tankRect.x + 8 + Math.random() * (tankRect.w - 16), y: tankRect.y + tankRect.h - 4, v: 0.25 + Math.random() * 0.4, r: Math.random() < 0.3 ? 2 : 1 });
@@ -54,12 +54,47 @@
     ctx.restore();
     glow(ctx, TCX, 122, 80, '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
   }
+  // per-station reactions. heat[id] eases 0..1 while the pointer is over (or the panel is open at) the station; everything is drawn as small pixel marks, never a full-screen layer
+  function reacts(ctx, t, evo) {
+    const H = id => ui.heat[id] || 0, A = (v, k) => Math.max(0, Math.min(1, v)) * (k || 1), pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0;
+    ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
+    // GENETIC ANALYZER: DNA strands scroll on the monitor, status lights blink faster when hot
+    let s = ST.analyzer, h = H('analyzer'), cx = 106;
+    ctx.fillStyle = `rgba(160,255,200,${0.05 + 0.1 * h})`; ctx.fillRect(84, 94, 44, 30);
+    for (let y = 96; y < 122; y += 2) { const a = Math.sin(y * 0.32 + t * (0.05 + 0.08 * h)) * 9, al = 0.35 + 0.5 * h; ctx.fillStyle = `rgba(120,255,190,${al})`; ctx.fillRect(Math.round(cx + a), y, 2, 1); ctx.fillStyle = `rgba(90,200,255,${al})`; ctx.fillRect(Math.round(cx - a), y, 2, 1); if ((y >> 1) % 3 === 0) { ctx.fillStyle = `rgba(200,255,230,${0.18 + 0.3 * h})`; ctx.fillRect(Math.round(cx - Math.abs(a)), y, Math.round(Math.abs(a) * 2), 1); } }
+    for (let i = 0; i < 4; i++) { const on = ((t >> (h > 0.3 ? 3 : 5)) + i * 3) % 7 < 3; ctx.fillStyle = on ? (i % 2 ? '#7affb0' : '#f5b53a') : '#241a14'; ctx.fillRect(s.x + 14 + i * 7, s.y + 6, 3, 3); }
+    if (h > 0.05) glow(ctx, cx, 108, 40, '120,255,190', 0.16 * h);
+    // MEDICAL STATION: cross pulse and a heartbeat trace that jumps on healing
+    s = ST.medical; h = H('medical'); const hb = ph ? 28 : 56, beat = (t % hb) / hb;
+    ctx.fillStyle = 'rgba(8,16,12,0.85)'; ctx.fillRect(s.x + 5, s.y + 36, 24, 12);
+    for (let i = 0; i < 24; i++) { const u = ((t * 0.9 + i) % 40) / 40; let v = 0; if (u > 0.55 && u < 0.62) v = -2; else if (u >= 0.62 && u < 0.68) v = 5; else if (u >= 0.68 && u < 0.74) v = -3; else if (u > 0.82 && u < 0.9) v = -1; ctx.fillStyle = ph ? '#9cf0c4' : `rgba(255,${90 + 100 * h | 0},${90 + 80 * h | 0},${0.55 + 0.4 * h})`; ctx.fillRect(s.x + 5 + (23 - i), s.y + 42 + v, 1, 1); }
+    const bp = beat < 0.12 ? 1 - beat / 0.12 : 0; glow(ctx, s.x + 17, s.y + 21, 20, ph ? '90,255,160' : '255,60,60', 0.1 * bp + 0.18 * h + 0.25 * ph);
+    if (ph) for (let i = 0; i < 3; i++) { const y = s.y + 20 - ((t * 0.6 + i * 9) % 22); ctx.fillStyle = `rgba(160,255,190,${0.8 * ph})`; ctx.fillRect(s.x + 8 + i * 9, Math.round(y), 1, 3); ctx.fillRect(s.x + 7 + i * 9, Math.round(y) + 1, 3, 1); }
+    // CONTAINMENT CHAMBER: glass rim glow, side tubes pulse, extra bubbles; stronger while feeding or evolving
+    h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
+    if (h > 0.02) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); glow(ctx, TCX, 122, 90, '90,255,180', 0.12 * h); }
+    for (const tx of [r.x - 8, r.x + r.w + 7]) for (let y = r.y + 4; y < r.y + r.h - 2; y += 6) { const k = (Math.sin((y - t * (0.9 + 2 * h)) * 0.12) + 1) / 2; ctx.fillStyle = `rgba(90,255,170,${0.1 + 0.55 * k * (0.35 + 0.65 * h)})`; ctx.fillRect(tx, y, 2, 4); }
+    if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 30) bubble();
+    if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 40), Math.round(130 - ((t * 0.8 + i * 20) % 70)), 1, 1); }
+    // LAB UPGRADES: a piston and gear tick; the level lamps already show progress
+    s = ST.lab; h = H('lab'); const px = Math.round(Math.sin(t * (0.05 + 0.1 * h)) * 4); ctx.fillStyle = '#6a5348'; ctx.fillRect(s.x + 10 + px, s.y + 36, 6, 3); ctx.fillStyle = '#241a18'; ctx.fillRect(s.x + 10, s.y + 39, 22, 1);
+    const gt = (t >> (h > 0.3 ? 1 : 3)) % 4; ctx.fillStyle = '#8a6a48'; ctx.fillRect(s.x + 28 + (gt === 0 || gt === 2 ? 1 : 0), s.y + 34, 1, 5); ctx.fillRect(s.x + 26, s.y + 36 + (gt === 1 ? 1 : 0), 5, 1);
+    if (h > 0.05) glow(ctx, s.x + 21, s.y + 30, 28, '245,181,58', 0.16 * h);
+    // TERMINAL: CRT bloom, scanline roll and a blinking cursor
+    s = ST.terminal; h = H('terminal'); ctx.fillStyle = `rgba(120,255,170,${0.04 + 0.1 * h + (t % 97 < 3 ? 0.05 : 0)})`; ctx.fillRect(386, 106, 70, 32);
+    for (let y = 106; y < 138; y += 3) { ctx.fillStyle = 'rgba(0,20,8,0.18)'; ctx.fillRect(386, y, 70, 1); }
+    if ((t >> 4) % 2) { ctx.fillStyle = '#d8ffe8'; ctx.fillRect(390, 134, 4, 2); }
+    if (h > 0.05) glow(ctx, 421, 122, 48, '120,255,170', 0.18 * h);
+    // steam from the two overhead pipes
+    if (t % 14 === 0 && ui.steam.length < 14) ui.steam.push({ x: 150, y: 58, vx: 0.15, a: 1 }, ...(t % 28 === 0 ? [{ x: 336, y: 100, vx: -0.1, a: 1 }] : []));
+    ui.steam = ui.steam.filter(p => { p.y -= 0.35; p.x += p.vx + Math.sin(p.y * 0.2) * 0.1; p.a -= 0.014; if (p.a <= 0) return false; ctx.fillStyle = `rgba(210,220,215,${0.28 * p.a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.a > 0.5 ? 2 : 1, p.a > 0.5 ? 2 : 1); return true; });
+  }
   L.drawScene = function (ctx, g, evo) {
     const t = g.t; ui.t = t; if (!BG) BG = buildBG(); ctx.drawImage(BG, 0, 0);
     if (Math.random() < (evo ? 0.5 : 0.08) && ui.bub.length < (evo ? 60 : 16)) bubble(); ui.bub = ui.bub.filter(b => (b.y -= b.v * (evo ? 3 : 1)) > tankRect.y + 2);
     if (ui.flash > 0) ui.flash--;
     const lv = L.level(), flick = (t % 400 > 380 && (t >> 1) % 2) ? 0.1 : 1; glow(ctx, 64, 40, 48, '245,181,58', 0.22 * flick); glow(ctx, 380, 40, 48, '245,181,58', 0.22 * (t % 530 > 515 ? 0.1 : 1));
-    equipment(ctx, t, lv); chamber(ctx, g, t, evo);
+    equipment(ctx, t, lv); chamber(ctx, g, t, evo); reacts(ctx, t, evo);
   };
   function header(ctx) {
     const d = L.d(), s = L.stage(), def = B.STAGES[s], hp = L.hp(), inv = L.inv();
@@ -76,7 +111,7 @@
   const tabs = (ctx, p, y, list, cur, set) => { const ws = list.map(l => R.textW(l[1]) + 12), tot = ws.reduce((a, b) => a + b, 0), gap = Math.max(1, Math.floor((p.w - 16 - tot) / Math.max(1, list.length - 1))); let x = p.x + 8; list.forEach(([id, lab], i) => { btn(ctx, x, y, ws[i], 13, lab, () => { set(id); B.sound('ui'); }, true, cur === id ? '#ffe08a' : DIM); x += ws[i] + gap; }); };
   const wrap = (ctx, str, x, y, w, c) => { let line = ''; str.split(' ').forEach(wd => { const t = line ? line + ' ' + wd : wd; if (R.textW(t) > w && line) { T(ctx, line, x, y, c); y += 10; line = wd; } else line = t; }); if (line) { T(ctx, line, x, y, c); y += 10; } return y; };
   const need = (ctx, x, w, y, lab, have, nd, ok) => { T(ctx, lab, x, y, ok ? GRN : TXT); T(ctx, have + '/' + nd, x + w, y, ok ? GRN : RED, { align: 'right' }); };
-  const feed = (g, m, n) => { let got = 0, used = 0; for (let i = 0; i < n && (L.inv()[m] || 0) > 0; i++) { got += L.feed(m); used++; } if (!used) return; got = Math.round(got * 10) / 10; B.sound('loot'); ui.flash = 18; ui.fx.push({ txt: '-' + used + ' ' + B.MATERIALS[m].short + '  +' + got + ' GROWTH', x: 200, y: 120, t: 0 }); L.say('FED ' + used + ' ' + B.MATERIALS[m].short + ': +' + got + ' GROWTH', GRN); for (let i = 0; i < 8; i++) bubble(); };
+  const feed = (g, m, n) => { let got = 0, used = 0; for (let i = 0; i < n && (L.inv()[m] || 0) > 0; i++) { got += L.feed(m); used++; } if (!used) return; got = Math.round(got * 10) / 10; B.sound('loot'); ui.flash = 18; ui.pulse.feed = 90; ui.fx.push({ txt: '-' + used + ' ' + B.MATERIALS[m].short + '  +' + got + ' GROWTH', x: 200, y: 120, t: 0 }); L.say('FED ' + used + ' ' + B.MATERIALS[m].short + ': +' + got + ' GROWTH', GRN); for (let i = 0; i < 8; i++) bubble(); };
   function pChamber(ctx, g) {
     const p = frame(ctx, 'chamber', 'CONTAINMENT CHAMBER'), s = L.stage(), d = B.STAGES[s], lab = L.lab(); tabs(ctx, p, p.y + 24, [['status', 'STATUS'], ['feed', 'FEED'], ['evolve', 'EVOLVE']], ui.tab.chamber, id => { ui.tab.chamber = id; });
     let y = p.y + 44; const x = p.x + 10, w = p.w - 20, tab = ui.tab.chamber, ev = L.evoStatus();
@@ -114,9 +149,9 @@
     const p = frame(ctx, 'medical', 'MEDICAL STATION'), x = p.x + 10, w = p.w - 20, hp = L.hp(), mx = L.bred(B.STAGES[L.stage()]).stats.hp; let y = p.y + 30;
     T(ctx, 'CREATURE HEALTH', x, y, DIM); y += 12; bar(ctx, x, y, w, 8, hp, ['', hp < 0.35 ? '#9c1c1c' : '#2a8a58', hp < 0.35 ? '#e0584a' : '#9cf0c4']); T(ctx, Math.round(hp * mx) + ' / ' + mx, x + w, y + 12, TXT, { align: 'right' }); y += 30;
     T(ctx, 'BASIC RECOVERY - FREE', x, y, AMB); T(ctx, 'RESTORES HEALTH TO ' + Math.round(C.medical.basicFloor * 100) + '%.', x, y + 11, GRY); T(ctx, 'ALWAYS AVAILABLE.', x, y + 21, GRY);
-    btn(ctx, x, y + 34, w, 18, hp >= C.medical.basicFloor ? 'ALREADY STABLE' : 'BASIC RECOVERY', () => { if (L.basicHeal()) { B.sound('ok'); L.say('BASIC RECOVERY COMPLETE', GRN); } }, hp < C.medical.basicFloor); y += 66;
+    btn(ctx, x, y + 34, w, 18, hp >= C.medical.basicFloor ? 'ALREADY STABLE' : 'BASIC RECOVERY', () => { if (L.basicHeal()) { ui.pulse.heal = 70; B.sound('ok'); L.say('BASIC RECOVERY COMPLETE', GRN); } }, hp < C.medical.basicFloor); y += 66;
     const cc = L.completeCost(); T(ctx, 'COMPLETE RECOVERY - $' + cc, x, y, AMB); T(ctx, 'FULL HEALTH.', x, y + 11, GRY);
-    btn(ctx, x, y + 24, w, 18, hp >= 0.999 ? 'AT FULL HEALTH' : 'COMPLETE RECOVERY', () => { if (L.completeHeal()) { B.sound('ok'); L.say('FULLY RECOVERED', GRN); } else B.sound('ui'); }, hp < 0.999 && L.d().money >= cc);
+    btn(ctx, x, y + 24, w, 18, hp >= 0.999 ? 'AT FULL HEALTH' : 'COMPLETE RECOVERY', () => { if (L.completeHeal()) { ui.pulse.heal = 110; B.sound('ok'); L.say('FULLY RECOVERED', GRN); } else B.sound('ui'); }, hp < 0.999 && L.d().money >= cc);
     T(ctx, 'NO PERMANENT INJURIES.', x, p.y + p.h - 14, GRY);
   }
   function pLab(ctx) {
@@ -160,7 +195,8 @@
   L.draw = function (ctx, g) {
     ui.btns = []; L.drawScene(ctx, g, null); header(ctx);
     ui.hover = null; if (!ui.open) Object.keys(ST).forEach(id => { const s = ST[id]; if (ui.mx >= s.x && ui.mx < s.x + s.w && ui.my >= s.y && ui.my < s.y + s.h) ui.hover = id; });
-    const hv = ui.hover || (ui.open && ST[ui.open] ? ui.open : null); if (hv) { const s = ST[hv]; ctx.strokeStyle = ui.hover ? AMB : '#a8702a'; ctx.setLineDash([3, 2]); ctx.strokeRect(s.x + 0.5, s.y + 0.5, s.w - 1, s.h - 1); ctx.setLineDash([]); if (ui.hover) { const lw = R.textW(s.label) + 10, lx = Math.max(2, Math.min(K.W - lw - 2, s.x + s.w / 2 - lw / 2)), ly = Math.max(17, s.y - 14); R.panel(ctx, lx, ly, lw, 13); T(ctx, s.label, lx + 5, ly + 3, AMB); } }
+    Object.keys(ST).forEach(id => { const tgt = id === ui.hover || id === ui.open ? 1 : 0; ui.heat[id] = (ui.heat[id] || 0) + (tgt - (ui.heat[id] || 0)) * 0.15; });
+    if (ui.hover) { const s = ST[ui.hover], lw = R.textW(s.label) + 10, lx = Math.max(2, Math.min(K.W - lw - 2, s.x + s.w / 2 - lw / 2)), ly = Math.max(17, s.y - 14); R.panel(ctx, lx, ly, lw, 13); T(ctx, s.label, lx + 5, ly + 3, AMB); }
     if (!ui.open && L.d().stage === 1 && !L.d().hunts) T(ctx, 'CLICK THE COMPUTER TERMINAL TO ENTER THE FEEDING GROUNDS', 240, 226, AMB, { align: 'center', outline: true });
     ui.alerts = (L.d().claim || []).length > 0;
     const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);

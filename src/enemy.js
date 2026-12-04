@@ -69,7 +69,7 @@
     patrol(speed, bl, br) {
       if (--this.turnT <= 0) { this.turnT = 70 + Math.random() * 90; this.dir = Math.random() < 0.5 ? -1 : 1; this.pause = Math.random() < 0.3; }
       if (this.x <= bl + 4) this.dir = 1; if (this.x >= br - 4) this.dir = -1;
-      if (!this.pause) { this.x += this.dir * speed; this.setAnim('move'); } else this.setAnim('idle');
+      if (!this.pause) { this.x += this.dir * speed * (this.speedMul || 1); this.setAnim('move'); } else this.setAnim('idle');
     }
     // ---- Crawler: patrols, runs from a threat, snaps weakly when it cannot get away
     crawler(h, f, dx, ad, bl, br) {
@@ -80,7 +80,7 @@
         case 'attack': this.setAnim('attack'); if (this.t > a.total) { this.state = 'recover'; this.t = 0; this.cd = a.cd; } break;
         default:
           if (this.flee === undefined) this.flee = Math.random() < 0.55;
-          if (ad < 80 && ((scared && !cornered) || (this.flee && !cornered && this.hp >= this.max))) { this.dir = dx > 0 ? -1 : 1; this.x += this.dir * this.def.flee; this.setAnim('move'); }
+          if (ad < 80 && ((scared && !cornered) || (this.flee && !cornered && this.hp >= this.max))) { this.dir = dx > 0 ? -1 : 1; this.x += this.dir * this.def.flee * (this.speedMul || 1); this.setAnim('move'); }
           else if (ad < a.range && this.cd <= 0 && h.attackSlot(this)) { this.state = 'tele'; this.t = 0; this.dir = dx > 0 ? 1 : -1; h.tele(this); }
           else if (ad < 90 && cornered) { this.dir = dx > 0 ? 1 : -1; this.setAnim('idle'); }
           else this.patrol(this.def.speed, bl, br);
@@ -124,5 +124,7 @@
     frame(n, fps, loop) { const k = Math.floor(this.at * fps / 60); return loop ? k % n : Math.min(n - 1, k); }
   }
   Enemy.n = 0;
+  /** a rare variant: tougher, faster, gold-tinted, drops the good materials */
+  Enemy.makeRare = e => { e.rare = true; e.hp *= 1.5; e.max = e.hp; e.bonus *= 1.5; e.speedMul = 1.3; };
   B.Enemy = Enemy; B.boxAt = boxAt; B.boxOverlap = overlap;
 })();

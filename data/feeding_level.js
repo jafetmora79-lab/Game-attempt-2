@@ -1,47 +1,74 @@
-/* The Feeding Grounds, Sector A: one handcrafted hunting level (not procedural).
-   World units are native pixels; the floor top is y=236 (same as the arena). Art lives in data/feeding_atlas.js (terrain/props ids from tools/build_feeding.py).
-   COLLISION IS SEPARATE FROM ART: `solids` (walls/gates) and `platforms` (one-way tops) are the only things that block; railings, supports, pipes and props never do.
-   Stage I jumps 36 px high, so every platform is reachable from the one below by steps of <= 28 px with a horizontal gap <= 6 px (a Stage I jump travels only ~28 px; checked by tools/reach_test.js). */
+/* SECTOR 01 - THE FEEDING GROUNDS (Phase 3.5 redesign). One handcrafted, data-driven hunting level; the engine (src/hunt.js) reads everything from here.
+   World units are native pixels; the floor top is y=236. Art atlas: data/feeding_atlas.js (terrain/props ids, see docs/PHASE_3_5_REPORT.md for the picture).
+   COLLISION IS SEPARATE FROM ART: only `solids` (the gate), `platforms` (one-way decks) and `ladders` affect movement; walls, pipes, props, doors and decals never do.
+   EVERYTHING in this file lives in world coordinates and scrolls at 1.00. Only the painted backdrop layers parallax, so a door can never drift away from its wall.
+   Five sections, connected: A entry containment -> B feeding chamber -> C maintenance corridors (deck, mezzanine, ladders) -> D breached containment -> E deep containment (gate opens after D).
+   Stage I jumps 36 px: every deck is <= 28 px above the surface it is reached from, or has a ladder (checked by tools/reach_test.js). */
 window.BTK = window.BTK || {};
 BTK.feedingLevel = {
-  name: 'FEEDING GROUNDS - SECTOR A', ground: 236, tile: 36, main: 1920, width: 2880, top: -40,
-  parallax: { far: 0.15, mid: 0.40, rear: 0.70, world: 1.0, fg: 1.25 },
-  zones: [{ name: 'ENTRY CHAMBER', x0: 0, x1: 430, safe: true }, { name: 'HUNTING FLOOR', x0: 430, x1: 1000 }, { name: 'CONTAINMENT HALL', x0: 1000, x1: 1700 }, { name: 'EXTRACTION', x0: 1700, x1: 1920 }, { name: 'DEEP CONTAINMENT', x0: 1920, x1: 2880, deep: true }],
-  // floor tile variants: [x tile index] -> terrain id (default alternates 0/1). 4 cracked, 2/3 blood, 5-8 drainage grates
+  id: 'S01', name: 'SECTOR 01 - THE FEEDING GROUNDS', ground: 236, tile: 36, main: 1920, width: 2880, top: -40,
+  // scroll factors; world (everything you can stand on, every door, wall, ladder) is always 1.0
+  parallax: { far: 0.15, mid: 0.35, rear: 0.65, world: 1.0, fg: 1.10 },
+  zones: [{ name: 'ENTRY CONTAINMENT', x0: 0, x1: 420, safe: true }, { name: 'FEEDING CHAMBER', x0: 420, x1: 900 }, { name: 'MAINTENANCE CORRIDORS', x0: 900, x1: 1500 }, { name: 'BREACHED CONTAINMENT', x0: 1500, x1: 1920 }, { name: 'DEEP CONTAINMENT', x0: 1920, x1: 2880, deep: true }],
   floorVariants: { 6: 4, 15: 2, 16: 3, 21: 5, 22: 6, 27: 4, 33: 3, 40: 7, 41: 8, 47: 2, 52: 4, 56: 3, 60: 5, 63: 6, 70: 4, 76: 2, 77: 3, 85: 7, 90: 4 },
-  // one-way platforms: x, width (sprite), h = deck top above the floor, sprite = terrain id (18 long, 19 medium, 20 short)
-  platforms: [
-    { id: 'p1', x: 690, sprite: 19, h: 28 }, { id: 'p2', x: 781, sprite: 20, h: 56 },
-    { id: 'c1', x: 829, sprite: 18, h: 84 }, { id: 'c2', x: 970, sprite: 18, h: 84 }, { id: 'c3', x: 1111, sprite: 18, h: 84 }, { id: 'c4', x: 1252, sprite: 18, h: 84 },
-    { id: 'p3', x: 1420, sprite: 19, h: 28 },
-    { id: 'p4', x: 1560, sprite: 19, h: 28 }, { id: 'p5', x: 1651, sprite: 20, h: 56 },
-    // deep containment
-    { id: 'd1', x: 2010, sprite: 19, h: 28 }, { id: 'd2', x: 2101, sprite: 18, h: 56 }, { id: 'd3', x: 2240, sprite: 19, h: 84 }, { id: 'd4', x: 2336, sprite: 18, h: 84 },
-    { id: 'd5', x: 2600, sprite: 19, h: 28 }, { id: 'd6', x: 2640, sprite: 20, h: 56 }
+  // structural wall band behind the fighters: panels tiled from terrain ids, rows high, a cornice on top and pilasters between bays. style picks the panel set.
+  walls: [
+    { x0: 0, x1: 420, rows: 2, style: 'clean' }, { x0: 420, x1: 900, rows: 2, style: 'chamber' }, { x0: 900, x1: 1500, rows: 3, style: 'pipes' },
+    { x0: 1500, x1: 1650, rows: 2, style: 'damaged' }, { x0: 1700, x1: 1900, rows: 2, style: 'damaged' }, { x0: 1920, x1: 2880, rows: 3, style: 'deep' }
   ],
-  // solid walls: the gate between the sectors is open only after the main hunt
+  // one-way decks: x, sprite (18 long 141w, 19 medium 93w, 20 short 36w), h = deck top above the floor
+  platforms: [
+    { id: 'p1', x: 640, sprite: 19, h: 28 }, { id: 'p2', x: 731, sprite: 20, h: 56 },
+    { id: 'c1', x: 775, sprite: 18, h: 84 }, { id: 'c2', x: 914, sprite: 18, h: 84 }, { id: 'c3', x: 1053, sprite: 18, h: 84 }, { id: 'c4', x: 1192, sprite: 18, h: 84 },
+    { id: 'm1', x: 1078, sprite: 19, h: 140, base: 'c3' },                       // mezzanine: ladder only
+    { id: 'p3', x: 1420, sprite: 19, h: 28 }, { id: 'p4', x: 1560, sprite: 19, h: 28 }, { id: 'p5', x: 1651, sprite: 20, h: 56 },
+    // deep containment
+    { id: 'd1', x: 2050, sprite: 19, h: 28 }, { id: 'd2', x: 2141, sprite: 20, h: 56 }, { id: 'd3', x: 2190, sprite: 18, h: 84 }, { id: 'd4', x: 2339, sprite: 18, h: 84 },
+    { id: 'd5', x: 2600, sprite: 19, h: 28 }, { id: 'd6', x: 2691, sprite: 20, h: 56 }
+  ],
+  // ladders: climb with the jump key (up) and crouch key (down) while standing at one. from/to are 'floor' or platform ids; x is the rail centre and lies inside the upper deck.
+  ladders: [{ id: 'L1', x: 1100, from: 'c3', to: 'm1' }, { id: 'L2', x: 1318, from: 'floor', to: 'c4' }, { id: 'L3', x: 2290, from: 'floor', to: 'd3' }],
   solids: [{ id: 'gate', x: 1896, w: 14, h: 80, closed: true }],
   bounds: { l: 24, r: 1888, deepR: 2856 },
-  // art-only props. layer 'back' sits behind the fighters, 'front' in front (never blocks)
+  // how organisms get in. door: slides up, then the organism walks out. vent: grate rattles, then it drops onto whatever is below. nest: the mass swells and bursts. tank: the glass glows, cracks, shatters.
+  entrances: {
+    A1: { kind: 'door', x: 520 }, A2: { kind: 'door', x: 830 }, V1: { kind: 'vent', x: 655, y: 146 },
+    B1: { kind: 'door', x: 968 }, B2: { kind: 'door', x: 1250 }, V2: { kind: 'vent', x: 1165, y: 100 },
+    N1: { kind: 'nest', x: 1450 }, N2: { kind: 'nest', x: 1585 }, T1: { kind: 'tank', x: 1700 },
+    D1: { kind: 'door', x: 1930 }, D2: { kind: 'door', x: 2540 }, D3: { kind: 'door', x: 2735 }, V3: { kind: 'vent', x: 2400, y: 100 }, N3: { kind: 'nest', x: 2215 }
+  },
+  // things the player can smash for a little material: x, s = prop sprite, loot = [[kind, chance]], hp = bites
+  breakables: [
+    { id: 'b1', s: 4, x: 910, hp: 2, loot: [['biomass', 1], ['bone', 0.4]], name: 'WASTE CONTAINER' }, { id: 'b2', s: 5, x: 585, hp: 2, loot: [['biomass', 1]], name: 'CRATE' },
+    { id: 'b3', s: 5, x: 1380, hp: 2, loot: [['biomass', 1], ['muscle', 0.35]], name: 'CRATE' }, { id: 'b4', s: 1, x: 1507, hp: 3, loot: [['muscle', 1], ['neural', 0.5]], name: 'BROKEN TANK' },
+    { id: 'b5', s: 5, x: 2488, hp: 2, loot: [['bone', 1], ['neural', 0.4]], name: 'CRATE' }
+  ],
+  // art-only props (never block). layer 'back' sits behind the fighters, 'front' in front. y omitted = standing on the floor
   props: [
-    { s: 2, x: 24, layer: 'back', note: 'entry door' }, { s: 6, x: 150, layer: 'back' }, { s: 8, x: 118, y: 120, layer: 'back' }, { s: 11, x: 290, y: 150, layer: 'back' }, { s: 10, x: 330, y: 120, layer: 'back' },
-    { s: 5, x: 372, layer: 'back' }, { s: 4, x: 396, layer: 'back' },
-    { s: 3, x: 560, layer: 'back', door: 'A1' }, { s: 3, x: 905, layer: 'back', door: 'A2' }, { s: 7, x: 520, y: 128, layer: 'back' }, { s: 9, x: 780, y: 150, layer: 'back' },
-    { s: 3, x: 1130, layer: 'back', door: 'B1' }, { s: 3, x: 1500, layer: 'back', door: 'B2' }, { s: 0, x: 1250, layer: 'back', sample: 'S1' }, { s: 1, x: 1620, layer: 'back', sample: 'S2' },
-    { s: 12, x: 1000, y: 70, layer: 'back' }, { s: 7, x: 1700, y: 128, layer: 'back' }, { s: 2, x: 1760, layer: 'back', extract: 'X1' }, { s: 11, x: 1700, y: 150, layer: 'back' },
-    { s: 3, x: 2060, layer: 'back', door: 'D1' }, { s: 3, x: 2380, layer: 'back', door: 'D2' }, { s: 3, x: 2700, layer: 'back', door: 'D3' }, { s: 0, x: 2230, layer: 'back', sample: 'S3' },
-    { s: 1, x: 2530, layer: 'back', sample: 'S4' }, { s: 2, x: 2780, layer: 'back', extract: 'X2' }, { s: 7, x: 2200, y: 128, layer: 'back' }, { s: 7, x: 2580, y: 128, layer: 'back' },
-    { s: 20, x: 600, y: 140, layer: 'front', small: true }
+    // A: entry containment
+    { s: 2, x: 20, layer: 'back', note: 'laboratory door' }, { s: 6, x: 175, layer: 'back', extract: 'X0' }, { s: 11, x: 105, y: 150, layer: 'back' }, { s: 8, x: 262, y: 134, layer: 'back' }, { s: 13, x: 310, y: 146, layer: 'back' }, { s: 12, x: 350, y: 132, layer: 'back' },
+    // B: feeding chamber
+    { s: 0, x: 430, layer: 'back', sample: 'S1' }, { s: 7, x: 600, y: 128, layer: 'back' }, { s: 12, x: 700, y: 128, layer: 'back' }, { s: 10, x: 780, y: 100, layer: 'back' }, { s: 9, x: 560, y: 140, layer: 'back' },
+    // C: maintenance corridors
+    { s: 13, x: 920, y: 98, layer: 'back' }, { s: 18, x: 1010, y: 100, layer: 'back' }, { s: 10, x: 1260, y: 100, layer: 'back' }, { s: 0, x: 1120, y: 13, layer: 'back', sample: 'S2' }, { s: 8, x: 1040, y: 100, layer: 'back' }, { s: 8, x: 1370, y: 134, layer: 'back' }, { s: 16, x: 1430, y: 110, layer: 'back' },
+    // D: breached containment
+    { s: 7, x: 1520, y: 128, layer: 'back' }, { s: 7, x: 1690, y: 120, layer: 'back' }, { s: 29, x: 1520, y: 224, layer: 'back' }, { s: 30, x: 1625, y: 224, layer: 'back' }, { s: 2, x: 1790, layer: 'back', extract: 'X1' },
+    // E: deep containment
+    { s: 1, x: 1995, layer: 'back', sample: 'S3' }, { s: 7, x: 2000, y: 120, layer: 'back' }, { s: 0, x: 2420, y: 69, layer: 'back', sample: 'S4' }, { s: 7, x: 2230, y: 100, layer: 'back' }, { s: 7, x: 2600, y: 120, layer: 'back' }, { s: 31, x: 2400, layer: 'back' }, { s: 2, x: 2790, layer: 'back', extract: 'X2' }
   ],
-  railings: [{ s: 36, x: 24, y: -23 }, { s: 37, x: 420, y: -20 }, { s: 36, x: 1000, y: -23 }],
-  // enemy containment doors and wave plan (enemies arrive with the creature art; see docs/PHASE_2_REPORT.md)
+  railings: [],
+  // encounters: triggered by walking into the section. [entrance, type, delay ticks, variant]. Mixed on purpose: a Stage I hunter is never faced by more than one Skitter at a time early on.
   waves: [
-    { id: 1, name: 'WAVE 1 - CRAWLERS', x: 440, spawns: [['A1', 'crawler', 0], ['A2', 'crawler', 50], ['A1', 'crawler', 130], ['A2', 'crawler', 190]] },
-    { id: 2, name: 'WAVE 2 - SHELLBACKS', x: 1010, spawns: [['B1', 'crawler', 0], ['B2', 'shellback', 40], ['B1', 'crawler', 110], ['B2', 'crawler', 150], ['B1', 'shellback', 230], ['B2', 'crawler', 280]] },
-    { id: 3, name: 'WAVE 3 - SKITTERS', x: 2010, deep: true, bonus: 1.5, spawns: [['D1', 'crawler', 0], ['D2', 'skitter', 40], ['D3', 'shellback', 90], ['D1', 'skitter', 180], ['D3', 'crawler', 230], ['D2', 'shellback', 280], ['D3', 'skitter', 340]] }
+    { id: 1, name: 'FEEDING CHAMBER - PREY', x: 450, spawns: [['A1', 'crawler', 0], ['A1', 'crawler', 70], ['V1', 'skitter', 170], ['A2', 'crawler', 210], ['A2', 'crawler', 290]] },
+    { id: 2, name: 'MAINTENANCE - SHELLBACKS AND SKITTERS', x: 930, spawns: [['B1', 'shellback', 0], ['V2', 'crawler', 40], ['B2', 'crawler', 100], ['V2', 'skitter', 190], ['B1', 'shellback', 270], ['B2', 'crawler', 320, 'rare']] },
+    { id: 3, name: 'BREACHED CONTAINMENT - NESTS', x: 1470, spawns: [['N1', 'crawler', 0], ['N2', 'crawler', 40], ['T1', 'shellback', 120], ['N1', 'skitter', 190], ['N2', 'crawler', 230], ['N2', 'skitter', 320, 'rare']] },
+    { id: 4, name: 'DEEP CONTAINMENT - IMPROVED REWARDS', x: 1960, deep: true, bonus: 1.5, spawns: [['D1', 'skitter', 0], ['D2', 'shellback', 50], ['V3', 'skitter', 110], ['N3', 'crawler', 160], ['D3', 'shellback', 220], ['D1', 'skitter', 290], ['V3', 'crawler', 330, 'rare'], ['D2', 'skitter', 390], ['N3', 'shellback', 450, 'rare']] }
   ],
+  gateAfter: 2,                                   // clearing this encounter (index) opens the deep gate
   // optional harvest sites: hold the feed key beside a tank; each gives one sample per hunt
-  samples: { S1: 'muscle', S2: 'muscle', S3: 'neural', S4: 'rare' },
-  steam: [{ x: 410, y: 150 }, { x: 1012, y: 80 }, { x: 1712, y: 140 }, { x: 2398, y: 120 }],
-  start: { x: 120 }, extract: [{ id: 'X1', x: 1804 }, { id: 'X2', x: 2824 }]
+  samples: { S1: 'muscle', S2: 'neural', S3: 'muscle', S4: 'rare' },
+  steam: [{ x: 410, y: 130 }, { x: 905, y: 98 }, { x: 1335, y: 90 }, { x: 1712, y: 140 }, { x: 2398, y: 100 }],
+  start: { x: 120 }, extract: [{ id: 'X0', x: 200 }, { id: 'X1', x: 1834 }, { id: 'X2', x: 2834 }],
+  // sector registry fields (see data/sectors.js)
+  sector: { n: 1, minStage: 1, difficulty: 1, enemies: ['crawler', 'shellback', 'skitter'], resources: ['biomass', 'muscle', 'bone', 'neural', 'rare'] }
 };

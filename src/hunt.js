@@ -9,11 +9,12 @@
     clampX(x) { return Math.max(0, Math.min(this.maxX - K.W, x)); }
     goalY(f, cur, force) { const g = Math.max(this.minY, Math.min(0, f.y - 200)); return force || Math.abs(g - cur) > this.vdead ? g : cur; }
     update(f) {
+      if (f.state !== 'air' && f.state !== 'ko') this.stand = f.y;
       const moving = Math.abs(f.vx) > 0.2 || f.state === 'walk', lt = moving ? f.facing * this.lookDist : this.look * 0.98; this.look += (lt - this.look) * 0.04;
       const tgt = f.x + this.look, c = this.x + K.W / 2; let goal = this.x;
       if (tgt - c > this.dead) goal = tgt - this.dead - K.W / 2; else if (c - tgt > this.dead) goal = tgt + this.dead - K.W / 2;
       let d = (this.clampX(goal) - this.x) * this.k; d = Math.max(-this.vmax, Math.min(this.vmax, d)); this.x = this.clampX(this.x + d);
-      const gy = this.goalY(f, this.y); this.y += Math.max(-4, Math.min(4, (gy - this.y) * 0.08));
+      const gy = this.goalY({ y: this.stand != null ? this.stand : f.y }, this.y); this.y += Math.max(-4, Math.min(4, (gy - this.y) * 0.08));
     }
     get ix() { return Math.round(this.x); } get iy() { return Math.round(this.y); }
   }
@@ -29,6 +30,11 @@
       this.sold = 0; this.ko = null; this.koCount = 0; this.extracted = false; this.contractDone = false; this.contract = opts.contract ? Object.assign({}, opts.contract) : null; this.cprog = 0; this.mat = {}; this.hitSet = new Set(); this.ambientT = 0; this.motes = [];
       for (let i = 0; i < 14; i++) this.motes.push({ x: Math.random() * K.W, y: Math.random() * K.H, vx: 0.05 + Math.random() * 0.1, vy: -0.03 - Math.random() * 0.05 });
       this.platforms = level.platforms.map(p => { const r = B.feedingAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
+      const surf = id => id === 'floor' ? level.ground : (this.platforms.find(p => p.id === id) || {}).top;
+      this.platforms.forEach(p => { const b = level.platforms.find(q => q.id === p.id).base; p.baseY = b ? surf(b) : level.ground; });
+      this.ladders = (level.ladders || []).map(l => ({ id: l.id, x: l.x, bottom: surf(l.from), top: surf(l.to), from: l.from, to: l.to })); this.climb = null;
+      this.ent = {}; Object.keys(level.entrances || {}).forEach(k => { this.ent[k] = { t: 0, state: 'idle', kind: level.entrances[k].kind, n: 0 }; }); this.spawnQ = [];
+      this.brk = (level.breakables || []).map(b => Object.assign({ hpNow: b.hp, dead: false, flash: 0 }, b)); this.stat = { smashed: 0, rare: 0, kills: 0 };
       this.f = new B.Fighter(def, 0, this); this.fighters = [this.f]; this.f.state = 'idle'; this.f.x = opts.x || level.start.x; this.f.facing = 1; this.f.bio = 0;
       const sm = this.f.startMove.bind(this.f); this.f.startMove = id => { sm(id); this.hitSet = new Set(); };
       this.cam = new HuntCamera(level); this.cam.snap(this.f); this.target = { x: 0, y: K.GROUND, state: 'idle' };
@@ -51,35 +57,54 @@
     }
     zone() { const x = this.f.x; return this.lv.zones.find(z => x >= z.x0 && x < z.x1) || this.lv.zones[0]; }
     propX(p) { return p.x + B.feedingAtlas.rects.props[p.s][2] / 2; }
-    nearby(kind, r) { return this.lv.props.find(p => p[kind] && Math.abs(this.f.x - this.propX(p)) < (r || 40)); }
-    door(id) { return this.lv.props.find(p => p.door === id); }
+    nearby(kind, r) { return this.lv.props.find(p => { if (!p[kind] || Math.abs(this.f.x - this.propX(p)) >= (r || 40)) return false; const base = (p.y != null ? p.y : this.lv.ground - B.feedingAtlas.rects.props[p.s][3]) + B.feedingAtlas.rects.props[p.s][3]; return Math.abs(this.f.y - base) < 22; }); }
     /** only a couple of organisms may be committed to an attack at once (no stun-lock gang-ups) */
     attackSlot(e) { return this.enemies.filter(o => o !== e && !o.dead && (o.attacking || o.state === 'leap')).length < CFG.maxAttackers; }
     // ---------------------------------------------------------------- spawning, waves
-    spawn(type, doorId, wave, bonus) {
-      const d = this.door(doorId), x = d ? this.propX(d) : this.f.x + 200; const e = new B.Enemy(type, x, this, { dir: this.f.x < x ? -1 : 1, wave, bonus, hpMul: this.diff }); this.enemies.push(e);
-      this.sfx('door'); this.burst(x, this.lv.ground - 14, 0, 8, '#9cf0c4', 1); if (d) d.open = 40; return e;
+    /** an organism arrives through an entrance: the entrance plays its warning first (door slides up, vent rattles, nest swells, tank glows), then it comes out */
+    spawn(type, id, wave, bonus, variant) {
+      const en = this.lv.entrances[id]; if (!en) { const e = new B.Enemy(type, this.f.x + 200, this, { dir: -1, wave, bonus, hpMul: this.diff }); this.enemies.push(e); return e; }
+      const E = this.ent[id]; E.state = 'warn'; E.t = 0; E.n++; const at = { door: 38, vent: 48, nest: 44, tank: 46 }[en.kind] || 24;
+      this.spawnQ.push({ type, id, wave, bonus, variant, t: 0, at }); this.sfx(en.kind === 'door' ? 'door' : en.kind === 'vent' ? 'vent' : en.kind === 'tank' ? 'crack' : 'nest'); return null;
+    }
+    entW(kind) { return { door: 51, vent: 45, nest: 56, tank: 48 }[kind] || 40; }
+    stepEntrances() {
+      for (const k in this.ent) { const E = this.ent[k]; if (E.state === 'idle') continue; E.t++; if (E.state === 'open' && E.t > 120) { E.state = 'idle'; E.t = 0; } }
+      this.spawnQ = this.spawnQ.filter(q => {
+        q.t++; const en = this.lv.entrances[q.id], E = this.ent[q.id], cx = en.x + this.entW(en.kind) / 2, g = this.lv.ground;
+        if (q.t % 5 === 0 && q.t < q.at) { if (en.kind === 'vent') this.particles.push({ x: cx + (Math.random() - 0.5) * 30, y: en.y + 34, vx: 0, vy: 0.3, life: 24, col: 'rgba(170,160,140,0.6)', s: 1 });
+          else if (en.kind === 'nest') this.particles.push({ x: cx + (Math.random() - 0.5) * 40, y: g - 14, vx: (Math.random() - 0.5) * 0.4, vy: -0.7, life: 22, col: '#b8402e', s: 1 });
+          else if (en.kind === 'tank') this.particles.push({ x: cx + (Math.random() - 0.5) * 30, y: g - 30 - Math.random() * 40, vx: 0, vy: -0.5, life: 30, col: 'rgba(190,255,200,0.8)', s: 1, bubble: true });
+          else this.particles.push({ x: cx + (Math.random() - 0.5) * 36, y: g - 3, vx: 0, vy: -0.2, life: 18, col: 'rgba(200,225,205,0.5)', s: 2, bubble: true }); }
+        if (q.t < q.at) return true;
+        const x = cx, e = new B.Enemy(q.type, x, this, { dir: this.f.x < x ? -1 : 1, wave: q.wave, bonus: q.bonus, hpMul: this.diff });
+        if (en.kind === 'vent') { e.y = en.y + 36; e.air = true; e.vy = 0; this.sfx('land'); for (let i = 0; i < 8; i++) this.particles.push({ x: cx + (Math.random() - 0.5) * 30, y: en.y + 34, vx: (Math.random() - 0.5) * 1.4, vy: Math.random() * 0.6, life: 30, col: 'rgba(120,110,95,0.8)', s: 2 }); }
+        if (en.kind === 'tank') { this.burst(cx, g - 40, 0, 22, '#9cf0c4', 1); this.burst(cx, g - 50, 0, 10, '#e8f4e8', 2); this.shake(2); this.sfx('hitheavy'); }
+        if (en.kind === 'nest') { this.burst(cx, g - 14, 0, 18, '#b8402e', 2); this.sfx('hit'); }
+        if (en.kind === 'door') this.sfx('step');
+        E.state = en.kind === 'door' ? 'open' : 'spent'; E.t = 0; if (q.variant === 'rare') { B.Enemy.makeRare(e); this.say('RARE VARIANT HAS ESCAPED CONTAINMENT', 120); this.sfx('bell'); }
+        this.enemies.push(e); return false; });
     }
     startWave(i) {
       const w = this.lv.waves[i], ws = this.waveState[i]; ws.started = true; ws.t = 0; this.say(w.name + (w.deep ? ' - IMPROVED REWARDS' : ''), 180);
-      let extra = this.diff > 1 ? Math.round((this.diff - 1) * 4) : 0; this.pending.push(...w.spawns.map(([door, type, delay]) => ({ wave: i, door, type, at: delay })));
+      let extra = this.diff > 1 ? Math.round((this.diff - 1) * 4) : 0; this.pending.push(...w.spawns.map(([door, type, delay, variant]) => ({ wave: i, door, type, at: delay, variant })));
       for (let k = 0; k < extra; k++) this.pending.push({ wave: i, door: w.spawns[k % w.spawns.length][0], type: 'crawler', at: 60 + k * 50 });
     }
     updateWaves() {
       const f = this.f; this.lv.waves.forEach((w, i) => {
         const ws = this.waveState[i]; if (!ws.started && f.x >= w.x && (!w.deep || this.gateOpen) && (i === 0 || this.waveState[i - 1].cleared || w.deep)) this.startWave(i);
         if (!ws.started || ws.cleared) return; ws.t++;
-        this.pending = this.pending.filter(p => { if (p.wave !== i || ws.t < p.at) return true; this.spawn(p.type, p.door, i + 1, w.bonus || 1); ws.spawned++; return false; });
-        if (!this.pending.some(p => p.wave === i) && !this.enemies.some(e => e.wave === i + 1 && !e.dead)) {
+        this.pending = this.pending.filter(p => { if (p.wave !== i || ws.t < p.at) return true; this.spawn(p.type, p.door, i + 1, w.bonus || 1, p.variant); ws.spawned++; return false; });
+        if (!this.pending.some(p => p.wave === i) && !this.spawnQ.some(q => q.wave === i + 1) && !this.enemies.some(e => e.wave === i + 1 && !e.dead)) {
           ws.cleared = true; this.sfx('bell');
-          if (i === 1) { this.openGate(true); this.say('SECTOR CLEAR - DEEP CONTAINMENT UNLOCKED. EXTRACT OR PUSH DEEPER', 260); }
+          if (i === (this.lv.gateAfter != null ? this.lv.gateAfter : 1)) { this.openGate(true); this.say('SECTOR CLEAR - DEEP CONTAINMENT UNLOCKED. EXTRACT OR PUSH DEEPER', 260); }
           else if (w.deep) this.say('HUNT COMPLETE - EXTRACT', 260); else this.say(w.name.split(' - ')[0] + ' CLEAR - EXTRACT OR CONTINUE', 220);
         }
       });
     }
     // ---------------------------------------------------------------- loot
     dropLoot(e) {
-      const lm = Math.min(1, this.lootMul) * e.bonus; (B.DROPS[e.type] || []).forEach(([kind, ch]) => {
+      const lm = Math.min(1, this.lootMul) * e.bonus; if (e.rare) this.stat.rare++; (B.DROPS[e.type] || []).concat(e.rare ? [['rare', 0.7], ['muscle', 0.6]] : []).forEach(([kind, ch]) => {
         if (ch >= 1 || Math.random() < ch * lm) this.loot.push({ x: e.x + (Math.random() - 0.5) * 16, y: e.y - 10, vx: (Math.random() - 0.5) * 2.4, vy: -2.4 - Math.random() * 1.5, kind, t: 0, rest: false });
       });
     }
@@ -88,7 +113,7 @@
         l.t++; if (!l.rest) { l.x += l.vx; l.y += l.vy; l.vy += 0.25; l.vx *= 0.97; const g = this.floorAt({ x: l.x, y: l.y - 4 }); if (l.vy > 0 && l.y >= g) { l.y = g; l.vy = 0; l.vx = 0; l.rest = true; } }
         const dx = f.x - l.x, dy = (f.y - 8) - l.y;
         if (l.t > 20 && f.state !== 'ko' && Math.abs(dx) < 46 && Math.abs(dy) < 40) { l.x += Math.sign(dx) * Math.min(Math.abs(dx), 1.6); if (l.rest && dy < -8) l.y -= 0.4; }
-        if (l.t > 18 && Math.abs(dx) < 11 && Math.abs(dy) < 28 && f.state !== 'ko') { this.held[l.kind] = (this.held[l.kind] || 0) + 1; this.mat[l.kind] = (this.mat[l.kind] || 0) + 1; this.pop({ x: f.x, y: f.y + 6 }, '+1 ' + B.MATERIALS[l.kind].short, B.MATERIALS[l.kind].col); this.sfx('loot'); return false; }
+        if (l.t > 18 && Math.abs(dx) < 11 && Math.abs(dy) < 28 && f.state !== 'ko') { this.held[l.kind] = (this.held[l.kind] || 0) + 1; this.mat[l.kind] = (this.mat[l.kind] || 0) + 1; this.pop({ x: f.x, y: f.y + 6 }, '+1 ' + B.MATERIALS[l.kind].short, B.MATERIALS[l.kind].col); this.sfx(l.kind === 'rare' ? 'rare' : l.kind === 'neural' ? 'neural' : 'loot'); this.burst(f.x, f.y - 14, 0, l.kind === 'rare' ? 10 : 4, B.MATERIALS[l.kind].col, 1); if (l.kind === 'rare') this.say('RARE ORGANIC SAMPLE ACQUIRED  +$' + B.MATERIALS.rare.price, 120); return false; }
         return true;
       });
     }
@@ -107,9 +132,17 @@
           this.hitSet.add(e.id); this.sfx('block'); this.pop(e, 'CLANK', '#8fb4e0'); this.burst(e.x + f.facing * -14, e.y - 22, -f.facing, 5, '#e8d4a0', 1); f.vx = -f.facing * 1.4; this.shake(1);
         }
       }
+      this.smashBreakables(wb, f);
+    }
+    smashBreakables(wb, f) {
+      const g = this.lv.ground; for (const b of this.brk) {
+        if (b.dead || this.hitSet.has('b' + b.id)) continue; const r = B.feedingAtlas.rects.props[b.s], bb = { x: b.x - 6, y: g - r[3] - 8, w: r[2] + 12, h: r[3] + 8 }; if (Math.abs(f.y - g) > 30 || !B.boxOverlap(wb, bb)) continue;
+        this.hitSet.add('b' + b.id); b.hpNow--; b.flash = 5; this.sfx('hit'); this.burst(b.x + r[2] / 2, g - r[3] / 2, f.facing, 5, '#a08a60', 1);
+        if (b.hpNow <= 0) { b.dead = true; this.stat.smashed++; this.sfx('smash'); this.burst(b.x + r[2] / 2, g - r[3] / 2, 0, 16, '#8a6a40', 2); this.pop({ x: b.x + r[2] / 2, y: g + 30 }, b.name + ' SMASHED', '#e8d4a0'); this.shake(1);
+          b.loot.forEach(([kind, ch]) => { if (ch >= 1 || Math.random() < ch) this.loot.push({ x: b.x + r[2] / 2 + (Math.random() - 0.5) * 18, y: g - r[3] / 2, vx: (Math.random() - 0.5) * 2.2, vy: -2.2 - Math.random(), kind, t: 0, rest: false }); }); } }
     }
     killed(e) {
-      this.kills[e.type] = (this.kills[e.type] || 0) + 1; this.dropLoot(e); this.emit('kill', e);
+      this.stat.kills++; this.kills[e.type] = (this.kills[e.type] || 0) + 1; this.dropLoot(e); this.emit('kill', e);
       if (this.contract && !this.contractDone) { const c = this.contract; if (c.kind === 'kill' && c.type === e.type) this.progress(1); }
     }
     progress(n) {
@@ -133,7 +166,7 @@
     }
     rescue() {
       const f = this.f, lost = []; B.MAT_ORDER.forEach(k => { const n = this.held[k] || 0, l = Math.round(n * CFG.koLoss); if (l > 0) { this.held[k] = n - l; lost.push(l + ' ' + B.MATERIALS[k].short); } });
-      f.hp = f.stats.hp * 0.6; f.st = f.stats.stamina; f.state = 'idle'; f.vx = 0; f.vy = 0; f.x = this.lv.start.x; f.y = this.lv.ground; f.invuln = 120; f.setAnim('idle'); this.cam.snap(f); this.ko = null;
+      f.hp = f.stats.hp * 0.6; f.st = f.stats.stamina; f.state = 'idle'; this.climb = null; f.vx = 0; f.vy = 0; f.x = this.lv.start.x; f.y = this.lv.ground; f.invuln = 120; f.setAnim('idle'); this.cam.snap(f); this.ko = null;
       this.enemies.forEach(e => { if (!e.dead && Math.abs(e.x - f.x) < 160) e.x += 200; });
       this.say(lost.length ? 'RESCUED - LOST ' + lost.join(', ') : 'RESCUED - NOTHING LOST', 200);
     }
@@ -157,6 +190,19 @@
       if (this.hitstop > 0) { this.hitstop--; return; }
       if (this.ko) { f.update(B.emptyInput(), this.target); this.enemies.forEach(e => e.step(this, { x: f.x + 9999, y: f.y })); if (++this.ko.t >= CFG.koTicks) this.rescue(); this.cam.update(f); return; }
       if (this.drop > 0) this.drop--;
+      this.brk.forEach(b => { if (b.flash > 0) b.flash--; }); this.stepEntrances();
+      // ladders: jump key (up) with no direction grabs a nearby rail; crouch key at the top climbs down; direction + jump leaps off
+      if (this.climb && (f.state === 'hit' || f.state === 'ko' || f.state === 'move')) this.climb = null;
+      if (!this.climb && ['idle', 'walk', 'crouch'].includes(f.state)) {
+        const L = this.ladders.find(l => Math.abs(f.x - l.x) < 9 && f.y <= l.bottom + 1 && f.y >= l.top - 1);
+        if (L && ((inp.pressed.jump && !inp.left && !inp.right && f.y >= L.bottom - 2) || (inp.crouch && f.y <= L.top + 1))) { this.climb = L; f.y = Math.max(L.top + 0.01, Math.min(L.bottom - 0.01, f.y + (f.y <= L.top + 1 ? 2 : -1))); f.buffer = f.buffer.filter(b => b.a !== 'jump'); inp = Object.assign({}, inp, { pressed: Object.assign({}, inp.pressed, { jump: false }) }); }
+      }
+      if (this.climb) {
+        const L = this.climb, up = inp.jump, dn = inp.crouch; f.vx = 0; f.vy = 0; f.x += (L.x - f.x) * 0.35; f.y += (dn && !up ? 1.5 : 0) - (up && !dn ? 1.5 : 0); f.state = 'idle'; f.lift = 0; f.moveId = null; f.setAnim(up !== dn ? 'walk' : 'idle'); f.animT += up !== dn ? 1 : 0;
+        if (inp.pressed.jump && (inp.left || inp.right)) { this.climb = null; f.state = 'air'; f.vy = -f.stats.jumpV * 0.8; f.vx = (inp.right ? 1 : -1) * f.stats.speed; f.facing = inp.right ? 1 : -1; f.setAnim('jump'); f.animT = 0; this.sfx('jump'); }
+        else if (f.y <= L.top) { f.y = L.top; this.climb = null; this.sfx('step'); } else if (f.y >= L.bottom) { f.y = L.bottom; this.climb = null; }
+        this.target.x = f.x + f.facing * 60; this.target.y = f.y; this.updateWaves(); this.enemies.forEach(e => e.step(this, f)); this.separate(); this.enemiesHit(); this.stepLoot(); this.cam.update(f); this.zoneName = this.zone().name; this.prompt = ''; return;
+      }
       if (inp.crouch && inp.pressed.jump && f.y < this.lv.ground - 0.5 && ['idle', 'walk', 'crouch'].includes(f.state)) {
         const p = this.platforms.find(q => f.x >= q.x0 && f.x <= q.x1 && Math.abs(q.top - f.y) < 1.5); if (p) { this.dropSurface = p; this.drop = 14; f.y += 2; inp = Object.assign({}, inp, { pressed: Object.assign({}, inp.pressed, { jump: false }) }); f.buffer = f.buffer.filter(b => b.a !== 'jump'); }
       }
@@ -175,6 +221,7 @@
       this.cam.update(f); this.zoneName = this.zone().name;
       const x = this.nearby('extract'), cs = this.waveState.some(w => w.started && !w.cleared);
       this.prompt = x ? (this.heldCount ? 'EXTRACT [' + B.Input.label('evolve') + '] - BANK ' + this.heldCount + ' ITEMS' : 'EXTRACT [' + B.Input.label('evolve') + ']') : (canHarvest ? 'HOLD [' + B.Input.label('feed') + '] HARVEST ' + B.MATERIALS[kind].short : '');
+      { const ln = this.ladders.find(l => Math.abs(f.x - l.x) < 18 && f.y <= l.bottom + 1 && f.y >= l.top - 1 && ['idle', 'walk', 'crouch'].includes(f.state)); if (ln && !this.prompt) this.prompt = f.y >= ln.bottom - 2 ? 'LADDER  [' + B.Input.label('jump') + '] CLIMB' : 'LADDER  [' + B.Input.label('crouch') + '] CLIMB DOWN'; }
       this.extractNear = !!x; if (x && inp.pressed.evolve && !this.extracted) { this.extracted = true; this.emit('extract', x); }
     }
   }
@@ -196,9 +243,15 @@
     if (L[3]) {
       ctx.save(); ctx.translate(-cx, -cy); const g = lv.ground, T = lv.tile, i0 = Math.max(0, Math.floor(cx / T) - 1), i1 = Math.ceil((cx + K.W) / T) + 1;
       // back props + platforms with their supports
+      R.walls(ctx, lv, cx);
+      Object.keys(lv.entrances || {}).forEach(id => { const en = lv.entrances[id]; if (en.x + 70 < cx || en.x > cx + K.W) return; R.entrance(ctx, lv, en, h.ent[id], t); });
       lv.props.forEach(p => { if (p.layer !== 'back') return; const r = B.feedingAtlas.rects.props[p.s]; if (p.x + r[2] < cx - 4 || p.x > cx + K.W + 4) return; spr(ctx, 'props', p.s, p.x, p.y != null ? p.y : g - r[3]); });
-      h.platforms.forEach(p => { for (let y = g - 44; y > p.top + 20; y -= 44) { spr(ctx, 'terrain', 25, p.x + 6, Math.max(y, p.top + 26)); if (p.w > 100) spr(ctx, 'terrain', 25, p.x + p.w - 28, Math.max(y, p.top + 26)); }
-        if (p.h > 36) { const sx = p.x + (p.w > 100 ? 12 : p.w / 2 - 11); for (let y = p.top + p.h - 44 + 2; y > p.top + 20; y -= 44) spr(ctx, 'terrain', 25, sx, y); } spr(ctx, 'terrain', p.sprite, p.x, p.top); });
+      h.brk.forEach(b => { const r = B.feedingAtlas.rects.props[b.s]; if (b.x + r[2] < cx - 4 || b.x > cx + K.W + 4) return;
+        if (b.dead) { ctx.fillStyle = '#3a2a1c'; ctx.fillRect(b.x + 6, g - 3, r[2] - 12, 3); ctx.fillStyle = '#6a4a2c'; ctx.fillRect(b.x + 10, g - 5, 9, 2); ctx.fillRect(b.x + r[2] - 22, g - 4, 8, 2); return; }
+        spr(ctx, 'props', b.s, b.x + (b.flash > 0 ? (b.flash % 2 ? 1 : -1) : 0), g - r[3]); if (b.hpNow < b.hp) { ctx.fillStyle = 'rgba(10,6,8,0.5)'; ctx.fillRect(b.x + 8, g - r[3] + 4, r[2] - 16, 1); } });
+      h.ladders.forEach(L => { if (L.x + 14 < cx || L.x - 14 > cx + K.W) return; ctx.save(); ctx.beginPath(); ctx.rect(L.x - 12, L.top - 3, 24, L.bottom - L.top + 3); ctx.clip(); for (let y = L.bottom; y > L.top - 36; y -= 36) spr(ctx, 'terrain', 33, L.x - 10, y - 39); ctx.restore(); });
+      h.platforms.forEach(p => { const base = p.baseY != null ? p.baseY : g, sp = base - p.top; for (let y = base - 44; y > p.top + 20; y -= 44) { spr(ctx, 'terrain', 25, p.x + 6, Math.max(y, p.top + 26)); if (p.w > 100) spr(ctx, 'terrain', 25, p.x + p.w - 28, Math.max(y, p.top + 26)); }
+        if (sp > 36) { const sx = p.x + (p.w > 100 ? 12 : p.w / 2 - 11); for (let y = p.top + sp - 44 + 2; y > p.top + 20; y -= 44) spr(ctx, 'terrain', 25, sx, y); } spr(ctx, 'terrain', p.sprite, p.x, p.top); });
       lv.railings.forEach(r => spr(ctx, 'terrain', r.s, r.x, g + r.y));
       for (let i = i0; i < i1; i++) { if (i * T >= lv.width) break; const id = lv.floorVariants[i] != null ? lv.floorVariants[i] : (i % 2 ? 1 : 0); spr(ctx, 'terrain', id, i * T, g); }
       if (!h.gateOpen) { for (let y = 0; y < 80; y += 20) spr(ctx, 'terrain', 16, lv.solids[0].x - 8, g - 27 - y); }
@@ -231,7 +284,9 @@
     const draw = (c, ox, oy) => { c.save(); c.translate(ox, oy); if (e.dir < 0) { c.scale(-1, 1); } c.drawImage(sheet, fi * cw, 0, cw, ch, -Math.floor(cw / 2), -ch, cw, ch); c.restore(); };
     if (e.dead && e.t > 200) ctx.globalAlpha = Math.max(0, 1 - (e.t - 200) / 60);
     draw(ctx, x, y);
-    if (e.flash > 0) { const fc = R.eFlash || (R.eFlash = document.createElement('canvas')); if (fc.width !== cw + 8) { fc.width = cw + 8; fc.height = ch + 8; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, Math.floor(fc.width / 2), ch + 4); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fc.width, fc.height); ctx.globalAlpha = 0.7; ctx.drawImage(fc, x - Math.floor(fc.width / 2), y - ch - 4); }
+    const overlay = (col, al) => { const fc = R.eFlash || (R.eFlash = document.createElement('canvas')); if (fc.width !== cw + 8) { fc.width = cw + 8; fc.height = ch + 8; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, Math.floor(fc.width / 2), ch + 4); g.globalCompositeOperation = 'source-atop'; g.fillStyle = col; g.fillRect(0, 0, fc.width, fc.height); ctx.globalAlpha = al; ctx.drawImage(fc, x - Math.floor(fc.width / 2), y - ch - 4); };
+    if (e.rare && !e.dead) overlay('#ffd040', 0.30 + 0.12 * Math.sin(e.at * 0.12));
+    if (e.flash > 0) overlay('#fff', 0.7);
     ctx.globalAlpha = 1;
     if (!e.dead && e.hp < e.max) { const w = 22; ctx.fillStyle = '#1b0e10'; ctx.fillRect(x - 11, y - ch - 5, w, 3); ctx.fillStyle = '#b8402e'; ctx.fillRect(x - 11, y - ch - 5, Math.round(w * Math.max(0, e.hp) / e.max), 3); }
   };
@@ -243,8 +298,43 @@
     lv.props.forEach((p, i) => {
       if (p.s === 8 || p.s === 9 || p.s === 10) { const r = B.feedingAtlas.rects.props[p.s], cx = p.x + r[2] / 2, cy = (p.y != null ? p.y : lv.ground - r[3]) + r[3] / 2; const fl = 0.07 + 0.04 * Math.sin(t * 0.09 + i * 2) + (((t + i * 53) % 233) < 4 ? -0.06 : 0);
         ctx.fillStyle = `rgba(255,70,40,${Math.max(0, fl)})`; ctx.fillRect(cx - 12, cy - 10, 24, 20); ctx.fillRect(cx - 20, cy - 14, 40, 28); }
-      if (p.door && p.open > 0) { const r = B.feedingAtlas.rects.props[p.s]; ctx.fillStyle = `rgba(156,240,196,${0.12 + 0.3 * (p.open / 40)})`; ctx.fillRect(p.x + 6, lv.ground - r[3] + 8, r[2] - 12, r[3] - 8); }
     });
+  };
+  // ---------------------------------------------------------------- structure: wall bands, entrances
+  const WSET = { clean: [[48, 49, 45, 46], [49, 48, 46, 45]], chamber: [[44, 46, 47, 45], [45, 47, 48, 46]], pipes: [[45, 50, 52, 51], [51, 45, 52, 50], [50, 52, 45, 46]], damaged: [[44, 46, 47, 50], [46, 44, 50, 47]], deep: [[44, 47, 52, 50], [46, 52, 44, 51], [47, 50, 44, 52]] };
+  const WTINT = { chamber: 'rgba(10,60,30,0.14)', damaged: 'rgba(170,20,10,0.17)', deep: 'rgba(0,0,0,0.30)' };
+  const sprTo = (g, kind, id, x, y) => { const r = B.feedingAtlas.rects[kind][id]; g.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); };
+  const wallCanvas = seg => {
+    if (seg._cv) return seg._cv; const S = WSET[seg.style], H = seg.rows * 47 + 27, W = seg.x1 - seg.x0, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const T = B.feedingAtlas.rects.terrain;
+    for (let r = 0; r < seg.rows; r++) { let x = 0, i = 0; const y = H - (r + 1) * 47, row = S[r % S.length]; while (x < W) { const id = row[(i * 3 + r * 2 + (seg.x0 / 20 | 0)) % row.length]; sprTo(g, 'terrain', id, x, y); x += T[id][2] - 1; i++; } }
+    const pil = x => { for (let k = 0; k * 44 < seg.rows * 47 + 4; k++) sprTo(g, 'terrain', 25, x, H - (k + 1) * 44 + 2); };
+    pil(0); pil(W - 22); for (let x = 150; x < W - 60; x += 170 + ((x * 7) % 40)) pil(x);
+    let x = 0, i = 0; const cor = [10, 11, 12]; while (x < W) { const id = cor[(i + (seg.x0 / 20 | 0)) % 3]; sprTo(g, 'terrain', id, x, 0); x += T[id][2] - 1; i++; }
+    if (WTINT[seg.style]) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = WTINT[seg.style]; g.fillRect(0, 0, W, H); }
+    return (seg._cv = cv);
+  };
+  R.walls = function (ctx, lv, cx) { lv.walls.forEach(seg => { if (seg.x1 < cx || seg.x0 > cx + K.W) return; const cv = wallCanvas(seg); ctx.drawImage(cv, seg.x0, lv.ground - cv.height); }); };
+  /** doors slide up, vents rattle then drop their grate, nests swell and burst, tanks glow, crack and shatter */
+  R.entrance = function (ctx, lv, en, E, t) {
+    const g = lv.ground, warn = E.state === 'warn', k = E.t, P = (kind, id) => B.feedingAtlas.rects[kind][id];
+    if (en.kind === 'door') {
+      const open = warn ? Math.min(1, k / 26) : E.state === 'open' ? (E.t < 80 ? 1 : Math.max(0, 1 - (E.t - 80) / 20)) : 0;
+      ctx.fillStyle = '#26160e'; ctx.fillRect(en.x - 4, g - 68, 59, 68); ctx.fillStyle = '#050d09'; ctx.fillRect(en.x - 1, g - 65, 53, 65);
+      if (open > 0) { ctx.fillStyle = 'rgba(156,240,196,' + (0.10 + 0.22 * open) + ')'; ctx.fillRect(en.x - 1, g - 65, 53, 65); ctx.fillStyle = 'rgba(156,240,196,0.5)'; ctx.fillRect(en.x + 6, g - 2, 39, 2); }
+      ctx.save(); ctx.beginPath(); ctx.rect(en.x - 1, g - 65, 53, 65); ctx.clip(); spr(ctx, 'props', 3, en.x, g - 63 - Math.round(open * 58)); ctx.restore();
+      if (warn || E.state === 'open') { ctx.fillStyle = Math.floor(t / 6) % 2 ? '#ff3a2a' : '#6a1410'; ctx.fillRect(en.x + 22, g - 72, 8, 3); }
+    } else if (en.kind === 'vent') {
+      const sx = warn ? (k % 4 < 2 ? 1 : -1) : 0;
+      if (E.state === 'spent' || (E.state === 'warn' && k > 40)) { ctx.fillStyle = '#26160e'; ctx.fillRect(en.x - 1, en.y - 1, 47, 37); ctx.fillStyle = '#050d09'; ctx.fillRect(en.x + 2, en.y + 2, 41, 31); ctx.fillStyle = 'rgba(156,240,196,0.12)'; ctx.fillRect(en.x + 2, en.y + 2, 41, 31); }
+      else spr(ctx, 'props', 9, en.x + sx, en.y);
+    } else if (en.kind === 'nest') {
+      const pulse = warn ? 1 + Math.round(Math.sin(k * 0.5) * 2 + k / 20) : Math.round(Math.sin(t * 0.06 + en.x) * 1), r = P('props', 28);
+      if (E.state === 'spent') { ctx.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], en.x, g - 14, r[2], 14); }
+      else { ctx.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], en.x - (pulse > 0 ? 1 : 0), g - r[3] - pulse, r[2] + (pulse > 0 ? 2 : 0), r[3] + pulse); if (warn) { ctx.fillStyle = 'rgba(255,60,40,' + (0.12 + 0.12 * Math.sin(k * 0.6)) + ')'; ctx.fillRect(en.x - 6, g - 34, 68, 34); } }
+    } else if (en.kind === 'tank') {
+      if (E.state === 'spent') { spr(ctx, 'props', 1, en.x - 2, g - P('props', 1)[3]); ctx.fillStyle = 'rgba(156,240,196,0.25)'; ctx.fillRect(en.x - 4, g - 2, 56, 2); }
+      else { spr(ctx, 'props', 0, en.x + (warn && k > 30 ? (k % 2 ? 1 : -1) : 0), g - P('props', 0)[3]); if (warn) { ctx.fillStyle = 'rgba(190,255,200,' + (0.10 + 0.25 * (k / 46)) + ')'; ctx.fillRect(en.x + 4, g - 78, 40, 76); if (k > 30) { ctx.fillStyle = '#e8f4e8'; ctx.fillRect(en.x + 14, g - 60, 1, 22); ctx.fillRect(en.x + 15, g - 40, 6, 1); ctx.fillRect(en.x + 30, g - 52, 1, 18); } } }
+    }
   };
   R.huntMotes = function (ctx, h) { h.motes.forEach(m => { m.x = (m.x + m.vx - h.cam.ix * 0.0 + K.W) % K.W; m.y += m.vy; if (m.y < 0) m.y = K.H; ctx.fillStyle = 'rgba(190,230,170,0.3)'; ctx.fillRect(Math.round((m.x - h.cam.x * 0.25 % K.W + K.W) % K.W), Math.round(m.y), 1, 1); }); };
 })();

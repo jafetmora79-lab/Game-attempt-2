@@ -29,6 +29,12 @@
         case 'step': this.noise(0.04, 0.12, 380, 0, 1.2); break;
         case 'door': this.noise(0.35, 0.35, 260, 0, 0.7); this.tone(70, 45, 0.4, 'sawtooth', 0.18); this.noise(0.08, 0.3, 2200, 0.32, 3); break;
         case 'loot': this.tone(700, 1100, 0.07, 'square', 0.14); this.tone(1100, 1500, 0.06, 'square', 0.1, 0.06); break;
+        case 'vent': this.noise(0.25, 0.3, 700, 0, 2); this.tone(120, 100, 0.2, 'square', 0.08); break;
+        case 'crack': this.noise(0.12, 0.5, 4200, 0, 3); this.tone(900, 300, 0.1, 'triangle', 0.12); break;
+        case 'nest': this.tone(70, 40, 0.5, 'sawtooth', 0.16); this.noise(0.4, 0.25, 400, 0, 0.7); break;
+        case 'smash': this.noise(0.22, 0.6, 1100); this.tone(150, 70, 0.12, 'square', 0.2); break;
+        case 'neural': this.tone(900, 1300, 0.07, 'triangle', 0.14); this.tone(1300, 1800, 0.07, 'triangle', 0.1, 0.07); break;
+        case 'rare': this.tone(700, 1000, 0.08, 'square', 0.14); this.tone(1000, 1400, 0.08, 'square', 0.12, 0.08); this.tone(1400, 2100, 0.18, 'sine', 0.14, 0.16); break;
         case 'steam': this.noise(0.5, 0.1, 3500, 0, 0.5); break;
         case 'hum': this.tone(55, 54, 1.6, 'sine', 0.05); this.tone(110, 108, 1.4, 'sine', 0.02); break;
         case 'growl': this.tone(95, 48, 0.7, 'sawtooth', 0.05); this.noise(0.5, 0.06, 240, 0, 0.6); break;

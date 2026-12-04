@@ -45,7 +45,7 @@
     /** knockback / momentum: if a wall stops the target, part of it is passed on to the attacker so nobody is trapped inside the wall */
     slide(opp) {
       if (!this.vx) return; const want = this.vx, got = this.move(want), rem = want - got;
-      if (opp && Math.abs(rem) > 0.05 && opp.state !== 'ko') opp.move(-rem * 0.6);
+      if (opp && opp.move && Math.abs(rem) > 0.05 && opp.state !== 'ko') opp.move(-rem * 0.6);
     }
     face(o) { if (o.x !== this.x) this.facing = o.x > this.x ? 1 : -1; }
     setAnim(a) { if (this.anim !== a) { this.anim = a; this.animT = 0; } }
@@ -72,7 +72,7 @@
       if (cfg.infiniteSt[this.side]) this.st = this.stats.stamina; if (cfg.infiniteHp[this.side]) this.hp = this.stats.hp;
       this.buffer = this.buffer.filter(b => --b.t > 0);
       if (this.m.floorAt && this.y < this.ground - 0.5 && ['idle', 'walk', 'crouch', 'block'].includes(this.state)) { this.state = 'air'; this.vy = 0; this.setAnim('jump'); this.animT = 12; }   // walked off a ledge
-      this.animT++;
+      this.animT++; if (this.state !== 'idle' && this.state !== 'walk') this.runV = 0;
       switch (this.state) {
         case 'intro': this.setAnim('idle'); this.face(opp); break;
         case 'win': this.setAnim('victory'); break;
@@ -116,7 +116,13 @@
       this.st = Math.min(S.stamina, this.st + S.staminaRegen * (inp.crouch ? 1.3 : 1));
       if (inp.crouch) { this.state = 'crouch'; this.setAnim('crouch'); return; }
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); if (this.m.freeFacing && inp.sprint && this.st > 4) { this.vx *= 1.7; this.st = Math.max(0, this.st - 0.34); this.sprinting = true; } else this.sprinting = false; this.move(this.vx); this.state = 'walk'; this.setAnim('walk'); }
+      if (this.m.freeFacing) {      // the hunt: the body accelerates and slides to a stop instead of snapping between standing and full speed
+        let tv = 0; if (dir) { tv = dir * (dir === this.facing ? S.speed : S.backSpeed); if (inp.sprint && this.st > 4) { tv *= 1.7; this.st = Math.max(0, this.st - 0.34); this.sprinting = true; } else this.sprinting = false; } else this.sprinting = false;
+        const r = this.runV || 0, rate = tv === 0 ? 0.16 : (Math.sign(tv) !== Math.sign(r) && r !== 0 ? 0.3 : Math.abs(tv) > Math.abs(r) ? 0.13 : 0.2); this.runV = Math.abs(tv - r) <= rate ? tv : r + Math.sign(tv - r) * rate; this.vx = this.runV;
+        if (Math.abs(this.runV) > 0.04) this.move(this.runV); if (dir || Math.abs(this.runV) > 0.25) { this.state = 'walk'; this.setAnim('walk'); } else { this.state = 'idle'; this.setAnim('idle'); }
+        return;
+      }
+      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); this.move(this.vx); this.state = 'walk'; this.setAnim('walk'); }
       else { this.state = 'idle'; this.setAnim('idle'); }
     }
     jump(inp) {

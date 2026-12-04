@@ -49,7 +49,7 @@
     $('dDrop').onclick = () => { const h = H(); if (h) h.loot.push({ x: h.f.x + 50 * h.f.facing, y: h.f.y - 30, vx: 0.5 * h.f.facing, vy: -3, kind: $('dKind').value, t: 0, rest: false }); };
     $('dKill').onclick = () => { const h = H(); if (!h) return; const e = h.enemies.filter(x => !x.dead).sort((a, b) => Math.abs(a.x - h.f.x) - Math.abs(b.x - h.f.x))[0]; if (e) { e.damage(999, h.f.facing); h.killed(e); } };
     $('wdiff').oninput = () => { $('wdv').textContent = $('wdiff').value; if (H()) H().diff = +$('wdiff').value; };
-    $('wStart').onclick = () => { const h = H(); if (!h) return; const i = h.waveState.findIndex(w => !w.started); if (i >= 0) { if (i === 2) h.openGate(true); h.startWave(i); } };
+    $('wStart').onclick = () => { const h = H(); if (!h) return; const i = h.waveState.findIndex(w => !w.started); if (i >= 0) { if (h.lv.waves[i].deep) h.openGate(true); h.startWave(i); } };
     $('hInfHp').onclick = () => { const h = H(); if (h) { h.cfg.infiniteHp[0] = !h.cfg.infiniteHp[0]; h.cfg.infiniteSt[0] = h.cfg.infiniteHp[0]; h.say('INFINITE HP ' + (h.cfg.infiniteHp[0] ? 'ON' : 'OFF'), 90); } };
     const fillAn = () => fill($('aAn'), Object.keys(B.enemyAtlas[$('aCr').value].anims)); $('aCr').onchange = fillAn; fillAn();
     setInterval(() => { const h = H(); if (h && $('eFreeze').checked) h.enemies.forEach(e => { if (!e.dead && e.state !== 'spawn') { e.cd = 99; e.vx = 0; } }); }, 16);

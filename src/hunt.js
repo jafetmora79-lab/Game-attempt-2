@@ -86,7 +86,7 @@
         this.enemies.push(e); return false; });
     }
     startWave(i) {
-      const w = this.lv.waves[i], ws = this.waveState[i]; ws.started = true; ws.t = 0; this.say(w.name + (w.deep ? ' - IMPROVED REWARDS' : ''), 180);
+      const w = this.lv.waves[i], ws = this.waveState[i]; ws.started = true; ws.t = 0; this.say(w.name, 180);
       let extra = this.diff > 1 ? Math.round((this.diff - 1) * 4) : 0; this.pending.push(...w.spawns.map(([door, type, delay, variant]) => ({ wave: i, door, type, at: delay, variant })));
       for (let k = 0; k < extra; k++) this.pending.push({ wave: i, door: w.spawns[k % w.spawns.length][0], type: 'crawler', at: 60 + k * 50 });
     }

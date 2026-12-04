@@ -1,9 +1,10 @@
 /* Game shell: loop, screens (title, controls, match, pause, end), overlays. */
 (function () {
   const B = window.BTK, K = B.K, R = B.Render, In = B.Input, A = B.Audio;
-  const SETTINGS = { difficulty: 'normal', volume: 0.5, timer: 60 };
+  const SETTINGS = { difficulty: 'normal', volume: 0.5, timer: 60, vol: { master: 0.5, music: 0.7, amb: 0.7, sfx: 0.9 } };
   try { Object.assign(SETTINGS, JSON.parse(localStorage.getItem('btk.settings') || '{}')); } catch (e) {}
-  const saveSettings = () => { try { localStorage.setItem('btk.settings', JSON.stringify(SETTINGS)); } catch (e) {} };
+  const applyVol = () => { const v = SETTINGS.vol = Object.assign({ master: 0.5, music: 0.7, amb: 0.7, sfx: 0.9 }, SETTINGS.vol || {}); if (!SETTINGS.vol.set && SETTINGS.volume !== 0.5) v.master = SETTINGS.volume; Object.keys(v).forEach(k => { if (typeof v[k] === 'number') A.v[k] = v[k]; }); A.vol = A.v.master; },
+  saveSettings = () => { try { localStorage.setItem('btk.settings', JSON.stringify(SETTINGS)); } catch (e) {} };
 
   class Game {
     constructor(canvas, opts) {
@@ -16,10 +17,10 @@
     }
     fit() { const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches; const s = this.opts.scale || (touch ? Math.max(1, Math.min(innerWidth / K.W, innerHeight / K.H)) : 0) || Math.max(1, Math.floor(Math.min(window.innerWidth / K.W, window.innerHeight / K.H))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
     async boot() {
-      In.load(); In.attach(window); A.vol = SETTINGS.volume;
+      In.load(); In.attach(window); applyVol();
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
       this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); });
-      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'intro') this.skipIntro(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
@@ -48,17 +49,22 @@
       L.setHp(h.f.hp / h.f.stats.hp); const before = Object.assign({}, L.lab().prog), un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save(); const prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
       const msg = (n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '');
       this.sum = { msg, rows: B.MAT_ORDER.filter(k => h.held[k]).map(k => [B.MATERIALS[k].short, h.held[k], B.MATERIALS[k].col, k]), prog, contract: h.contractDone ? h.contract : null, sel: 0, value: h.heldValue, kills: h.stat.kills, smashed: h.stat.smashed, rare: h.stat.rare, time: Math.round(h.frame / 60), adapt: un[0] || '', hp: Math.round(100 * h.f.hp / h.f.stats.hp), t: 0 };
-      this.state = 'extsum'; this.hunt = null; this.match = null; B.sound('ok');
+      this.state = 'extsum'; this.hunt = null; this.match = null; B.sound('extract'); if (B.Tutorial) B.Tutorial.mark(d, 'extracted');
     }
     // ---- laboratory hub (see lab.js / labui.js / data/lab.js)
+    /** new campaign: the skippable cinematic, then the (still dim) laboratory and the first tutorial step. Continuing a save never plays it. */
+    newCampaign() {
+      const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
+      this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); });
+    }
     toLab(msg) { this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
     toTitle() { this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
-      this.ev = { t: 0, from, to: from + 1, dur: 13 * B.LAB.evolveTicks, skippable: seen }; this.state = 'evolve'; L.ui.open = null; B.sound('guardbreak'); L.save();
+      this.ev = { t: 0, from, to: from + 1, dur: 13 * B.LAB.evolveTicks, skippable: seen }; this.state = 'evolve'; L.ui.open = null; B.sound('evoStart'); L.save();
     }
     finishEvolve() {
-      const L = B.Lab, e = this.ev; L.lab().seenEvo[e.from] = true; L.applyEvolution(e.to); B.sound('bell');
+      const L = B.Lab, e = this.ev; L.lab().seenEvo[e.from] = true; L.applyEvolution(e.to); B.sound('evolve'); if (e.from === 1 && B.Tutorial) B.Tutorial.afterEvolve(this);
       const gain = e.to === 2 ? 'NEW: LEAP, CROUCH, HIGH/LOW STRIKES, BLOCK. THE LEECH WAITS AT THE TERMINAL.' : 'EVOLVED TO STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][e.to];
       this.toLab(gain); L.ui.open = 'chamber'; L.ui.tab.chamber = 'status';
     }
@@ -82,7 +88,7 @@
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
-      B.Save.save();
+      B.Save.save(); B.sound(won ? 'victory' : 'defeat');
     }
     newMatch(opts) {
       this.rewarded = false; if (!(opts && opts.story)) this.mode = 'free';
@@ -104,17 +110,18 @@
     }
     tick() {
       if (this.hooks.tick && this.hooks.tick()) return;
-      this.t++; let k; while ((k = In.menu())) this.menuKey(k);
+      this.t++; this.audioTick(); let k; while ((k = In.menu())) this.menuKey(k);
       if (this.state === 'title') { const m = this.title; m.step(B.emptyInput(), B.emptyInput()); if (m.phase !== 'intro') { m.phase = 'intro'; m.pt = 0; } }
       else if (this.state === 'training') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; } const tr = this.train; tr.step(inp); this.cam.update([tr.f]);
         if (tr.ready && inp.pressed.evolve) { const d = this.S(); d.biomass = tr.biomass; B.Save.save(); this.startEvolve(); }
         if (tr.frame % 120 === 0) { this.S().biomass = tr.biomass; B.Save.save(); }
-      } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp);
-      } else if (this.state === 'lab') { In.poll();
+      } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp); if (B.Tutorial) { B.Tutorial.tick(this); B.Tutorial.input(this, inp); }
+      } else if (this.state === 'lab') { In.poll(); const Tu = B.Tutorial; if (Tu) { Tu.tick(this); Tu.anticipate(this); Tu.stepAnt(); } B.Lab.stepPower(); if (this.t % 30 === 0 && B.Msgs && !B.Lab.ui.ant) B.Msgs.check();
       } else if (this.state === 'extsum') { In.poll(); this.sum.t++;
       } else if (this.state === 'evolve') { In.poll(); if (++this.ev.t >= this.ev.dur) this.finishEvolve();
-      } else if (this.state === 'intro') { In.poll(); this.stepIntro(); }
+      } else if (this.state === 'intro') { In.poll(); this.stepIntro();
+      } else if (this.state === 'cine') { In.poll(); this.stepCine(); }
       else if (this.state === 'match') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
@@ -124,10 +131,17 @@
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
       }
     }
+    /** one ambience scene per screen; the music/ambience duck while the game is paused */
+    audioTick() {
+      const st = this.state, S = { title: 'menu', lab: 'lab', extsum: 'lab', evolve: 'lab', card: 'lab', hunt: 'hunt', training: 'hunt', match: 'pit', end: 'pit', intro: 'pit', cine: 'cine', loading: 'none' };
+      const want = st === 'pause' ? (this.back === 'hunt' || this.back === 'training' ? 'hunt' : 'pit') : st === 'controls' ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
+      if (A.want !== want) A.setScene(want); A.duck(st === 'pause'); A.update();
+      if (st === 'match' && this.match) { const m = this.match; if (m.frame < 5) this._lowCrowd = false; if (!this._lowCrowd && m.fighters.some(f => f.hp / f.stats.hp < 0.2 && f.state !== 'ko')) { this._lowCrowd = true; A.crowd('gasp'); } }
+    }
     // ------------------------------------------------------------------ menus
     items() {
-      if (this.state === 'title') { if (this.tsub === 'options') return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'VOLUME  < ' + Math.round(SETTINGS.volume * 10) + ' >', 'CONTROLS', 'BACK']; if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['OPTIONS', 'CREDITS']); }
-      if (this.state === 'pause') return this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS', 'QUIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
+      if (this.state === 'title') { if (this.tsub === 'options') { const v = SETTINGS.vol, f = k => '  < ' + Math.round(v[k] * 10) + ' >'; return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'MASTER' + f('master'), 'MUSIC' + f('music'), 'AMBIENCE' + f('amb'), 'EFFECTS' + f('sfx'), 'BACK']; } if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['SETTINGS', 'CONTROLS', 'CREDITS']); }
+      if (this.state === 'pause') return this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end') return this.mode === 'story' ? ['REMATCH', 'BACK TO THE LAB', 'QUIT TO TITLE'] : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
@@ -137,12 +151,13 @@
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
       if (this.state === 'extsum') { if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { this.sum.sel = 1 - (this.sum.sel | 0); B.sound('ui'); } else if (this.sum.t > 20 && (k === 'ok' || k === 'back')) { const feedNow = k === 'ok' && this.sum.sel === 1; this.toLab(this.sum.msg); if (feedNow) { B.Lab.ui.open = 'chamber'; B.Lab.ui.tab.chamber = 'feed'; } } return; }
       if (this.state === 'evolve') { if (this.ev.skippable && (k === 'ok' || k === 'back')) this.finishEvolve(); return; }
+      if (this.state === 'cine') { this.skipCine(); return; }
       if (this.state === 'intro') { this.skipIntro(); return; }
       if (this.state === 'title') {
         if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; B.sound('ok'); return; }
         if (this.tsub === 'credits') { if (k === 'ok' || k === 'back') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
         if (k === 'back') { if (this.tsub === 'options') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
-        if (k === 'ok') { const s = this.items()[this.menuSel]; if (s && (s.startsWith('DIFFICULTY') || s.startsWith('VOLUME'))) return this.menuKey('right'); if (s === 'OPTIONS') { this.tsub = 'options'; this.menuSel = 0; B.sound('ok'); return; } if (s === 'CREDITS') { this.tsub = 'credits'; B.sound('ok'); return; } if (s === 'BACK') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); return; } }
+        if (k === 'ok') { const s = this.items()[this.menuSel]; if (s && (s.startsWith('DIFFICULTY') || /^(MASTER|MUSIC|AMBIENCE|EFFECTS)/.test(s))) return this.menuKey('right'); if (s === 'CONTROLS') { this.from = 'title'; this.state = 'controls'; this.sel = 0; B.sound('ok'); return; } if (s === 'SETTINGS') { this.tsub = 'options'; this.menuSel = 0; B.sound('ok'); return; } if (s === 'CREDITS') { this.tsub = 'credits'; B.sound('ok'); return; } if (s === 'BACK') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); return; } }
       }
       const it = this.items(); if (!it.length) return;
       if (k === 'up') { this.menuSel = (this.menuSel + it.length - 1) % it.length; B.sound('ui'); }
@@ -151,14 +166,15 @@
       else if (k === 'left' || k === 'right') {
         const d = k === 'right' ? 1 : -1, s = it[this.menuSel] || '';
         if (this.state === 'title' && s.startsWith('DIFFICULTY')) { const L = ['easy', 'normal', 'hard']; SETTINGS.difficulty = L[(L.indexOf(SETTINGS.difficulty) + d + 3) % 3]; saveSettings(); B.sound('ui'); }
-        if (this.state === 'title' && s.startsWith('VOLUME')) { SETTINGS.volume = Math.max(0, Math.min(1, Math.round((SETTINGS.volume + d * 0.1) * 10) / 10)); A.setVol(SETTINGS.volume); saveSettings(); B.sound('ui'); }
+        const VK = { MASTER: 'master', MUSIC: 'music', AMBIENCE: 'amb', EFFECTS: 'sfx' }, vk = VK[s.split(' ')[0]]; if (this.state === 'title' && vk) { const v = SETTINGS.vol; v[vk] = Math.max(0, Math.min(1, Math.round((v[vk] + d * 0.1) * 10) / 10)); v.set = 1; A.setCat(vk, v[vk]); saveSettings(); B.sound('ui'); }
       } else if (k === 'ok') {
         B.sound('ok'); const s = it[this.menuSel];
-        if (s === 'NEW GAME') { B.Save.reset(); this.toLab('YOUR LABORATORY. USE THE TERMINAL TO ENTER THE FEEDING GROUNDS.'); }
+        if (s === 'NEW GAME') { B.Save.reset(); this.newCampaign(); }
         else if (s === 'CONTINUE') this.toLab();
         else if (s === 'BACK TO THE LAB') this.toLab();
         else if (s === 'BEGIN THE FIRST FIGHT') this.startFight();
         else if (s === 'REMATCH') this.again();
+        else if (s === 'SKIP TUTORIAL') { B.Tutorial.skip(this.S()); }
         else if (s === 'RESUME') { this.state = this.back || 'match'; }
         else if (s === 'CONTROLS') { this.from = this.state; this.state = 'controls'; this.sel = 0; }
         else if (s === 'QUIT TO TITLE') this.toTitle();
@@ -189,6 +205,7 @@
       if (this.state === 'extsum') return this.drawExtSum(ctx);
       if (this.state === 'lab') return B.Lab.draw(ctx, this);
       if (this.state === 'evolve') return B.Lab.drawEvolve(ctx, this);
+      if (this.state === 'cine') return this.drawCine(ctx);
       if (this.state === 'intro') return this.drawIntro(ctx);
       if (this.state === 'card') return this.drawCard(ctx);
       if (this.state === 'training' || (this.state === 'pause' && this.back === 'training')) { this.drawTraining(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
@@ -229,7 +246,7 @@
         const D = this.debug; if (D && (D.hit || D.hurt || D.push || D.anchor || D.terrain || D.cam)) { { const od = this.debug; this.debug = Object.assign({}, od, { cam: false }); this.drawDebug(c, [f], null); this.debug = od; }
           if (D.terrain) { c.strokeStyle = '#f0c030'; h.platforms.forEach(p => c.strokeRect(p.x0 + 0.5, p.top + 0.5, p.x1 - p.x0, 3)); c.strokeStyle = '#ff8040'; c.beginPath(); c.moveTo(0, h.lv.ground + 0.5); c.lineTo(h.lv.width, h.lv.ground + 0.5); c.stroke(); if (!h.gateOpen) c.strokeRect(h.lv.solids[0].x + 0.5, h.lv.ground - 80 + 0.5, h.lv.solids[0].w, 80); c.strokeStyle = '#4ed08a'; c.strokeRect(h.bounds.l + 0.5, 4.5, h.bounds.r - h.bounds.l, 10); }
           if (D.cam) { c.strokeStyle = '#f0c030'; c.strokeRect(h.cam.x + 0.5, h.cam.y + 0.5, K.W - 1, K.H - 1); c.strokeStyle = '#a06020'; c.strokeRect(h.cam.x + K.W / 2 - h.cam.dead + 0.5, h.cam.y + 20.5, h.cam.dead * 2, K.H - 40); } } }] });
-      ctx.restore(); R.huntHud(ctx, this);
+      ctx.restore(); R.huntHud(ctx, this); if (this.state === "hunt" && B.Tutorial) B.Tutorial.draw(ctx, this, "hunt");
     }
     drawTraining(ctx) {
       const tr = this.train, f = tr.f, o = tr.org, cx = this.cam.ix; let ox = 0, oy = 0; if (tr.shakeT > 0 && tr.shakeAmp) { ox = (tr.frame * 7) % (tr.shakeAmp * 2 + 1) - tr.shakeAmp; oy = (tr.frame * 5) % (tr.shakeAmp * 2 + 1) - tr.shakeAmp; }
@@ -286,15 +303,16 @@
       // darkening: heavy at top and bottom, the pit stays visible in the middle; slow red flicker behind the logo
       let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,4,6,0.92)'); g.addColorStop(0.42, 'rgba(8,4,6,0.55)'); g.addColorStop(0.7, 'rgba(8,4,6,0.45)'); g.addColorStop(1, 'rgba(8,4,6,0.94)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       const fl = 0.16 + 0.05 * Math.sin(T / 23) + 0.03 * Math.sin(T / 7.3); g = ctx.createRadialGradient(240, 48, 8, 240, 48, 190); g.addColorStop(0, 'rgba(190,28,20,' + fl + ')'); g.addColorStop(1, 'rgba(190,28,20,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
+      for (let i = 0; i < 30; i++) { const x = (i * 71 + T * (0.15 + (i % 5) * 0.06)) % 480, y = (i * 53 - T * (0.1 + (i % 3) * 0.05) + 2700) % 270; ctx.fillStyle = 'rgba(255,190,110,' + (0.18 + 0.16 * Math.sin(T * 0.03 + i)).toFixed(2) + ')'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
       this.drawLogo(ctx, 22, T);
       if (this.tsub === 'splash') {
         if (Math.floor(T / 30) % 2 === 0) R.text(ctx, 'PRESS ANY KEY', 240, 178, '#ffe08a', { align: 'center', outline: true });
         R.text(ctx, "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, 206, '#a8905a', { align: 'center' });
       } else if (this.tsub === 'credits') {
-        const L = ['BRED TO KILL', '', 'PIXEL ART AND ANIMATION: PIXELLAB (AI-ASSISTED)', 'SKELETON ANIMATION, ENVIRONMENTS, CROWD: PIXELLAB', 'ENGINE: PLAIN HTML5 CANVAS, NO DEPENDENCIES', 'SOUND: GENERATED IN-ENGINE', '', 'THANK YOU FOR PLAYING'];
+        const L = ['BRED TO KILL', '', 'PIXEL ART AND ANIMATION: PIXELLAB (AI-ASSISTED)', 'SKELETON ANIMATION, ENVIRONMENTS, CROWD: PIXELLAB', 'ENGINE: PLAIN HTML5 CANVAS, NO DEPENDENCIES', 'SOUND AND MUSIC: SYNTHESIZED IN-ENGINE, NO SAMPLES', '', 'THANK YOU FOR PLAYING'];
         L.forEach((s, i) => R.text(ctx, s, 240, 110 + i * 12, i === 0 ? '#f5b53a' : '#d8d0c0', { align: 'center' })); R.text(ctx, 'ENTER / ESC  BACK', 240, 232, '#6a5a50', { align: 'center' });
       } else {
-        const it = this.items(), top = 126, gap = 18; R.text(ctx, this.tsub === 'options' ? 'OPTIONS' : "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, top - 18, this.tsub === 'options' ? '#f5b53a' : '#8a7a68', { align: 'center' });
+        const it = this.items(), gap = it.length > 5 ? 15 : 18, top = it.length > 5 ? 126 : 124; R.text(ctx, this.tsub === 'options' ? 'SETTINGS' : "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, top - 18, this.tsub === 'options' ? '#f5b53a' : '#8a7a68', { align: 'center' });
         it.forEach((s, i) => {
           const sel = i === this.menuSel, y = top + i * gap, col = sel ? '#ffe08a' : '#9a8460'; this.hits.push({ x: 110, y: y - 5, w: 260, h: 17, i });
           if (sel) { const w = R.textW(s) + 40, a = 0.35 + 0.1 * Math.sin(T / 9); ctx.fillStyle = 'rgba(150,24,18,' + a + ')'; ctx.fillRect(240 - w / 2, y - 4, w, 15); ctx.fillStyle = 'rgba(255,200,90,0.5)'; ctx.fillRect(240 - w / 2, y - 4, w, 1); ctx.fillRect(240 - w / 2, y + 10, w, 1); const o = Math.floor(2 + Math.sin(T / 8) * 1.5); R.text(ctx, '>', 240 - w / 2 + 8 - o, y, '#ff6a3a'); R.text(ctx, '<', 240 + w / 2 - 14 + o, y, '#ff6a3a'); }
@@ -302,7 +320,7 @@
         });
         R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : this.tsub === 'options' ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 232, '#6a5a50', { align: 'center' });
       }
-      R.text(ctx, 'PHASE 3  -  THE LABORATORY      V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
+      R.text(ctx, 'V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
       if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
     }

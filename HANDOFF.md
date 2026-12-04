@@ -1,6 +1,6 @@
 # BRED TO KILL - handoff for the next Claude
 
-*Champions aren't born. They're bred.* A retro 2D fighting / monster-breeding game. Plain HTML5 canvas, 480x270 native, 60 Hz fixed step, no dependencies, no runtime AI calls. State at this handoff: **build v51**, branch `feature/bred-to-kill-combat` (pushed), `main` is older.
+*Champions aren't born. They're bred.* A retro 2D fighting / monster-breeding game. Plain HTML5 canvas, 480x270 native, 60 Hz fixed step, no dependencies, no runtime AI calls. State at this handoff: **build v57**, branch `feature/bred-to-kill-combat` (pushed), `main` is older.
 
 - Live: https://jafetmora79-lab.github.io/Game-attempt-2/  (dev room `/dev.html`, Butcher animation review `/butcher_review.html`)
 - **Repo rename:** the GitHub repo is being renamed `Game-attempt-2` -> `bred-to-kill`. Until the user confirms it is done, every URL and remote above still uses the old name. After the rename: `git remote set-url origin https://github.com/jafetmora79-lab/bred-to-kill`, set `PAGES_BASE` in `tools/pub.sh` (or the env) to `https://jafetmora79-lab.github.io/bred-to-kill`, `git -C ~/btk-pages remote set-url origin <same url>`, and replace the old URL in README/docs (`grep -rn Game-attempt-2`). GitHub redirects git remotes, but Pages URLs do NOT redirect.
@@ -19,7 +19,7 @@
 ```powershell
 python -m http.server 8123      # in the repo, then open http://localhost:8123/ and /dev.html
 node tools/sim_test.js; node tools/accept_test.js; node tools/lab_test.js; node tools/campaign_test.js
-node tools/butcher_test.js; node tools/ui_smoke.js; node tools/reach_test.js; node tools/hunt_test.js
+node tools/butcher_test.js; node tools/ui_smoke.js; node tools/reach_test.js; node tools/hunt_test.js; node tools/narrative_test.js
 ```
 All headless (Node, no deps). Run them all before a release; each prints `ALL PASSED`.
 
@@ -50,11 +50,23 @@ Key: **never print, commit or paste it.** Scripts read it from the file named in
 ## Other tools
 `tools/build_ui.py` (bakes fonts/UI atlases), `build_forms.py`, `build_sprites.py`, `extract_*.py`, `audit_anims.py`, `audit_hitboxes.py`, `concept_guides.py`, `arena*`. Python deps: Pillow, numpy. LibreSprite is only a manual option; nothing here automates it.
 
+## Phase 6 systems (narrative, cinematic, tutorial, audio) - details in `docs/PHASE_6_REPORT.md` and `docs/AUDIO.md`
+- **Cinematic sequencer** `src/cine.js` + `data/cinematics.js`: state `cine`, `game.beginCine(id, onDone)`, definitions in `B.Cine.defs`. New-campaign intro = `intro` (5 scenes, 34 s). `game.newCampaign()` in main.js starts it, then `Tutorial.enterLab`.
+- **Terminal messages** `data/messages.js` + `src/msgs.js` (MAIL tab in the terminal): data entries with a `when` predicate; save `msgs`.
+- **Tutorial state machine** `src/tutorial.js`: ordered flags set by real events, current step = first unset flag; save `tut`. Legacy saves = off. Anticipation (`T.anticipate/stepAnt/drawAnt`) and the analysis report (`T.afterEvolve/drawAnalysis`) live there too. Objectives come through `Lab.objective()`.
+- **Lab power** `L.power/L.powerTarget/L.drawPower/L.stepPower`; **dust** `L.dust`.
+- **Audio** `src/audio.js` fully synthesized (no files, no licences): 4 buses, 5 ambience scenes, crowd sounds, scene switching in `Game.audioTick()`. **Never claim the audio sounds good without a human listening.**
+- Tests: add `node tools/narrative_test.js` to the list above.
+
+## Cloud-doable vs needs local tools
+- Cloud-doable (pure code/data/docs): new messages, new cinematics from existing art, tutorial wording, balance, tests, further audio synthesis, UI polish, the new-opponent framework wiring once art exists, publishing via `tools/pub.sh`.
+- Needs local asset tools or paid generators: any new sprite sheets (PixelLab key, LibreSprite/Pillow pipelines), Butcher-style procedural rigs (`tools/butcher_*.py`, Pillow+numpy), new environment art, hand-painted in-betweens. Audio needs a human ear either way.
+
 ## Docs
 `docs/PHASE_*_REPORT.md` (what each phase delivered and its limits), `docs/UI_OVERHAUL_REPORT.md`, `docs/ASSET_MANIFEST.md`, `docs/ANIMATION_AUDIT.md`, `docs/HITBOX_AUDIT.md`, screenshots in `docs/screenshots/`.
 
 ## Known limitations / good next steps
 - Butcher: raised blade in the overhead reads as a crest at 1x; leg joints ragged at deep bends; no hand-painted in-betweens; charge feet cannot be planted (engine-driven). Blood particles are subtle against the floor.
 - Not tested on a real touch device; adaptation icons are generic; lab level upgrades do not add props to the room.
-- Next campaign content (only when the user asks): Sister Vesper (round 03), the Experiment, the Champion, new sectors, lab expansion/bigger chambers. The framework for all of these exists; Stage IV is already unlockable by beating the Butcher.
+- Phase 6 gaps: lab fans/terminal-activation animation, Feeding Grounds visual extras, audio mix needs a human listen, tutorial not hand-played end to end. Next campaign content (only when the user asks): Sister Vesper (round 03), the Experiment, the Champion, new sectors, lab expansion/bigger chambers. The framework for all of these exists; Stage IV is already unlockable by beating the Butcher.
 - Environment notes from the previous session: Windows, Git Bash + PowerShell; the browser preview pane could not reach a server started by Bash until it was allowed (use a local `python -m http.server` and navigate to `http://localhost:8123`).

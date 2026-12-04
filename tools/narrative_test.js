@@ -1,0 +1,62 @@
+// Narrative phase: save validity, tutorial flag machine (order independence, legacy saves, skip), terminal messages, cinematic definition sanity. Headless.
+global.window = global; Math.random = (() => { let s = 7; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
+const noop = () => {}; const mkctx = () => new Proxy({}, { get: (t, k) => k === 'drawImage' || typeof k === 'symbol' ? noop : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
+global.document = { createElement: () => ({ width: 0, height: 0, getContext: mkctx }) }; global.Image = function () { this.width = 10; this.height = 10; };
+require('../data/creatures.js'); require('../data/forms.js'); require('../data/roster.js'); require('../src/combat.js'); require('../data/lab.js'); require('../data/contracts.js'); require('../src/enemy.js');
+const B = window.BTK; B.K = B.K || { W: 480, H: 270 }; let played = []; B.sound = n => played.push(n);
+B.Render = { img: {}, panel: noop, text: noop, textW: s => String(s).length * 6, tinted: noop, slice: noop, portrait: noop };
+B.Audio = { crowd: noop }; B.Input = { label: a => a.toUpperCase() };
+const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; }, removeItem: k => delete st[k] };
+require('../src/save.js'); require('../src/lab.js'); require('../src/ui.js'); require('../src/labui.js'); require('../data/messages.js'); require('../src/msgs.js'); require('../src/tutorial.js');
+B.Game = function () {}; B.Game.prototype = {}; B.UI.notify = noop; require('../src/cine.js'); require('../data/cinematics.js');
+const L = B.Lab, T = B.Tutorial, M = B.Msgs; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+
+// --- save validity: CONTINUE only for a real campaign save
+localStorage.removeItem('btk.save.v1'); ok(!B.Save.has(), 'no save -> no CONTINUE');
+localStorage.setItem('btk.save.v1', '{}'); ok(!B.Save.has(), 'empty object is not a campaign');
+localStorage.setItem('btk.save.v1', 'garbage'); ok(!B.Save.has(), 'corrupt data is not a campaign');
+B.Save.reset(); ok(B.Save.has(), 'a fresh campaign is a valid save');
+
+// --- legacy save: no tutorial, no message spam, nothing to unlock twice
+let d = L.d(); delete d.tut; delete d.msgs; d.extractions = 2; d.hunts = 2;
+ok(!T.active(d) && d.tut.legacy === 1, 'existing save: tutorial off, marked legacy');
+let fresh = M.check(); ok(fresh.length > 0 && M.unread(d) === 0, 'legacy: eligible messages unlock silently and count as read');
+played = []; M.check(); ok(played.length === 0, 'second check unlocks nothing');
+
+// --- new campaign: tutorial runs, diagnostic message arrives
+B.Save.reset(); d = L.d(); T.begin(d); ok(T.active(d) && T.cur(d) === 'opened', 'tutorial starts at the inspect step');
+fresh = M.check(); ok(fresh.some(m => m.id === 'diag007') && played.includes('msg'), 'diagnostic report arrives with a message sound');
+ok(M.unread(d) === 1, 'it is unread until opened'); M.read(d, 'diag007'); ok(M.unread(d) === 0, 'reading clears the indicator');
+
+// --- flag machine: out-of-order play never traps, later flags complete earlier steps
+T.mark(d, 'hunting'); ok(T.cur(d) === 'moved', 'starting a hunt completes inspect/read/terminal');
+T.mark(d, 'attacked'); ok(T.cur(d) === 'collected' && d.tut.f.moved && d.tut.f.jumped, 'attacking implies moving and jumping');
+T.mark(d, 'extracted'); ok(T.cur(d) === 'fed', 'extraction completes collection');
+T.mark(d, 'fed'); T.mark(d, 'evolved'); ok(T.cur(d) === 'invited', 'feeding then evolving leaves only the invitation');
+ok(T.info(d).obj && T.info(d).target === 'terminal', 'the last step points at the terminal');
+T.mark(d, 'invited'); ok(!T.active(d) && d.tut.done, 'tutorial ends after the invitation is read');
+let before = JSON.stringify(d.tut); T.mark(d, 'opened'); ok(JSON.stringify(d.tut) === before || !T.active(d), 'completed steps never come back');
+
+// --- skip is permanent and never grants anything
+B.Save.reset(); d = L.d(); T.begin(d); const money = d.money, invS = JSON.stringify(d.inv); T.skip(d);
+ok(!T.active(d) && d.money === money && JSON.stringify(d.inv) === invS, 'skip turns it off and grants nothing');
+ok(T.info(d) === null, 'no prompts after skipping');
+
+// --- milestone messages come from real requirements
+B.Save.reset(); d = L.d(); T.begin(d); M.check();
+ok(!d.msgs.evo2 && !d.msgs.invitePit, 'no evolution or invitation message at the start');
+d.stage = 2; L.lab().seenEvo = L.lab().seenEvo || {}; M.check(); ok(d.msgs.evo2, 'reaching Stage II unlocks the analysis message');
+ok(d.msgs.invitePit, 'and the real first-fight requirement unlocks the championship invitation');
+const inv = B.MESSAGES.find(m => m.id === 'invitePit').text, ev = B.MESSAGES.find(m => m.id === 'evo2').text;
+ok(/registered for preliminary biological combat/.test(inv) && /The Pit/.test(inv) && /GENETIC ANALYSIS COMPLETE/.test(ev), 'message wording matches the brief');
+ok(B.MESSAGES.every(m => m.text.length < 260 && !/stage (iii|iv|v)\b|butcher|vesper/i.test(m.text)), 'messages fit their box and reveal no future form or opponent');
+d.beaten = ['leech']; M.check(); ok(d.msgs.winDebut, 'winning the debut unlocks the result message');
+
+// --- cinematic definition
+const def = B.Cine.defs.intro, total = B.Cine.total(def) / 60;
+ok(def.scenes.length === 5, 'intro has five scenes'); ok(total >= 30 && total <= 40, 'intro runs ' + total.toFixed(1) + ' s (30-40 s)');
+ok(def.scenes.every(s => (s.sfx || []).every(e => e.t < s.dur) && (s.text || []).every(x => x.t0 < s.dur)), 'every sound and text event falls inside its scene');
+ok(def.scenes.every(s => (s.layers || []).every(l => !l.def || ['leech', 'stage'].includes(l.def))), 'only approved art: the Leech and the Stage I specimen');
+let done = null; const gm = Object.create(B.Game.prototype); gm.state = 'x'; gm.t = 0; gm.beginCine('intro', s => { done = s; }); ok(gm.state === 'cine', 'cinematic starts'); gm.skipCine(); ok(done === true && !gm.cine, 'skip ends it immediately and reports skipped');
+gm.beginCine('intro', s => { done = s; }); for (let i = 0; i < B.Cine.total(def) + 5; i++) gm.stepCine(); ok(done === false, 'it also ends by itself');
+console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

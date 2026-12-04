@@ -174,7 +174,7 @@
     evaded(def) { if (def.state === 'ko') return; this.stats[def.side].evades++; this.pop(def, 'EVADED', '#d8d0c0'); }
     get timeLeft() { return Math.max(0, Math.ceil(this.cfg.timer - this.fightFrames / 60)); }
     step(inA, inB) {
-      this.frame++; this.updateFx();
+      this.frame++; this.updateFx(); this.fighters.forEach(f => { if (f.def.drips) this.bladeFx(f); });
       const F = this.fighters, none = B.emptyInput();
       if (this.phase === 'intro') { if (++this.pt >= 130) { this.phase = 'count'; this.pt = 0; } F.forEach((f, i) => f.update(none, F[1 - i])); return; }
       if (this.phase === 'count') {
@@ -259,6 +259,20 @@
       this.result = { winner: w, timeout: true }; this.phase = 'ko'; this.koT = 60;
       if (w >= 0) { this.fighters[w].state = 'win'; this.fighters[w].vx = 0; }
       this.sfx('bell');
+    }
+    /** blood thrown off the cleavers (creatures with `drips` + `tips` data): a spray along the swing on the listed frames, a splash where a blade lands, a slow drip at rest */
+    bladeFx(f) {
+      const d = f.def, T = d.tips && d.tips[f.anim], R = Math.random, cols = ['#c42a2a', '#e8342e', '#8a1018'], face = f.facing || 1, m = this;
+      const at = (t, i) => [f.x + face * t[i][0], f.y + t[i][1]];
+      if (f.state === 'move' && T) {
+        const mv = f.moveDef, fr = mv.seq[f.seq], pf = mv.seq[Math.max(0, f.seq - 1)], list = (d.drips[f.moveId] || []), splat = (d.splat && d.splat[f.moveId]) || [];
+        const arms = f.moveId === 'special1' ? ['R', 'L'] : ['R'];
+        if (list.includes(f.seq)) arms.forEach(a => { const t = T[a]; if (!t[fr]) return; const [x, y] = at(t, fr), vx = (t[fr][0] - t[pf][0]) * 0.16 * face, vy = (t[fr][1] - t[pf][1]) * 0.16;
+          for (let i = 0; i < 3; i++) m.particles.push({ x, y, vx: vx + (R() - 0.5) * 1.4, vy: vy - R() * 1.2, life: 20 + R() * 16, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2 }); });
+        if (splat.includes(f.seq) && f.tick === 0) { const [x, y] = at(T.R, fr); for (let i = 0; i < 9; i++) m.particles.push({ x, y: y - 1, vx: (R() - 0.2) * 2.6 * face, vy: -(R() * 2.8 + 0.6), life: 24 + R() * 18, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2 }); }
+      } else if (f.state !== 'ko' && d.tips && d.tips.idle && (m.frame + (f.side ? 11 : 0)) % 26 === 0 && R() < 0.8) {
+        const t = d.tips.idle[(R() * 8) | 0], a = R() < 0.5 ? 'R' : 'L'; m.particles.push({ x: f.x + face * t[a][0], y: f.y + t[a][1] - 2, vx: 0, vy: 0.3, life: 18 + R() * 8, col: cols[(R() * 3) | 0], s: 2 });
+      }
     }
     burst(x, y, dir, n, col, size) {
       for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: dir * (0.6 + Math.random() * 2.4) + (Math.random() - 0.5) * 1.2, vy: -(Math.random() * 2.6 + 0.4), life: 22 + Math.random() * 18, col, s: Math.random() < 0.3 ? size + 1 : size });

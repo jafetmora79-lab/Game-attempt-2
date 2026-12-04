@@ -39,3 +39,6 @@ No hand-edited pixels. Algorithmic fix: the cleaver tips used to sink up to 15 p
 - Limbs are rotated whole (no inbetween redraws), so fast strikes look stiff on single frames.
 - Intro art is a still image drifting over a still background (by design, no PixelLab).
 - Sister Vesper, new sectors and lab expansion are untouched.
+
+## v51: blood off the cleavers
+Canvas particles (`Match.bladeFx` in `src/combat.js`, data in `data/butcher.js` `drips`/`splat` and generated `data/butcher_fx.js` from `tools/butcher_tips.py`): red droplets fly off the blade tips along the swing on the attack, overhead, sweep and charge frames, a splash where the overhead and sweep blades land, and a slow drip from the blades at rest. Pure code, 0 credits.

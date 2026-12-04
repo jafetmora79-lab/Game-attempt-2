@@ -10,18 +10,26 @@ def save(im, n): im.save(O + n)
 # ---------------- bitmap fonts: PixelOperator rendered without anti-aliasing, white on transparent ----------------
 meta = {}
 def font_atlas(ttf, size, name, bold=False):
-    f = ImageFont.truetype(ttf, size); chars = [chr(c) for c in range(32, 127)]
-    ws = [max(1, int(round(f.getlength(ch)))) + (1 if bold else 0) for ch in chars]; h = size + 3; W = sum(w + 1 for w in ws)
-    im = Image.new('RGBA', (W, h), (0, 0, 0, 0)); x = 0; xs = []
-    for ch, w in zip(chars, ws):
-        m = Image.new('1', (w + 1, h), 0); ImageDraw.Draw(m).text((0, 0), ch, font=f, fill=1)
-        for yy in range(h):
-            for xx in range(w + 1):
-                if m.getpixel((xx, yy)) or (bold and xx > 0 and m.getpixel((xx - 1, yy))): im.putpixel((x + xx, yy), (255, 255, 255, 255))
-        xs.append((x, w)); x += w + 1
+    """glyphs are trimmed to their ink so spacing is a uniform 1px; bold doubles the stroke horizontally (readable at small sizes)"""
+    f = ImageFont.truetype(ttf, size); chars = [chr(c) for c in range(32, 127)]; h = size + 3; glyphs = []
+    for ch in chars:
+        wmax = int(round(f.getlength(ch))) + 3; m = Image.new('1', (wmax, h), 0); ImageDraw.Draw(m).text((0, 0), ch, font=f, fill=1)
+        cols = [x for x in range(wmax) if any(m.getpixel((x, y)) for y in range(h))]
+        if not cols: glyphs.append((None, 2 if ch == ' ' else 1)); continue
+        x0, x1 = min(cols), max(cols); g = Image.new('RGBA', (x1 - x0 + 1 + (1 if bold else 0), h), (0, 0, 0, 0))
+        for y in range(h):
+            for x in range(x0, x1 + 1):
+                if m.getpixel((x, y)):
+                    g.putpixel((x - x0, y), (255, 255, 255, 255))
+                    if bold: g.putpixel((x - x0 + 1, y), (255, 255, 255, 255))
+        glyphs.append((g, g.width))
+    W = sum(gw + 1 for _, gw in glyphs); im = Image.new('RGBA', (W, h), (0, 0, 0, 0)); x = 0; xs = []
+    for g, gw in glyphs:
+        if g is not None: im.alpha_composite(g, (x, 0))
+        xs.append((x, gw)); x += gw + 1
     save(im, name + '.png'); meta[name] = {'h': h, 'glyphs': xs}
 font_atlas('fonts/PixelOperator8.ttf', 8, 'font_small', True)
-font_atlas('fonts/PixelOperator-Bold.ttf', 16, 'font_big')
+font_atlas('fonts/PixelOperator-Bold.ttf', 16, 'font_big', False)
 # ---------------- frames ----------------
 def bevel_frame(w, h, hole, ink='k0', hi='c4', mid='c2', lo='c1'):
     im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)

@@ -42,8 +42,8 @@
     ctx.fillStyle = 'rgba(200,255,220,0.14)'; ctx.fillRect(386, 106 + ((t >> 1) % 30), 70, 2);
     if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 4, s.y + 4, 4, 4); }
   }
-  function chamber(ctx, g, t, evo) {
-    const r = tankRect, d = evo ? null : B.STAGES[L.stage()], glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
+  function chamber(ctx, g, t, evo, def) {
+    const r = tankRect, d = evo ? null : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
     ctx.fillStyle = `rgba(4,40,24,${0.22 + 0.04 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(r.x + 20, r.y + r.h - 4, r.w - 40, 2);
@@ -115,6 +115,11 @@
     ctx.fillStyle = 'rgba(80,220,150,0.10)'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(x + 8, y + h - 9, w - 16, 3); spriteOf(ctx, def, x + w / 2, y + h - 8, t);
     ui.bub.forEach(b => { const bx = x + 6 + ((b.x * 7) % (w - 12)), by = y + h - ((b.y * 3) % (h - 8)); ctx.fillStyle = 'rgba(190,255,220,0.5)'; ctx.fillRect(Math.round(bx), Math.round(by), b.r, b.r); }); ctx.restore();
   }
+  /** the real animated containment tank (painted glass, glow, bubbles, the creature's idle loop) cropped into a panel */
+  function tankView(ctx, g, def, x, y, w, h, dim) {
+    const sx = TCX - (w >> 1), sy = TBASE + 20 - h; U.inset(ctx, x - 1, y - 1, w + 2, h + 2, '#000'); ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(x - sx, y - sy);
+    ctx.drawImage(BG, 0, 0); chamber(ctx, g, ui.t, null, def); ctx.restore(); if (dim) { ctx.fillStyle = 'rgba(8,4,6,' + dim + ')'; ctx.fillRect(x, y, w, h); }
+  }
   function objective() {
     const d = L.d(), ev = L.evoStatus(), inv = L.inv(), st = L.stage(), lab = L.lab();
     if (!d.hunts) return { text: 'Use the computer terminal to enter the Feeding Grounds and hunt for materials.', target: 'terminal', tab: 'hunt' };
@@ -153,8 +158,8 @@
     tabs(ctx, [['status', 'STATUS'], ['feed', 'FEED'], ['evolve', 'EVOLVE']], tab, id => { ui.tab.chamber = id; });
     const gn = ev.final ? 1 : C.evolve[s].growth;
     if (tab === 'status') {
-      window_(ctx, d, x0, IN.y, 104, 138, ui.t); U.inset(ctx, x0, IN.y + 142, 104, 24); T(ctx, 'STAGE ' + ROMAN[s], x0 + 52, IN.y + 147, UC.amb, { align: 'center' }); T(ctx, d.title.toLowerCase().replace(/^./, c => c.toUpperCase()), x0 + 52, IN.y + 157, UC.txt, { align: 'center', shadow: false });
-      const rx = x0 + 114, rw = IN.w - 114, st = L.statLines(d), mxs = L.statLines(B.STAGES[6]); let y = IN.y;
+      tankView(ctx, g, d, x0, IN.y, 140, 142); U.inset(ctx, x0, IN.y + 146, 140, 22); T(ctx, 'STAGE ' + ROMAN[s] + '  ' + d.title.toLowerCase().replace(/^./, c => c.toUpperCase()), x0 + 70, IN.y + 153, UC.amb, { align: 'center' });
+      const rx = x0 + 150, rw = IN.w - 150, st = L.statLines(d), mxs = L.statLines(B.STAGES[6]); let y = IN.y;
       U.heading(ctx, 'STATISTICS', rx, y, rw); y += 15;
       [['Health', 'health', st.health / mxs.health, '' + st.health], ['Strength', 'strength', st.strength / Math.max(1, mxs.strength), '' + st.strength], ['Armor', 'armor', st.armor / 12, st.armor + '%'], ['Agility', 'agility', st.agility / mxs.agility, st.agility.toFixed(2)]].forEach(([n, k, f, txt]) => {
         T(ctx, n, rx, y, UC.dim); U.bar(ctx, rx + 54, y + 1, rw - 54 - 40, 6, Math.min(1, f), U.GREEN, { key: 'st' + k }); T(ctx, txt, rx + rw, y, UC.txt, { align: 'right' }); U.tipAt(rx, y - 2, rw, 12, STAT_TIP[k]); y += 13; });
@@ -176,7 +181,7 @@
     } else {
       if (ev.final) { U.inset(ctx, x0, IN.y, IN.w, 60); T(ctx, 'FINAL FORM REACHED', x0 + IN.w / 2, IN.y + 20, UC.amb, { align: 'center' }); T(ctx, 'Nothing lies beyond the Aberration.', x0 + IN.w / 2, IN.y + 34, UC.dim, { align: 'center' }); return p.done(); }
       const nx = B.STAGES[ev.next], now = L.statLines(d), nxt = L.statLines(nx), lx = x0, y = IN.y;
-      window_(ctx, d, lx, y, 76, 92, ui.t); ctx.drawImage(U.icon('stage'), lx + 80, y + 38); ctx.save(); ctx.translate(lx + 80, y + 40); ctx.restore(); window_(ctx, nx, lx + 94, y, 76, 92, ui.t, ev.ok ? '#2a2a10' : '#1a1a1a');
+      tankView(ctx, g, d, lx, y, 76, 92); ctx.drawImage(U.icon('stage'), lx + 80, y + 38); tankView(ctx, g, nx, lx + 94, y, 76, 92, ev.ok ? 0 : 0.35);
       T(ctx, 'Stage ' + ROMAN[s], lx + 38, y + 96, UC.txt, { align: 'center', shadow: false }); T(ctx, 'Stage ' + ROMAN[ev.next], lx + 132, y + 96, ev.ok ? UC.hi : UC.dim, { align: 'center', shadow: false });
       let yy = y + 105; U.heading(ctx, 'IMPROVEMENTS', lx, yy, 170); yy += 14;
       [['Health', now.health, nxt.health, ''], ['Strength', now.strength, nxt.strength, ''], ['Armor', now.armor, nxt.armor, '%'], ['Agility', now.agility, nxt.agility, '']].forEach(([n, a, b, u]) => { const dlt = Math.round((b - a) * 100) / 100; T(ctx, n, lx, yy, UC.dim); T(ctx, a + u + ' > ' + b + u, lx + 58, yy, UC.txt); T(ctx, (dlt >= 0 ? '+' : '') + dlt + u, lx + 170, yy, dlt > 0 ? UC.grn : UC.mute, { align: 'right' }); yy += 10; });

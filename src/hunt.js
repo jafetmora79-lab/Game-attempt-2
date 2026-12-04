@@ -93,9 +93,9 @@
     get heldValue() { return B.MAT_ORDER.reduce((n, k) => n + (this.held[k] || 0) * B.MATERIALS[k].price, 0); }
     // ---------------------------------------------------------------- combat
     playerHits() {
-      const f = this.f; if (!f.activeNow) return; const mv = f.moveDef, wb = B.boxWorld(mv.box, f.x, f.y - f.lift, f.facing);
+      const f = this.f; if (!f.activeNow) return; const mv = f.moveDef, wb0 = B.boxWorld(mv.box, f.x, f.y - f.lift, f.facing), wb = { x: wb0.x - (f.facing < 0 ? 12 : 0), y: wb0.y - 8, w: wb0.w + 12, h: wb0.h + 16 };   // generous reach: biting a fleeing organism has to feel fair
       for (const e of this.enemies) {
-        if (this.hitSet.has(e.id) || e.dead) continue; const hb = e.hurt(), sh = e.sealed ? e.shell() : null;
+        if (this.hitSet.has(e.id) || e.dead) continue; const hb0 = e.hurt(), sh = e.sealed ? e.shell() : null, pad = b => b && { x: b.x - 7, y: b.y - 10, w: b.w + 14, h: b.h + 18 }, hb = pad(hb0);
         if (hb && B.boxOverlap(wb, hb)) {
           this.hitSet.add(e.id); if (this.tele) { const id = f.moveId; if (id === 'special1' || id === 'special2') this.tele.special++; else if (id === 'attack') this.tele.regular++; } const dmg = mv.dmg * this.cfg.dmgMul, dead = e.damage(dmg, f.facing); this.hitstop = 3; this.shake(dead ? 2 : 1); f.bio = Math.min(f.stats.bio, f.bio + 2);
           this.burst(e.x, e.y - 14, f.facing, dead ? 14 : 7, e.type === 'skitter' ? '#a02870' : '#9c1c1c', dead ? 2 : 1); this.sfx(dead ? 'hitheavy' : 'hit'); this.pop(e, '-' + dmg, '#ffe08a');

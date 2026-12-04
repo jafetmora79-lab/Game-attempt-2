@@ -4,7 +4,7 @@
   const B = window.BTK;
   // W/H = what the player sees (view); WW = the whole arena (world). MAXSEP keeps both fighters inside one view.
   const K = B.K = { W: 480, H: 270, WW: 1200, GROUND: 236, LEFT: 40, RIGHT: 1160, MAXSEP: 380, BUF: 6, LAND: 4, COMBO_LIMIT: 3, GB_FRAMES: 46 };
-  const ACTIONS = ['left', 'right', 'jump', 'crouch', 'atk', 'high', 'low', 'block', 'sp1', 'sp2', 'feed', 'evolve'];
+  const ACTIONS = ['left', 'right', 'jump', 'crouch', 'atk', 'high', 'low', 'block', 'sp1', 'sp2', 'feed', 'evolve', 'sprint'];
   B.emptyInput = () => { const i = { pressed: {} }; ACTIONS.forEach(a => { i[a] = false; i.pressed[a] = false; }); return i; };
   const MOVE_OF = { atk: 'attack', high: 'high', low: 'low', sp1: 'special1', sp2: 'special2' };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -82,7 +82,7 @@
           if (--this.stun <= 0 && this.y >= this.ground - 0.01) this.endStun(inp);
           break;
         case 'move': this.runMove(opp); break;
-        case 'air': this.runAir(opp); break;
+        case 'air': this.runAir(opp, inp); break;
         case 'land': this.vx = 0; this.setAnim('crouch'); this.animT = 3; if (--this.stun <= 0) { this.state = 'idle'; this.face(opp); } break;
         default: this.runFree(inp, opp);
       }
@@ -116,14 +116,16 @@
       this.st = Math.min(S.stamina, this.st + S.staminaRegen * (inp.crouch ? 1.3 : 1));
       if (inp.crouch) { this.state = 'crouch'; this.setAnim('crouch'); return; }
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); this.move(this.vx); this.state = 'walk'; this.setAnim('walk'); }
+      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); if (this.m.freeFacing && inp.sprint && this.st > 4) { this.vx *= 1.7; this.st = Math.max(0, this.st - 0.34); this.sprinting = true; } else this.sprinting = false; this.move(this.vx); this.state = 'walk'; this.setAnim('walk'); }
       else { this.state = 'idle'; this.setAnim('idle'); }
     }
     jump(inp) {
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
       Object.assign(this, { state: 'air', vy: -this.stats.jumpV, vx: dir * this.stats.speed * 0.95 }); this.setAnim('jump'); this.animT = 0; this.m.sfx('jump');
     }
-    runAir(opp) {
+    runAir(opp, inp) {
+      // steer in the air: free-facing modes (the hunt) have full air control; fights keep their committed jump
+      if (inp && this.y < this.ground - 0.001 && this.m.freeFacing) { const d = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); if (d) this.vx = d * this.stats.speed * 0.95; }
       this.move(this.vx); this.fall();
       if (this.y >= this.ground - 0.001) { this.state = 'land'; this.stun = K.LAND; this.vx = 0; this.m.sfx('land'); }
     }

@@ -38,14 +38,14 @@
     startHunt(def, o) {
       o = o || {}; const d = this.S(), lv = B.feedingLevel, L = B.Lab; const stage = Math.max(1, def ? B.STAGES.indexOf(def) : d.stage); def = L.bred(B.STAGES[stage]); this.mode = 'hunt';
       const h = this.hunt = new B.Hunt(def, lv, { stage, contract: L.activeContract(), lootMul: Math.max(0.35, 1 - 0.3 * (d.hunts || 0)) * L.lootBonus(), diff: o.diff || 1 });
-      h.f.hp = h.f.stats.hp * L.hp(); h.tele = L.newTele();
+      h.f.hp = h.f.stats.hp * L.hp(); h.tl = L.newTele();
       h.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); h.on('extract', () => this.extract()); h.on('contract', c => { (d.contractsDone = d.contractsDone || []).push(c.id); (d.claim = d.claim || []).push(c.id); d.contract = null; B.Save.save(); });
       this.state = 'hunt'; this.back = 'hunt'; this.t = 0; this.menuSel = 0;
     }
     // ---- extraction: bank what the hunt carried, then the laboratory exchange
     extract() {
       const h = this.hunt, d = this.S(), L = B.Lab, n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1;
-      L.setHp(h.f.hp / h.f.stats.hp); const un = L.commit(h.tele, { alive: true, extracted: true }); B.Save.save(); this.toLab((n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '')); B.sound('ok');
+      L.setHp(h.f.hp / h.f.stats.hp); const un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save(); this.toLab((n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '')); B.sound('ok');
     }
     // ---- laboratory hub (see lab.js / labui.js / data/lab.js)
     toLab(msg) { this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }

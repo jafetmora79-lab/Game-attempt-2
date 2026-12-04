@@ -35,7 +35,7 @@
       this.say('HUNT THE CONTAINMENT BREACH - ' + level.name, 220);
     }
     on(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); } emit(n, ...a) { (this.listeners[n] || []).forEach(f => f(...a)); }
-    sfx(n, v) { this.emit('sfx', n, v); } tele(e) { this.sfx('windup'); this.pop({ x: e.x, y: e.y + 16 }, '!', '#ff3a2a'); } evaded() {} other() { return null; }
+    sfx(n, v) { this.emit('sfx', n, v); } tele(e) { if (!e || typeof e !== "object") return; this.sfx('windup'); this.pop({ x: e.x, y: e.y + 16 }, '!', '#ff3a2a'); } evaded() {} other() { return null; }
     pop(f, text, col) { this.pops.push({ x: f.x, y: f.y - 70, text, col, life: 50 }); }
     say(t, n) { this.notice = { text: t, t: n || 150 }; }
     shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 6; }
@@ -97,7 +97,7 @@
       for (const e of this.enemies) {
         if (this.hitSet.has(e.id) || e.dead) continue; const hb0 = e.hurt(), sh = e.sealed ? e.shell() : null, pad = b => b && { x: b.x - 7, y: b.y - 10, w: b.w + 14, h: b.h + 18 }, hb = pad(hb0);
         if (hb && B.boxOverlap(wb, hb)) {
-          this.hitSet.add(e.id); if (this.tele) { const id = f.moveId; if (id === 'special1' || id === 'special2') this.tele.special++; else if (id === 'attack') this.tele.regular++; } const dmg = mv.dmg * this.cfg.dmgMul, dead = e.damage(dmg, f.facing); this.hitstop = 3; this.shake(dead ? 2 : 1); f.bio = Math.min(f.stats.bio, f.bio + 2);
+          this.hitSet.add(e.id); if (this.tl) { const id = f.moveId; if (id === 'special1' || id === 'special2') this.tl.special++; else if (id === 'attack') this.tl.regular++; } const dmg = mv.dmg * this.cfg.dmgMul, dead = e.damage(dmg, f.facing); this.hitstop = 3; this.shake(dead ? 2 : 1); f.bio = Math.min(f.stats.bio, f.bio + 2);
           this.burst(e.x, e.y - 14, f.facing, dead ? 14 : 7, e.type === 'skitter' ? '#a02870' : '#9c1c1c', dead ? 2 : 1); this.sfx(dead ? 'hitheavy' : 'hit'); this.pop(e, '-' + dmg, '#ffe08a');
           if (dead) this.killed(e);
         } else if (sh && B.boxOverlap(wb, sh)) {      // hits glance off a sealed shell
@@ -116,11 +116,11 @@
     enemiesHit() {
       const f = this.f; if (f.state === 'ko' || this.ko) return;
       for (const e of this.enemies) {
-        const hb = e.hit(); if (e.wasAtk && !hb && !e.struck && !e.dead && Math.abs(e.x - f.x) < e.def.atk.range * 1.6 && f.state !== 'ko' && this.tele) this.tele.evade++; e.wasAtk = !!hb; if (!hb || e.struck) continue; const hurts = f.hurts.map(r => ({ x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 }));
+        const hb = e.hit(); if (e.wasAtk && !hb && !e.struck && !e.dead && Math.abs(e.x - f.x) < e.def.atk.range * 1.6 && f.state !== 'ko' && this.tl) this.tl.evade++; e.wasAtk = !!hb; if (!hb || e.struck) continue; const hurts = f.hurts.map(r => ({ x: r.x0, y: r.y0, w: r.x1 - r.x0, h: r.y1 - r.y0 }));
         if (!hurts.some(r => B.boxOverlap(hb, r))) continue; if (f.invuln > 0) continue; e.struck = true; const dir = e.dir, dmg = Math.max(1, Math.round(e.def.atk.dmg * (1 - (f.stats.armor || 0))));
         const blocking = (f.state === 'block' || f.state === 'blockstun') && (e.x - f.x) * f.facing > 0;
-        if (blocking) { f.hp = Math.max(1, f.hp - dmg * 0.1); f.st = Math.max(0, f.st - dmg * 1.6); f.state = 'blockstun'; f.stun = 8; f.vx = dir * 1.2; this.blocks++; if (this.tele) this.tele.block++; this.pop(f, 'BLOCKED', '#8fb4e0'); this.sfx('block'); if (this.contract && this.contract.kind === 'block' && !this.contractDone) this.progress(1); if (f.st <= 0) f.guardBreak(); continue; }
-        f.hp -= dmg; if (this.tele) this.tele.taken += dmg; f.state = 'hit'; f.stun = 14; f.setAnim('hit'); f.vx = dir * 1.7; f.flash = 3; f.moveId = null; f.lift = 0; f.invuln = CFG.invulnAfterHit; this.hitstop = 3; this.shake(2);
+        if (blocking) { f.hp = Math.max(1, f.hp - dmg * 0.1); f.st = Math.max(0, f.st - dmg * 1.6); f.state = 'blockstun'; f.stun = 8; f.vx = dir * 1.2; this.blocks++; if (this.tl) this.tl.block++; this.pop(f, 'BLOCKED', '#8fb4e0'); this.sfx('block'); if (this.contract && this.contract.kind === 'block' && !this.contractDone) this.progress(1); if (f.st <= 0) f.guardBreak(); continue; }
+        f.hp -= dmg; if (this.tl) this.tl.taken += dmg; f.state = 'hit'; f.stun = 14; f.setAnim('hit'); f.vx = dir * 1.7; f.flash = 3; f.moveId = null; f.lift = 0; f.invuln = CFG.invulnAfterHit; this.hitstop = 3; this.shake(2);
         this.pop(f, '-' + dmg, '#ff3a2a'); this.sfx('hit'); this.burst(f.x, f.y - 16, dir, 6, '#9c1c1c', 1); if (f.hp <= 0) this.knockout();
       }
     }

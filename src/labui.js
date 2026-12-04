@@ -183,11 +183,8 @@
     } else {
       if (ev.final) { U.inset(ctx, x0, IN.y, IN.w, 60); T(ctx, 'FINAL FORM REACHED', x0 + IN.w / 2, IN.y + 20, UC.amb, { align: 'center' }); T(ctx, 'Nothing lies beyond the Aberration.', x0 + IN.w / 2, IN.y + 34, UC.dim, { align: 'center' }); return p.done(); }
       const nx = B.STAGES[ev.next], now = L.statLines(d), nxt = L.statLines(nx), lx = x0, y = IN.y;
-      tankView(ctx, g, d, lx, y, 76, 78); ctx.drawImage(U.icon('stage'), lx + 80, y + 34); tankView(ctx, g, nx, lx + 94, y, 76, 78, ev.ok ? 0 : 0.35);
-      T(ctx, 'Stage ' + ROMAN[s], lx + 38, y + 81, UC.txt, { align: 'center', shadow: false }); T(ctx, 'Stage ' + ROMAN[ev.next], lx + 132, y + 81, ev.ok ? UC.hi : UC.dim, { align: 'center', shadow: false });
-      let yy = y + 92; U.heading(ctx, 'IMPROVEMENTS', lx, yy, 170); yy += 14;
-      [['Health', now.health, nxt.health, ''], ['Strength', now.strength, nxt.strength, ''], ['Armor', now.armor, nxt.armor, '%'], ['Agility', now.agility, nxt.agility, '']].forEach(([n, a, b, u]) => { const dlt = Math.round((b - a) * 100) / 100; T(ctx, n, lx, yy, UC.dim); T(ctx, a + u + ' > ' + b + u, lx + 58, yy, UC.txt); T(ctx, (dlt >= 0 ? '+' : '') + dlt + u, lx + 170, yy, dlt > 0 ? UC.grn : UC.mute, { align: 'right' }); yy += 10; });
-      const neu = (B.FORM_ABILITIES[ev.next] || []).filter(a => !(B.FORM_ABILITIES[s] || []).includes(a)); if (neu.length) U.wrap(ctx, 'New: ' + neu.map(a => ({ block: 'block', high: 'high strike', low: 'low strike', jump: 'jump' }[a] || a)).join(', '), lx, yy + 2, 172, UC.hi, 9);
+      tankView(ctx, g, d, lx, y, 172, 130); T(ctx, 'Stage ' + ROMAN[s] + ' ' + d.title.toLowerCase().replace(/^./, c => c.toUpperCase()), lx + 86, y + 136, UC.txt, { align: 'center', shadow: false });
+      U.wrap(ctx, 'What it becomes stays unknown until it evolves.', lx, y + 152, 172, UC.mute, 9);
       const rx = x0 + 182, rw = IN.w - 182; let ry = IN.y; U.heading(ctx, 'REQUIREMENTS', rx, ry, rw); ry += 15;
       ev.items.forEach(it => { ry += U.req(ctx, rx, ry, rw, it.ok, reqLabel(it), it.lab ? undefined : it.have, it.lab ? undefined : it.need, hintFor(it), it.mat); });
       U.btn(ctx, rx, LIMIT - 24, rw, 22, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.' });

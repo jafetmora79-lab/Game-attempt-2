@@ -59,6 +59,15 @@
       ctx.drawImage(CROWD.sil, x, 0, CROWD.w, h, x - cx, CROWD.y0 - up, CROWD.w, h);
     });
   };
+  /** load one opponent on demand (its animation strips, portrait and intro art); nothing of a future opponent is fetched at startup */
+  R.loadOpponent = async function (def, entry) {
+    if (!def._loaded) {
+      def.sheets = {}; const jobs = Object.keys(def.anims).map(a => load(`${def.dir}${a}.png`).then(im => { def.sheets[a] = im; }));
+      if (def.portrait) { const k = def.portrait.split('/').pop().replace('.png', ''); jobs.push(load(def.portrait).then(im => { R.img[k] = im; })); }
+      await Promise.all(jobs); R.lift([def]); def._loaded = true; R.defs = (R.defs || []).concat([def]);
+    }
+    const it = entry && entry.intro; if (it) { if (!R.img[it.art]) R.img[it.art] = await load(it.art); if (it.bg && !R.img[it.bg]) R.img[it.bg] = await load(it.bg); }
+  };
   R.arena = function (ctx, camX, from, to) {
     for (let i = from || 0; i < (to == null ? 5 : to); i++) { ctx.drawImage(R.img['L' + LAYERS[i]], -Math.round(camX * PARALLAX[i]), 0); if (i === 0) R.crowd(ctx, camX * PARALLAX[0], Math.floor(performance.now() / 16.667)); }
   };

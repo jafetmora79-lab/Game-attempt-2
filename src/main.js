@@ -19,11 +19,11 @@
       In.load(); In.attach(window); A.vol = SETTINGS.volume;
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
       this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); });
-      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'intro') this.skipIntro(); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
-      B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i);
+      B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i && !d.lazy);
       await R.loadAll(all, p => { this.progress = p; }); R.lift(all); await R.loadFeeding(); await R.loadEnemies();
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title'; this.tsub = 'splash';
       if (this.opts.onReady) this.opts.onReady(this);
@@ -64,8 +64,15 @@
     }
     startEvolve() { this.ev = { t: 0, from: 1, to: 2, dur: 13 * B.LAB.evolveTicks, skippable: true }; this.state = 'evolve'; B.sound('guardbreak'); }   // developer room training chamber only
     heroDef(stage) { return B.Lab.bred(B.STAGES[Math.max(1, stage)]); }
+    /** championship fight: load the opponent on demand, play its introduction once per visit to the lab, then launch */
     startFight(entry) {
-      const d = this.S(), L = B.Lab; entry = entry || B.LAB.champ[0]; if (!L.canEnter(entry)) return; this.fightEntry = entry;
+      const L = B.Lab; entry = entry || B.LAB.champ[0]; if (!L.canEnter(entry) || this.loadingOpp) return; const def = B.creatures[entry.creature];
+      if (!def._loaded && def.lazy) { this.loadingOpp = true; B.Lab.say('Loading opponent...'); R.loadOpponent(def, entry).catch(() => {}).then(() => { this.loadingOpp = false; this.startFight(entry); }); return; }
+      if (entry.intro && !(this.introSeen || {})[entry.id]) { this.introSeen = this.introSeen || {}; this.beginIntro(entry); return; }
+      this.launchFight(entry);
+    }
+    launchFight(entry) {
+      const d = this.S(), L = B.Lab; this.fightEntry = entry;
       this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
       this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele();
     }
@@ -106,7 +113,8 @@
       } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp);
       } else if (this.state === 'lab') { In.poll();
       } else if (this.state === 'extsum') { In.poll(); this.sum.t++;
-      } else if (this.state === 'evolve') { In.poll(); if (++this.ev.t >= this.ev.dur) this.finishEvolve(); }
+      } else if (this.state === 'evolve') { In.poll(); if (++this.ev.t >= this.ev.dur) this.finishEvolve();
+      } else if (this.state === 'intro') { In.poll(); this.stepIntro(); }
       else if (this.state === 'match') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
@@ -129,6 +137,7 @@
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
       if (this.state === 'extsum') { if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { this.sum.sel = 1 - (this.sum.sel | 0); B.sound('ui'); } else if (this.sum.t > 20 && (k === 'ok' || k === 'back')) { const feedNow = k === 'ok' && this.sum.sel === 1; this.toLab(this.sum.msg); if (feedNow) { B.Lab.ui.open = 'chamber'; B.Lab.ui.tab.chamber = 'feed'; } } return; }
       if (this.state === 'evolve') { if (this.ev.skippable && (k === 'ok' || k === 'back')) this.finishEvolve(); return; }
+      if (this.state === 'intro') { this.skipIntro(); return; }
       if (this.state === 'title') {
         if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; B.sound('ok'); return; }
         if (this.tsub === 'credits') { if (k === 'ok' || k === 'back') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
@@ -180,6 +189,7 @@
       if (this.state === 'extsum') return this.drawExtSum(ctx);
       if (this.state === 'lab') return B.Lab.draw(ctx, this);
       if (this.state === 'evolve') return B.Lab.drawEvolve(ctx, this);
+      if (this.state === 'intro') return this.drawIntro(ctx);
       if (this.state === 'card') return this.drawCard(ctx);
       if (this.state === 'training' || (this.state === 'pause' && this.back === 'training')) { this.drawTraining(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
       const m = this.match; this.drawScene(ctx, m, true);

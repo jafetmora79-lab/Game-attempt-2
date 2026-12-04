@@ -271,7 +271,7 @@
           for (let i = 0; i < 3; i++) m.particles.push({ x, y, vx: vx + (R() - 0.5) * 1.4, vy: vy - R() * 1.2, life: 20 + R() * 16, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2 }); });
         if (splat.includes(f.seq) && f.tick === 0) { const [x, y] = at(T.R, fr); for (let i = 0; i < 9; i++) m.particles.push({ x, y: y - 1, vx: (R() - 0.2) * 2.6 * face, vy: -(R() * 2.8 + 0.6), life: 24 + R() * 18, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2 }); }
       } else if (f.state !== 'ko' && d.tips && d.tips.idle && (m.frame + (f.side ? 11 : 0)) % 26 === 0 && R() < 0.8) {
-        const t = d.tips.idle[(R() * 8) | 0], a = R() < 0.5 ? 'R' : 'L'; m.particles.push({ x: f.x + face * t[a][0], y: f.y + t[a][1] - 2, vx: 0, vy: 0.3, life: 18 + R() * 8, col: cols[(R() * 3) | 0], s: 2 });
+        const t = d.tips.idle[(R() * d.tips.idle.length) | 0], a = R() < 0.5 ? 'R' : 'L'; m.particles.push({ x: f.x + face * t[a][0], y: f.y + t[a][1] - 2, vx: 0, vy: 0.3, life: 18 + R() * 8, col: cols[(R() * 3) | 0], s: 2 });
       }
     }
     burst(x, y, dir, n, col, size) {

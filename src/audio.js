@@ -1,19 +1,108 @@
-/* Synthesised impact sounds (no audio files, no runtime AI). Created on the first key press. */
+/* Audio: everything is synthesised with the Web Audio API (no sample files, nothing to license, nothing to download).
+   Graph:  voices -> bus (sfx | amb | music) -> master -> compressor -> speakers.   Four volume categories: master, music, ambience, effects.
+   The context is created on the first key press / click (browser autoplay rule), suspended while the tab is hidden, and the ambience is ducked while the game is paused.
+   Ambience scenes ('menu', 'lab', 'hunt', 'pit', 'cine') are continuous layers (seamless looping noise + oscillators) cross-faded over ~1.5 s, plus randomly timed one-shots
+   (drips, creaks, distant creature calls, pressure releases, crowd murmurs) scheduled from A.update() once per game tick. Voice count is capped. */
 (function () {
   const B = window.BTK;
   const A = B.Audio = {
-    ctx: null, vol: 0.5, mute: false,
-    init() { if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; } try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); this.out = this.ctx.createGain(); this.out.gain.value = this.vol; this.out.connect(this.ctx.destination);
-      const n = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate), d = n.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.noiseBuf = n; } catch (e) {} },
-    setVol(v) { this.vol = v; if (this.out) this.out.gain.value = this.mute ? 0 : v; },
-    tone(f0, f1, dur, type, vol, delay) { if (!this.ctx || this.mute) return; const c = this.ctx, t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
-      o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + dur + 0.02); },
-    noise(dur, vol, f, delay, q) { if (!this.ctx || this.mute) return; const c = this.ctx, t = c.currentTime + (delay || 0), s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
-      s.buffer = this.noiseBuf; fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q || 0.8; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(fl); fl.connect(g); g.connect(this.out); s.start(t); s.stop(t + dur + 0.02); },
+    ctx: null, vol: 0.5, mute: false, v: { master: 0.5, music: 0.7, amb: 0.7, sfx: 0.9 }, scene: 'none', want: 'none', ducked: false, voices: 0, maxVoices: 22, nextEv: 0, lastPlay: {},
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended' && !document.hidden) this.ctx.resume(); return; }
+      try {
+        const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 6; this.comp.connect(c.destination);
+        this.out = c.createGain(); this.out.connect(this.comp);
+        this.bus = {}; ['sfx', 'amb', 'music'].forEach(k => { this.bus[k] = c.createGain(); this.bus[k].connect(this.out); });
+        this.noiseBuf = this.loopNoise(c, 2); this.rumbleBuf = this.loopNoise(c, 4, 0.06);
+        this.sceneNodes = {}; this.setVol();
+        document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) this.ctx.suspend(); else this.ctx.resume(); });
+        this.scene = 'none'; if (this.want && this.want !== 'none') this.setScene(this.want);
+      } catch (e) { this.ctx = null; }
+    },
+    /** noise that loops without a seam: the tail is cross-faded into the head. smooth > 0 low-passes it (rumble) */
+    loopNoise(c, sec, smooth) {
+      const n = Math.floor(c.sampleRate * sec), f = Math.floor(c.sampleRate * 0.25), raw = new Float32Array(n + f); let y = 0;
+      for (let i = 0; i < raw.length; i++) { const w = Math.random() * 2 - 1; y = smooth ? y + (w - y) * smooth : w; raw[i] = y * (smooth ? 3 : 1); }
+      const b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = raw[i];
+      for (let i = 0; i < f; i++) { const k = i / f; d[i] = raw[i] * k + raw[n + i] * (1 - k); }
+      return b;
+    },
+    setVol(master) {
+      if (master !== undefined) { this.v.master = master; this.vol = master; }
+      if (!this.ctx) return; const t = this.ctx.currentTime, k = this.mute ? 0 : 1;
+      this.out.gain.setTargetAtTime(this.v.master * k, t, 0.05); this.bus.sfx.gain.setTargetAtTime(this.v.sfx, t, 0.05); this.bus.music.gain.setTargetAtTime(this.v.music, t, 0.05);
+      this.bus.amb.gain.setTargetAtTime(this.v.amb * (this.ducked ? 0.3 : 1), t, 0.25);
+    },
+    setCat(cat, v) { this.v[cat] = Math.max(0, Math.min(1, v)); if (cat === 'master') this.vol = this.v.master; this.setVol(); },
+    duck(on) { if (this.ducked === on) return; this.ducked = on; this.setVol(); },
+    // ---- one-shot voices (all cheap: oscillator or noise burst through one gain)
+    voice(n) { if (this.voices >= this.maxVoices) return false; this.voices++; n.onended = () => { this.voices--; }; return true; },
+    tone(f0, f1, dur, type, vol, delay, bus) {
+      if (!this.ctx || this.mute) return; const c = this.ctx, t = c.currentTime + (delay || 0), o = c.createOscillator(), g = c.createGain();
+      if (!this.voice(o)) return; o.type = type || 'square'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(this.bus[bus || 'sfx']); o.start(t); o.stop(t + dur + 0.02);
+    },
+    noise(dur, vol, f, delay, q, bus, type) {
+      if (!this.ctx || this.mute) return; const c = this.ctx, t = c.currentTime + (delay || 0), s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+      if (!this.voice(s)) return; s.buffer = this.noiseBuf; fl.type = type || 'bandpass'; fl.frequency.value = f; fl.Q.value = q || 0.8; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      s.connect(fl); fl.connect(g); g.connect(this.bus[bus || 'sfx']); s.start(t); s.stop(t + dur + 0.02);
+    },
+    /** noise swell (crowd, steam, whoosh): rises then falls, filter sweeps from f0 to f1 */
+    swell(dur, vol, f0, f1, delay, bus, peak) {
+      if (!this.ctx || this.mute) return; const c = this.ctx, t = c.currentTime + (delay || 0), s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
+      if (!this.voice(s)) return; s.buffer = this.noiseBuf; s.loop = true; fl.type = 'bandpass'; fl.Q.value = 0.7; fl.frequency.setValueAtTime(f0, t); fl.frequency.linearRampToValueAtTime(f1, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * (peak || 0.35)); g.gain.linearRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(this.bus[bus || 'sfx']); s.start(t); s.stop(t + dur + 0.05);
+    },
+    beat(vol, bus) { this.tone(62, 38, 0.16, 'sine', vol, 0, bus); this.tone(52, 34, 0.2, 'sine', vol * 0.8, 0.18, bus); },     // lub-dub
+    // ---- ambience scenes: continuous layers faded in and out together
+    makeScene(name) {
+      const c = this.ctx, g = c.createGain(), stops = []; g.gain.value = 0; g.connect(this.bus.amb);
+      const osc = (f, type, gain) => { const o = c.createOscillator(), og = c.createGain(); o.type = type; o.frequency.value = f; og.gain.value = gain; o.connect(og); og.connect(g); o.start(); stops.push(o); };
+      const nz = (buf, type, f, q, gain, lfo) => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), og = c.createGain(); s.buffer = buf; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; og.gain.value = gain; s.connect(fl); fl.connect(og); og.connect(g); s.start(); stops.push(s);
+        if (lfo) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = lfo[0]; lg.gain.value = lfo[1]; l.connect(lg); lg.connect(og.gain); l.start(); stops.push(l); } };
+      if (name === 'lab') { osc(55, 'sine', 0.06); osc(110.4, 'sine', 0.025); osc(165.5, 'triangle', 0.008); nz(this.rumbleBuf, 'lowpass', 220, 0.5, 0.5); nz(this.noiseBuf, 'bandpass', 1400, 0.4, 0.012, [0.21, 0.006]); nz(this.noiseBuf, 'bandpass', 700, 1.5, 0.02, [0.9, 0.012]); }   // generator hum, ventilation, bubbling
+      else if (name === 'hunt') { osc(48, 'sine', 0.04); nz(this.rumbleBuf, 'lowpass', 160, 0.6, 0.4, [0.07, 0.15]); nz(this.noiseBuf, 'bandpass', 500, 0.5, 0.012, [0.11, 0.008]); }       // distant machinery and vents
+      else if (name === 'pit') { osc(50, 'sine', 0.03); nz(this.noiseBuf, 'bandpass', 520, 0.6, 0.03, [0.13, 0.015]); nz(this.noiseBuf, 'bandpass', 1500, 0.9, 0.012, [0.27, 0.008]); nz(this.rumbleBuf, 'lowpass', 200, 0.5, 0.3); }   // crowd murmur + arena machinery
+      else if (name === 'menu') { osc(41, 'sawtooth', 0.016); osc(41.4, 'sine', 0.05); osc(82.3, 'sine', 0.012); nz(this.rumbleBuf, 'lowpass', 140, 0.5, 0.35, [0.05, 0.12]); nz(this.noiseBuf, 'bandpass', 2400, 3, 0.004, [0.08, 0.003]); }
+      else if (name === 'cine') { osc(38, 'sawtooth', 0.012); osc(38.3, 'sine', 0.05); nz(this.rumbleBuf, 'lowpass', 120, 0.5, 0.35, [0.04, 0.1]); }
+      return { g, stops };
+    },
+    setScene(name) {
+      this.want = name; if (!this.ctx || name === this.scene) return; const c = this.ctx, t = c.currentTime;
+      const old = this.sceneNodes[this.scene]; if (old) { old.g.gain.setTargetAtTime(0, t, 0.5); setTimeout(() => { old.stops.forEach(s => { try { s.stop(); } catch (e) {} }); old.g.disconnect(); }, 3500); delete this.sceneNodes[this.scene]; }
+      this.scene = name; if (name === 'none') return; const s = this.sceneNodes[name] = this.makeScene(name); s.g.gain.setTargetAtTime(1, t, 0.6); this.nextEv = 0;
+    },
+    // ---- randomly timed environmental one-shots; called once per game tick (60 Hz)
+    update() {
+      if (!this.ctx || this.mute || this.scene === 'none' || this.ctx.state !== 'running') return; const now = this.ctx.currentTime;
+      if (this.scene === 'menu' || this.scene === 'cine') { if (now >= (this.beatAt || 0)) { this.beat(this.scene === 'menu' ? 0.07 : 0.1, 'amb'); this.beatAt = now + 1.05; } }
+      if (now < this.nextEv) return; const R = Math.random, s = this.scene; let gap = 4 + R() * 7;
+      if (s === 'lab') { const k = R(); if (k < 0.3) this.play('drip'); else if (k < 0.55) this.play('buzz'); else if (k < 0.8) this.play('steam'); else this.play('bubbles'); gap = 3 + R() * 6; }
+      else if (s === 'hunt') { const k = R(); if (k < 0.25) this.play('creak'); else if (k < 0.5) this.play('drip'); else if (k < 0.75) this.play('distant'); else this.play('clank'); gap = 4 + R() * 8; }
+      else if (s === 'pit') { const k = R(); if (k < 0.5) this.swell(1.8 + R(), 0.05, 380, 650, 0, 'amb'); else if (k < 0.8) this.play('clank'); else this.play('steam'); gap = 3 + R() * 6; }
+      else if (s === 'menu') { if (R() < 0.5) this.play('creak'); else this.play('distant'); gap = 7 + R() * 9; }
+      else gap = 20;
+      this.nextEv = now + gap;
+    },
+    crowd(kind) {
+      switch (kind) {
+        case 'cheer': this.swell(1.4, 0.2, 700, 1500, 0, 'amb', 0.25); this.swell(1.1, 0.12, 400, 900, 0.1, 'amb', 0.3); break;
+        case 'roar': this.swell(2.4, 0.3, 500, 1200, 0, 'amb', 0.2); this.swell(2.0, 0.2, 900, 2200, 0.15, 'amb', 0.3); this.tone(110, 90, 1.2, 'sawtooth', 0.02, 0, 'amb'); break;
+        case 'gasp': this.swell(0.7, 0.18, 1500, 600, 0, 'amb', 0.15); break;
+        case 'groan': this.swell(1.8, 0.16, 400, 220, 0, 'amb', 0.3); break;
+        case 'boo': this.swell(2.2, 0.16, 300, 200, 0, 'amb', 0.3); this.tone(140, 100, 1.5, 'sawtooth', 0.015, 0, 'amb'); break;
+        case 'murmur': this.swell(3, 0.08, 400, 700, 0, 'amb', 0.5); break;
+      }
+    },
     play(n) {
+      if (!this.ctx) return; const now = performance.now(); if (now - (this.lastPlay[n] || 0) < 28 && n !== 'step') return; this.lastPlay[n] = now;     // never stack the same sound within one frame
+      const R = Math.random;
       switch (n) {
+        // ---- combat (unchanged character)
         case 'hit': this.noise(0.12, 0.7, 900); this.tone(180, 60, 0.12, 'square', 0.25); break;
-        case 'hitheavy': this.noise(0.22, 0.9, 500); this.tone(120, 38, 0.25, 'sawtooth', 0.35); this.tone(260, 90, 0.1, 'square', 0.2); break;
+        case 'hitheavy': this.noise(0.22, 0.9, 500); this.tone(120, 38, 0.25, 'sawtooth', 0.35); this.tone(260, 90, 0.1, 'square', 0.2); if (R() < 0.7) this.crowd('gasp'); break;
         case 'block': this.noise(0.08, 0.5, 2600, 0, 3); this.tone(520, 300, 0.07, 'triangle', 0.25); break;
         case 'swing': this.noise(0.12, 0.25, 1800, 0, 1.4); break;
         case 'windup': this.tone(90, 160, 0.18, 'sawtooth', 0.12); this.noise(0.16, 0.18, 700); break;
@@ -21,24 +110,50 @@
         case 'jump': this.tone(160, 420, 0.12, 'triangle', 0.2); break;
         case 'land': this.noise(0.07, 0.3, 300); break;
         case 'guardbreak': this.noise(0.3, 0.8, 1200, 0, 0.5); this.tone(300, 60, 0.35, 'sawtooth', 0.3); break;
-        case 'ko': this.tone(220, 40, 0.8, 'sawtooth', 0.4); this.noise(0.5, 0.7, 400); break;
+        case 'ko': this.tone(220, 40, 0.8, 'sawtooth', 0.4); this.noise(0.5, 0.7, 400); this.crowd('roar'); break;
         case 'beep': this.tone(440, 440, 0.12, 'square', 0.2); break;
-        case 'go': this.tone(660, 880, 0.3, 'square', 0.28); this.noise(0.15, 0.3, 1500); break;
+        case 'go': this.tone(660, 880, 0.3, 'square', 0.28); this.noise(0.15, 0.3, 1500); this.crowd('cheer'); break;
         case 'bell': this.tone(880, 860, 0.7, 'sine', 0.3); this.tone(1320, 1300, 0.5, 'sine', 0.15); break;
         case 'ui': this.tone(520, 620, 0.05, 'square', 0.12); break;
         case 'step': this.noise(0.04, 0.12, 380, 0, 1.2); break;
         case 'door': this.noise(0.35, 0.35, 260, 0, 0.7); this.tone(70, 45, 0.4, 'sawtooth', 0.18); this.noise(0.08, 0.3, 2200, 0.32, 3); break;
-        case 'loot': this.tone(700, 1100, 0.07, 'square', 0.14); this.tone(1100, 1500, 0.06, 'square', 0.1, 0.06); break;
         case 'vent': this.noise(0.25, 0.3, 700, 0, 2); this.tone(120, 100, 0.2, 'square', 0.08); break;
         case 'crack': this.noise(0.12, 0.5, 4200, 0, 3); this.tone(900, 300, 0.1, 'triangle', 0.12); break;
         case 'nest': this.tone(70, 40, 0.5, 'sawtooth', 0.16); this.noise(0.4, 0.25, 400, 0, 0.7); break;
         case 'smash': this.noise(0.22, 0.6, 1100); this.tone(150, 70, 0.12, 'square', 0.2); break;
-        case 'neural': this.tone(900, 1300, 0.07, 'triangle', 0.14); this.tone(1300, 1800, 0.07, 'triangle', 0.1, 0.07); break;
-        case 'rare': this.tone(700, 1000, 0.08, 'square', 0.14); this.tone(1000, 1400, 0.08, 'square', 0.12, 0.08); this.tone(1400, 2100, 0.18, 'sine', 0.14, 0.16); break;
-        case 'steam': this.noise(0.5, 0.1, 3500, 0, 0.5); break;
+        // ---- biological materials: a wet organic thunk under a short glassy two-note (recognisable, not a coin)
+        case 'loot': this.noise(0.07, 0.35, 420, 0, 1.2); this.tone(300, 150, 0.09, 'sine', 0.22); this.tone(740, 740, 0.08, 'triangle', 0.1, 0.05); this.tone(1110, 1110, 0.12, 'triangle', 0.08, 0.1); break;
+        case 'neural': this.noise(0.06, 0.3, 500, 0, 1.2); this.tone(900, 1300, 0.07, 'triangle', 0.14); this.tone(1300, 1800, 0.09, 'triangle', 0.1, 0.07); break;
+        case 'rare': this.noise(0.08, 0.35, 500, 0, 1.2); this.tone(700, 1000, 0.08, 'triangle', 0.14); this.tone(1000, 1400, 0.1, 'triangle', 0.12, 0.08); this.tone(1400, 2100, 0.3, 'sine', 0.12, 0.16); this.tone(2100, 2100, 0.4, 'sine', 0.04, 0.2); break;
+        case 'ok': this.tone(420, 840, 0.1, 'square', 0.18); break;
+        case 'extract': this.noise(0.4, 0.3, 240, 0, 0.7); this.tone(70, 45, 0.45, 'sawtooth', 0.16); this.tone(220, 220, 0.5, 'triangle', 0.1, 0.35); this.tone(330, 330, 0.5, 'triangle', 0.09, 0.45); this.tone(440, 440, 0.8, 'triangle', 0.09, 0.55); this.swell(0.9, 0.08, 300, 900, 0.3); break;
+        case 'feed': this.swell(0.7, 0.2, 300, 700, 0, 'sfx', 0.4); this.tone(120, 90, 0.3, 'sine', 0.2); this.tone(180, 140, 0.2, 'sine', 0.12, 0.2); for (let i = 0; i < 4; i++) this.tone(500 + R() * 400, 300, 0.05, 'sine', 0.06, 0.1 + i * 0.1); break;
+        case 'grow': this.tone(220, 330, 0.3, 'sine', 0.14); this.tone(330, 495, 0.4, 'sine', 0.12, 0.15); for (let i = 0; i < 5; i++) this.tone(600 + R() * 600, 400, 0.04, 'sine', 0.05, 0.05 + i * 0.07); break;
+        case 'adapt': this.tone(330, 330, 0.18, 'triangle', 0.16); this.tone(494, 494, 0.18, 'triangle', 0.14, 0.14); this.tone(660, 660, 0.5, 'triangle', 0.14, 0.28); this.noise(0.3, 0.1, 3000, 0.28, 2); break;
+        case 'buy': this.tone(250, 200, 0.06, 'square', 0.14); this.noise(0.05, 0.2, 3500, 0, 3); this.tone(500, 500, 0.08, 'triangle', 0.1, 0.07); break;
+        case 'upgrade': for (let i = 0; i < 4; i++) { this.noise(0.04, 0.3, 1800, i * 0.09, 3); this.tone(120 + i * 30, 100 + i * 30, 0.07, 'square', 0.12, i * 0.09); } this.tone(220, 440, 0.6, 'sawtooth', 0.07, 0.35); this.tone(440, 440, 0.7, 'triangle', 0.1, 0.5); break;
+        case 'evoReady': this.beat(0.28); setTimeout(() => this.beat(0.28), 700); this.tone(880, 880, 0.12, 'square', 0.08, 0.5); this.tone(880, 880, 0.12, 'square', 0.08, 0.7); break;
+        case 'alarm': for (let i = 0; i < 3; i++) { this.tone(740, 740, 0.16, 'square', 0.12, i * 0.3); this.tone(560, 560, 0.14, 'square', 0.12, i * 0.3 + 0.16); } break;
+        case 'evoStart': this.beat(0.35); this.swell(2.4, 0.3, 90, 600, 0, 'sfx', 0.9); this.tone(60, 160, 2.2, 'sawtooth', 0.12); break;
+        case 'evolve': this.noise(0.5, 0.8, 600, 0, 0.5); this.tone(50, 30, 1.4, 'sine', 0.5); this.tone(110, 110, 2.4, 'sawtooth', 0.08, 0.1); this.tone(165, 165, 2.4, 'triangle', 0.1, 0.1); this.tone(220, 220, 2.6, 'triangle', 0.11, 0.1); this.tone(330, 330, 2.8, 'sine', 0.1, 0.35); this.tone(495, 495, 3, 'sine', 0.08, 0.6); this.swell(1.6, 0.25, 4000, 600, 0.05, 'sfx', 0.15); break;
+        case 'msg': this.tone(1040, 1040, 0.05, 'square', 0.1); this.tone(1560, 1560, 0.07, 'square', 0.08, 0.07); break;
+        case 'invite': for (let i = 0; i < 3; i++) this.tone(900 + i * 220, 900 + i * 220, 0.1, 'square', 0.1, i * 0.12); this.tone(1320, 1320, 0.5, 'triangle', 0.1, 0.4); break;
+        case 'victory': [262, 330, 392, 523].forEach((f, i) => { this.tone(f, f, 0.5, 'sawtooth', 0.09, i * 0.14); this.tone(f * 1.5, f * 1.5, 0.5, 'triangle', 0.06, i * 0.14); }); this.crowd('roar'); break;
+        case 'defeat': this.tone(330, 110, 1.2, 'sawtooth', 0.18); this.tone(247, 82, 1.4, 'sawtooth', 0.14, 0.2); this.crowd('groan'); break;
+        case 'power': this.tone(40, 90, 1.2, 'sawtooth', 0.12); this.swell(1.4, 0.12, 200, 1200, 0, 'sfx', 0.8); this.noise(0.08, 0.3, 3000, 0.9, 3); break;
+        case 'click': this.noise(0.03, 0.3, 3000, 0, 4); break;
+        case 'tank': this.swell(0.9, 0.1, 600, 1400, 0, 'sfx', 0.4); for (let i = 0; i < 5; i++) this.tone(500 + R() * 500, 300, 0.04, 'sine', 0.05, i * 0.08); break;
+        case 'heartbeat': this.beat(0.3); break;
+        // ---- ambience one-shots (ambience bus)
+        case 'drip': this.tone(1800 + R() * 600, 700, 0.07, 'sine', 0.05, 0, 'amb'); this.tone(900, 500, 0.05, 'sine', 0.025, 0.09, 'amb'); break;
+        case 'buzz': this.tone(100, 100, 0.35, 'sawtooth', 0.03, 0, 'amb'); this.noise(0.3, 0.05, 2600, 0, 4, 'amb'); break;
+        case 'steam': this.swell(1.1, 0.07, 3200, 2200, 0, 'amb', 0.15); break;
+        case 'bubbles': for (let i = 0; i < 6; i++) this.tone(300 + R() * 500, 600 + R() * 500, 0.06, 'sine', 0.03, i * 0.09 + R() * 0.05, 'amb'); break;
+        case 'creak': { const f = 160 + R() * 120; this.tone(f, f * (0.7 + R() * 0.5), 0.5 + R() * 0.4, 'sawtooth', 0.02, 0, 'amb'); this.noise(0.4, 0.015, 900, 0.05, 6, 'amb'); break; }
+        case 'distant': { const f = 70 + R() * 70, d = 0.7 + R() * 0.6; this.tone(f * 1.6, f * 0.8, d, 'sawtooth', 0.025, 0, 'amb'); this.tone(f * 2.4, f * 1.1, d, 'square', 0.01, 0.04, 'amb'); this.noise(d, 0.025, 300, 0, 1, 'amb'); break; }
+        case 'clank': this.tone(480 + R() * 200, 300, 0.25, 'triangle', 0.03, 0, 'amb'); this.noise(0.15, 0.04, 2000, 0, 4, 'amb'); this.tone(310, 200, 0.4, 'triangle', 0.02, 0.1, 'amb'); break;
         case 'hum': this.tone(55, 54, 1.6, 'sine', 0.05); this.tone(110, 108, 1.4, 'sine', 0.02); break;
         case 'growl': this.tone(95, 48, 0.7, 'sawtooth', 0.05); this.noise(0.5, 0.06, 240, 0, 0.6); break;
-        case 'ok': this.tone(420, 840, 0.1, 'square', 0.18); break;
       }
     }
   };

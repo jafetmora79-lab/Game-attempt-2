@@ -13,15 +13,15 @@ def filler(cols, w):
     for x0, x1 in cols: out.paste(a.crop((x0, 0, x1, 268)), (x, 0)); x += x1 - x0
     assert x == w; return out
 G = Image.new('RGB', (1200, 268)); G.paste(filler([(0, 40), (40, 225), (262, 345), (100, 152)], 360), (0, 0)); G.paste(a, (360, 0)); G.paste(filler([(262, 345), (40, 225), (262, 314), (440, 480)], 360), (840, 0)); G.save(S + 'arena_world_g4.png')
-D = "dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hanging chains, hanging lamps, silhouettes of a cheering crowd behind a chain-link fence, riveted steel pillars with red warning lights, a tall stone pillar marked THE PIT with hazard stripes in the centre, stone-tile fighting floor with blood stains, no creatures, highly detailed pixel art"
-prev = None; wins = []
+D = "dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hanging chains, hanging lamps, silhouettes of a cheering crowd behind a chain-link fence, riveted steel pillars with red warning lights, a tall stone pillar with the text THE PIT and hazard stripes in the centre, a red cloth banner reading BRED TO KILL with a DNA helix hanging on the right, stone-tile fighting floor with blood stains, no creatures, highly detailed pixel art"
+PRE = os.environ.get('PREFIX', 'arenaE'); STR = int(os.environ.get('STR', '250')); prev = None; wins = []
 for k in range(5):
     x0 = k * 200; init = G.crop((x0, 0, x0 + 400, 268)).copy()
     if prev is not None: init.paste(prev.crop((200, 0, 400, 268)).convert('RGB'), (0, 0))
     ip = S + f'chain_init_{k}.png'; init.save(ip)
-    r = subprocess.run([sys.executable, 'tools/pl_env.py', f'arenaE_{k}', '400', '268', str(130 + k), D, ip, '250' if k else '230'], capture_output=True, text=True); print(r.stdout.strip(), r.stderr.strip()[-200:], flush=True)
-    prev = Image.open(E_ + f'arenaE_{k}.png').convert('RGBA'); wins.append(prev)
+    r = subprocess.run([sys.executable, 'tools/pl_env.py', f'{PRE}_{k}', '400', '268', str(130 + k), D, ip, str(STR)], capture_output=True, text=True); print(r.stdout.strip(), r.stderr.strip()[-200:], flush=True)
+    prev = Image.open(E_ + f'{PRE}_{k}.png').convert('RGBA'); wins.append(prev)
 W = Image.new('RGBA', (1200, 268))
 for k, w in enumerate(wins):
     a0 = 0 if k == 0 else k * 200 + 100; a1 = 1200 if k == 4 else k * 200 + 300; W.paste(w.crop((a0 - k * 200, 0, a1 - k * 200, 268)), (a0, 0))
-W.save(E_ + 'arenaE_join.png'); print('joined')
+W.save(E_ + f'{PRE}_join.png'); print('joined')

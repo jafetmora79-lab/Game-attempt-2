@@ -10,12 +10,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage1/",
   "nativeFacing": -1,
   "cell": [
-   55,
-   49
+   114,
+   82
   ],
   "anchor": [
-   27,
-   46
+   66,
+   63
   ],
   "portrait": null,
   "shadow": 15,
@@ -79,13 +79,13 @@ BTK.stageForms = {
   },
   "anims": {
    "idle": {
-    "frames": 16,
-    "ticks": 4,
+    "frames": 8,
+    "ticks": 5,
     "loop": true
    },
    "victory": {
-    "frames": 16,
-    "ticks": 4,
+    "frames": 8,
+    "ticks": 5,
     "loop": true
    },
    "walk": {
@@ -94,18 +94,15 @@ BTK.stageForms = {
     "loop": true
    },
    "attack": {
-    "frames": 6
-   },
-   "low": {
-    "frames": 4
+    "frames": 8
    },
    "crouch": {
     "frames": 3,
     "ticks": 3
    },
    "jump": {
-    "frames": 5,
-    "ticks": 5
+    "frames": 8,
+    "ticks": 3
    },
    "block": {
     "frames": 3,
@@ -116,15 +113,15 @@ BTK.stageForms = {
     "ticks": 3
    },
    "hit": {
-    "frames": 4,
-    "ticks": 4
+    "frames": 5,
+    "ticks": 3
    },
    "guardbreak": {
-    "frames": 4,
-    "ticks": 8
+    "frames": 5,
+    "ticks": 6
    },
    "ko": {
-    "frames": 6,
+    "frames": 7,
     "ticks": 7
    }
   },
@@ -137,40 +134,30 @@ BTK.stageForms = {
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
      2,
-     2,
-     2,
-     2,
+     3,
      3,
      3,
      3
     ],
     "active": [
-     3,
-     4
-    ],
-    "vx": [
-     0,
-     0.5,
-     1.2,
-     1.6,
-     1.0,
-     0,
-     0,
-     0
+     2,
+     3
     ],
     "box": {
-     "x": 4,
-     "y": -30,
-     "w": 19,
-     "h": 19
+     "x": 5,
+     "y": -40,
+     "w": 60,
+     "h": 28
     },
     "dmg": 2,
     "hitstun": 14,
@@ -180,14 +167,24 @@ BTK.stageForms = {
     "stamina": 8,
     "bio": 5,
     "sfx": "bite",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.3,
+     1.4,
+     1.8,
+     0.8,
+     0,
+     0,
+     0
+    ]
    }
   },
   "body": {
    "w": 43,
    "h": 42
   },
-  "temp": true
+  "temp": false
  },
  "2": {
   "id": "stage2",
@@ -198,12 +195,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage2/",
   "nativeFacing": -1,
   "cell": [
-   79,
-   63
+   155,
+   98
   ],
   "anchor": [
-   39,
-   60
+   90,
+   79
   ],
   "portrait": null,
   "shadow": 24,
@@ -267,33 +264,36 @@ BTK.stageForms = {
   },
   "anims": {
    "idle": {
-    "frames": 16,
-    "ticks": 4,
+    "frames": 12,
+    "ticks": 5,
     "loop": true
    },
    "victory": {
-    "frames": 16,
-    "ticks": 4,
+    "frames": 12,
+    "ticks": 5,
     "loop": true
    },
    "walk": {
-    "frames": 8,
-    "ticks": 4,
+    "frames": 12,
+    "ticks": 3,
     "loop": true
    },
    "attack": {
-    "frames": 6
+    "frames": 8
+   },
+   "high": {
+    "frames": 8
    },
    "low": {
-    "frames": 4
+    "frames": 8
    },
    "crouch": {
     "frames": 3,
     "ticks": 3
    },
    "jump": {
-    "frames": 5,
-    "ticks": 5
+    "frames": 8,
+    "ticks": 4
    },
    "block": {
     "frames": 3,
@@ -304,15 +304,15 @@ BTK.stageForms = {
     "ticks": 3
    },
    "hit": {
-    "frames": 4,
-    "ticks": 4
+    "frames": 5,
+    "ticks": 3
    },
    "guardbreak": {
-    "frames": 4,
-    "ticks": 8
+    "frames": 5,
+    "ticks": 6
    },
    "ko": {
-    "frames": 6,
+    "frames": 7,
     "ticks": 7
    }
   },
@@ -325,40 +325,30 @@ BTK.stageForms = {
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
      2,
-     2,
-     2,
-     2,
+     3,
      3,
      3,
      3
     ],
     "active": [
-     3,
-     4
-    ],
-    "vx": [
-     0,
-     0.5,
-     1.2,
-     1.6,
-     1.0,
-     0,
-     0,
-     0
+     2,
+     3
     ],
     "box": {
-     "x": 7,
-     "y": -40,
-     "w": 30,
-     "h": 26
+     "x": 8,
+     "y": -38,
+     "w": 67,
+     "h": 22
     },
     "dmg": 4,
     "hitstun": 14,
@@ -368,20 +358,30 @@ BTK.stageForms = {
     "stamina": 8,
     "bio": 5,
     "sfx": "bite",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.3,
+     1.4,
+     1.8,
+     0.8,
+     0,
+     0,
+     0
+    ]
    },
    "high": {
-    "anim": "attack",
+    "anim": "high",
     "level": "high",
     "seq": [
      0,
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
      3,
@@ -394,24 +394,14 @@ BTK.stageForms = {
      3
     ],
     "active": [
-     3,
+     2,
      4
     ],
-    "lift": [
-     0,
-     2,
-     5,
-     8,
-     8,
-     5,
-     2,
-     0
-    ],
     "box": {
-     "x": 5,
-     "y": -63,
-     "w": 31,
-     "h": 24
+     "x": 8,
+     "y": -72,
+     "w": 61,
+     "h": 22
     },
     "dmg": 6,
     "hitstun": 18,
@@ -421,7 +411,17 @@ BTK.stageForms = {
     "stamina": 12,
     "bio": 6,
     "sfx": "whip",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.2,
+     0.8,
+     1.0,
+     0.5,
+     0,
+     0,
+     0
+    ]
    },
    "low": {
     "anim": "low",
@@ -431,14 +431,16 @@ BTK.stageForms = {
      1,
      2,
      3,
-     2,
-     1,
-     0
+     4,
+     5,
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
-     3,
-     3,
+     2,
      3,
      3,
      3,
@@ -448,20 +450,11 @@ BTK.stageForms = {
      2,
      3
     ],
-    "vx": [
-     0,
-     0.4,
-     0.8,
-     0.8,
-     0,
-     0,
-     0
-    ],
     "box": {
-     "x": 7,
-     "y": -15,
-     "w": 32,
-     "h": 15
+     "x": 8,
+     "y": -29,
+     "w": 81,
+     "h": 44
     },
     "dmg": 5,
     "hitstun": 16,
@@ -471,14 +464,24 @@ BTK.stageForms = {
     "stamina": 11,
     "bio": 5,
     "sfx": "whip",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.2,
+     0.9,
+     1.0,
+     0.4,
+     0,
+     0,
+     0
+    ]
    }
   },
   "body": {
    "w": 67,
    "h": 56
   },
-  "temp": true
+  "temp": false
  },
  "3": {
   "id": "stage3",
@@ -489,12 +492,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage3/",
   "nativeFacing": -1,
   "cell": [
-   104,
-   87
+   199,
+   132
   ],
   "anchor": [
-   52,
-   84
+   113,
+   113
   ],
   "portrait": null,
   "shadow": 33,
@@ -558,33 +561,36 @@ BTK.stageForms = {
   },
   "anims": {
    "idle": {
-    "frames": 16,
-    "ticks": 4,
-    "loop": true
-   },
-   "victory": {
-    "frames": 16,
-    "ticks": 4,
-    "loop": true
-   },
-   "walk": {
     "frames": 8,
     "ticks": 5,
     "loop": true
    },
+   "victory": {
+    "frames": 8,
+    "ticks": 5,
+    "loop": true
+   },
+   "walk": {
+    "frames": 8,
+    "ticks": 4,
+    "loop": true
+   },
    "attack": {
-    "frames": 6
+    "frames": 8
+   },
+   "high": {
+    "frames": 8
    },
    "low": {
-    "frames": 4
+    "frames": 8
    },
    "crouch": {
     "frames": 3,
     "ticks": 3
    },
    "jump": {
-    "frames": 5,
-    "ticks": 5
+    "frames": 8,
+    "ticks": 4
    },
    "block": {
     "frames": 3,
@@ -595,19 +601,19 @@ BTK.stageForms = {
     "ticks": 3
    },
    "hit": {
-    "frames": 4,
-    "ticks": 4
+    "frames": 5,
+    "ticks": 3
    },
    "guardbreak": {
-    "frames": 4,
-    "ticks": 8
+    "frames": 5,
+    "ticks": 6
    },
    "ko": {
-    "frames": 6,
+    "frames": 7,
     "ticks": 7
    },
    "special1": {
-    "frames": 6
+    "frames": 10
    }
   },
   "moves": {
@@ -619,40 +625,30 @@ BTK.stageForms = {
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
      2,
-     2,
-     2,
-     2,
+     3,
      3,
      3,
      3
     ],
     "active": [
-     3,
-     4
-    ],
-    "vx": [
-     0,
-     0.5,
-     1.2,
-     1.6,
-     1.0,
-     0,
-     0,
-     0
+     2,
+     3
     ],
     "box": {
-     "x": 9,
-     "y": -58,
-     "w": 41,
-     "h": 37
+     "x": 11,
+     "y": -66,
+     "w": 100,
+     "h": 57
     },
     "dmg": 5,
     "hitstun": 14,
@@ -662,20 +658,30 @@ BTK.stageForms = {
     "stamina": 8,
     "bio": 5,
     "sfx": "bite",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.3,
+     1.4,
+     1.8,
+     0.8,
+     0,
+     0,
+     0
+    ]
    },
    "high": {
-    "anim": "attack",
+    "anim": "high",
     "level": "high",
     "seq": [
      0,
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
      3,
@@ -688,24 +694,14 @@ BTK.stageForms = {
      3
     ],
     "active": [
-     3,
+     2,
      4
     ],
-    "lift": [
-     0,
-     2,
-     5,
-     8,
-     8,
-     5,
-     2,
-     0
-    ],
     "box": {
-     "x": 7,
-     "y": -90,
-     "w": 43,
-     "h": 34
+     "x": 11,
+     "y": -105,
+     "w": 81,
+     "h": 22
     },
     "dmg": 7,
     "hitstun": 18,
@@ -715,7 +711,17 @@ BTK.stageForms = {
     "stamina": 12,
     "bio": 6,
     "sfx": "whip",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.2,
+     0.8,
+     1.0,
+     0.5,
+     0,
+     0,
+     0
+    ]
    },
    "low": {
     "anim": "low",
@@ -725,14 +731,16 @@ BTK.stageForms = {
      1,
      2,
      3,
-     2,
-     1,
-     0
+     4,
+     5,
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
-     3,
-     3,
+     2,
      3,
      3,
      3,
@@ -742,20 +750,11 @@ BTK.stageForms = {
      2,
      3
     ],
-    "vx": [
-     0,
-     0.4,
-     0.8,
-     0.8,
-     0,
-     0,
-     0
-    ],
     "box": {
-     "x": 9,
-     "y": -21,
-     "w": 44,
-     "h": 21
+     "x": 11,
+     "y": -24,
+     "w": 101,
+     "h": 42
     },
     "dmg": 6,
     "hitstun": 16,
@@ -765,7 +764,17 @@ BTK.stageForms = {
     "stamina": 11,
     "bio": 5,
     "sfx": "whip",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.2,
+     0.9,
+     1.0,
+     0.4,
+     0,
+     0,
+     0
+    ]
    },
    "special1": {
     "anim": "special1",
@@ -774,49 +783,37 @@ BTK.stageForms = {
     "level": "mid",
     "seq": [
      0,
-     0,
      1,
      2,
      3,
-     3,
      4,
      5,
-     5,
-     0
+     6,
+     7,
+     8,
+     9
     ],
     "ticks": [
      4,
      4,
      3,
+     2,
+     2,
      3,
      3,
-     3,
-     4,
      4,
      4,
      5
     ],
     "active": [
-     3,
-     5
-    ],
-    "vx": [
-     0,
-     0,
-     0,
-     0.8,
-     1.8,
-     1.8,
-     0,
-     0,
-     0,
-     0
+     4,
+     6
     ],
     "box": {
-     "x": 5,
-     "y": -68,
-     "w": 56,
-     "h": 52
+     "x": 11,
+     "y": -76,
+     "w": 101,
+     "h": 73
     },
     "dmg": 12,
     "heal": 5,
@@ -829,14 +826,26 @@ BTK.stageForms = {
     "bio": 0,
     "guardDmg": 6,
     "sfx": "chomp",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0,
+     0,
+     1.2,
+     2.2,
+     2.2,
+     1.0,
+     0,
+     0,
+     0
+    ]
    }
   },
   "body": {
    "w": 92,
    "h": 80
   },
-  "temp": true
+  "temp": false
  },
  "4": {
   "id": "stage4",
@@ -847,12 +856,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage4/",
   "nativeFacing": -1,
   "cell": [
-   107,
-   86
+   204,
+   116
   ],
   "anchor": [
-   53,
-   83
+   115,
+   97
   ],
   "portrait": null,
   "shadow": 34,
@@ -916,33 +925,36 @@ BTK.stageForms = {
   },
   "anims": {
    "idle": {
-    "frames": 16,
-    "ticks": 4,
-    "loop": true
-   },
-   "victory": {
-    "frames": 16,
-    "ticks": 4,
-    "loop": true
-   },
-   "walk": {
     "frames": 8,
     "ticks": 5,
     "loop": true
    },
+   "victory": {
+    "frames": 8,
+    "ticks": 5,
+    "loop": true
+   },
+   "walk": {
+    "frames": 8,
+    "ticks": 4,
+    "loop": true
+   },
    "attack": {
-    "frames": 6
+    "frames": 8
+   },
+   "high": {
+    "frames": 8
    },
    "low": {
-    "frames": 4
+    "frames": 8
    },
    "crouch": {
     "frames": 3,
     "ticks": 3
    },
    "jump": {
-    "frames": 5,
-    "ticks": 5
+    "frames": 8,
+    "ticks": 4
    },
    "block": {
     "frames": 3,
@@ -953,19 +965,19 @@ BTK.stageForms = {
     "ticks": 3
    },
    "hit": {
-    "frames": 4,
-    "ticks": 4
+    "frames": 5,
+    "ticks": 3
    },
    "guardbreak": {
-    "frames": 4,
-    "ticks": 8
+    "frames": 5,
+    "ticks": 6
    },
    "ko": {
-    "frames": 6,
+    "frames": 7,
     "ticks": 7
    },
    "special1": {
-    "frames": 6
+    "frames": 10
    }
   },
   "moves": {
@@ -977,40 +989,30 @@ BTK.stageForms = {
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
      2,
-     2,
-     2,
-     2,
+     3,
      3,
      3,
      3
     ],
     "active": [
-     3,
-     4
-    ],
-    "vx": [
-     0,
-     0.5,
-     1.2,
-     1.6,
-     1.0,
-     0,
-     0,
-     0
+     2,
+     3
     ],
     "box": {
-     "x": 10,
+     "x": 11,
      "y": -57,
-     "w": 43,
-     "h": 36
+     "w": 102,
+     "h": 60
     },
     "dmg": 6,
     "hitstun": 14,
@@ -1020,20 +1022,30 @@ BTK.stageForms = {
     "stamina": 8,
     "bio": 5,
     "sfx": "bite",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.3,
+     1.4,
+     1.8,
+     0.8,
+     0,
+     0,
+     0
+    ]
    },
    "high": {
-    "anim": "attack",
+    "anim": "high",
     "level": "high",
     "seq": [
      0,
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
      3,
@@ -1046,24 +1058,14 @@ BTK.stageForms = {
      3
     ],
     "active": [
-     3,
+     2,
      4
     ],
-    "lift": [
-     0,
-     2,
-     5,
-     8,
-     8,
-     5,
-     2,
-     0
-    ],
     "box": {
-     "x": 8,
-     "y": -88,
-     "w": 45,
-     "h": 33
+     "x": 11,
+     "y": -78,
+     "w": 88,
+     "h": 22
     },
     "dmg": 8,
     "hitstun": 18,
@@ -1073,7 +1075,17 @@ BTK.stageForms = {
     "stamina": 12,
     "bio": 6,
     "sfx": "whip",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.2,
+     0.8,
+     1.0,
+     0.5,
+     0,
+     0,
+     0
+    ]
    },
    "low": {
     "anim": "low",
@@ -1083,14 +1095,16 @@ BTK.stageForms = {
      1,
      2,
      3,
-     2,
-     1,
-     0
+     4,
+     5,
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
-     3,
-     3,
+     2,
      3,
      3,
      3,
@@ -1100,20 +1114,11 @@ BTK.stageForms = {
      2,
      3
     ],
-    "vx": [
-     0,
-     0.4,
-     0.8,
-     0.8,
-     0,
-     0,
-     0
-    ],
     "box": {
-     "x": 10,
-     "y": -21,
-     "w": 45,
-     "h": 21
+     "x": 11,
+     "y": -6,
+     "w": 103,
+     "h": 24
     },
     "dmg": 7,
     "hitstun": 16,
@@ -1123,7 +1128,17 @@ BTK.stageForms = {
     "stamina": 11,
     "bio": 5,
     "sfx": "whip",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.2,
+     0.9,
+     1.0,
+     0.4,
+     0,
+     0,
+     0
+    ]
    },
    "special1": {
     "anim": "special1",
@@ -1132,49 +1147,37 @@ BTK.stageForms = {
     "level": "mid",
     "seq": [
      0,
-     0,
      1,
      2,
      3,
-     3,
      4,
      5,
-     5,
-     0
+     6,
+     7,
+     8,
+     9
     ],
     "ticks": [
      4,
      4,
      3,
+     2,
+     2,
      3,
      3,
-     3,
-     4,
      4,
      4,
      5
     ],
     "active": [
-     3,
-     5
-    ],
-    "vx": [
-     0,
-     0,
-     0,
-     0.8,
-     1.8,
-     1.8,
-     0,
-     0,
-     0,
-     0
+     4,
+     6
     ],
     "box": {
-     "x": 5,
-     "y": -67,
-     "w": 57,
-     "h": 51
+     "x": 11,
+     "y": -69,
+     "w": 103,
+     "h": 65
     },
     "dmg": 14,
     "heal": 5,
@@ -1187,14 +1190,26 @@ BTK.stageForms = {
     "bio": 0,
     "guardDmg": 6,
     "sfx": "chomp",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0,
+     0,
+     1.2,
+     2.2,
+     2.2,
+     1.0,
+     0,
+     0,
+     0
+    ]
    }
   },
   "body": {
    "w": 95,
    "h": 79
   },
-  "temp": true
+  "temp": false
  },
  "5": {
   "id": "stage5",
@@ -1205,12 +1220,12 @@ BTK.stageForms = {
   "origDir": "assets/sprites_orig/stage5/",
   "nativeFacing": -1,
   "cell": [
-   117,
-   91
+   239,
+   139
   ],
   "anchor": [
-   58,
-   88
+   121,
+   119
   ],
   "portrait": null,
   "shadow": 37,
@@ -1274,33 +1289,36 @@ BTK.stageForms = {
   },
   "anims": {
    "idle": {
-    "frames": 16,
-    "ticks": 4,
-    "loop": true
-   },
-   "victory": {
-    "frames": 16,
-    "ticks": 4,
-    "loop": true
-   },
-   "walk": {
     "frames": 8,
     "ticks": 5,
     "loop": true
    },
+   "victory": {
+    "frames": 8,
+    "ticks": 5,
+    "loop": true
+   },
+   "walk": {
+    "frames": 8,
+    "ticks": 4,
+    "loop": true
+   },
    "attack": {
-    "frames": 6
+    "frames": 8
+   },
+   "high": {
+    "frames": 8
    },
    "low": {
-    "frames": 4
+    "frames": 8
    },
    "crouch": {
     "frames": 3,
     "ticks": 3
    },
    "jump": {
-    "frames": 5,
-    "ticks": 5
+    "frames": 8,
+    "ticks": 4
    },
    "block": {
     "frames": 3,
@@ -1311,22 +1329,22 @@ BTK.stageForms = {
     "ticks": 3
    },
    "hit": {
-    "frames": 4,
-    "ticks": 4
+    "frames": 5,
+    "ticks": 3
    },
    "guardbreak": {
-    "frames": 4,
-    "ticks": 8
+    "frames": 5,
+    "ticks": 6
    },
    "ko": {
-    "frames": 6,
+    "frames": 7,
     "ticks": 7
    },
    "special1": {
-    "frames": 6
+    "frames": 10
    },
    "special2": {
-    "frames": 6
+    "frames": 9
    }
   },
   "moves": {
@@ -1338,40 +1356,30 @@ BTK.stageForms = {
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
      2,
-     2,
-     2,
-     2,
+     3,
      3,
      3,
      3
     ],
     "active": [
-     3,
-     4
-    ],
-    "vx": [
-     0,
-     0.5,
-     1.2,
-     1.6,
-     1.0,
-     0,
-     0,
-     0
+     2,
+     3
     ],
     "box": {
-     "x": 10,
-     "y": -60,
-     "w": 47,
-     "h": 39
+     "x": 12,
+     "y": -70,
+     "w": 108,
+     "h": 60
     },
     "dmg": 7,
     "hitstun": 14,
@@ -1381,20 +1389,30 @@ BTK.stageForms = {
     "stamina": 8,
     "bio": 5,
     "sfx": "bite",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.3,
+     1.4,
+     1.8,
+     0.8,
+     0,
+     0,
+     0
+    ]
    },
    "high": {
-    "anim": "attack",
+    "anim": "high",
     "level": "high",
     "seq": [
      0,
      1,
      2,
      3,
-     3,
      4,
      5,
-     0
+     6,
+     7
     ],
     "ticks": [
      3,
@@ -1407,24 +1425,14 @@ BTK.stageForms = {
      3
     ],
     "active": [
-     3,
+     2,
      4
     ],
-    "lift": [
-     0,
-     2,
-     5,
-     8,
-     8,
-     5,
-     2,
-     0
-    ],
     "box": {
-     "x": 8,
-     "y": -94,
-     "w": 49,
-     "h": 35
+     "x": 12,
+     "y": -115,
+     "w": 88,
+     "h": 64
     },
     "dmg": 9,
     "hitstun": 18,
@@ -1434,7 +1442,17 @@ BTK.stageForms = {
     "stamina": 12,
     "bio": 6,
     "sfx": "whip",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.2,
+     0.8,
+     1.0,
+     0.5,
+     0,
+     0,
+     0
+    ]
    },
    "low": {
     "anim": "low",
@@ -1444,14 +1462,16 @@ BTK.stageForms = {
      1,
      2,
      3,
-     2,
-     1,
-     0
+     4,
+     5,
+     6,
+     7
     ],
     "ticks": [
+     3,
+     3,
      2,
-     3,
-     3,
+     2,
      3,
      3,
      3,
@@ -1461,19 +1481,10 @@ BTK.stageForms = {
      2,
      3
     ],
-    "vx": [
-     0,
-     0.4,
-     0.8,
-     0.8,
-     0,
-     0,
-     0
-    ],
     "box": {
-     "x": 10,
-     "y": -22,
-     "w": 50,
+     "x": 12,
+     "y": -3,
+     "w": 108,
      "h": 22
     },
     "dmg": 8,
@@ -1484,7 +1495,17 @@ BTK.stageForms = {
     "stamina": 11,
     "bio": 5,
     "sfx": "whip",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0.2,
+     0.9,
+     1.0,
+     0.4,
+     0,
+     0,
+     0
+    ]
    },
    "special1": {
     "anim": "special1",
@@ -1493,49 +1514,37 @@ BTK.stageForms = {
     "level": "mid",
     "seq": [
      0,
-     0,
      1,
      2,
      3,
-     3,
      4,
      5,
-     5,
-     0
+     6,
+     7,
+     8,
+     9
     ],
     "ticks": [
      4,
      4,
      3,
+     2,
+     2,
      3,
      3,
-     3,
-     4,
      4,
      4,
      5
     ],
     "active": [
-     3,
-     5
-    ],
-    "vx": [
-     0,
-     0,
-     0,
-     0.8,
-     1.8,
-     1.8,
-     0,
-     0,
-     0,
-     0
+     4,
+     6
     ],
     "box": {
-     "x": 5,
-     "y": -71,
-     "w": 64,
-     "h": 55
+     "x": 12,
+     "y": -83,
+     "w": 108,
+     "h": 83
     },
     "dmg": 16,
     "heal": 5,
@@ -1548,7 +1557,19 @@ BTK.stageForms = {
     "bio": 0,
     "guardDmg": 6,
     "sfx": "chomp",
-    "temp": true
+    "temp": false,
+    "vx": [
+     0,
+     0,
+     0,
+     1.2,
+     2.2,
+     2.2,
+     1.0,
+     0,
+     0,
+     0
+    ]
    },
    "special2": {
     "anim": "special2",
@@ -1560,11 +1581,11 @@ BTK.stageForms = {
      1,
      2,
      3,
-     3,
-     3,
      4,
      5,
-     0
+     6,
+     7,
+     8
     ],
     "ticks": [
      3,
@@ -1582,10 +1603,10 @@ BTK.stageForms = {
      5
     ],
     "box": {
-     "x": 32,
-     "y": -63,
-     "w": 110,
-     "h": 25
+     "x": 12,
+     "y": -36,
+     "w": 107,
+     "h": 22
     },
     "dmg": 12,
     "hitstun": 20,
@@ -1597,13 +1618,13 @@ BTK.stageForms = {
     "bio": 0,
     "sfx": "whip",
     "trail": true,
-    "temp": true
+    "temp": false
    }
   },
   "body": {
    "w": 105,
    "h": 84
   },
-  "temp": true
+  "temp": false
  }
 };

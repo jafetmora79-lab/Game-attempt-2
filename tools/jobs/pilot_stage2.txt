@@ -1,0 +1,4 @@
+2 atk 8 1 | the eyeball spider creature lunges forward and stabs with its front claw legs in a quick strike, then pulls back to its idle stance
+2 hit 6 1 | the eyeball spider creature recoils backwards in pain, flinching, body squashing, then recovers
+2 ko 8 0 | the eyeball spider creature collapses, legs curling in, falls onto its side and goes limp
+2 jump 6 0 | the eyeball spider creature crouches then leaps up into the air with its legs spread, then lands

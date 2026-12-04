@@ -1,0 +1,4 @@
+2 atk2 8 1 | no visual effects. The spider-like creature rears up and raises both front claw legs high, then slams them down and forward hard like a hammer strike, body lurching forward, then returns to its idle stance
+2 atk3 8 1 | no visual effects. The spider-like creature quickly snaps its two front claw legs forward and crosses them like scissors in a fast pincer strike, body thrusting forward, then returns to idle
+2 hit2 6 1 | no visual effects. The creature is struck: its whole body compresses downward and tilts backwards, legs bending and trembling, then it springs back to idle
+2 hit3 6 1 | no visual effects. The creature is knocked back: its body leans far to the right, legs skidding, eye squeezed, then it rights itself

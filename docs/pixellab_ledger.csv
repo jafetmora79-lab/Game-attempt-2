@@ -84,3 +84,101 @@ env/arenaF_1,create-image-pixflux-background,400x268,1,completed,1825.0,1824.0,1
 env/arenaF_2,create-image-pixflux-background,400x268,1,completed,1824.0,1823.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
 env/arenaF_3,create-image-pixflux-background,400x268,1,completed,1823.0,1822.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
 env/arenaF_4,create-image-pixflux-background,400x268,1,completed,1822.0,1821.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+form2/jump,animate-with-text-v3,148x112,7,completed,1821.0,1819.0,2.0,"the eyeball spider creature crouches then leaps up into the air with its legs spread, then lands"
+form2/atk,animate-with-text-v3,148x112,9,completed,1821.0,1816.0,5.0,"the eyeball spider creature lunges forward and stabs with its front claw legs in a quick strike, then pulls back to its idle stance"
+form2/hit,animate-with-text-v3,148x112,7,completed,1821.0,1814.0,7.0,"the eyeball spider creature recoils backwards in pain, flinching, body squashing, then recovers"
+form2/ko,animate-with-text-v3,148x112,9,completed,1821.0,1811.0,10.0,"the eyeball spider creature collapses, legs curling in, falls onto its side and goes limp"
+form2/jump,animate-with-text-v3,100x84,7,completed,1811.0,1810.0,1.0,"no visual effects. The creature crouches, springs into the air with its legs spread and eye staying on the body, then lands"
+form2/hit,animate-with-text-v3,100x84,7,completed,1811.0,1809.0,2.0,"no visual effects, no particles. The creature flinches as if struck from the left: its body squashes down and jerks to the right, legs splay, then it recovers"
+form2/ko,animate-with-text-v3,100x84,9,completed,1811.0,1807.0,4.0,"no visual effects. The creature collapses in place: its legs buckle and fold under the body, the body sinks to the ground and lies still, the eye stays attached to the body"
+form2/atk,animate-with-text-v3,100x84,9,completed,1811.0,1805.0,6.0,"no visual effects, no particles. The spider-like creature faces left. It rears back slightly then thrusts its front claw legs forward to the left in a fast stabbing strike, then returns to its idle stance"
+form2/hit3,animate-with-text-v3,100x84,7,completed,1805.0,1803.0,2.0,"no visual effects. The creature is knocked back: its body leans far to the right, legs skidding, eye squeezed, then it rights itself"
+form2/hit2,animate-with-text-v3,100x84,7,completed,1805.0,1803.0,2.0,"no visual effects. The creature is struck: its whole body compresses downward and tilts backwards, legs bending and trembling, then it springs back to idle"
+form2/atk2,animate-with-text-v3,100x84,9,completed,1805.0,1801.0,4.0,"no visual effects. The spider-like creature rears up and raises both front claw legs high, then slams them down and forward hard like a hammer strike, body lurching forward, then returns to its idle stance"
+form2/atk3,animate-with-text-v3,100x84,9,completed,1805.0,1799.0,6.0,"no visual effects. The spider-like creature quickly snaps its two front claw legs forward and crosses them like scissors in a fast pincer strike, body thrusting forward, then returns to idle"
+form2s/attack,animate-with-skeleton-v3,148x84,8,completed,1798.0,1798.0,0.0,attack
+form2s/hit,animate-with-skeleton-v3,148x84,5,completed,1790.0,1787.0,3.0,hit reaction
+form2s/guardbreak,animate-with-skeleton-v3,148x84,5,completed,1790.0,1785.0,5.0,guardbreak
+form2s/block,animate-with-skeleton-v3,148x84,3,completed,1790.0,1782.0,8.0,block
+form2s/idle,animate-with-skeleton-v3,148x84,12,completed,1790.0,1776.0,14.0,idle breathing
+form2s/walk,animate-with-skeleton-v3,148x84,12,completed,1790.0,1776.0,14.0,walk
+form2s/victory,animate-with-skeleton-v3,148x84,12,completed,1787.0,1773.0,14.0,victory
+form2s/crouch,animate-with-skeleton-v3,196x116,3,completed,1773.0,1771.0,2.0,crouch
+form2s/high,animate-with-skeleton-v3,196x116,8,completed,1773.0,1768.0,5.0,high attack
+form2s/jump,animate-with-skeleton-v3,196x116,8,completed,1773.0,1765.0,8.0,jump
+form2s/lowblock,animate-with-skeleton-v3,196x116,3,completed,1768.0,1763.0,5.0,lowblock
+form2s/low,animate-with-skeleton-v3,196x116,8,completed,1771.0,1760.0,11.0,low sweep attack
+form2s/ko,animate-with-skeleton-v3,196x116,7,completed,1765.0,1757.0,8.0,collapse
+form2s/low,animate-with-skeleton-v3,196x116,8,completed,1757.0,1757.0,0.0,low sweep attack
+form2s/high,animate-with-skeleton-v3,196x116,8,completed,1757.0,1751.0,6.0,high attack
+form2s/block,animate-with-skeleton-v3,196x116,3,completed,1751.0,1749.0,2.0,block
+form2s/ko,animate-with-skeleton-v3,196x116,7,completed,1754.0,1746.0,8.0,collapse
+form1s/crouch,animate-with-skeleton-v3,172x104,3,completed,1746.0,1744.0,2.0,crouch
+form1s/jump,animate-with-skeleton-v3,172x104,8,completed,1746.0,1744.0,2.0,jump
+form1s/idle,animate-with-skeleton-v3,172x104,8,completed,1746.0,1741.0,5.0,idle breathing
+form1s/block,animate-with-skeleton-v3,172x104,3,completed,1741.0,1736.0,5.0,block
+form1s/lowblock,animate-with-skeleton-v3,172x104,3,completed,1738.0,1736.0,2.0,lowblock
+form1s/attack,animate-with-skeleton-v3,172x104,8,completed,1744.0,1731.0,13.0,attack
+form1s/walk,animate-with-skeleton-v3,172x104,8,completed,1746.0,1728.0,18.0,walk
+form1s/hit,animate-with-skeleton-v3,172x104,5,completed,1736.0,1725.0,11.0,hit reaction
+form1s/guardbreak,animate-with-skeleton-v3,172x104,5,completed,1734.0,1722.0,12.0,guardbreak
+form1s/ko,animate-with-skeleton-v3,172x104,7,completed,1731.0,1719.0,12.0,collapse
+form3s/crouch,animate-with-skeleton-v3,220x140,3,completed,1719.0,1716.0,3.0,crouch
+form1s/victory,animate-with-skeleton-v3,172x104,8,completed,1728.0,1716.0,12.0,victory
+form3s/walk,animate-with-skeleton-v3,220x140,8,completed,1722.0,1714.0,8.0,walk
+form3s/block,animate-with-skeleton-v3,220x140,3,completed,1714.0,1711.0,3.0,block
+form3s/jump,animate-with-skeleton-v3,220x140,8,completed,1714.0,1706.0,8.0,jump
+form3s/attack,animate-with-skeleton-v3,220x140,8,completed,1714.0,1703.0,11.0,attack
+form3s/idle,animate-with-skeleton-v3,220x140,8,completed,1725.0,1700.0,25.0,idle breathing
+form3s/lowblock,animate-with-skeleton-v3,220x140,3,completed,1711.0,1698.0,13.0,lowblock
+form3s/hit,animate-with-skeleton-v3,220x140,5,completed,1706.0,1695.0,11.0,hit reaction
+form3s/guardbreak,animate-with-skeleton-v3,220x140,5,completed,1703.0,1689.0,14.0,guardbreak
+form3s/ko,animate-with-skeleton-v3,220x140,7,completed,1700.0,1689.0,11.0,collapse
+form3s/victory,animate-with-skeleton-v3,220x140,8,completed,1698.0,1686.0,12.0,victory
+form3s/high,animate-with-skeleton-v3,220x140,8,completed,1695.0,1683.0,12.0,high attack
+form3s/low,animate-with-skeleton-v3,220x140,8,completed,1689.0,1680.0,9.0,low sweep attack
+form3s/special1,animate-with-skeleton-v3,220x140,10,completed,1689.0,1677.0,12.0,pounce bite
+form4s/idle,animate-with-skeleton-v3,224x140,8,completed,1686.0,1674.0,12.0,idle breathing
+form4s/walk,animate-with-skeleton-v3,224x140,8,completed,1683.0,1669.0,14.0,walk
+form4s/crouch,animate-with-skeleton-v3,224x140,3,completed,1680.0,1669.0,11.0,crouch
+form4s/block,animate-with-skeleton-v3,224x140,3,completed,1669.0,1667.0,2.0,block
+form4s/lowblock,animate-with-skeleton-v3,224x140,3,completed,1669.0,1667.0,2.0,lowblock
+form4s/jump,animate-with-skeleton-v3,224x140,8,completed,1677.0,1662.0,15.0,jump
+form4s/attack,animate-with-skeleton-v3,224x140,8,completed,1674.0,1659.0,15.0,attack
+form4s/guardbreak,animate-with-skeleton-v3,224x140,5,completed,1665.0,1656.0,9.0,guardbreak
+form4s/hit,animate-with-skeleton-v3,224x140,5,completed,1667.0,1653.0,14.0,hit reaction
+form4s/ko,animate-with-skeleton-v3,224x140,7,completed,1662.0,1650.0,12.0,collapse
+form4s/victory,animate-with-skeleton-v3,224x140,8,completed,1659.0,1647.0,12.0,victory
+form4s/high,animate-with-skeleton-v3,224x140,8,completed,1656.0,1641.0,15.0,high attack
+form4s/low,animate-with-skeleton-v3,224x140,8,completed,1653.0,1641.0,12.0,low sweep attack
+form4s/special1,animate-with-skeleton-v3,224x140,10,completed,1650.0,1641.0,9.0,pounce bite
+form5s/crouch,animate-with-skeleton-v3,236x144,3,completed,1641.0,1636.0,5.0,crouch
+form5s/idle,animate-with-skeleton-v3,236x144,8,completed,1647.0,1633.0,14.0,idle breathing
+form5s/walk,animate-with-skeleton-v3,236x144,8,completed,1641.0,1633.0,8.0,walk
+form5s/jump,animate-with-skeleton-v3,236x144,8,completed,1641.0,1630.0,11.0,jump
+form5s/block,animate-with-skeleton-v3,236x144,3,completed,1633.0,1623.0,10.0,block
+form5s/lowblock,animate-with-skeleton-v3,236x144,3,completed,1633.0,1623.0,10.0,lowblock
+form5s/attack,animate-with-skeleton-v3,236x144,8,completed,1636.0,1623.0,13.0,attack
+form5s/hit,animate-with-skeleton-v3,236x144,5,completed,1627.0,1620.0,7.0,hit reaction
+form5s/guardbreak,animate-with-skeleton-v3,236x144,5,completed,1623.0,1617.0,6.0,guardbreak
+form5s/ko,animate-with-skeleton-v3,236x144,7,completed,1623.0,1614.0,9.0,collapse
+form5s/victory,animate-with-skeleton-v3,236x144,8,completed,1620.0,1608.0,12.0,victory
+form5s/high,animate-with-skeleton-v3,236x144,8,completed,1617.0,1608.0,9.0,high attack
+form5s/low,animate-with-skeleton-v3,236x144,8,completed,1614.0,1602.0,12.0,low sweep attack
+form5s/special1,animate-with-skeleton-v3,236x144,10,completed,1611.0,1599.0,12.0,pounce bite
+form5s/special2,animate-with-skeleton-v3,236x144,9,completed,1608.0,1596.0,12.0,tentacle lash
+form6s/crouch,animate-with-skeleton-v3,256x156,3,completed,1596.0,1591.0,5.0,crouch
+form6s/jump,animate-with-skeleton-v3,256x156,8,completed,1596.0,1591.0,5.0,jump
+form6s/walk,animate-with-skeleton-v3,256x156,8,completed,1596.0,1588.0,8.0,walk
+form6s/idle,animate-with-skeleton-v3,256x156,8,completed,1596.0,1585.0,11.0,idle breathing
+form6s/lowblock,animate-with-skeleton-v3,256x156,3,completed,1588.0,1583.0,5.0,lowblock
+form6s/block,animate-with-skeleton-v3,256x156,3,completed,1591.0,1583.0,8.0,block
+form6s/hit,animate-with-skeleton-v3,256x156,5,completed,1585.0,1581.0,4.0,hit reaction
+form6s/attack,animate-with-skeleton-v3,256x156,8,completed,1591.0,1578.0,13.0,attack
+form6s/guardbreak,animate-with-skeleton-v3,256x156,5,completed,1583.0,1572.0,11.0,guardbreak
+form6s/ko,animate-with-skeleton-v3,256x156,7,completed,1581.0,1569.0,12.0,collapse
+form6s/victory,animate-with-skeleton-v3,256x156,8,completed,1578.0,1569.0,9.0,victory
+form6s/high,animate-with-skeleton-v3,256x156,8,completed,1575.0,1563.0,12.0,high attack
+form6s/low,animate-with-skeleton-v3,256x156,8,completed,1572.0,1560.0,12.0,low sweep attack
+form6s/special2,animate-with-skeleton-v3,256x156,9,completed,1566.0,1560.0,6.0,tentacle lash
+form6s/special1,animate-with-skeleton-v3,256x156,10,completed,1566.0,1554.0,12.0,pounce bite

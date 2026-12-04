@@ -24,7 +24,7 @@
       requestAnimationFrame(t => this.frame(t));
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i);
       await R.loadAll(all, p => { this.progress = p; }); R.lift(all); await R.loadFeeding(); await R.loadEnemies();
-      this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title';
+      this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title'; this.tsub = 'splash';
       if (this.opts.onReady) this.opts.onReady(this);
     }
     // ---- the story: Training -> Evolution -> first official fight -> reward
@@ -48,7 +48,7 @@
     }
     // ---- laboratory hub (see lab.js / labui.js / data/lab.js)
     toLab(msg) { this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
-    toTitle() { this.state = 'title'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
+    toTitle() { this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
       this.ev = { t: 0, from, to: from + 1, dur: 13 * B.LAB.evolveTicks, skippable: seen }; this.state = 'evolve'; L.ui.open = null; B.sound('guardbreak'); L.save();
@@ -113,7 +113,7 @@
     }
     // ------------------------------------------------------------------ menus
     items() {
-      if (this.state === 'title') { const d = ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'CONTROLS', 'VOLUME  < ' + Math.round(SETTINGS.volume * 10) + ' >']; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(d); }
+      if (this.state === 'title') { if (this.tsub === 'options') return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'VOLUME  < ' + Math.round(SETTINGS.volume * 10) + ' >', 'CONTROLS', 'BACK']; if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['OPTIONS', 'CREDITS']); }
       if (this.state === 'pause') return this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS', 'QUIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end') return this.mode === 'story' ? ['REMATCH', 'BACK TO THE LAB', 'QUIT TO TITLE'] : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
@@ -123,6 +123,12 @@
     menuKey(k) {
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
       if (this.state === 'evolve') { if (this.ev.skippable && (k === 'ok' || k === 'back')) this.finishEvolve(); return; }
+      if (this.state === 'title') {
+        if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; B.sound('ok'); return; }
+        if (this.tsub === 'credits') { if (k === 'ok' || k === 'back') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
+        if (k === 'back') { if (this.tsub === 'options') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
+        if (k === 'ok') { const s = this.items()[this.menuSel]; if (s === 'OPTIONS') { this.tsub = 'options'; this.menuSel = 0; B.sound('ok'); return; } if (s === 'CREDITS') { this.tsub = 'credits'; B.sound('ok'); return; } if (s === 'BACK') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); return; } }
+      }
       const it = this.items(); if (!it.length) return;
       if (k === 'up') { this.menuSel = (this.menuSel + it.length - 1) % it.length; B.sound('ui'); }
       else if (k === 'down') { this.menuSel = (this.menuSel + 1) % it.length; B.sound('ui'); }
@@ -251,11 +257,41 @@
       }
     }
     drawTitle(ctx) {
-      this.cam.snap(this.title.fighters); this.drawScene(ctx, this.title, false); ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(0, 0, K.W, K.H);
-      R.text(ctx, 'BRED TO KILL', 240, 28, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
-      R.text(ctx, "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, 50, '#d8d0c0', { align: 'center' });
-      this.drawMenu(ctx, null, this.items(), 150, B.Save.has() ? 58 : 66);
-      R.text(ctx, 'PHASE 3  -  THE LABORATORY', 240, 250, '#6a5a50', { align: 'center' });
+      const T = this.t, W = K.W, H = K.H; this.cam.snap(this.title.fighters); this.drawScene(ctx, this.title, false);
+      // darkening: heavy at top and bottom, the pit stays visible in the middle; slow red flicker behind the logo
+      let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,4,6,0.92)'); g.addColorStop(0.42, 'rgba(8,4,6,0.55)'); g.addColorStop(0.7, 'rgba(8,4,6,0.45)'); g.addColorStop(1, 'rgba(8,4,6,0.94)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      const fl = 0.16 + 0.05 * Math.sin(T / 23) + 0.03 * Math.sin(T / 7.3); g = ctx.createRadialGradient(240, 48, 8, 240, 48, 190); g.addColorStop(0, 'rgba(190,28,20,' + fl + ')'); g.addColorStop(1, 'rgba(190,28,20,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
+      this.drawLogo(ctx, 22, T);
+      if (this.tsub === 'splash') {
+        if (Math.floor(T / 30) % 2 === 0) R.text(ctx, 'PRESS ANY KEY', 240, 178, '#ffe08a', { align: 'center', outline: true });
+        R.text(ctx, "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, 206, '#a8905a', { align: 'center' });
+      } else if (this.tsub === 'credits') {
+        const L = ['BRED TO KILL', '', 'PIXEL ART AND ANIMATION: PIXELLAB (AI-ASSISTED)', 'SKELETON ANIMATION, ENVIRONMENTS, CROWD: PIXELLAB', 'ENGINE: PLAIN HTML5 CANVAS, NO DEPENDENCIES', 'SOUND: GENERATED IN-ENGINE', '', 'THANK YOU FOR PLAYING'];
+        L.forEach((s, i) => R.text(ctx, s, 240, 110 + i * 12, i === 0 ? '#f5b53a' : '#d8d0c0', { align: 'center' })); R.text(ctx, 'ENTER / ESC  BACK', 240, 232, '#6a5a50', { align: 'center' });
+      } else {
+        const it = this.items(), top = 126, gap = 18; R.text(ctx, this.tsub === 'options' ? 'OPTIONS' : "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, top - 18, this.tsub === 'options' ? '#f5b53a' : '#8a7a68', { align: 'center' });
+        it.forEach((s, i) => {
+          const sel = i === this.menuSel, y = top + i * gap, col = sel ? '#ffe08a' : '#9a8460';
+          if (sel) { const w = R.textW(s) + 40, a = 0.35 + 0.1 * Math.sin(T / 9); ctx.fillStyle = 'rgba(150,24,18,' + a + ')'; ctx.fillRect(240 - w / 2, y - 4, w, 15); ctx.fillStyle = 'rgba(255,200,90,0.5)'; ctx.fillRect(240 - w / 2, y - 4, w, 1); ctx.fillRect(240 - w / 2, y + 10, w, 1); const o = Math.floor(2 + Math.sin(T / 8) * 1.5); R.text(ctx, '>', 240 - w / 2 + 8 - o, y, '#ff6a3a'); R.text(ctx, '<', 240 + w / 2 - 14 + o, y, '#ff6a3a'); }
+          R.text(ctx, s, 240, y, col, { align: 'center' });
+        });
+        R.text(ctx, this.tsub === 'options' ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 232, '#6a5a50', { align: 'center' });
+      }
+      R.text(ctx, 'PHASE 3  -  THE LABORATORY      V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
+      ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
+      if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
+    }
+    drawLogo(ctx, y, T) {
+      const txt = 'BRED TO KILL', w = R.textW(txt, 'font_big'), h = 19;
+      if (!this._logo) { const c = document.createElement('canvas'); c.width = w + 4; c.height = h + 4; const g = c.getContext('2d'); R.text(c.getContext('2d'), txt, 2, 2, '#f5b53a', { font: 'font_big', shadow: false }); this._logo = c; this._logoRed = null; }
+      const sc = 3, dw = (w + 4) * sc, dh = (h + 4) * sc, x = Math.round(240 - dw / 2); ctx.imageSmoothingEnabled = false;
+      const tint = (col) => { const c = document.createElement('canvas'); c.width = this._logo.width; c.height = this._logo.height; const g = c.getContext('2d'); g.drawImage(this._logo, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
+      if (!this._lk) this._lk = { dark: tint('#0a0408'), red: tint('#8a1410'), gold: this._logo, hi: tint('#ffe9a8') };
+      for (let d = 6; d >= 1; d--) ctx.drawImage(this._lk.red, x, y + d, dw, dh);
+      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [3, 3], [-3, 3]]) ctx.drawImage(this._lk.dark, x + dx, y + dy + 6, dw, dh);
+      ctx.drawImage(this._lk.gold, x, y, dw, dh);
+      const sw = ((T * 1.6) % 360) - 60; ctx.save(); ctx.beginPath(); ctx.rect(x + sw, y, 26, dh); ctx.clip(); ctx.globalAlpha = 0.55; ctx.drawImage(this._lk.hi, x, y, dw, dh); ctx.restore();
+      ctx.fillStyle = '#8a1410'; ctx.fillRect(x + 8, y + dh + 10, dw - 16, 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(x + dw / 2 - 20, y + dh + 10, 40, 2);
     }
     drawMenu(ctx, title, items, x, y) {
       const w = 180, h = 22 + items.length * 16 + (title ? 16 : 0);

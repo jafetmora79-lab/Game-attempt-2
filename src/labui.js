@@ -237,17 +237,17 @@
   function pLab(ctx) {
     const p = frame(ctx, 'lab'), lv = L.level(), cur = C.levels[lv], nx = C.levels[lv + 1], cw = 172;
     const side = (x, title, lvl, def, lit, dim) => {
-      U.inset(ctx, x, Y0, cw, 100, dim ? '#181210' : '#201814'); T(ctx, title, x + 8, Y0 + 6, dim ? UC.mute : UC.dim, { shadow: false }); T(ctx, 'Level ' + lvl, x + 8, Y0 + 18, dim ? UC.dim : UC.amb); T(ctx, def.name.charAt(0) + def.name.slice(1).toLowerCase(), x + 8, Y0 + 30, dim ? UC.dim : UC.txt);
+      U.inset(ctx, x, Y0, cw, 105, dim ? '#181210' : '#201814'); T(ctx, title, x + 8, Y0 + 6, dim ? UC.mute : UC.dim, { shadow: false }); T(ctx, 'Level ' + lvl, x + 8, Y0 + 18, dim ? UC.dim : UC.amb); T(ctx, def.name.charAt(0) + def.name.slice(1).toLowerCase(), x + 8, Y0 + 30, dim ? UC.dim : UC.txt);
       for (let i = 0; i < 3; i++) { const on = i < lit; ctx.fillStyle = UC.ink; ctx.fillRect(x + 8 + i * 16, Y0 + 44, 13, 10); ctx.fillStyle = on ? (dim ? '#a8701a' : UC.amb) : '#2a1c18'; ctx.fillRect(x + 9 + i * 16, Y0 + 45, 11, 8); if (on) { ctx.fillStyle = 'rgba(255,240,180,0.5)'; ctx.fillRect(x + 10 + i * 16, Y0 + 46, 9, 2); } }
       ctx.drawImage(U.icon('stage'), x + 8, Y0 + 62); T(ctx, 'Supports up to Stage ' + ROMAN[def.maxStage], x + 22, Y0 + 64, UC.txt, { shadow: false }); ctx.drawImage(U.icon('regen'), x + 8, Y0 + 76); T(ctx, 'Adaptations to level ' + def.adaptMax, x + 22, Y0 + 78, UC.txt, { shadow: false });
       ctx.drawImage(U.icon('metab'), x + 8, Y0 + 90); T(ctx, lvl === 1 ? 'Basic genetics' : lvl === 2 ? 'Better equipment' : 'Advanced equipment', x + 22, Y0 + 92, UC.dim, { shadow: false });
     };
     side(IN.x, 'CURRENT', lv, cur, lv, false);
-    if (!nx) { U.inset(ctx, IN.x + cw + 6, Y0, cw, 100, '#1c1810'); T(ctx, 'FULLY UPGRADED', IN.x + cw + 6 + cw / 2, Y0 + 50, UC.amb, { align: 'center' }); return p.done(); }
+    if (!nx) { U.inset(ctx, IN.x + cw + 6, Y0, cw, 105, '#1c1810'); T(ctx, 'FULLY UPGRADED', IN.x + cw + 6 + cw / 2, Y0 + 50, UC.amb, { align: 'center' }); return p.done(); }
     ctx.drawImage(U.icon('stage'), IN.x + cw - 2, Y0 + 50); side(IN.x + cw + 6, 'NEXT UPGRADE', lv + 1, nx, lv + 1, true);
-    let y = Y0 + 108; U.heading(ctx, 'COST', IN.x, y, 172); y += 15; const inv = L.inv(), d = L.d();
+    let y = Y0 + 110; U.heading(ctx, 'COST', IN.x, y, 172); y += 15; const inv = L.inv(), d = L.d();
     y += U.req(ctx, IN.x, y, 172, d.money >= nx.cost.money, 'Money', '$' + d.money, '$' + nx.cost.money, undefined, 'money'); Object.keys(nx.cost.mats).forEach(k => { y += U.req(ctx, IN.x, y, 172, (inv[k] || 0) >= nx.cost.mats[k], NAMES[k], inv[k] || 0, nx.cost.mats[k], undefined, k); });
-    const aff = L.afford(nx.cost); T(ctx, aff ? 'Ready to upgrade.' : 'Missing requirements.', IN.x + cw + 12, Y0 + 110, aff ? UC.grn : UC.red); U.wrap(ctx, 'New monitors and lights switch on.', IN.x + cw + 12, Y0 + 122, cw - 12, UC.dim, 9);
+    const aff = L.afford(nx.cost); T(ctx, aff ? 'Ready to upgrade.' : 'Missing requirements.', IN.x + cw + 12, Y0 + 112, aff ? UC.grn : UC.red); U.wrap(ctx, 'New monitors and lights switch on.', IN.x + cw + 12, Y0 + 124, cw - 12, UC.dim, 9);
     U.btn(ctx, IN.x + cw + 6, LIMIT - 28, cw, 24, 'UPGRADE LABORATORY', () => { ui.confirm = { title: 'UPGRADE', text: 'Upgrade to ' + nx.name.charAt(0) + nx.name.slice(1).toLowerCase() + '? The cost listed is spent.', ok: 'UPGRADE', fn: () => { if (L.upgradeLab()) { B.sound('bell'); U.notify('Laboratory upgraded: ' + C.levels[L.level()].name.toLowerCase(), UC.grn, 'stage'); ui.flash = 24; } else B.sound('ui'); } }; B.sound('ui'); }, { on: aff, kind: 'primary', why: 'Missing money or materials.' });
     p.done();
   }

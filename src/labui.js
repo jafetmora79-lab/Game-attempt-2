@@ -101,6 +101,8 @@
   // INTERFACE (built from src/ui.js): global HUD, objective tracker, station panels, terminal. Everything below draws with the shared kit.
   // =====================================================================================================================
   const UC = U.C, P = { x: 104, y: 24, w: 370, h: 240 }, IN = { x: P.x + 10, y: P.y + 46, w: P.w - 20 }, LIMIT = P.y + P.h - 24, Y0 = P.y + 32;
+  const cap1 = w => w.charAt(0) + w.slice(1).toLowerCase();
+  const cap = s => cap1(String(s));
   const sentence = s => { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
   const NAMES = { biomass: 'Common biomass', muscle: 'Muscle tissue', bone: 'Bone fragments', neural: 'Neural tissue', rare: 'Rare organic sample' };
   const matTip = m => { const M = B.MATERIALS[m], from = Object.keys(B.DROPS || {}).filter(e => B.DROPS[e].some(d => d[0] === m)).map(e => B.enemyDefs[e].name.toLowerCase()); return M.name + ': ' + (from.length ? 'dropped by ' + from.join(' and ') + '. ' : 'found in the Feeding Grounds. ') + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
@@ -181,11 +183,11 @@
     } else {
       if (ev.final) { U.inset(ctx, x0, IN.y, IN.w, 60); T(ctx, 'FINAL FORM REACHED', x0 + IN.w / 2, IN.y + 20, UC.amb, { align: 'center' }); T(ctx, 'Nothing lies beyond the Aberration.', x0 + IN.w / 2, IN.y + 34, UC.dim, { align: 'center' }); return p.done(); }
       const nx = B.STAGES[ev.next], now = L.statLines(d), nxt = L.statLines(nx), lx = x0, y = IN.y;
-      tankView(ctx, g, d, lx, y, 76, 92); ctx.drawImage(U.icon('stage'), lx + 80, y + 38); tankView(ctx, g, nx, lx + 94, y, 76, 92, ev.ok ? 0 : 0.35);
-      T(ctx, 'Stage ' + ROMAN[s], lx + 38, y + 96, UC.txt, { align: 'center', shadow: false }); T(ctx, 'Stage ' + ROMAN[ev.next], lx + 132, y + 96, ev.ok ? UC.hi : UC.dim, { align: 'center', shadow: false });
-      let yy = y + 105; U.heading(ctx, 'IMPROVEMENTS', lx, yy, 170); yy += 14;
+      tankView(ctx, g, d, lx, y, 76, 78); ctx.drawImage(U.icon('stage'), lx + 80, y + 34); tankView(ctx, g, nx, lx + 94, y, 76, 78, ev.ok ? 0 : 0.35);
+      T(ctx, 'Stage ' + ROMAN[s], lx + 38, y + 81, UC.txt, { align: 'center', shadow: false }); T(ctx, 'Stage ' + ROMAN[ev.next], lx + 132, y + 81, ev.ok ? UC.hi : UC.dim, { align: 'center', shadow: false });
+      let yy = y + 92; U.heading(ctx, 'IMPROVEMENTS', lx, yy, 170); yy += 14;
       [['Health', now.health, nxt.health, ''], ['Strength', now.strength, nxt.strength, ''], ['Armor', now.armor, nxt.armor, '%'], ['Agility', now.agility, nxt.agility, '']].forEach(([n, a, b, u]) => { const dlt = Math.round((b - a) * 100) / 100; T(ctx, n, lx, yy, UC.dim); T(ctx, a + u + ' > ' + b + u, lx + 58, yy, UC.txt); T(ctx, (dlt >= 0 ? '+' : '') + dlt + u, lx + 170, yy, dlt > 0 ? UC.grn : UC.mute, { align: 'right' }); yy += 10; });
-      const neu = (B.FORM_ABILITIES[ev.next] || []).filter(a => !(B.FORM_ABILITIES[s] || []).includes(a)); if (neu.length) { T(ctx, 'New: ' + neu.map(a => ({ block: 'block', high: 'high strike', low: 'low strike', jump: 'jump' }[a] || a)).join(', '), lx, yy + 2, UC.hi, { shadow: false }); }
+      const neu = (B.FORM_ABILITIES[ev.next] || []).filter(a => !(B.FORM_ABILITIES[s] || []).includes(a)); if (neu.length) U.wrap(ctx, 'New: ' + neu.map(a => ({ block: 'block', high: 'high strike', low: 'low strike', jump: 'jump' }[a] || a)).join(', '), lx, yy + 2, 172, UC.hi, 9);
       const rx = x0 + 182, rw = IN.w - 182; let ry = IN.y; U.heading(ctx, 'REQUIREMENTS', rx, ry, rw); ry += 15;
       ev.items.forEach(it => { ry += U.req(ctx, rx, ry, rw, it.ok, reqLabel(it), it.lab ? undefined : it.have, it.lab ? undefined : it.need, hintFor(it), it.mat); });
       U.btn(ctx, rx, LIMIT - 24, rw, 22, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.' });
@@ -279,25 +281,24 @@
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
       const hp = L.hp(), S1 = (B.SECTORS || [])[0], ac = L.activeContract();
-      U.inset(ctx, x0, y, w, 108, '#181410'); const im = U.lazy('assets/feeding/layer2_mid.png'); ctx.save(); ctx.beginPath(); ctx.rect(x0 + 3, y + 3, 150, 102); ctx.clip(); ctx.fillStyle = '#0c1a10'; ctx.fillRect(x0 + 3, y + 3, 150, 102); if (im) ctx.drawImage(im, 0, 0, Math.min(im.width, 150), Math.min(im.height, 102), x0 + 3, y + 3, Math.min(im.width, 150), Math.min(im.height, 102)); ctx.restore();
+      U.inset(ctx, x0, y, w, 124, '#181410'); const im = U.lazy('assets/feeding/layer2_mid.png'); ctx.save(); ctx.beginPath(); ctx.rect(x0 + 3, y + 3, 150, 118); ctx.clip(); ctx.fillStyle = '#0c1a10'; ctx.fillRect(x0 + 3, y + 3, 150, 118); if (im) { const sx = Math.min(Math.max(0, im.width - 150), 420); ctx.drawImage(im, sx, 0, Math.min(im.width, 150), Math.min(im.height, 118), x0 + 3, y + 3, Math.min(im.width, 150), Math.min(im.height, 118)); } ctx.restore();
       const rx = x0 + 162; T(ctx, 'SECTOR 01', rx, y + 6, UC.dim, { shadow: false }); T(ctx, 'The Feeding Grounds', rx, y + 17, UC.amb);
       T(ctx, 'Recommended', rx, y + 33, UC.mute, { shadow: false }); T(ctx, 'Stage I and up', rx + 100, y + 33, UC.txt, { shadow: false }); T(ctx, 'Danger', rx, y + 45, UC.mute, { shadow: false }); U.pips(ctx, rx + 100, y + 46, 2, 5, UC.red);
       T(ctx, 'Creatures', rx, y + 57, UC.mute, { shadow: false }); T(ctx, 'Crawler  Shellback  Skitter', rx, y + 67, UC.txt, { shadow: false }); T(ctx, 'Materials', rx, y + 79, UC.mute, { shadow: false }); B.MAT_ORDER.forEach((m, i) => { ctx.drawImage(U.icon(m), rx + 62 + i * 14, y + 77); U.tipAt(rx + 62 + i * 14, y + 77, 10, 10, matTip(m)); });
       T(ctx, 'Contracts', rx, y + 91, UC.mute, { shadow: false }); T(ctx, ac ? ac.name.charAt(0) + ac.name.slice(1).toLowerCase() : 'None active', rx + 62, y + 91, ac ? UC.grn : UC.mute, { shadow: false });
-      U.btn(ctx, x0 + w - 78, y + 82, 72, 20, 'ENTER', () => g.startHunt(), { kind: 'primary' }); y += 114;
-      U.inset(ctx, x0, y, w, 38, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, 'Sector 02 - Sealed', x0 + 24, y + 6, UC.mute); T(ctx, 'Not available yet. More sectors will open later.', x0 + 24, y + 18, UC.mute, { shadow: false });
-      if (hp < 0.5) { ctx.drawImage(U.icon('heart'), x0 + 8, y + 29); T(ctx, 'Wounded: visit the medical station before hunting.', x0 + 22, y + 29, UC.red, { shadow: false }); }
+      U.btn(ctx, rx, y + 100, x0 + w - 6 - rx, 19, 'ENTER THE FEEDING GROUNDS', () => g.startHunt(), { kind: 'primary' }); y += 130;
+      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Sector 02 - Sealed', x0 + 24, y + 5, UC.mute); T(ctx, 'Not available yet. More sectors will open later.', x0 + 24, y + 17, UC.mute, { shadow: false });
+      if (hp < 0.5) { ctx.drawImage(U.icon('heart'), x0 + w - 150, y + 10); T(ctx, 'Wounded: heal first', x0 + w - 136, y + 12, UC.red, { shadow: false }); }
     } else {
       L.champEntries().forEach(e => {
-        const ok = L.canEnter(e), won = d.firstFight === 'won' && e.id === 'leech'; U.inset(ctx, x0, y, w, 46, e.locked ? '#161010' : '#201614'); const pi = R.img['portrait_' + (e.creature === 'leechFirst' ? 'leech' : e.id)];
-        ctx.fillStyle = UC.ink; ctx.fillRect(x0 + 4, y + 4, 38, 38); if (pi && !e.locked) { ctx.drawImage(pi, 0, 0, 32, 32, x0 + 7, y + 7, 32, 32); } else { ctx.fillStyle = '#241a18'; ctx.fillRect(x0 + 5, y + 5, 36, 36); ctx.drawImage(U.icon('lock'), x0 + 18, y + 18); }
-        T(ctx, e.name.charAt(0) + e.name.slice(1).toLowerCase().replace(/\b(the|sister)\b/g, m => m.charAt(0).toUpperCase() + m.slice(1)).replace(/butcher|vesper|champion|leech/, m => m.charAt(0).toUpperCase() + m.slice(1)), x0 + 50, y + 5, e.locked ? UC.mute : UC.txt);
-        if (e.locked) { T(ctx, 'Locked: reach Stage ' + ROMAN[e.minStage] + '.', x0 + 50, y + 18, UC.mute, { shadow: false }); T(ctx, 'Details unknown.', x0 + 50, y + 30, UC.mute, { shadow: false }); }
-        else { T(ctx, 'Difficulty', x0 + 50, y + 18, UC.mute, { shadow: false }); U.pips(ctx, x0 + 104, y + 19, 2, 5, UC.red); T(ctx, 'Prize $' + L.prize(e) + (won ? ' (rematch)' : ' first win'), x0 + 50, y + 30, UC.amb, { shadow: false }); T(ctx, 'Entry $' + e.fee, x0 + 160, y + 30, UC.dim, { shadow: false });
-          if (won) { ctx.drawImage(U.icon('check'), x0 + 190, y + 6); T(ctx, 'Victory', x0 + 203, y + 6, UC.grn); }
-          if (ok) U.btn(ctx, x0 + w - 70, y + 14, 66, 20, 'FIGHT', () => g.startFight(e), { kind: 'primary' }); else T(ctx, 'Needs Stage ' + ROMAN[e.minStage], x0 + w - 8, y + 18, UC.red, { align: 'right' }); }
-        y += 49; });
-      T(ctx, 'Record  ' + (d.wins || 0) + ' wins   ' + (d.losses || 0) + ' losses', x0, LIMIT - 4, UC.dim);
+        const ok = L.canEnter(e), won = d.firstFight === 'won' && e.id === 'leech', nm = e.name.split(' ').map(cap1).join(' ').replace('The ', 'The ');
+        if (e.locked) { U.inset(ctx, x0, y, w, 29, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 9); T(ctx, nm, x0 + 28, y + 4, UC.mute); T(ctx, 'Locked: reach Stage ' + ROMAN[e.minStage] + '. Details unknown.', x0 + 28, y + 16, UC.mute, { shadow: false }); y += 31; return; }
+        U.inset(ctx, x0, y, w, 52, '#201614'); const pi = R.img['portrait_' + (e.creature === 'leechFirst' ? 'leech' : e.id)]; ctx.fillStyle = UC.ink; ctx.fillRect(x0 + 4, y + 4, 44, 44); if (pi) ctx.drawImage(pi, 0, 0, 32, 32, x0 + 10, y + 10, 32, 32);
+        T(ctx, nm, x0 + 56, y + 5, UC.txt); T(ctx, 'Difficulty', x0 + 56, y + 17, UC.mute, { shadow: false }); U.pips(ctx, x0 + 112, y + 18, 2, 5, UC.red); T(ctx, 'Entry $' + e.fee, x0 + 160, y + 17, UC.dim, { shadow: false });
+        T(ctx, 'Prize $' + L.prize(e) + (won ? ' (rematch)' : ' on first win'), x0 + 56, y + 30, UC.amb, { shadow: false }); if (won) { ctx.drawImage(U.icon('check'), x0 + 56, y + 40); T(ctx, 'Victory', x0 + 70, y + 41, UC.grn, { shadow: false }); }
+        if (ok) U.btn(ctx, x0 + w - 70, y + 16, 64, 20, 'FIGHT', () => g.startFight(e), { kind: 'primary' }); else { T(ctx, 'Needs Stage ' + ROMAN[e.minStage], x0 + w - 8, y + 12, UC.red, { align: 'right' }); T(ctx, 'You are Stage ' + ROMAN[L.stage()], x0 + w - 8, y + 24, UC.mute, { align: 'right', shadow: false }); }
+        y += 55; });
+      T(ctx, 'Record  ' + (d.wins || 0) + ' wins   ' + (d.losses || 0) + ' losses', x0, y + 4, UC.dim);
     }
     p.done();
   }

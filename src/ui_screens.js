@@ -34,7 +34,7 @@
     // right cluster: zone, carried materials, objective, extraction
     const ob = huntObjective(h), cw = 156, cx = 480 - cw - 4, tx = cx + 6; let ch = 58; const showC = !!h.contract; if (showC) ch += 12;
     ctx.fillStyle = 'rgba(10,6,8,0.58)'; ctx.fillRect(cx, 4, cw, ch); ctx.fillStyle = 'rgba(245,181,58,0.5)'; ctx.fillRect(cx, 4, cw, 1);
-    T(ctx, h.zoneName.charAt(0) + h.zoneName.slice(1).toLowerCase(), tx, 8, C.dim, { shadow: false }); T(ctx, h.heldValue ? '$' + h.heldValue : 'Carrying', cx + cw - 6, 8, h.heldValue ? C.amb : C.mute, { align: 'right', shadow: false });
+    T(ctx, h.zoneName.charAt(0) + h.zoneName.slice(1).toLowerCase(), tx, 8, C.dim, { shadow: false }); if (h.heldValue) T(ctx, '$' + h.heldValue, cx + cw - 6, 8, C.amb, { align: 'right', shadow: false });
     B.MAT_ORDER.forEach((k, i) => { const px = tx + i * 29, n = h.held[k] || 0; ctx.drawImage(U.icon(k, !n), px, 19); T(ctx, String(n), px + 12, 20, n ? C.txt : C.mute, { shadow: false }); });
     T(ctx, ob.text, tx, 33, ob.col, { shadow: false }); const nx = h.lv.extract.map(e => e.x).filter(x => x > f.x - 20 && (x < 1900 || h.gateOpen)).sort((a, b) => a - b)[0], ready = h.waveState.some(w => w.cleared);
     if (nx !== undefined && !h.extractNear) T(ctx, 'Extraction ' + (nx > f.x ? '>>' : '<<') + (ready ? ' ready' : ''), tx, 45, ready ? C.grn : C.mute, { shadow: false });
@@ -84,11 +84,11 @@
   // ------------------------------------------------------------------------------------------------ EVOLUTION CARD
   G.drawCard = function (ctx) {
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); R.arena(ctx, 480, 0, 5); ctx.fillStyle = 'rgba(10,6,8,0.72)'; ctx.fillRect(0, 0, K.W, K.H);
-    const x = 70, y = 14, w = 340, h = 242; R.panel(ctx, x, y, w, h); T(ctx, 'EVOLVED: STAGE II', x + w / 2, y + 11, C.amb, { align: 'center', font: 'font_big', outline: true });
-    const d = B.STAGES[2], im = d.sheets.idle, fi = Math.floor(this.t / 4) % d.anims.idle.frames; U.inset(ctx, x + 100, y + 32, 140, 98, '#241816'); ctx.save(); ctx.beginPath(); ctx.rect(x + 101, y + 33, 138, 96, 0); ctx.clip(); ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(x + 140, y + 122, 60, 2); ctx.drawImage(im, fi * d.cell[0], 0, d.cell[0], d.cell[1], x + w / 2 - d.anchor[0], y + 122 - d.anchor[1], d.cell[0], d.cell[1]); ctx.restore();
-    let cy = y + 140; U.heading(ctx, 'NEW ABILITIES', x + 12, cy, w - 24); cy += 14; [['Leap', 'Jump over danger'], ['Crouch', 'Duck under attacks'], ['High / low strikes', 'Hit the right height'], ['Block', 'Stop incoming damage']].forEach(([a, b], i) => { const ax = x + 12 + (i % 2) * 160, ay = cy + Math.floor(i / 2) * 22; ctx.drawImage(U.icon('check'), ax, ay); T(ctx, a, ax + 14, ay, C.txt); T(ctx, b, ax + 14, ay + 9, C.mute, { shadow: false }); });
-    cy += 48; U.inset(ctx, x + 12, cy, w - 24, 32, '#241a10'); T(ctx, 'THE FIRST OFFICIAL FIGHT', x + 20, cy + 5, C.hi); T(ctx, 'You against the Leech. It is faster and heavier. Watch its tells,', x + 20, cy + 16, C.dim, { shadow: false }); T(ctx, 'block, then strike back.', x + 20, cy + 25, C.dim, { shadow: false });
-    this.hits = []; const it = this.items(); this.drawMenu(ctx, null, it, 150, 214);
+    const x = 70, y = 8, w = 340, h = 248; R.panel(ctx, x, y, w, h); T(ctx, 'EVOLVED: STAGE II', x + w / 2, y + 11, C.amb, { align: 'center', font: 'font_big', outline: true });
+    const d = B.STAGES[2], im = d.sheets.idle, fi = Math.floor(this.t / 4) % d.anims.idle.frames; U.inset(ctx, x + 100, y + 28, 140, 80, '#241816'); ctx.save(); ctx.beginPath(); ctx.rect(x + 101, y + 29, 138, 78, 0); ctx.clip(); ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(x + 140, y + 104, 60, 2); ctx.drawImage(im, fi * d.cell[0], 0, d.cell[0], d.cell[1], x + w / 2 - d.anchor[0], y + 104 - d.anchor[1], d.cell[0], d.cell[1]); ctx.restore();
+    let cy = y + 116; U.heading(ctx, 'NEW ABILITIES', x + 12, cy, w - 24); cy += 14; [['Leap', 'Jump over danger'], ['Crouch', 'Duck under attacks'], ['High / low strikes', 'Hit the right height'], ['Block', 'Stop incoming damage']].forEach(([a, b], i) => { const ax = x + 12 + (i % 2) * 160, ay = cy + Math.floor(i / 2) * 22; ctx.drawImage(U.icon('check'), ax, ay); T(ctx, a, ax + 14, ay, C.txt); T(ctx, b, ax + 14, ay + 9, C.mute, { shadow: false }); });
+    cy += 44; U.inset(ctx, x + 12, cy, w - 24, 32, '#241a10'); T(ctx, 'THE FIRST OFFICIAL FIGHT', x + 20, cy + 5, C.hi); T(ctx, 'You against the Leech. It is faster and heavier. Watch its tells,', x + 20, cy + 16, C.dim, { shadow: false }); T(ctx, 'block, then strike back.', x + 20, cy + 25, C.dim, { shadow: false });
+    this.hits = []; const it = this.items(); this.drawMenu(ctx, null, it, 150, 220);
   };
   // ------------------------------------------------------------------------------------------------ FIGHT RESULTS
   G.drawEnd = function (ctx) {

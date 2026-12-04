@@ -9,18 +9,18 @@ def C(k, a=255): return PAL[k] + (a,)
 def save(im, n): im.save(O + n)
 # ---------------- bitmap fonts: PixelOperator rendered without anti-aliasing, white on transparent ----------------
 meta = {}
-def font_atlas(ttf, size, name):
+def font_atlas(ttf, size, name, bold=False):
     f = ImageFont.truetype(ttf, size); chars = [chr(c) for c in range(32, 127)]
-    ws = [max(1, int(round(f.getlength(ch)))) for ch in chars]; h = size + 3; W = sum(w + 1 for w in ws)
+    ws = [max(1, int(round(f.getlength(ch)))) + (1 if bold else 0) for ch in chars]; h = size + 3; W = sum(w + 1 for w in ws)
     im = Image.new('RGBA', (W, h), (0, 0, 0, 0)); x = 0; xs = []
     for ch, w in zip(chars, ws):
         m = Image.new('1', (w + 1, h), 0); ImageDraw.Draw(m).text((0, 0), ch, font=f, fill=1)
         for yy in range(h):
             for xx in range(w + 1):
-                if m.getpixel((xx, yy)): im.putpixel((x + xx, yy), (255, 255, 255, 255))
+                if m.getpixel((xx, yy)) or (bold and xx > 0 and m.getpixel((xx - 1, yy))): im.putpixel((x + xx, yy), (255, 255, 255, 255))
         xs.append((x, w)); x += w + 1
     save(im, name + '.png'); meta[name] = {'h': h, 'glyphs': xs}
-font_atlas('fonts/PixelOperator8.ttf', 8, 'font_small')
+font_atlas('fonts/PixelOperator8.ttf', 8, 'font_small', True)
 font_atlas('fonts/PixelOperator-Bold.ttf', 16, 'font_big')
 # ---------------- frames ----------------
 def bevel_frame(w, h, hole, ink='k0', hi='c4', mid='c2', lo='c1'):

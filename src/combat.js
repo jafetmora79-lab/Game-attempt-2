@@ -165,7 +165,7 @@
     sfx(n, v) { this.emit('sfx', n, v); }
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
-      Object.assign(this, { phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], pops: [], result: null, koT: 0,
+      Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], pops: [], result: null, koT: 0,
         stats: [0, 1].map(() => ({ moves: 0, specials: 0, hits: { atk: 0, high: 0, low: 0, special: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
     }
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
@@ -174,6 +174,7 @@
     evaded(def) { if (def.state === 'ko') return; this.stats[def.side].evades++; this.pop(def, 'EVADED', '#d8d0c0'); }
     get timeLeft() { return Math.max(0, Math.ceil(this.cfg.timer - this.fightFrames / 60)); }
     step(inA, inB) {
+      if (!this.startHp) this.startHp = this.fighters.map(f => f.hp / f.stats.hp);
       this.frame++; this.updateFx(); this.fighters.forEach(f => { if (f.def.drips) this.bladeFx(f); });
       const F = this.fighters, none = B.emptyInput();
       if (this.phase === 'intro') { if (++this.pt >= 130) { this.phase = 'count'; this.pt = 0; } F.forEach((f, i) => f.update(none, F[1 - i])); return; }
@@ -189,7 +190,7 @@
       F[0].update(this.phase === 'fight' ? inA : none, F[1]); F[1].update(this.phase === 'fight' ? inB : none, F[0]);
       this.separate();
       if (this.phase === 'fight') { this.resolve(F[0], F[1]); this.resolve(F[1], F[0]); if (this.phase === 'fight' && this.timeLeft <= 0) this.finish(); }
-      else if (this.phase === 'ko') { if (++this.koT > 150) this.phase = 'over'; }
+      else if (this.phase === 'ko') this.afterKo();
     }
     /** pushbox resolution. Two grounded bodies never overlap; a jumper only collides while the boxes overlap vertically. `order` (+1: fighter 0 is on the left)
         only flips while the boxes are vertically apart (a jump over), so landing on top of someone pushes you out on the side you came from, never through. */
@@ -252,6 +253,15 @@
     ko(def, att) {
       def.state = 'ko'; def.setAnim('ko'); def.animT = 0; def.vx = att.facing * 2.4; att.state = 'win'; att.vx = 0;
       this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4);
+    }
+    /** best-of-N: after each knockout (or time-out) either the next round starts or the match is decided. cfg.rounds = 1 keeps the old single-round behaviour. */
+    afterKo() {
+      if (++this.koT <= 150) return; const N = this.cfg.rounds || 1; if (N <= 1) { this.phase = 'over'; return; }
+      const last = this.result || { winner: -1 }, w = last.winner; if (w >= 0) this.rwin[w]++; else { this.rwin[0]++; this.rwin[1]++; }
+      const need = Math.floor(N / 2) + 1, done = this.rwin[0] >= need || this.rwin[1] >= need || this.round >= N;
+      if (done) { const fw = this.rwin[0] === this.rwin[1] ? -1 : (this.rwin[0] > this.rwin[1] ? 0 : 1); this.result = Object.assign({}, last, { winner: fw, rounds: this.rwin.slice() }); this.phase = 'over'; return; }
+      this.round++; this.fighters.forEach((f, i) => { f.reset(); f.hp = f.stats.hp * this.startHp[i]; });
+      Object.assign(this, { phase: 'count', pt: 100, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], pops: [], koT: 0, result: null }); this.sfx('bell');
     }
     finish() {
       const [a, b] = this.fighters, pa = a.hp / a.stats.hp, pb = b.hp / b.stats.hp;

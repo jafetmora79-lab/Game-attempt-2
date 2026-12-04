@@ -32,7 +32,7 @@
     setVol(master) {
       if (master !== undefined) { this.v.master = master; this.vol = master; }
       if (!this.ctx) return; const t = this.ctx.currentTime, k = this.mute ? 0 : 1;
-      this.out.gain.setTargetAtTime(this.v.master * k, t, 0.05); this.bus.sfx.gain.setTargetAtTime(this.v.sfx, t, 0.05); this.bus.music.gain.setTargetAtTime(this.v.music, t, 0.05);
+      this.out.gain.setTargetAtTime(this.v.master * k, t, 0.05); this.bus.sfx.gain.setTargetAtTime(this.v.sfx, t, 0.05); this.bus.music.gain.setTargetAtTime(this.v.music * (this.ducked ? 0.35 : 1), t, 0.2);
       this.bus.amb.gain.setTargetAtTime(this.v.amb * (this.ducked ? 0.3 : 1), t, 0.25);
     },
     setCat(cat, v) { this.v[cat] = Math.max(0, Math.min(1, v)); if (cat === 'master') this.vol = this.v.master; this.setVol(); },

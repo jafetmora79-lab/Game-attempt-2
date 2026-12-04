@@ -1,6 +1,6 @@
 # BRED TO KILL - handoff for the next Claude
 
-*Champions aren't born. They're bred.* A retro 2D fighting / monster-breeding game. Plain HTML5 canvas, 480x270 native, 60 Hz fixed step, no dependencies, no runtime AI calls. State at this handoff: **build v57**, branch `feature/bred-to-kill-combat` (pushed), `main` is older.
+*Champions aren't born. They're bred.* A retro 2D fighting / monster-breeding game. Plain HTML5 canvas, 480x270 native, 60 Hz fixed step, no dependencies, no runtime AI calls. State at this handoff: **build v59**, branch `feature/bred-to-kill-combat` (pushed), `main` is older.
 
 - Live: https://jafetmora79-lab.github.io/Game-attempt-2/  (dev room `/dev.html`, Butcher animation review `/butcher_review.html`)
 - **Repo rename:** the GitHub repo is being renamed `Game-attempt-2` -> `bred-to-kill`. Until the user confirms it is done, every URL and remote above still uses the old name. After the rename: `git remote set-url origin https://github.com/jafetmora79-lab/bred-to-kill`, set `PAGES_BASE` in `tools/pub.sh` (or the env) to `https://jafetmora79-lab.github.io/bred-to-kill`, `git -C ~/btk-pages remote set-url origin <same url>`, and replace the old URL in README/docs (`grep -rn Game-attempt-2`). GitHub redirects git remotes, but Pages URLs do NOT redirect.
@@ -56,6 +56,9 @@ Key: **never print, commit or paste it.** Scripts read it from the file named in
 - **Tutorial state machine** `src/tutorial.js`: ordered flags set by real events, current step = first unset flag; save `tut`. Legacy saves = off. Anticipation (`T.anticipate/stepAnt/drawAnt`) and the analysis report (`T.afterEvolve/drawAnalysis`) live there too. Objectives come through `Lab.objective()`.
 - **Lab power** `L.power/L.powerTarget/L.drawPower/L.stepPower`; **dust** `L.dust`.
 - **Audio** `src/audio.js` fully synthesized (no files, no licences): 4 buses, 5 ambience scenes, crowd sounds, scene switching in `Game.audioTick()`. **Never claim the audio sounds good without a human listening.**
+- **Music** `data/music.js` (text-pattern tracks) + `src/music.js` (step sequencer, Web Audio look-ahead, fades): menu, lab, hunt, `pit_<opponent>`, `intro_<opponent>`. `Game.musicFor(state)` picks the track. New opponent = add `pit_<id>` and `intro_<id>` entries. Rendered offline in the browser to check peaks (all < 1.0), but **not listened to**.
+- **Rounds**: `Match` cfg `rounds` (default 1 in Match so tests are unchanged; `Game.newMatch` passes 3). `Match.afterKo()` handles best-of-N; start health is remembered per fighter (a hurt specimen starts every round hurt). `node tools/rounds_test.js`.
+- **Leech animation** `tools/leech_rig.py` (procedural warp of `assets/sprites/leech/base.png`: body wave, inchworm, lunge, squash, tilt, head scale; same frame counts; cell 168x104, anchor 82,96). `python -m tools.leech_rig --sheet out.png` previews. **Portraits** `tools/build_portraits.py` rebuilds the 32x32 HUD/card portraits from the sprites (centred windows). `tools/pub.sh` now also uploads `assets/sprites/leech`.
 - Tests: add `node tools/narrative_test.js` to the list above.
 
 ## Cloud-doable vs needs local tools

@@ -1,4 +1,4 @@
-# Phase 6 - narrative, cinematic intro, tutorial and atmosphere (build v57)
+# Phase 6 - narrative, cinematic intro, tutorial and atmosphere (build v61)
 
 PixelLab credits spent this phase: **0** (balance unchanged, 1549). No new art was made. Everything here is code, data and synthesized sound.
 
@@ -26,3 +26,9 @@ First evolution: the first time the real Stage II requirements are met the chamb
 
 ## Tests
 `node tools/narrative_test.js` (new: save validity, legacy saves, flag machine, skip, message unlocks and wording, cinematic length 30-40 s, skip, only approved art) plus all earlier suites.
+
+## Follow-up (v61): music, rounds, Leech animation, portraits
+* **Music**: seven synthesized tracks (menu, lab, hunt, Leech fight, Butcher fight, Leech intro, Butcher intro), see `data/music.js` / `src/music.js`. Fight music starts with the countdown, stops at each knockout and restarts each round. Pause ducks it. Rendered offline to check levels (peaks 0.25-0.94, no clipping); **nobody has listened to it**, so tune by ear.
+* **Three rounds**: best-of-three with round pips beside the timer, ROUND n banner, per-round reset, a hurt specimen starts every round hurt, result screen shows "Rounds won 2 - 1". `node tools/rounds_test.js`.
+* **Leech**: all 14 animations regenerated procedurally from the approved clean pose (0 credits). Reach of the four attacks was widened to match the longer lunge. Strip cell is now 168x104.
+* **Portraits**: the Leech, Butcher and Specimen 007 portraits are rebuilt centred on the head (`tools/build_portraits.py`).

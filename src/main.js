@@ -92,7 +92,7 @@
     }
     newMatch(opts) {
       this.rewarded = false; if (!(opts && opts.story)) this.mode = 'free';
-      const m = this.match = new B.Match(this.player, this.enemy, Object.assign({ timer: SETTINGS.timer }, opts || {})); this.cam.snap(m.fighters);
+      const m = this.match = new B.Match(this.player, this.enemy, Object.assign({ timer: SETTINGS.timer, rounds: 3 }, opts || {})); this.cam.snap(m.fighters);
       m.on('sfx', n => { if (!this.muteSfx) B.sound(n); });
       this.ai = new B.AI(m, 1, SETTINGS.difficulty); this.ghost = [1, 1]; this.t = 0; this.state = 'match'; this.menuSel = 0;
       if (this.hooks.newMatch) this.hooks.newMatch(m);
@@ -136,7 +136,17 @@
       const st = this.state, S = { title: 'menu', lab: 'lab', extsum: 'lab', evolve: 'lab', card: 'lab', hunt: 'hunt', training: 'hunt', match: 'pit', end: 'pit', intro: 'pit', cine: 'cine', loading: 'none' };
       const want = st === 'pause' ? (this.back === 'hunt' || this.back === 'training' ? 'hunt' : 'pit') : st === 'controls' ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
       if (A.want !== want) A.setScene(want); A.duck(st === 'pause'); A.update();
+      if (B.Music) { B.Music.play(this.musicFor(st)); B.Music.update(); }
       if (st === 'match' && this.match) { const m = this.match; if (m.frame < 5) this._lowCrowd = false; if (!this._lowCrowd && m.fighters.some(f => f.hp / f.stats.hp < 0.2 && f.state !== 'ko')) { this._lowCrowd = true; A.crowd('gasp'); } }
+    }
+    /** which music track belongs to the current screen (null = none). Fight music starts with the countdown and stops at the knockout; each opponent has its own tracks. */
+    musicFor(st) {
+      const opp = () => ((this.fightEntry && this.fightEntry.id) || (this.enemy && this.enemy.short || '').toLowerCase() || 'leech');
+      if (st === 'pause' || st === 'controls') { const b = st === 'pause' ? this.back : this.from; return b === 'hunt' || b === 'training' ? 'hunt' : b === 'match' || b === 'end' ? this.musicFor('match') : b === 'lab' ? 'lab' : b === 'title' ? 'menu' : null; }
+      if (st === 'title') return 'menu'; if (st === 'lab' || st === 'extsum' || st === 'evolve' || st === 'card') return st === 'evolve' ? null : 'lab'; if (st === 'hunt' || st === 'training') return 'hunt';
+      if (st === 'intro') { const id = this.intro && this.intro.entry && this.intro.entry.id; return B.MUSIC['intro_' + id] ? 'intro_' + id : null; }
+      if (st === 'match') { const m = this.match; if (!m || m.phase === 'intro' || m.phase === 'ko' || m.phase === 'over') return null; const k = 'pit_' + opp(); return B.MUSIC[k] ? k : 'pit_leech'; }
+      return null;
     }
     // ------------------------------------------------------------------ menus
     items() {
@@ -282,6 +292,7 @@
     }
     hudAndOverlay(ctx, m) {
       R.hud(ctx, this);
+      if (m.cfg.rounds > 1) [0, 1].forEach(i => [0, 1].forEach(k => { const won = m.rwin[i] > k, x = i ? 252 + k * 9 : 222 - k * 9; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, 29, 7, 7); ctx.fillStyle = won ? '#f5b53a' : '#3a2c28'; ctx.fillRect(x, 30, 5, 5); }));
       const f = m.fighters;
       if (m.phase === 'intro') {
         const k = Math.min(1, m.pt / 22), e = 1 - Math.pow(1 - k, 3), out = m.pt > 108 ? (m.pt - 108) / 22 : 0;
@@ -290,6 +301,7 @@
         R.text(ctx, f[0].def.name, lx, 98, '#f5b53a', { font: 'font_big', outline: true }); R.text(ctx, f[1].def.name, rx, 122, '#d8d0c0', { font: 'font_big', align: 'right', outline: true });
         if (m.pt > 24 && m.pt < 112) R.text(ctx, 'VS', 240, 104, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       } else if (m.phase === 'count') {
+        if (m.cfg.rounds > 1 && m.pt < 120) R.text(ctx, 'ROUND ' + m.round, 240, 66, '#d8d0c0', { font: 'font_big', align: 'center', outline: true });
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       } else if (m.phase === 'fight' && m.fightFrames < 420) {

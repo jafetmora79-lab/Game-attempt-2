@@ -107,7 +107,7 @@
   const NAMES = { biomass: 'Common biomass', muscle: 'Muscle tissue', bone: 'Bone fragments', neural: 'Neural tissue', rare: 'Rare organic sample' };
   const matTip = m => { const M = B.MATERIALS[m], from = Object.keys(B.DROPS || {}).filter(e => B.DROPS[e].some(d => d[0] === m)).map(e => B.enemyDefs[e].name.toLowerCase()); return M.name + ': ' + (from.length ? 'dropped by ' + from.join(' and ') + '. ' : 'found in the Feeding Grounds. ') + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
   const STAT_TIP = { health: 'Health: damage the specimen can take before it is knocked out.', strength: 'Strength: damage of its basic attack.', armor: 'Armor: share of incoming damage that is blocked.', agility: 'Agility: how fast it moves.', growth: 'Growth: fed materials become growth. Fill the bar to evolve.' };
-  const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Adaptations unlock by fighting and hunting. Buy them here.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab to support later forms and stronger adaptations.', terminal: 'Sell materials, take contracts, enter the hunt or the championship.' };
+  const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Adaptations unlock by fighting and hunting. Buy them here.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, hunt or fight.' };
   const TITLES = { chamber: 'CONTAINMENT CHAMBER', analyzer: 'GENETIC ANALYZER', medical: 'MEDICAL STATION', lab: 'LABORATORY UPGRADES', terminal: 'COMPUTER TERMINAL', menu: 'LABORATORY' };
   const closePanel = () => { const d = L.d(); if (ui.open && ui.open !== 'menu') { d.seen = d.seen || {}; if (!d.seen[ui.open]) { d.seen[ui.open] = 1; L.save(); } } ui.open = null; ui.confirm = null; B.sound('ui'); };
   const spriteOf = (ctx, def, cx, base, t) => { const sh = def.sheets.idle, a = def.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(cx - def.anchor[0]), Math.round(base - def.anchor[1]), cw, ch); };
@@ -142,7 +142,7 @@
     U.btn(ctx, 452, 3, 22, 15, '=', () => { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); });
   }
   function objectiveBar(ctx) {
-    if (ui.open) return; const o = objective(), lines = U.wrapLines(o.text, 236), h = 14 + lines.length * 10; R.panel(ctx, 4, 24, 254, h); T(ctx, 'OBJECTIVE', 12, 30, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 12, 40 + i * 10, UC.txt, { shadow: false }));
+    if (ui.open) return; const o = objective(), lines = U.wrapLines(o.text, 236), h = 18 + lines.length * 10; R.panel(ctx, 4, 24, 254, h); T(ctx, 'OBJECTIVE', 12, 30, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 12, 40 + i * 10, UC.txt, { shadow: false }));
     if (o.target) { const s = ST[o.target], bob = Math.round(Math.sin(ui.t * 0.12) * 2), ax = s.x + (s.w >> 1), ay = Math.max(24, s.y - 14) + bob; ctx.fillStyle = UC.ink; ctx.fillRect(ax - 5, ay - 1, 11, 3); ctx.fillRect(ax - 3, ay + 2, 7, 3); ctx.fillRect(ax - 1, ay + 5, 3, 3); ctx.fillStyle = UC.amb; ctx.fillRect(ax - 4, ay, 9, 1); ctx.fillRect(ax - 2, ay + 2, 5, 1); ctx.fillRect(ax, ay + 4, 1, 2); glow(ctx, ax, s.y + (s.h >> 1), 34, '245,181,58', 0.1 + 0.05 * Math.sin(ui.t * 0.12)); }
   }
   function frame(ctx, id) {
@@ -240,14 +240,14 @@
       U.inset(ctx, x, Y0, cw, 100, dim ? '#181210' : '#201814'); T(ctx, title, x + 8, Y0 + 6, dim ? UC.mute : UC.dim, { shadow: false }); T(ctx, 'Level ' + lvl, x + 8, Y0 + 18, dim ? UC.dim : UC.amb); T(ctx, def.name.charAt(0) + def.name.slice(1).toLowerCase(), x + 8, Y0 + 30, dim ? UC.dim : UC.txt);
       for (let i = 0; i < 3; i++) { const on = i < lit; ctx.fillStyle = UC.ink; ctx.fillRect(x + 8 + i * 16, Y0 + 44, 13, 10); ctx.fillStyle = on ? (dim ? '#a8701a' : UC.amb) : '#2a1c18'; ctx.fillRect(x + 9 + i * 16, Y0 + 45, 11, 8); if (on) { ctx.fillStyle = 'rgba(255,240,180,0.5)'; ctx.fillRect(x + 10 + i * 16, Y0 + 46, 9, 2); } }
       ctx.drawImage(U.icon('stage'), x + 8, Y0 + 62); T(ctx, 'Supports up to Stage ' + ROMAN[def.maxStage], x + 22, Y0 + 64, UC.txt, { shadow: false }); ctx.drawImage(U.icon('regen'), x + 8, Y0 + 76); T(ctx, 'Adaptations to level ' + def.adaptMax, x + 22, Y0 + 78, UC.txt, { shadow: false });
-      ctx.drawImage(U.icon('metab'), x + 8, Y0 + 90); T(ctx, lvl === 1 ? 'Basic feeding and genetics' : lvl === 2 ? 'Better equipment online' : 'Advanced equipment online', x + 22, Y0 + 92, UC.dim, { shadow: false });
+      ctx.drawImage(U.icon('metab'), x + 8, Y0 + 90); T(ctx, lvl === 1 ? 'Basic genetics' : lvl === 2 ? 'Better equipment' : 'Advanced equipment', x + 22, Y0 + 92, UC.dim, { shadow: false });
     };
     side(IN.x, 'CURRENT', lv, cur, lv, false);
     if (!nx) { U.inset(ctx, IN.x + cw + 6, Y0, cw, 100, '#1c1810'); T(ctx, 'FULLY UPGRADED', IN.x + cw + 6 + cw / 2, Y0 + 50, UC.amb, { align: 'center' }); return p.done(); }
     ctx.drawImage(U.icon('stage'), IN.x + cw - 2, Y0 + 50); side(IN.x + cw + 6, 'NEXT UPGRADE', lv + 1, nx, lv + 1, true);
     let y = Y0 + 108; U.heading(ctx, 'COST', IN.x, y, 172); y += 15; const inv = L.inv(), d = L.d();
     y += U.req(ctx, IN.x, y, 172, d.money >= nx.cost.money, 'Money', '$' + d.money, '$' + nx.cost.money, undefined, 'money'); Object.keys(nx.cost.mats).forEach(k => { y += U.req(ctx, IN.x, y, 172, (inv[k] || 0) >= nx.cost.mats[k], NAMES[k], inv[k] || 0, nx.cost.mats[k], undefined, k); });
-    const aff = L.afford(nx.cost); T(ctx, aff ? 'Ready to upgrade.' : 'Missing requirements.', IN.x + cw + 12, Y0 + 110, aff ? UC.grn : UC.red); T(ctx, 'New monitors and lights switch on.', IN.x + cw + 12, Y0 + 122, UC.dim, { shadow: false });
+    const aff = L.afford(nx.cost); T(ctx, aff ? 'Ready to upgrade.' : 'Missing requirements.', IN.x + cw + 12, Y0 + 110, aff ? UC.grn : UC.red); U.wrap(ctx, 'New monitors and lights switch on.', IN.x + cw + 12, Y0 + 122, cw - 12, UC.dim, 9);
     U.btn(ctx, IN.x + cw + 6, LIMIT - 28, cw, 24, 'UPGRADE LABORATORY', () => { ui.confirm = { title: 'UPGRADE', text: 'Upgrade to ' + nx.name.charAt(0) + nx.name.slice(1).toLowerCase() + '? The cost listed is spent.', ok: 'UPGRADE', fn: () => { if (L.upgradeLab()) { B.sound('bell'); U.notify('Laboratory upgraded: ' + C.levels[L.level()].name.toLowerCase(), UC.grn, 'stage'); ui.flash = 24; } else B.sound('ui'); } }; B.sound('ui'); }, { on: aff, kind: 'primary', why: 'Missing money or materials.' });
     p.done();
   }

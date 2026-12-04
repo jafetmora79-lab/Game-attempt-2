@@ -14,12 +14,13 @@
       window.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden && (this.state === 'match' || this.state === 'training')) this.pause(); });
       this.fit();
     }
-    fit() { const s = this.opts.scale || Math.max(1, Math.floor(Math.min(window.innerWidth / K.W, window.innerHeight / K.H))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
+    fit() { const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches; const s = this.opts.scale || (touch ? Math.max(1, Math.min(innerWidth / K.W, innerHeight / K.H)) : 0) || Math.max(1, Math.floor(Math.min(window.innerWidth / K.W, window.innerHeight / K.H))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
     async boot() {
       In.load(); In.attach(window); A.vol = SETTINGS.volume;
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
       this.canvas.addEventListener('mousemove', e => { const [x, y] = pos(e); B.Lab.move(x, y); });
-      this.canvas.addEventListener('mousedown', e => { A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); });
+      this.canvas.addEventListener('mousedown', e => { A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i);
@@ -127,7 +128,7 @@
         if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; B.sound('ok'); return; }
         if (this.tsub === 'credits') { if (k === 'ok' || k === 'back') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
         if (k === 'back') { if (this.tsub === 'options') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
-        if (k === 'ok') { const s = this.items()[this.menuSel]; if (s === 'OPTIONS') { this.tsub = 'options'; this.menuSel = 0; B.sound('ok'); return; } if (s === 'CREDITS') { this.tsub = 'credits'; B.sound('ok'); return; } if (s === 'BACK') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); return; } }
+        if (k === 'ok') { const s = this.items()[this.menuSel]; if (s && (s.startsWith('DIFFICULTY') || s.startsWith('VOLUME'))) return this.menuKey('right'); if (s === 'OPTIONS') { this.tsub = 'options'; this.menuSel = 0; B.sound('ok'); return; } if (s === 'CREDITS') { this.tsub = 'credits'; B.sound('ok'); return; } if (s === 'BACK') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); return; } }
       }
       const it = this.items(); if (!it.length) return;
       if (k === 'up') { this.menuSel = (this.menuSel + it.length - 1) % it.length; B.sound('ui'); }
@@ -149,6 +150,13 @@
         else if (s === 'QUIT TO TITLE') this.toTitle();
       } else if (k === 'back') { if (this.state === 'pause') this.state = this.back || 'match'; else if (this.state === 'end') { this.state = 'title'; this.menuSel = 0; this.cam.snap(this.title.fighters); } }
     }
+    /** tap / click on a menu row: select it and confirm (also works with a mouse) */
+    tapMenu(x, y) {
+      const st = this.state; if (st === 'controls') { In.menuQ.push('Escape'); return; }
+      if (st === 'title' && (this.tsub === 'splash' || this.tsub === 'credits')) { In.menuQ.push('Enter'); return; }
+      if (!['title', 'pause', 'end', 'card'].includes(st)) return;
+      const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) { this.menuSel = h.i; In.menuQ.push('Enter'); }
+    }
     controlsKey(k) {
       const acts = Object.keys(B.ACTION_LABEL), n = acts.length + 1;
       if (k === 'up') this.sel = (this.sel + n - 1) % n; else if (k === 'down') this.sel = (this.sel + 1) % n;
@@ -160,7 +168,7 @@
       if (this.hooks.draw && this.hooks.draw(this.ctx)) return;
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
       if (this.state === 'loading') { R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
-      if (this.state === 'title') return this.drawTitle(ctx);
+      this.hits = []; if (this.state === 'title') return this.drawTitle(ctx);
       if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
       if (this.state === 'hunt' || (this.state === 'pause' && this.back === 'hunt')) { this.drawHunt(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
       if (this.state === 'lab') return B.Lab.draw(ctx, this);
@@ -271,11 +279,11 @@
       } else {
         const it = this.items(), top = 126, gap = 18; R.text(ctx, this.tsub === 'options' ? 'OPTIONS' : "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, top - 18, this.tsub === 'options' ? '#f5b53a' : '#8a7a68', { align: 'center' });
         it.forEach((s, i) => {
-          const sel = i === this.menuSel, y = top + i * gap, col = sel ? '#ffe08a' : '#9a8460';
+          const sel = i === this.menuSel, y = top + i * gap, col = sel ? '#ffe08a' : '#9a8460'; this.hits.push({ x: 110, y: y - 5, w: 260, h: 17, i });
           if (sel) { const w = R.textW(s) + 40, a = 0.35 + 0.1 * Math.sin(T / 9); ctx.fillStyle = 'rgba(150,24,18,' + a + ')'; ctx.fillRect(240 - w / 2, y - 4, w, 15); ctx.fillStyle = 'rgba(255,200,90,0.5)'; ctx.fillRect(240 - w / 2, y - 4, w, 1); ctx.fillRect(240 - w / 2, y + 10, w, 1); const o = Math.floor(2 + Math.sin(T / 8) * 1.5); R.text(ctx, '>', 240 - w / 2 + 8 - o, y, '#ff6a3a'); R.text(ctx, '<', 240 + w / 2 - 14 + o, y, '#ff6a3a'); }
           R.text(ctx, s, 240, y, col, { align: 'center' });
         });
-        R.text(ctx, this.tsub === 'options' ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 232, '#6a5a50', { align: 'center' });
+        R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : this.tsub === 'options' ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 232, '#6a5a50', { align: 'center' });
       }
       R.text(ctx, 'PHASE 3  -  THE LABORATORY      V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
@@ -297,7 +305,7 @@
       const w = 180, h = 22 + items.length * 16 + (title ? 16 : 0);
       R.panel(ctx, x, y, w, h); let cy = y + 10;
       if (title) { R.text(ctx, title, x + w / 2, cy, '#f5b53a', { align: 'center' }); cy += 16; }
-      items.forEach((s, i) => { const sel = i === this.menuSel; if (sel) R.panel(ctx, x + 8, cy - 3, w - 16, 14, 'sel'); R.text(ctx, s, x + w / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
+      items.forEach((s, i) => { const sel = i === this.menuSel; (this.hits = this.hits || []).push({ x: x + 4, y: cy - 4, w: w - 8, h: 16, i }); if (sel) R.panel(ctx, x + 8, cy - 3, w - 16, 14, 'sel'); R.text(ctx, s, x + w / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
     }
     drawControls(ctx) {
       ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(0, 0, K.W, K.H); R.panel(ctx, 100, 10, 280, 250);
@@ -320,7 +328,7 @@
       });
       if (this.mode === 'story') { const d = this.S(); R.text(ctx, win ? 'FIRST FIGHT WON:  +' + (this.reward || 0) + ' MONEY  (TOTAL ' + d.money + ')' : 'THE LEECH WINS THIS ONE. BLOCK ITS TELLS, THEN STRIKE BACK.', 240, 197, win ? '#f5b53a' : '#a8905a', { align: 'center' }); }
       this.menuSel = Math.min(this.menuSel, 1); const it = this.items(); y = 212;
-      it.forEach((s, i) => { const sel = i === this.menuSel, x = 120 + i * 130; if (sel) R.panel(ctx, x - 6, y - 4, 112, 17, 'sel'); R.text(ctx, i === 0 ? 'REMATCH [R]' : 'TITLE [ESC]', x + 50, y, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); });
+      it.forEach((s, i) => { const sel = i === this.menuSel, x = 120 + i * 130; this.hits.push({ x: x - 8, y: y - 6, w: 116, h: 21, i }); if (sel) R.panel(ctx, x - 6, y - 4, 112, 17, 'sel'); R.text(ctx, i === 0 ? 'REMATCH [R]' : 'TITLE [ESC]', x + 50, y, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); });
       if (this.menuSel === 0 && false) y = 0;
     }
   }

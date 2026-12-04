@@ -127,16 +127,8 @@
     });
     ctx.drawImage(R.img.timer, 217, 4);
     const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 8, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
-    // the player's two abilities
-    const f = F[0];
-    if (g.match && !g.noHud) [['sp1', 'U'], ['sp2', 'I']].forEach(([a, key], i) => {
-      const mv = f.def.moves[a === 'sp1' ? 'special1' : 'special2']; if (!mv) return; const ix = 46 + i * 74, iy = 58, ready = f.bio >= mv.bioCost && f.st >= mv.stamina;
-      ctx.drawImage(R.img.icon_frame, ix, iy); ctx.drawImage(R.img[(mv.icon || (a === 'sp1' ? 'icon_bite' : 'icon_lash')).split('/').pop().replace('.png', '')], ix + 3, iy + 3);
-      if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(ix + 3, iy + 3, 16, 16); }
-      else if (Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(ix, iy + 22, 22, 1); }
-      R.text(ctx, Input_label(a), ix + 24, iy + 2, ready ? '#d8d0c0' : '#6a5a50', { shadow: false });
-      R.text(ctx, mv.bioCost + ' BIO', ix + 24, iy + 11, ready ? '#3fbf80' : '#4a5a50', { shadow: false });
-    });
+    // the player's two abilities (drawn by src/ui_screens.js)
+    if (g.match && !g.noHud && R.abilityHud) R.abilityHud(ctx, g, F[0], t);
   };
   const Input_label = a => B.Input.label(a);
   B.Render.bar = bar;

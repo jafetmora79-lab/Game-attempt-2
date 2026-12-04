@@ -45,9 +45,9 @@
     // ---- extraction: bank what the hunt carried, then the laboratory exchange
     extract() {
       const h = this.hunt, d = this.S(), L = B.Lab, n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1;
-      L.setHp(h.f.hp / h.f.stats.hp); const un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save();
+      L.setHp(h.f.hp / h.f.stats.hp); const before = Object.assign({}, L.lab().prog), un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save(); const prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
       const msg = (n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '');
-      this.sum = { msg, rows: B.MAT_ORDER.filter(k => h.held[k]).map(k => [B.MATERIALS[k].short, h.held[k], B.MATERIALS[k].col]), value: h.heldValue, kills: h.stat.kills, smashed: h.stat.smashed, rare: h.stat.rare, time: Math.round(h.frame / 60), adapt: un[0] || '', hp: Math.round(100 * h.f.hp / h.f.stats.hp), t: 0 };
+      this.sum = { msg, rows: B.MAT_ORDER.filter(k => h.held[k]).map(k => [B.MATERIALS[k].short, h.held[k], B.MATERIALS[k].col, k]), prog, contract: h.contractDone ? h.contract : null, sel: 0, value: h.heldValue, kills: h.stat.kills, smashed: h.stat.smashed, rare: h.stat.rare, time: Math.round(h.frame / 60), adapt: un[0] || '', hp: Math.round(100 * h.f.hp / h.f.stats.hp), t: 0 };
       this.state = 'extsum'; this.hunt = null; this.match = null; B.sound('ok');
     }
     // ---- laboratory hub (see lab.js / labui.js / data/lab.js)
@@ -72,7 +72,7 @@
     storyEnd() {
       const m = this.match, d = this.S(), L = B.Lab, won = m.result && m.result.winner === 0; if (this.rewarded) return; this.rewarded = true;
       const e = this.fightEntry || B.LAB.champ[0], st = m.stats[0], f = m.fighters[0], T = { block: st.blocks, regular: st.hits.atk, special: st.hits.special, evade: st.evades, taken: st.taken };
-      this.unlockMsg = L.commit(T, { alive: won });
+      const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
       if (won) { const prize = L.prize(e); d.firstFight = 'won'; d.wins++; d.money += prize; this.reward = prize; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
       B.Save.save();
@@ -127,7 +127,7 @@
     again() { if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
     menuKey(k) {
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
-      if (this.state === 'extsum') { if (this.sum.t > 20 && (k === 'ok' || k === 'back')) this.toLab(this.sum.msg); return; }
+      if (this.state === 'extsum') { if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { this.sum.sel = 1 - (this.sum.sel | 0); B.sound('ui'); } else if (this.sum.t > 20 && (k === 'ok' || k === 'back')) { const feedNow = k === 'ok' && this.sum.sel === 1; this.toLab(this.sum.msg); if (feedNow) { B.Lab.ui.open = 'chamber'; B.Lab.ui.tab.chamber = 'feed'; } } return; }
       if (this.state === 'evolve') { if (this.ev.skippable && (k === 'ok' || k === 'back')) this.finishEvolve(); return; }
       if (this.state === 'title') {
         if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; B.sound('ok'); return; }
@@ -158,7 +158,7 @@
     /** tap / click on a menu row: select it and confirm (also works with a mouse) */
     tapMenu(x, y) {
       const st = this.state; if (st === 'controls') { In.menuQ.push('Escape'); return; }
-      if (st === 'extsum') { In.menuQ.push('Enter'); return; }
+      if (st === 'extsum') { const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) this.sum.sel = h.i; In.menuQ.push('Enter'); return; }
       if (st === 'title' && (this.tsub === 'splash' || this.tsub === 'credits')) { In.menuQ.push('Enter'); return; }
       if (!['title', 'pause', 'end', 'card'].includes(st)) return;
       const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) { this.menuSel = h.i; In.menuQ.push('Enter'); }

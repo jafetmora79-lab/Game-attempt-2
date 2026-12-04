@@ -11,7 +11,7 @@ def call(path, body=None, method='POST'):
     except urllib.error.HTTPError as e: print(e.code, e.read().decode()[:500]); raise
 def bal(): return call('/balance', method='GET')['subscription']['generations']
 base = Image.open(f'assets/sprites/{creature}/base.png').convert('RGBA')
-cw, ch = max(base.width + 16, 64), max(base.height + 16, 64)
+cw, ch = min(256, max(base.width + 16, 64)), min(256, max(base.height + 16, 64))
 cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0)); cv.alpha_composite(base, ((cw - base.width) // 2, ch - base.height - 6))
 b = io.BytesIO(); cv.save(b, 'PNG')
 before = bal()

@@ -26,20 +26,39 @@ ANIMS['jump'] = [P((0, 8), armL=(9, 0, 0), armR=(-7, 0, 0)), P((0, -3), armL=(-6
                  P((0, -6), armL=(-12, 0, 0), armR=(9, 0, 0), legL=(9, 0, -8), legR=(-9, 0, -8)), P((0, -4), armL=(-6, 0, 0), armR=(5, 0, 0), legL=(4, 0, -4), legR=(-4, 0, -4)),
                  P((0, 9), armL=(7, 0, 0), armR=(-5, 0, 0)), P((0, 3), armL=(2, 0, 0), armR=(-2, 0, 0))]
 # ---- regular attack (6): the front cleaver draws back, the shoulder drives, the blade comes through level, follow-through, return
-ANIMS['attack'] = [P((-1, 1), armR=(10, -3, 0), armL=(-3, 0, 0)), P((-2, 1), armR=(18, -6, 0), armL=(-6, 0, 0), head=(-2, 0, 0)), P((6, 0), armR=(-50, 6, 0), armL=(5, 0, 0), head=(3, 2, 1)),
-                   P((8, 0), armR=(-58, 9, 0), armL=(6, 0, 0), head=(3, 2, 1)), P((4, 0), armR=(-30, 3, 0), armL=(2, 0, 0)), P((1, 0), armR=(-8, 0, 0), armL=(0, 0, 0))]
+ANIMS['attack'] = [P((-2, 2), armR=(16, -4, 0), armL=(-3, 0, 0), head=(-2, 0, 1), legL=(-3, 0, 0), legR=(3, 0, 0)),
+                   P((-4, 2), armR=(30, -8, 0), armL=(-7, 0, 0), head=(-3, 0, 1), legL=(-5, 0, 0), legR=(5, 0, 0)),
+                   P((7, 1), armR=(-52, 7, 0), smear=('armR', [20, -5, -30]), armL=(6, 0, 0), head=(4, 2, 1), legL=(5, 1, 0), legR=(-5, 0, 0)),
+                   P((10, 1), armR=(-62, 10, 0), smear=('armR', [-20, -40]), armL=(7, 0, 0), head=(4, 2, 1), legL=(6, 2, 0), legR=(-6, 0, 0)),
+                   P((6, 1), armR=(-34, 4, 0), armL=(3, 0, 0), head=(2, 1, 0), legL=(3, 1, 0), legR=(-3, 0, 0)), P((1, 0), armR=(-8, 0, 0), armL=(0, 0, 0))]
+
 # ---- high: overhead cleaver (8): raise high and back (clear tell), hold, slam down through the front, impact, heavy recovery
-ANIMS['high'] = [P((-1, 1), armR=(-40, -2, 0), armL=(-4, 0, 0)), P((-3, 0), armR=(-70, 0, -2), armL=(-8, 0, 0), head=(-3, 0, 0)), P((-4, -1), armR=(-92, 3, -3), armL=(-10, 0, 0), head=(-4, 0, -1)),
-                 P((-4, -1), armR=(-94, 3, -3), armL=(-11, 0, 0), head=(-4, 0, -1)), P((7, 2), armR=(-40, 8, 2), armL=(6, 0, 0), head=(4, 1, 2)), P((9, 3), armR=(-22, 11, 3), armL=(8, 0, 0), head=(5, 1, 3)),
-                 P((8, 3), armR=(-18, 10, 3), armL=(6, 0, 0), head=(4, 1, 3)), P((3, 1), armR=(-6, 3, 0), armL=(2, 0, 0))]
+ANIMS['high'] = [P((1, 3), armR=(8, -2, 0), armL=(4, 0, 0), head=(2, 0, 1), legL=(-4, 0, 0), legR=(3, 0, 0)),
+                 P((-2, 1), armR=(-72, -12, -12), armL=(-6, 0, 0), head=(-3, 0, 0), legL=(3, 0, 0)),
+                 P((-5, -1), armR=(-100, -26, -24), armL=(-10, 0, 0), head=(-5, 0, -1), legL=(5, 0, 0), legR=(-4, 0, 0)),
+                 P((-6, -2), armR=(-106, -30, -28), armL=(-12, 0, 0), head=(-6, 0, -1), legL=(6, 0, 0), legR=(-5, 0, 0)),
+                 P((7, 2), armR=(-46, 8, 2), smear=('armR', [-92, -66]), armL=(7, 0, 0), head=(4, 1, 2), legL=(-5, 2, 0), legR=(6, 0, 0)),
+                 P((10, 4), armR=(10, 11, 3), smear=('armR', [-26, -8]), armL=(9, 0, 0), head=(5, 1, 3), legL=(-7, 2, 0), legR=(7, 0, 0), dust=[(52, 0, 4)]),
+                 P((9, 4), armR=(14, 11, 3), armL=(8, 0, 0), head=(4, 1, 3), legL=(-6, 2, 0), legR=(6, 0, 0), dust=[(50, 0, 6), (62, 0, 3)]),
+                 P((3, 1), armR=(0, 3, 0), armL=(2, 0, 0), dust=[(54, 0, 2)])]
+
 # ---- low: ground sweep (8): drop the stance, pull the cleaver back at floor height, sweep it forward along the ground, retract, rise
-ANIMS['low'] = [P((0, 4), armR=(8, -2, 0), armL=(-3, 0, 0)), P((-1, 10), armR=(30, -5, 0), armL=(-8, 0, 0), head=(-2, 0, 1)), P((-2, 12), armR=(36, -7, 0), armL=(-9, 0, 0), head=(-2, 0, 2)),
-                P((5, 12), armR=(-12, 6, 0), armL=(-4, 0, 0), head=(2, 1, 2)), P((8, 12), armR=(-22, 11, 0), armL=(2, 0, 0), head=(3, 1, 2)), P((6, 11), armR=(-14, 9, 0), armL=(3, 0, 0), head=(2, 1, 2)),
-                P((3, 8), armR=(0, 3, 0), armL=(1, 0, 0)), P((0, 3), armR=(-3, 0, 0))]
+ANIMS['low'] = [P((0, 5), armR=(8, -2, 0), armL=(-3, 0, 0)),
+                P((-1, 11), armR=(32, -5, 0), armL=(-8, 0, 0), head=(-2, 0, 1)),
+                P((-3, 13), armR=(40, -8, 0), armL=(-9, 0, 0), head=(-3, 0, 2)),
+                P((5, 13), armR=(-10, 6, 0), smear=('armR', [34, 20, 6]), armL=(-4, 0, 0), head=(2, 1, 2), dust=[(30, 0, 3)]),
+                P((9, 13), armR=(-24, 12, 0), smear=('armR', [-2, -12]), armL=(2, 0, 0), head=(3, 1, 2), dust=[(48, 0, 5)]),
+                P((6, 12), armR=(-16, 9, 0), armL=(3, 0, 0), head=(2, 1, 2), dust=[(60, 0, 3)]), P((3, 8), armR=(0, 3, 0), armL=(1, 0, 0)), P((0, 3), armR=(-3, 0, 0))]
+
 # ---- special: crushing charge (8): drop low, pull both cleavers forward and shake (telegraph), rush with the head down, slow recovery
-ANIMS['special1'] = [P((0, 6), armR=(-6, 0, 0), armL=(-14, 0, 0)), P((-2, 11), armR=(-12, 0, 0), armL=(-34, 0, 0), head=(-2, 0, 1)), P((-3, 14), armR=(-18, -1, 0), armL=(-52, 0, 0), head=(-3, 0, 2)),
-                     P((-1, 14), armR=(-20, 0, 0), armL=(-54, 0, 0), head=(0, 0, 2)), P((9, 13), armR=(-26, 6, 0), armL=(-58, 6, 0), head=(5, 3, 3)), P((12, 13), armR=(-28, 8, 0), armL=(-60, 8, 0), head=(6, 3, 3)),
-                     P((8, 10), armR=(-14, 4, 0), armL=(-36, 3, 0), head=(3, 1, 2)), P((2, 5), armR=(-5, 0, 0), armL=(-12, 0, 0))]
+ANIMS['special1'] = [P((0, 6), armR=(-6, 0, 0), armL=(-14, 0, 0), legL=(-4, 0, 0), legR=(4, 0, 0)),
+                     P((-3, 12), armR=(-14, 0, 0), armL=(-36, 0, 0), head=(-3, 0, 1), legL=(-8, 0, 0), legR=(7, 0, 0)),
+                     P((-4, 15), armR=(-20, -1, 0), armL=(-54, 0, 0), head=(-4, 0, 2), legL=(-10, 0, 0), legR=(9, 0, 0), dust=[(-40, 0, 3)]),
+                     P((-2, 15), armR=(-22, 0, 0), armL=(-56, 0, 0), head=(-1, 0, 2), legL=(-11, 0, 0), legR=(10, 0, 0), dust=[(-44, 0, 4)]),
+                     P((10, 13), armR=(-28, 6, 0), armL=(-60, 6, 0), smear=('armR', [-12, -20]), head=(6, 3, 3), legL=(7, 2, 0), legR=(-7, 0, 0), dust=[(-52, 0, 6), (-30, 0, 4)]),
+                     P((14, 13), armR=(-30, 8, 0), armL=(-62, 8, 0), smear=('armL', [-40, -52]), head=(7, 3, 3), legL=(8, 3, 0), legR=(-8, 0, 0), dust=[(-60, 0, 7), (-36, 0, 5)]),
+                     P((8, 10), armR=(-14, 4, 0), armL=(-36, 3, 0), head=(3, 1, 2), legL=(3, 1, 0), legR=(-3, 0, 0), dust=[(-52, 0, 4)]), P((2, 5), armR=(-5, 0, 0), armL=(-12, 0, 0))]
+
 # ---- block (4) / lowblock (4): cleavers crossed in front of the armoured chest; clearly different from idle
 ANIMS['block'] = [P((-1, 2), armR=(-25, -4, 0), armL=(-40, 0, 0)), P((-3, 3), armR=(-48, -8, -2), armL=(-72, 2, 0), head=(-2, 0, 2)), P((-4, 3), armR=(-52, -9, -2), armL=(-78, 3, 0), head=(-3, 0, 2)), P((-3, 3), armR=(-50, -8, -2), armL=(-74, 2, 0), head=(-2, 0, 2))]
 ANIMS['lowblock'] = [P((-1, 7), armR=(-12, -4, 0), armL=(-30, 0, 0)), P((-3, 10), armR=(-32, -8, 0), armL=(-60, 2, 0), head=(-2, 0, 2)), P((-4, 10), armR=(-36, -9, 0), armL=(-66, 3, 0), head=(-3, 0, 3)), P((-3, 10), armR=(-34, -8, 0), armL=(-62, 2, 0), head=(-2, 0, 3))]

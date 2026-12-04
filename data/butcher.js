@@ -3,7 +3,7 @@
    Boxes are in sprite pixels relative to the feet anchor, creature facing RIGHT (same convention as data/creatures.js). */
 window.BTK = window.BTK || {};
 BTK.creatures.butcher = {
-  name: 'THE BUTCHER', short: 'BUTCHER', dir: 'assets/sprites/butcher/', nativeFacing: 1, cell: [255, 122], anchor: [125, 109], lazy: true,
+  name: 'THE BUTCHER', short: 'BUTCHER', dir: 'assets/sprites/butcher/', nativeFacing: 1, cell: [258, 143], anchor: [125, 130], lazy: true,
   portrait: 'assets/ui/portrait_butcher.png', shadow: 52, bright: 1.15,
   ai: { aggression: 0.12, block: 0.18, think: 4, pick: ['atk', 'atk', 'high', 'high', 'low'] },
   stats: { hp: 96, stamina: 110, bio: 100, bioStart: 20, speed: 1.1, backSpeed: 0.9, jumpV: 6.0, gravity: 0.4, jumpCost: 10, staminaRegen: 0.14, blockDrain: 0.09 },

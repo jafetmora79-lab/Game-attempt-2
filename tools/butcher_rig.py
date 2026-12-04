@@ -53,6 +53,14 @@ def render(p):
     for k in ORDER:
         if k == 'body': out.alpha_composite(place(PARTS['body'], bx, by)); continue
         a, dx, dy = p.get(k, (0, 0, 0)); follow = k in ('armL', 'armR', 'head'); fx, fy = dx + (bx if follow else 0), dy + (by if follow else 0)
+        sm = p.get('smear')
+        if sm and sm[0] == k:           # motion smear: dithered, pale copies of the limb along its swing arc, drawn behind it (hard pixels only)
+            for n, ang in enumerate(sm[1]):
+                g = place(PARTS[k], fx, fy, ang, PIV[k])
+                if g.getchannel('A').getbbox()[3] > FLOOR: continue
+                ga = np.array(g); yy, xx = np.mgrid[0:H, 0:W]
+                keep = ((xx % 2 == 0) & (yy % 2 == 0)); ga[..., :3] = (ga[..., :3].astype(int) * 0.35 + np.array([245, 225, 175]) * 0.65).astype(np.uint8)
+                ga[..., 3] = np.where(keep & (ga[..., 3] > 0), 255, 0); out.alpha_composite(Image.fromarray(ga, 'RGBA'))
         img = place(PARTS[k], fx, fy, a, PIV[k])
         if k in ('armL', 'armR'):       # the cleavers may rest on the floor but never sink through it: swing the tip up until it clears
             if img.getchannel('A').getbbox()[3] > FLOOR:        # try both swing directions, keep the smallest rotation that clears the floor
@@ -64,6 +72,12 @@ def render(p):
                     if best is not None: break
                 if best is not None: img = best
         out.alpha_composite(img)
+    for (dx, dy, r) in p.get('dust', []):   # hard-edged dust / debris puffs relative to the feet anchor
+        px = out.load(); cols = [(96, 72, 58, 255), (150, 120, 96, 255), (205, 180, 150, 255)]
+        for i in range(r * 5):
+            ox = int(((i * 37) % (2 * r + 3)) - r - 1); oy = -int(((i * 53) % (r + 2)))
+            x, y = AX + dx + ox, AY + 8 + dy + oy
+            if 0 <= x < W and 0 <= y < H and px[x, y][3] == 0 or (0 <= x < W and 0 <= y < H and y > AY): px[x, y] = cols[(i + r) % 3]
     return out
 if __name__ == '__main__':
     # debug preview: each part tinted, neutral and a swung pose

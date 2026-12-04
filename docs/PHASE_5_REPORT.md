@@ -2,7 +2,7 @@
 
 Live: https://jafetmora79-lab.github.io/Game-attempt-2/  |  Dev room: /dev.html  |  Animation review: /butcher_review.html
 
-**PixelLab credits spent in Phase 5: 0.** Project balance stays 1554 / 2000 (budget of 75 + 25 reserve untouched). Every frame comes from the approved Butcher art cut into limbs and re-posed by `tools/butcher_rig.py` + `tools/build_butcher.py`, so the design (biological cleaver forelimbs, bone armour, burgundy flesh, ivory bone, amber eyes; no extra limbs, horns or eyes) is the approved pixels themselves.
+**PixelLab credits spent in Phase 5: 5** (one test of the overhead cleaver with `animate-with-text-v3`, rejected: the arms barely lifted and the cleavers turned into claws; the 256 px canvas limit leaves a 255 px-wide sprite no room). Balance 1549 / 2000; 95 of the 100-credit budget remain. The animations stay procedural. Every frame comes from the approved Butcher art cut into limbs and re-posed by `tools/butcher_rig.py` + `tools/build_butcher.py`, so the design (biological cleaver forelimbs, bone armour, burgundy flesh, ivory bone, amber eyes; no extra limbs, horns or eyes) is the approved pixels themselves.
 
 ## What was built
 - Second championship opponent, Stage III fight in The Pit. Beating him for the first time unlocks the Stage IV evolution requirement (`evolve[3].beat = 'butcher'`). Rematches pay 90 and add no milestone; wins are saved (`beaten`).
@@ -11,6 +11,9 @@ Live: https://jafetmora79-lab.github.io/Game-attempt-2/  |  Dev room: /dev.html 
 - Personality (`def.ai`): slow (speed 1.1 vs 1.35), 96 HP vs 80, telegraphed strikes (>= 10 ticks startup), 12+ ticks recovery, mostly attack/high/low. The AI only sees the opponent through its reaction-delayed snapshot.
 - Reusable intro (`src/intro.js`): data from the opponent's `intro` block (round, name, text, style, art, background). About 6 s, skippable by any key or click, canvas-only effects (parallax drift, art slide, dust, lamp flicker, typed text, fade). Played once per session per opponent; rematches skip it. Opponent assets load on demand only.
 - Dev room lists the Butcher; `butcher_review.html` shows every animation looping with the feet line, anchor and optional hurt/hit boxes, plus each strip PNG.
+
+## v48 rig improvements
+Pose-driven additions to the rig, no new art: a visible overhead wind-up (arm lifted and moved back so the blade stands above the head), anticipation dips, leg weight shifts on strikes, dithered motion smears along the cleaver swing (attack, high, low, charge), and hard-pixel dust on impacts and the charge. Cell is now 258x143, anchor (125,130).
 
 ## Balance (AI vs AI, Stage III vs Butcher, 60 fights each)
 Normal 33% win (avg 41 s), hard 62% (53 s). Winnable with good play, not a gift.

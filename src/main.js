@@ -12,7 +12,7 @@
       this.state = 'loading'; this.t = 0; this.acc = 0; this.last = 0; this.sel = 0; this.menuSel = 0; this.progress = 0; this.fps = { dt: 0, avg: 16.7, worst: 0, frames: 0 };
       this.player = B.creatures.stage2; this.enemy = B.creatures.leechFirst; this.cam = new B.Camera(); this.mode = 'free'; this.debug = {}; this.speed = 1; this.paused = false; this.stepOnce = false;
       this.title = null; this.match = null; this.ai = null; this.dummy = null; this.hooks = {};
-      window.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden && (this.state === 'match' || this.state === 'training')) this.pause(); });
+      window.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden) { In.clearAll(); if (this.state === 'match' || this.state === 'training' || this.state === 'hunt') this.pause(); } }); window.addEventListener('blur', () => { if (this.state === 'match' || this.state === 'training' || this.state === 'hunt') this.pause(); });
       this.fit();
     }
     fit() { const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches; const s = this.opts.scale || (touch ? Math.max(1, Math.min(innerWidth / K.W, innerHeight / K.H)) : 0) || Math.max(1, Math.floor(Math.min(window.innerWidth / K.W, window.innerHeight / K.H))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
@@ -110,6 +110,7 @@
     }
     tick() {
       if (this.hooks.tick && this.hooks.tick()) return;
+      if (this._ls !== this.state) { In.transition(this._ls, this.state); this._ls = this.state; }          // a screen change never leaks pending presses into the next screen
       this.t++; this.audioTick(); let k; while ((k = In.menu())) this.menuKey(k);
       if (this.state === 'title') { const m = this.title; m.step(B.emptyInput(), B.emptyInput()); if (m.phase !== 'intro') { m.phase = 'intro'; m.pt = 0; } }
       else if (this.state === 'training') {
@@ -192,18 +193,21 @@
     }
     /** tap / click on a menu row: select it and confirm (also works with a mouse) */
     tapMenu(x, y) {
-      const st = this.state; if (st === 'controls') { In.menuQ.push('Escape'); return; }
+      const st = this.state; if (st === 'controls') { if (In.cap) { In.cancelCapture(); return; } const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) { this.sel = h.i; In.menuQ.push('Enter'); } return; }
       if (st === 'extsum') { const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) this.sum.sel = h.i; In.menuQ.push('Enter'); return; }
       if (st === 'title' && (this.tsub === 'splash' || this.tsub === 'credits')) { In.menuQ.push('Enter'); return; }
       if (!['title', 'pause', 'end', 'card'].includes(st)) return;
       const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) { this.menuSel = h.i; In.menuQ.push('Enter'); }
     }
+    /** Controls screen. While a key is being captured the keyboard goes to Input.capKey (Esc always cancels); these menu keys only run when NOT capturing. */
     controlsKey(k) {
-      const acts = Object.keys(B.ACTION_LABEL), n = acts.length + 1;
+      if (In.cap) { if (k === 'back') In.cancelCapture(); return; }
+      const acts = Object.keys(B.ACTION_LABEL), n = acts.length + 2;
       if (k === 'up') this.sel = (this.sel + n - 1) % n; else if (k === 'down') this.sel = (this.sel + 1) % n;
-      else if (k === 'ok') { if (this.sel < acts.length) In.rebind = acts[this.sel]; else In.reset(); B.sound('ok'); }
-      else if (k === 'back') { this.state = this.from || 'title'; }
+      else if (k === 'ok') { B.sound('ok'); if (this.sel < acts.length) In.beginCapture(acts[this.sel]); else if (this.sel === acts.length) In.reset(); else this.leaveControls(); }
+      else if (k === 'back') this.leaveControls();
     }
+    leaveControls() { In.cancelCapture(); In.save(); this.state = this.from || 'title'; }
     // ------------------------------------------------------------------ drawing
     draw() {
       if (this.hooks.draw && this.hooks.draw(this.ctx)) return;

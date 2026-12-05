@@ -234,6 +234,7 @@
     }
     /** camera-space scene: slow back layers, then the world (fighters, fx, debug) translated by the camera, then the foreground */
     drawScene(ctx, m, hud) {
+      if (B.Arena) B.Arena.paused = this.state === 'pause';
       let ox = 0, oy = 0; if (m.shakeT > 0 && m.shakeAmp) { ox = ((m.frame * 7) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; oy = ((m.frame * 5) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; }
       const cx = this.cam.ix; ctx.save(); ctx.translate(ox, oy);
       R.arena(ctx, cx, 0, 5);

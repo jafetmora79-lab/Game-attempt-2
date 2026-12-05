@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BRED TO KILL - Arena preview (developer)</title>
+<style>
+body{background:#0c0a0a;color:#d8c8a8;font:12px monospace;margin:10px}
+canvas{image-rendering:pixelated;width:960px;height:540px;border:1px solid #4a3a30;display:block;background:#000}
+.row{margin:6px 0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{background:#2a1c18;color:#e8d8b0;border:1px solid #6a4a3a;padding:3px 8px;font:12px monospace;cursor:pointer}
+label{display:inline-flex;gap:3px;align-items:center}
+</style></head><body>
+<h3 style="margin:0 0 6px">Arena preview (developer): arenas only, no campaign save is read or written</h3>
+<canvas id="c" width="480" height="270"></canvas>
+<div class="row"><select id="arena"><option value="corrosion">The Corrosion Chamber</option><option value="hollow">The Hollow</option></select>
+ camera <input id="cam" type="range" min="0" max="720" value="360" style="width:360px"> <span id="camv">360</span>
+ <label><input type="checkbox" id="floor"> floor line y=236</label><label><input type="checkbox" id="grid"> 480px view frame</label>
+ speed <select id="spd"><option value="1">normal</option><option value="0.25">slow</option><option value="0">paused</option></select><button id="step">step 1 frame</button>
+ <label><input type="checkbox" id="snd"> sound</label></div>
+<div class="row">layers: <span id="layers"></span></div>
+<div class="row">events: <button data-e="hit,1">light hit</button><button data-e="hit,3">heavy hit</button><button data-e="slam,3">ground slam</button><button data-e="ko,4">defeat</button>
+ tank pose: <button data-p="0">rest</button><button data-p="2">head</button><button data-p="4">arm</button><button data-p="6">legs</button><button data-p="7">spasm</button></div>
+<script src="data/arenas.js"></script><script src="src/audio.js"></script><script src="src/arena.js"></script>
+<script>
+const B=BTK,A=B.Arena,cv=document.getElementById('c'),g=cv.getContext('2d');g.imageSmoothingEnabled=false;
+const $=id=>document.getElementById(id);
+Object.keys(A.show).forEach(k=>{const l=document.createElement('label');l.innerHTML='<input type="checkbox" checked data-l="'+k+'"> '+k;$('layers').appendChild(l);});
+$('layers').onchange=e=>{A.show[e.target.dataset.l]=e.target.checked?1:0;};
+function use(){A.use($('arena').value).then(()=>{if($('snd').checked&&B.Audio){B.Audio.init();}});}
+$('arena').onchange=use; $('cam').oninput=()=>$('camv').textContent=$('cam').value;
+$('step').onclick=()=>{$('spd').value='0';A.stepOnce();};
+$('snd').onchange=()=>{if($('snd').checked){B.Audio.init();A.def&&B.Audio.setScene(A.def.amb);}else B.Audio.setScene('none');};
+document.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const[k,p]=b.dataset.e.split(',');A.event(k,+p,+$('cam').value+240);});
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{A.s.tanks.forEach(T=>{T.frame=+b.dataset.p;T.hold=40;T.seq=null;});});
+let fr=0;
+function loop(){const sp=+$('spd').value; A.paused=sp<1; if(sp===0.25&&A.ready&&(++fr%4===0))A.stepOnce();
+ const cam=+$('cam').value;A.draw(g,cam);if($('floor').checked){g.fillStyle='rgba(0,255,255,.6)';g.fillRect(0,236,480,1);}
+ if($('grid').checked){g.strokeStyle='rgba(255,255,255,.4)';g.strokeRect(.5,.5,479,269);}
+ requestAnimationFrame(loop);}
+use();loop();
+</script></body></html>

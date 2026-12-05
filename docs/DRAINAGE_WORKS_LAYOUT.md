@@ -1,58 +1,42 @@
-# Sector 02 - Drainage Works: environment layout (Phase 6A, v76)
+# Sector 02 - Drainage Works: architectural rebuild (geo 2)
 
-Environment only: **no monsters, no waves, no entrances, zero PixelLab credits**. Not part of the campaign (`S02` is `open:false`; the level loads only with the `preview` flag from `drain.html` or the dev room). Data: `data/drain_level.js`. Renderer, hazards, effects: `src/drain.js`. Art: `assets/drain/` (built from the supplied sheets by `tools/build_drain.py`, 104 sprites + three parallax strips). Checks: `node tools/drain_check.js`.
+Environment only: **no monsters, no waves, zero PixelLab credits**, not part of the campaign (`S02` stays `open:false`). The Phase 6A layout (single flat floor y=236) was rejected and
+is recoverable in Git (commit `c50f803`). Workflow for every future sector: architectural layout -> playable graybox -> textured environment -> manual visual approval -> atmosphere and monsters.
 
-Coordinates are world pixels, floor top `y=236`, level width 3800, scroll 1.00 for everything on the gameplay plane.
+Preview: `drain.html` (textured), `drain.html?gray=1` (graybox, no artwork), `?x=N` start position, `?stage=` form. Overviews and one gameplay frame per area: `docs/drain_screens/`.
 
-## Side elevation
-
-```
-x:   0          520                          1720                       2520                      3320        3800
-     |ENTRANCE  |WASTEWATER CANAL            |PUMPING STATION           |FILTRATION CHAMBER       |EXTRACTION |
-ceil 44 slab    30 vault (4 arched bays)     24 slab, beams             30 slab                   56 slab, sealed
-wall full,2 op. low retaining wall (y150+),  full wall, 2 arched views  full wall, 3 views         full wall, no openings
-                arches show the painted hall                                                      floodgate | EXIT door
-     X0 airlock  W1 | island | W2 | W3       steps->gantry g1->g2       f1..f6 walkways, m3       terminal, beacon, X1
-     start 140   bridges k1-k8, m1 catwalk   open floor 1780-2110       W4 channel 2690-3150
-floor ============================================================================================ y=236
-```
+## Geometry model (`data/drain_level.js`, `src/drain_geo.js`)
+Everything is absolute world y (down). One module, `B.drainGeo`, answers every geometry question; collision, rendering, hazards, graybox and checker all call it, so they cannot disagree.
+- **terrain**: ground profile (flat / ramp / bank). A jump in height between segments is a vertical face = a wall (`solidX` blocks walking into it).
+- **basins**: surface y; water exists exactly where the terrain is below it. Standing lower than the surface = wading (damage). Falls end on the basin's surface.
+- **platforms**: bridges (y196, arched piers), gantries (y176, column piers), stair flights (sloped decks). One-way decks; crouch+jump drops through.
+- **rooms**: ceiling underside + wall material; **doors** on flat floor at room boundaries (bulkhead above, pillars, retracted door housing); **foundations**: concrete plinths that carry the machinery (rear plane, tinted); **pipes**: runs with an origin (bulkhead/edge) and a destination (spout or machine), drops tapped with a tee.
+- **camBias**: over the basins the camera drops so the walkway sits high and the water below stays visible. **ladders** have an `exit` offset so they top out on the ledge.
 
 ## Areas
+| area | x | ceiling | floor | notes |
+|---|---|---|---|---|
+| Entrance | 0-510 | 124 (low) | 236 | enclosed security corridor, one terminal, extraction airlock, ramp up into the canal |
+| Canal | 510-1830 | -10 (tall) | landings 196, basin 292 | four arched openings to the deep hall, three bridges with two collapsed gaps (30/28 px), basin 790-1620, ladder L1 |
+| Pumping station | 1830-2580 | 14 | 236 | machines on plinth pl1, one stair + one gantry (y176), ladder L3, two steam vents |
+| Filtration | 2580-3420 | 34 | 236 / basin 292 | reservoir 2790-3202 under an upper gantry (stairs both ends), tanks and reactor on plinths, ladder L2 |
+| Extraction | 3420-3800 | 112 (low) | 236 | compact security chamber, terminal, exit door, emergency lighting |
 
-| # | Area | x | What is there |
-|---|---|---|---|
-| 1 | Drainage Entrance | 0-520 | Lab airlock/extraction `X0` with green guidance, security terminal, crates and barrel, hazard signs, arched view of the canal, outfall pipe (small waterfall) feeding a puddle, hanging cables, strip lamps. Safe zone. |
-| 2 | Wastewater Canal | 520-1720 | Open arcade: vaulted ceiling, columns every 300 px, low retaining wall with outfalls (`outlet_fall`, `outlet_big`, `drain_arch`) and animated waterfalls. Contaminated water spans **W1 760-990, W2 1160-1410, W3 1490-1650**. Stone bridges on arched piers (`k1-k8`) with **broken, jumpable gaps (26-30 px)**; dry island 990-1160 with an optional maintenance catwalk `m1` (ladder `L1`) holding a valve and gauge. Hanging amber lamps. |
-| 3 | Pumping Station | 1720-2520 | Intake and discharge pipe runs on the ceiling, risers into a pump and a boiler, generator and console, wall gauges and valves, a wall fan and vent, two arched hall views. Steps `p1,p2` -> gantry `g1` (y152) -> high walkway `g2` (y124) over the machines, ladder `L2`. **Open combat floor 1780-2110** (clear of props). Steam vents V1 1990, V2 2085. |
-| 4 | Filtration Chamber | 2520-3320 | Broken twin tank (leaking), reactor, basin windows with animated surface, multi-elevation walkways `f1..f6` (y208 up to y124 and down), a **broken section** between `f4` and `f5`, optional mezzanine `m3` (ladders `L3`+`L4`) with a console. Contaminated channel **W4 2690-3150** under the walkways, outfall into it, vents V3 2640 and V4 3195, wall fan, riser. |
-| 5 | Emergency Extraction | 3320-3800 | Floodgate raised into its housing at the entry, red emergency lamps with flicker, two rotating beacons, terminal (blinking cursor), signs, clear EXIT airlock `X1` (x3640) with chevrons and an EXIT sign. Safe zone. |
+## Rendering (`src/drain.js`, `src/drain_gray.js`)
+Static architecture is painted once into three world canvases (back architecture / terrain / decks) and sliced per frame; water, falls (solid teal bodies from the outlet mouth to the basin surface, behind walkways), steam, lights and the player are dynamic. `stretchV` = cap + 1:1 repeating body + base (never distorted). Walls are coursed masonry locked to one 64-px grid. No full-screen tint: light is local. Foreground silhouettes only in the top/bottom screen bands. Hazard tag bottom right.
 
-## Layers (back to front) and parallax
+## Water system (final corrections)
+- **Three explicit positions per outfall**, resolved in one place (`S.fallGeom(lv, fall)`): outlet (the mouth read off the outlet sprite: 16 px elbow bore, 28 px culvert), basin surface (where it lands) and basin bottom (terrain under the outlet). The impact emitter and ripple origin are by definition `(outlet.x, surface)`; nothing in the water code uses a ground constant (the old `G = 236` is gone and the checker asserts it).
+- **Root cause of the "splash halfway down"**: the supplied outlet sprites have water and foam painted into them. Those pixels are now erased at load (`MASK` in `src/drain.js`) and all water is procedural.
+- **Draw order (canal)**: deep parallax -> back walls and outlets -> falling water (body) -> bridge/gantry supports -> basin water body -> impact effects (foam, splash, bubbles, ripples, mist) -> bridge and gantry decks -> specimen -> front water overlay -> HUD. A fall behind a bridge is one continuous animation; it is simply occluded. The mid parallax layer is still unavailable (see limitations).
+- **Falling water**: darker translucent body with scrolling irregular edges, width variation, accelerating streaks of different widths/speeds, turbulence near the surface; the pipe rim hides the first rows so the stream leaves the inside of the mouth; the culvert shows a pool along its lower interior edge spilling over the lip.
+- **Reservoir**: layered waves, local disturbance around each impact, foam flecks drifting away from it, bubbles, debris, reflections, darker with depth. Specimen: splash burst + ripples on entry, lower body hidden by the translucent front pass, damage only while the feet are below the surface (bridges and gantries are dry).
+- **Debug overlay**: `drain.html?debug=1` draws outlet, end/surface, emitter, ripple origin and bottom for every fall. Off by default.
+- **1/60 HP in earlier screenshots**: not a health-system bug. The capture helper teleported the specimen onto the basin floor many times and contamination drains it at 3 HP/0.5 s down to a floor of 1 HP by design (water never knocks out). Nothing else was changed; the hazard code only runs in this preview sector.
 
-1. `layer_deep` (0.15): painted flooded arcade, crossfaded so it tiles (450 px period).
-2. `layer_mid` (0.40): dark silhouettes of arches, pillars, a far catwalk, pipes and a boiler, built from the atlas on a 480 px period (always seamless).
-3. Gameplay plane (1.00): ceilings and back walls (cached canvases, openings cut through so the far layers show), pipes, risers, columns, doorways, fans, props, ladders, decks with supports, floor, water, falls, vents, lights, the player, in-front water surface, steam, mist.
-4. `layer_fg` (1.15 sideways, 0.25 vertical, alpha .85): sparse hanging pipes and rubble silhouettes along the top and bottom edges only.
+## Known limitations
+- **Mid parallax layer art is missing.** The old `layer_mid.png` was improvised in Phase 6A and is no longer used; the deep layer shows only through the canal arches. Original supplied mid/hazard sheets are needed to add a real mid layer.
+- Stair flights use the supplied `stairs` sprite at its native size; walking onto a flight from the floor always climbs it (drop back with crouch+jump or off the gantry end).
+- Audio unchanged (no new sounds), not heard in this pass.
 
-Seams: `python tools/build_drain.py` prints the join difference of each strip (deep 2.6, mid 1.2, fg 0.0 against ordinary column-to-column steps of 3.6 / 2.2 / 0.2).
-
-## Procedural effects
-
-Water surface and flow streaks, outfall streaks with splash rings, ripples when walking, drips landing in water or on the floor, steam (idle wisps, warning, dense burst, cooling), spinning wall fans, emergency flicker and sweeping beacons, lamp glow, console glow, drifting mist banks, the usual dust motes. Foreground and far layers are painted; everything else is drawn at runtime.
-
-## Hazards (data: `hazards`; engine: `Hunt.prototype.stepHazards` in `src/drain.js`)
-
-- **Contaminated water**: wading on the floor inside a span costs 3 hp every 30 ticks. Warning: green tint pulse, green frame, blinking `CONTAMINATED WATER`, floating `CONTAMINATED`, striped warning posts at both ends, a splash sound on entry. Standing on any deck is safe. Walking out of the worst span costs less than 45% hp (tested).
-- **Steam vents**: 320-tick cycle: 160 idle (faint wisp), 60 warning (amber grate, short puffs, hiss and three beeps, orange screen edge when near), 50 burst (dense column, 66 px tall, 15 px half-width, 6 damage, knock-back, then the normal invulnerable window), 50 cooling. Decks higher than the column (gantry `g1`) are safe.
-- **Hazards never knock out** (hp floor 1) and there is no pit: every fall ends on a floor that is walkable back out, with ladders `L1-L4` and dry bridges as alternatives.
-- Dry crossing of every water span exists (verified through simulated jumps): W1 over k1-k3, W2 over k4-k6, W3 over k7-k8, W4 over f1-f6.
-
-## Phase 6B encounter slots (reserved, nothing spawns)
-
-`AQ1` aquatic parasite in W2 1160-1410 (bridge k5 above, dry island west), `AQ2` in W4 2690-3150, `AP1` armored patroller on the open pump floor 1780-2110 (steps and gantry as escape routes), `AP2` on the dry floor 2520-2690. Listed in `encounters`; `waves`, `entrances` and `breakables` are empty.
-
-## How to play it
-
-- `drain.html` (standalone preview, `?stage=N` form, `?x=N` start, `?scale=N`): enemy-free exploration, saves are never written, extraction ends the preview (press R to restart).
-- `dev.html`: choose sector `S02` in the hunt panel, then `restart hunt`. Far/mid sliders and layer toggles work; `instant extraction` teleports to the exit.
-- Campaign: Feeding Grounds only. `sectorLevel('S02')` returns null without the preview flag.
+Checks: `node tools/drain_check.js` (388 geometry/attachment/reachability/hazard checks) plus the usual suites; the checker is not a substitute for looking at the screenshots.

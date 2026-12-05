@@ -4,17 +4,17 @@
   const B = window.BTK, K = B.K, R = B.Render;
   // ---------------------------------------------------------------- camera: follow with dead zone, look-ahead, vertical tracking
   class HuntCamera {
-    constructor(level) { this.lv = level; this.x = 0; this.y = 0; this.look = 0; this.dead = 24; this.lookDist = 40; this.k = 0.14; this.vmax = 7; this.vdead = 14; this.minY = level.top; this.maxX = level.width; }
+    constructor(level) { this.lv = level; this.x = 0; this.y = 0; this.look = 0; this.dead = 24; this.lookDist = 40; this.k = 0.14; this.vmax = 7; this.vdead = 14; this.minY = level.top; this.maxY = level.maxY || 0; this.feet = level.camFeet || 200; this.bias = level.camBias || null; this.maxX = level.width; }
     snap(f) { this.look = 0; this.x = this.clampX(f.x - K.W / 2); this.y = this.goalY(f, this.y, true); }
     clampX(x) { return Math.max(0, Math.min(this.maxX - K.W, x)); }
-    goalY(f, cur, force) { const g = Math.max(this.minY, Math.min(0, f.y - 200)); return force || Math.abs(g - cur) > this.vdead ? g : cur; }
+    goalY(f, cur, force) { let bias = 0; if (this.bias) for (const z of this.bias) if (f.x >= z.x0 && f.x <= z.x1) bias = z.dy; const g = Math.max(this.minY, Math.min(this.maxY, f.y - this.feet + bias)); return force || Math.abs(g - cur) > this.vdead ? g : cur; }
     update(f) {
       if (f.state !== 'air' && f.state !== 'ko') this.stand = f.y;
       const moving = Math.abs(f.vx) > 0.2 || f.state === 'walk', lt = moving ? f.facing * this.lookDist : this.look * 0.98; this.look += (lt - this.look) * 0.04;
       const tgt = f.x + this.look, c = this.x + K.W / 2; let goal = this.x;
       if (tgt - c > this.dead) goal = tgt - this.dead - K.W / 2; else if (c - tgt > this.dead) goal = tgt + this.dead - K.W / 2;
       let d = (this.clampX(goal) - this.x) * this.k; d = Math.max(-this.vmax, Math.min(this.vmax, d)); this.x = this.clampX(this.x + d);
-      const gy = this.goalY({ y: this.stand != null ? this.stand : f.y }, this.y); this.y += Math.max(-4, Math.min(4, (gy - this.y) * 0.08));
+      const gy = this.goalY({ x: f.x, y: this.stand != null ? this.stand : f.y }, this.y); this.y += Math.max(-4, Math.min(4, (gy - this.y) * 0.08));
     }
     get ix() { return Math.round(this.x); } get iy() { return Math.round(this.y); }
   }
@@ -29,18 +29,19 @@
       this.diff = opts.diff || 1; this.lootMul = opts.lootMul != null ? opts.lootMul : 1; this.stage = opts.stage || 1; this.pending = []; this.waveState = level.waves.map(() => ({ started: false, spawned: 0, cleared: false })); this.harvested = {}; this.harvest = null;
       this.sold = 0; this.ko = null; this.koCount = 0; this.extracted = false; this.contractDone = false; this.contract = opts.contract ? Object.assign({}, opts.contract) : null; this.cprog = 0; this.mat = {}; this.hitSet = new Set(); this.ambientT = 0; this.motes = [];
       for (let i = 0; i < 14; i++) this.motes.push({ x: Math.random() * K.W, y: Math.random() * K.H, vx: 0.05 + Math.random() * 0.1, vy: -0.03 - Math.random() * 0.05 });
-      this.platforms = level.platforms.map(p => { const r = p.w ? [0, 0, p.w, 0] : B.activeAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
+      // geo 2 levels (Drainage Works) carry absolute deck heights, sloped stair flights and a terrain profile; level.geo undefined keeps the original behaviour exactly
+      this.platforms = level.geo === 2 ? level.platforms.map(p => ({ id: p.id, x0: p.x, x1: p.x + p.w, x: p.x, w: p.w, top: B.drainGeo.deckTop(p), y: p.y, y0: p.y0, y1: p.y1, flat: p.y0 == null, kind: p.kind, baseY: level.ground })) : level.platforms.map(p => { const r = p.w ? [0, 0, p.w, 0] : B.activeAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
       // decks laid end to end are one continuous walkway: close the inset gaps so walking along them never drops you through a seam
-      this.platforms.slice().sort((a, b) => a.x0 - b.x0).forEach((p, i, arr) => { const q = arr.slice(i + 1).find(o => o.top === p.top && o.x0 - p.x1 < 16 && o.x0 >= p.x0); if (q && q.x0 > p.x1) { const m = Math.round((p.x1 + q.x0) / 2); p.x1 = m; q.x0 = m; } });
+      if (level.geo !== 2) this.platforms.slice().sort((a, b) => a.x0 - b.x0).forEach((p, i, arr) => { const q = arr.slice(i + 1).find(o => o.top === p.top && o.x0 - p.x1 < 16 && o.x0 >= p.x0); if (q && q.x0 > p.x1) { const m = Math.round((p.x1 + q.x0) / 2); p.x1 = m; q.x0 = m; } });
       const surf = id => id === 'floor' ? level.ground : (this.platforms.find(p => p.id === id) || {}).top;
-      this.platforms.forEach(p => { const b = level.platforms.find(q => q.id === p.id).base; p.baseY = b ? surf(b) : level.ground; });
-      this.ladders = (level.ladders || []).map(l => ({ id: l.id, x: l.x, bottom: surf(l.from), top: surf(l.to), from: l.from, to: l.to })); this.climb = null;
+      if (level.geo !== 2) this.platforms.forEach(p => { const b = level.platforms.find(q => q.id === p.id).base; p.baseY = b ? surf(b) : level.ground; });
+      this.ladders = (level.ladders || []).map(l => level.geo === 2 ? { id: l.id, x: l.x, bottom: l.y0, top: l.y1, exit: l.exit || 0 } : ({ id: l.id, x: l.x, bottom: surf(l.from), top: surf(l.to), from: l.from, to: l.to })); this.climb = null;
       this.ent = {}; Object.keys(level.entrances || {}).forEach(k => { this.ent[k] = { t: 0, state: 'idle', kind: level.entrances[k].kind, n: 0 }; }); this.spawnQ = [];
       this.brk = (level.breakables || []).map(b => Object.assign({ hpNow: b.hp, dead: false, flash: 0 }, b)); this.stat = { smashed: 0, rare: 0, kills: 0 };
-      this.f = new B.Fighter(def, 0, this); this.fighters = [this.f]; this.f.state = 'idle'; this.f.x = opts.x || level.start.x; this.f.facing = 1; this.f.bio = 0;
+      this.f = new B.Fighter(def, 0, this); this.fighters = [this.f]; this.f.state = 'idle'; this.f.x = opts.x || level.start.x; this.f.facing = 1; this.f.bio = 0; if (level.geo === 2) this.f.y = this.floorAt(this.f);
       const sm = this.f.startMove.bind(this.f); this.f.startMove = id => { sm(id); this.hitSet = new Set(); };
       this.cam = new HuntCamera(level); this.cam.snap(this.f); if (level.openAtStart) this.openGate(true); if (B.Audio) B.Audio.sector = level.renderer === 'drain' ? 'drain' : null; this.target = { x: 0, y: K.GROUND, state: 'idle' };
-      this.say(level.quiet ? level.name + ' - NO HOSTILES DETECTED. FIND THE EMERGENCY EXTRACTION' : 'HUNT THE CONTAINMENT BREACH - ' + level.name, 220);
+      this.say(level.quiet ? (level.intro || level.name) : 'HUNT THE CONTAINMENT BREACH - ' + level.name, level.quiet ? 180 : 220);
     }
     on(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); } emit(n, ...a) { (this.listeners[n] || []).forEach(f => f(...a)); }
     sfx(n, v) { this.emit('sfx', n, v); }
@@ -52,7 +53,16 @@
     shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 6; }
     burst(x, y, dir, n, col, size) { for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: dir * (0.5 + Math.random() * 1.8) + (Math.random() - 0.5), vy: -(Math.random() * 2 + 0.3), life: 18 + Math.random() * 14, col, s: Math.random() < 0.3 ? (size || 1) + 1 : (size || 1) }); }
     openGate(open) { this.gateOpen = open; this.bounds.r = open ? this.lv.bounds.deepR : this.lv.bounds.r; }
+    /** Drainage Works: ground = terrain profile, or a deck (sloped for stairs) that is at or just above the feet. Grounded fighters may step up onto a surface up to 8 px higher (ramps, stair feet). */
+    floorAt2(f) {
+      const lv = this.lv, G = B.drainGeo, px = f.x, grounded = f.state === 'idle' || f.state === 'walk' || f.state === 'crouch' || f.state === 'block' || f.state === 'land', tol = grounded ? 8 : 1; let g = G.terrainY(lv, px);
+      for (const p of this.platforms) { if (px < p.x0 || px > p.x1) continue; if (p === this.dropSurface && this.drop > 0) continue; const top = p.flat ? p.top : G.deckY(p, px); if (top >= f.y - tol && top < g) g = top; }
+      return g;
+    }
+    /** side collision: a terrain face taller than a step stops a walker (the body is ~14 px each side of x); an airborne fighter above the ledge passes */
+    solidX(f, nx) { if (this.lv.geo !== 2 || nx === f.x) return nx; const dir = nx > f.x ? 1 : -1; return B.drainGeo.terrainY(this.lv, nx + dir * 14) < f.y - 12 ? f.x : nx; }
     floorAt(f) {
+      if (this.lv.geo === 2) return this.floorAt2(f);
       let g = this.lv.ground; const px = f.x;
       for (const p of this.platforms) { if (px < p.x0 || px > p.x1) continue; if (p === this.dropSurface && this.drop > 0) continue; if (p.top >= f.y - 1 && p.top < g) g = p.top; }
       return g;
@@ -168,7 +178,7 @@
     }
     rescue() {
       const f = this.f, lost = []; B.MAT_ORDER.forEach(k => { const n = this.held[k] || 0, l = Math.round(n * CFG.koLoss); if (l > 0) { this.held[k] = n - l; lost.push(l + ' ' + B.MATERIALS[k].short); } });
-      f.hp = f.stats.hp * 0.6; f.st = f.stats.stamina; f.state = 'idle'; this.climb = null; f.vx = 0; f.vy = 0; f.x = this.lv.start.x; f.y = this.lv.ground; f.invuln = 120; f.setAnim('idle'); this.cam.snap(f); this.ko = null;
+      f.hp = f.stats.hp * 0.6; f.st = f.stats.stamina; f.state = 'idle'; this.climb = null; f.vx = 0; f.vy = 0; f.x = this.lv.start.x; f.y = this.lv.geo === 2 ? this.floorAt(f) : this.lv.ground; f.invuln = 120; f.setAnim('idle'); this.cam.snap(f); this.ko = null;
       this.enemies.forEach(e => { if (!e.dead && Math.abs(e.x - f.x) < 160) e.x += 200; });
       this.say(lost.length ? 'RESCUED - LOST ' + lost.join(', ') : 'RESCUED - NOTHING LOST', 200);
     }
@@ -182,7 +192,7 @@
       if (t % 7 === 0) this.lv.props.forEach(p => { if (p.sample && Math.abs(this.propX(p) - cx - 240) < 300) this.particles.push({ x: this.propX(p) + (Math.random() - 0.5) * 22, y: this.lv.ground - 20 - Math.random() * 14, vx: 0, vy: -0.45, life: 36 + Math.random() * 20, col: 'rgba(190,255,200,0.75)', s: 1, bubble: true }); });
       if (t % 5 === 0) (this.lv.steam || []).forEach(s => { if (Math.abs(s.x - cx - 240) < 300 && (Math.floor(t / 140 + s.x) % 3 === 0)) this.particles.push({ x: s.x + (Math.random() - 0.5) * 4, y: s.y, vx: 0.1 + Math.random() * 0.2, vy: -0.5 - Math.random() * 0.3, life: 30 + Math.random() * 20, col: 'rgba(200,225,205,0.35)', s: 2, bubble: true }); });
       if (!this.lv.quiet) { if (t % 420 === 0) this.sfx('hum'); if (t % 1100 === 700) this.sfx('growl'); if (t % 900 === 450 && this.lv.steam) this.sfx('steam'); }
-      if (['walk'].includes(this.f.state) && t % 17 === 0 && this.f.y >= this.lv.ground - 40) this.sfx('step');
+      if (['walk'].includes(this.f.state) && t % 17 === 0 && (this.lv.geo === 2 || this.f.y >= this.lv.ground - 40)) this.sfx('step');
     }
     step(inp) {
       this.frame++; const f = this.f;
@@ -202,7 +212,7 @@
       if (this.climb) {
         const L = this.climb, up = inp.jump, dn = inp.crouch; f.vx = 0; f.vy = 0; f.x += (L.x - f.x) * 0.35; f.y += (dn && !up ? 1.5 : 0) - (up && !dn ? 1.5 : 0); f.state = 'idle'; f.lift = 0; f.moveId = null; f.setAnim(up !== dn ? 'walk' : 'idle'); f.animT += up !== dn ? 1 : 0;
         if (inp.pressed.jump && (inp.left || inp.right)) { this.climb = null; f.state = 'air'; f.vy = -f.stats.jumpV * 0.8; f.vx = (inp.right ? 1 : -1) * f.stats.speed; f.facing = inp.right ? 1 : -1; f.setAnim('jump'); f.animT = 0; this.sfx('jump'); }
-        else if (f.y <= L.top) { f.y = L.top; this.climb = null; this.sfx('step'); } else if (f.y >= L.bottom) { f.y = L.bottom; this.climb = null; }
+        else if (f.y <= L.top) { f.y = L.top; if (L.exit) f.x = L.x + L.exit; this.climb = null; this.sfx('step'); } else if (f.y >= L.bottom) { f.y = L.bottom; this.climb = null; }
         this.target.x = f.x + f.facing * 60; this.target.y = f.y; this.updateWaves(); this.enemies.forEach(e => e.step(this, f)); this.separate(); this.enemiesHit(); this.stepLoot(); this.cam.update(f); this.zoneName = this.zone().name; this.prompt = ''; return;
       }
       if (inp.crouch && inp.pressed.jump && f.y < this.lv.ground - 0.5 && ['idle', 'walk', 'crouch'].includes(f.state)) {
@@ -215,6 +225,7 @@
         if (this.harvest.t >= 70) { this.harvested[site.sample] = true; this.harvest = null; this.loot.push({ x: this.propX(site), y: this.lv.ground - 24, vx: 0, vy: -2.5, kind, t: 0, rest: false }); this.sfx('ok'); this.pop(f, 'SAMPLE', '#9cf0c4'); } } else this.harvest = null;
       if (f.state !== 'move' && f.state !== 'ko') f.st = Math.min(f.stats.stamina, f.st + 0.14); f.queue(inp); this.target.x = f.x + f.facing * 60; this.target.y = f.y; f.update(inp, this.target);
       f.x = Math.max(this.bounds.l, Math.min(this.bounds.r, f.x)); if (!this.gateOpen && f.x > this.lv.bounds.r) f.x = this.lv.bounds.r;
+      if (this.lv.geo === 2 && (f.state === 'idle' || f.state === 'walk' || f.state === 'crouch' || f.state === 'block')) { const g = this.floorAt(f); if (g !== f.y && Math.abs(g - f.y) <= 10) f.y = g; }      // follow ramps and stair flights without hopping
       this.updateWaves(); this.enemies.forEach(e => e.step(this, f)); this.separate(); this.playerHits(); this.enemiesHit(); this.stepLoot();
       this.enemies = this.enemies.filter(e => !(e.dead && e.t > 260));
       if (this.enemies.some(e => !e.dead) || this.waveState.some(w => w.started && !w.cleared)) this.surviveT++;

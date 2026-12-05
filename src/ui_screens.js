@@ -17,7 +17,7 @@
   const hb = (ctx, x, y, w, h, f, cols) => { ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, h); const n = Math.round(w * Math.max(0, Math.min(1, f))); ctx.fillStyle = cols[1]; ctx.fillRect(x, y, n, h); ctx.fillStyle = cols[2]; ctx.fillRect(x, y, n, 1); ctx.fillStyle = cols[0]; ctx.fillRect(x, y + h - 1, n, 1); };
   function huntObjective(h) {
     const live = h.enemies.some(e => !e.dead), drops = h.loot.some(l => l.rest), ready = h.waveState.some(w => w.cleared), started = h.waveState.some(w => w.started);
-    if (h.extractNear) return { text: h.heldCount ? 'Press E to extract with ' + h.heldCount + ' items' : 'Extract (nothing carried)', col: C.grn, key: 'E' };
+    if (h.extractNear) return { text: h.heldCount ? 'Press ' + B.Input.label('evolve') + ' to extract with ' + h.heldCount + ' items' : 'Extract (nothing carried)', col: C.grn, key: B.Input.label('evolve') };
     if (h.contractDone) return { text: 'Contract done. Extract to bank it', col: C.grn };
     if (h.lv.quiet) return { text: h.f.x > 3320 ? 'Exit is ahead' : 'Find the extraction', col: C.amb };
     if (!started) return { text: 'Move right to find prey', col: C.amb };
@@ -45,7 +45,7 @@
     if (h.notice.t > 0) { const w = R.textW(h.notice.text) + 16, a = Math.min(1, h.notice.t / 20); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(10,6,8,0.78)'; ctx.fillRect(240 - w / 2, 84, w, 14); ctx.fillStyle = 'rgba(245,181,58,0.7)'; ctx.fillRect(240 - w / 2, 84, w, 1); T(ctx, h.notice.text, 240, 88, C.amb, { align: 'center' }); ctx.globalAlpha = 1; }
     if (h.ko) { ctx.fillStyle = `rgba(10,4,6,${Math.min(0.75, h.ko.t / 80)})`; ctx.fillRect(0, 0, K.W, K.H); T(ctx, 'KNOCKED OUT', 240, 116, C.red, { align: 'center', outline: true, font: 'font_big' }); }
     // control reminder fades after the first ten seconds: key caps, not a sentence
-    if (h.frame < 900 && !h.ko) { const a = Math.min(1, (900 - h.frame) / 120); ctx.globalAlpha = a * 0.95; const items = [[B.Input.label('left') + B.Input.label('right'), 'Move'], [B.Input.label('jump'), 'Jump'], [B.Input.label('atk'), 'Bite'], ['SHIFT', 'Sprint'], [B.Input.label('feed'), 'Harvest']]; let w = 0; items.forEach(([k, l]) => { w += Math.max(11, R.textW(k) + 5) + R.textW(l) + 12; }); let x = 240 - w / 2; ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(x - 6, 251, w + 6, 15); items.forEach(([k, l]) => { x += keycap(ctx, x, 253, k, true) + 3; T(ctx, l, x, 255, C.txt, { shadow: false }); x += R.textW(l) + 9; }); ctx.globalAlpha = 1; }
+    if (h.frame < 900 && !h.ko) { const a = Math.min(1, (900 - h.frame) / 120); ctx.globalAlpha = a * 0.95; const items = [[B.Input.label('left') + B.Input.label('right'), 'Move'], [B.Input.label('jump'), 'Jump'], [B.Input.label('atk'), 'Bite'], [B.Input.label('sprint'), 'Sprint'], [B.Input.label('feed'), 'Harvest']]; let w = 0; items.forEach(([k, l]) => { w += Math.max(11, R.textW(k) + 5) + R.textW(l) + 12; }); let x = 240 - w / 2; ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(x - 6, 251, w + 6, 15); items.forEach(([k, l]) => { x += keycap(ctx, x, 253, k, true) + 3; T(ctx, l, x, 255, C.txt, { shadow: false }); x += R.textW(l) + 9; }); ctx.globalAlpha = 1; }
   };
   // ------------------------------------------------------------------------------------------------ EXTRACTION RESULTS
   const clock = t => Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
@@ -76,11 +76,20 @@
     items.forEach((s, i) => { const sel = i === this.menuSel; (this.hits = this.hits || []).push({ x: x + 6, y: cy - 1, w: w - 12, h: rh - 1, i }); U.menuBtn(ctx, x + 6, cy - 1, w - 12, rh - 2, s, sel); cy += rh; });
   };
   G.drawControls = function (ctx) {
-    ctx.fillStyle = 'rgba(10,6,8,0.78)'; ctx.fillRect(0, 0, K.W, K.H); const acts = Object.keys(B.ACTION_LABEL), rh = 13, h = 52 + (acts.length + 1) * rh;
-    const x = 110, y = Math.max(4, (K.H - h) >> 1), w = 260; R.panel(ctx, x, y, w, h); T(ctx, 'CONTROLS', x + w / 2, y + 9, C.amb, { align: 'center' }); ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + 21, w - 20, 1);
-    let cy = y + 28; acts.forEach((a, i) => { const sel = i === this.sel, rebinding = B.Input.rebind === a; if (sel) R.panel(ctx, x + 6, cy - 3, w - 12, rh, 'sel'); T(ctx, B.ACTION_LABEL[a], x + 14, cy, sel ? C.hi : C.dim); const lab = rebinding ? 'PRESS A KEY' : B.Input.label(a); const kw = Math.max(11, R.textW(lab) + 7); ctx.fillStyle = C.ink; ctx.fillRect(x + w - 14 - kw, cy - 2, kw, 11); ctx.fillStyle = rebinding ? '#8a2a20' : '#d8c8a0'; ctx.fillRect(x + w - 13 - kw, cy - 1, kw - 2, 9); T(ctx, lab, x + w - 14 - (kw >> 1), cy, rebinding ? C.hi : C.ink, { align: 'center', shadow: false }); cy += rh; });
-    const sel = this.sel === acts.length; if (sel) R.panel(ctx, x + 6, cy - 3, w - 12, rh, 'sel'); T(ctx, 'Reset to defaults', x + w / 2, cy, sel ? C.hi : C.dim, { align: 'center' });
-    T(ctx, 'Enter: change key     Esc: back', x + w / 2, y + h - 12, C.mute, { align: 'center', shadow: false });
+    const In = B.Input, cap = In.cap; ctx.fillStyle = 'rgba(10,6,8,0.82)'; ctx.fillRect(0, 0, K.W, K.H); const acts = Object.keys(B.ACTION_LABEL), rh = 12, h = 56 + (acts.length + 2) * rh;
+    const x = 100, y = Math.max(3, (K.H - h) >> 1), w = 280; R.panel(ctx, x, y, w, h); T(ctx, 'CONTROLS', x + w / 2, y + 8, C.amb, { align: 'center' }); ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + 19, w - 20, 1);
+    this.hits = []; let cy = y + 25;
+    acts.forEach((a, i) => {
+      const sel = i === this.sel, mine = cap && cap.action === a, other = cap && cap.stage === 'conflict' && cap.other === a; this.hits.push({ x: x + 6, y: cy - 3, w: w - 12, h: rh, i });
+      if (sel) R.panel(ctx, x + 6, cy - 3, w - 12, rh, 'sel'); T(ctx, B.ACTION_LABEL[a], x + 14, cy, sel ? C.hi : other ? C.red : C.dim);
+      const lab = mine ? (cap.stage === 'conflict' ? In.pretty(cap.code) + '?' : 'PRESS A KEY') : In.label(a), kw = Math.max(11, R.textW(lab) + 7);
+      ctx.fillStyle = C.ink; ctx.fillRect(x + w - 14 - kw, cy - 2, kw, 10); ctx.fillStyle = mine ? '#8a2a20' : other ? '#9a4a20' : '#d8c8a0'; ctx.fillRect(x + w - 13 - kw, cy - 1, kw - 2, 8); T(ctx, lab, x + w - 14 - (kw >> 1), cy, mine ? C.hi : C.ink, { align: 'center', shadow: false }); cy += rh;
+    });
+    [['RESET TO DEFAULTS', acts.length, In.isDefault()], ['BACK', acts.length + 1, false]].forEach(([t, i, dis]) => { const sel = this.sel === i; this.hits.push({ x: x + 6, y: cy - 3, w: w - 12, h: rh, i }); if (sel) R.panel(ctx, x + 6, cy - 3, w - 12, rh, 'sel'); T(ctx, t, x + w / 2, cy, sel ? C.hi : dis ? C.mute : C.dim, { align: 'center' }); cy += rh; });
+    ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + h - 24, w - 20, 1);
+    const msg = !cap ? 'ENTER: CHANGE KEY    ESC: BACK    ARROWS: SELECT' : cap.stage === 'conflict' ? In.pretty(cap.code) + ' IS USED BY ' + B.ACTION_LABEL[cap.other] : cap.msg || 'PRESS THE NEW KEY FOR ' + B.ACTION_LABEL[cap.action];
+    const sub = !cap ? 'SAVED AUTOMATICALLY - SEPARATE FROM YOUR GAME SAVE' : cap.stage === 'conflict' ? 'ENTER: SWAP THE TWO     ESC: CANCEL' : 'ESC: CANCEL     (ENTER AND ESC ARE RESERVED)';
+    T(ctx, msg, x + w / 2, y + h - 20, cap ? C.hi : C.mute, { align: 'center', shadow: false }); T(ctx, sub, x + w / 2, y + h - 11, C.mute, { align: 'center', shadow: false });
   };
   // ------------------------------------------------------------------------------------------------ EVOLUTION CARD
   G.drawCard = function (ctx) {
@@ -103,7 +112,8 @@
     cy = y + 142; if (story) {
       const d = this.S(); U.heading(ctx, win ? 'REWARDS' : 'RESULT', x + 14, cy, w - 28); cy += 14;
       if (win) { const prize = this.reward || 0, shown = Math.min(prize, Math.floor(t * Math.max(3, prize / 50))); ctx.drawImage(U.icon('money'), x + 16, cy - 1); T(ctx, 'Prize money', x + 32, cy, C.txt); T(ctx, '+$' + shown, x + 200, cy, C.amb, { align: 'right' }); T(ctx, 'Total $' + d.money, x + w - 16, cy, C.dim, { align: 'right' }); cy += 12; T(ctx, 'Championship record: ' + (d.wins || 0) + ' wins, ' + (d.losses || 0) + ' losses', x + 16, cy, C.dim, { shadow: false }); cy += 12; }
-      else { T(ctx, 'The Leech wins this round. Block its tells, then strike back.', x + 16, cy, C.dim, { shadow: false }); cy += 12; T(ctx, 'Your specimen is wounded: heal at the medical station.', x + 16, cy, C.red, { shadow: false }); cy += 12; }
+      else { const on = (m.fighters[1].def.name || 'The opponent'); T(ctx, on + ' wins this round. Your specimen is wounded: heal at the medical station.', x + 16, cy, C.dim, { shadow: false }); cy += 12;
+        (this.coach || []).slice(0, 2).forEach((c, i) => { T(ctx, '> ' + c.text, x + 16, cy, C.txt, { shadow: false }); cy += 10; if (i === 0 || cy < y + h - 62) { T(ctx, c.tip, x + 24, cy, C.hi, { shadow: false }); cy += 11; } }); }
       (this.prog || []).forEach(rw => { ctx.drawImage(U.icon(U.adaptIcon(rw.id)), x + 16, cy - 1); T(ctx, cap(rw.name), x + 32, cy, C.txt); U.bar(ctx, x + 190, cy + 1, 80, 5, rw.to / rw.goal, U.AMBER, { key: 'es' + rw.id }); T(ctx, rw.to + '/' + rw.goal, x + 276, cy, rw.to >= rw.goal ? C.grn : C.txt); if (rw.to >= rw.goal && rw.from < rw.goal) T(ctx, 'READY', x + 316, cy, C.hi, { shadow: false }); cy += 11; });
       if (win) { const ev = B.Lab.evoStatus(); if (!ev.final) { const wn = ev.items.find(i => i.label === 'CHAMPIONSHIP WINS'); if (wn) { ctx.drawImage(U.icon('stage'), x + 16, cy - 1); T(ctx, 'Wins toward Stage ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][ev.next] + ': ' + wn.have + '/' + wn.need, x + 32, cy, wn.ok ? C.grn : C.txt); cy += 11; } } }
     } else { T(ctx, 'Press R for a rematch or Esc for the title.', x + w / 2, cy + 8, C.mute, { align: 'center', shadow: false }); }

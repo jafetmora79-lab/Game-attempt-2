@@ -23,7 +23,7 @@
   B.HUNT_CFG = CFG;
   class Hunt {
     constructor(def, level, opts) {
-      opts = opts || {}; B.activeAtlas = B[(level.art && level.art.atlas) || 'feedingAtlas']; this.lv = level; this.def = def; this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 0.35, dmgMul: 1.5 }; this.startGap = 0; this.listeners = {};
+      opts = opts || {}; B.activeAtlas = B[(level.art && level.art.atlas) || 'feedingAtlas']; this.lv = level; this.def = def; this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 0.35, dmgMul: 1.5, aerial: false }; this.startGap = 0; this.listeners = {};
       this.bounds = { l: level.bounds.l, r: level.bounds.r }; this.freeFacing = true; this.gateOpen = false; this.frame = 0; this.particles = []; this.pops = []; this.shakeT = 0; this.shakeAmp = 0; this.hitstop = 0;
       this.enemies = []; this.drop = 0; this.dropSurface = null; this.prompt = ''; this.zoneName = ''; this.loot = []; this.held = {}; this.kills = {}; this.blocks = 0; this.surviveT = 0; this.notice = { text: '', t: 0 };
       this.diff = opts.diff || 1; this.lootMul = opts.lootMul != null ? opts.lootMul : 1; this.stage = opts.stage || 1; this.pending = []; this.waveState = level.waves.map(() => ({ started: false, spawned: 0, cleared: false })); this.harvested = {}; this.harvest = null;

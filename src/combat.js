@@ -174,7 +174,7 @@
       if (opp && !this.m.freeFacing && this.y < this.ground - 1 && Math.abs(opp.x - this.x) > 6) this.face(opp);        // crossing over: the body turns to the opponent
       if (this.canAerial() && !this.airUsed) {      // an aerial attack: pending from the jump gesture, or any attack button pressed in the air
         const pend = this.airQ && --this.airQ.t > 0, bi = this.buffer.findIndex(b => AIRATK.includes(b.a));
-        if ((pend || bi >= 0) && this.ground - this.y >= K.AIR_MIN) { if (bi >= 0) this.buffer.splice(bi, 1); this.airQ = null; if (this.startAerial()) return; }
+        if ((pend || bi >= 0) && this.ground - this.y >= K.AIR_MIN) { if (bi >= 0) this.buffer.splice(bi, 1); this.airQ = null; this.startAerial(); }
       }
       this.move(this.vx); this.fall();
       if (this.y >= this.ground - 0.001) { this.state = 'land'; this.stun = this.stats.landLag || K.LAND; this.vx = 0; this.airQ = null; this.landFx(); }

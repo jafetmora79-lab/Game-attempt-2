@@ -88,16 +88,15 @@
   function aiPanel() {
     const el = $('aidbg'); if (!el) return; const a = g.ai, m = g.match; if (!a || !m || mode !== 'train') { el.textContent = '-'; return; }
     const d = a.dbg, f = m.fighters[1], pr = a.profile(f.def), e = a.ev.slice(-8).map(x => x.k).join(' ');
-    el.textContent = 'profile   ' + pr.name + (pr.enabled === false ? ' (design only)' : '') + '  level ' + a.level + '
-action    ' + (a.cur ? a.cur.id : '-') + '  (' + d.why + ')
-scores    ' + d.scores.map(x => x.id + ' ' + x.s).join(' | ') +
-      '
-perceives dist ' + d.obs.dx + '  state ' + d.obs.state + '  move ' + d.obs.move + '  air ' + d.obs.air + '  threat ' + d.obs.threat + '  (view is ' + d.obs.delay + ' ticks old)
-own       hp ' + d.res.hp + '%  stamina ' + d.res.st + '%  bio ' + d.res.bio +
-      '
-learned   ' + Object.keys(a.adapt).map(k => k + ' ' + a.adapt[k].toFixed(2)).join('  ') + '
-last seen ' + (e || '-') + '
-stats P1  jumps ' + m.stats[0].jumps + ' airHit ' + m.stats[0].airHit + ' tired ' + m.stats[0].tired + ' aerials ' + m.stats[0].aerials;
+    el.textContent = [
+      'profile   ' + pr.name + (pr.enabled === false ? ' (design only)' : '') + '  level ' + a.level,
+      'action    ' + (a.cur ? a.cur.id : '-') + '  (' + d.why + ')',
+      'scores    ' + d.scores.map(x => x.id + ' ' + x.s).join(' | '),
+      'perceives dist ' + d.obs.dx + '  state ' + d.obs.state + '  move ' + d.obs.move + '  air ' + d.obs.air + '  threat ' + d.obs.threat + '  (view is ' + d.obs.delay + ' ticks old)',
+      'own       hp ' + d.res.hp + '%  stamina ' + d.res.st + '%  bio ' + d.res.bio,
+      'learned   ' + Object.keys(a.adapt).map(k => k + ' ' + a.adapt[k].toFixed(2)).join('  '),
+      'last seen ' + (e || '-'),
+      'stats P1  jumps ' + m.stats[0].jumps + ' airHit ' + m.stats[0].airHit + ' tired ' + m.stats[0].tired + ' aerials ' + m.stats[0].aerials].join('\n');
   }
   function evolveBy(d) { const i = ids.indexOf($('selP').value), j = Math.max(0, Math.min(5, i + d)); if (i > 5) return; $('selP').value = ids[j]; $('selP').onchange(); }
   // ---- collision profile editor

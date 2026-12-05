@@ -57,7 +57,7 @@
       const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
       this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); });
     }
-    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
+    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; this.dummy = null; this.practice = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => this.toLab()); } }      // the campaign ending plays once, on the way back to the lab after the final victory
     toTitle() { if (B.Arena) B.Arena.stop(); this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (B.Lineage.divergenceOpen() && L.evoStatus().ok) { L.ui.open = null; B.Lineage.begin(this); return; } if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
@@ -74,12 +74,12 @@
     startFight(entry) {
       const L = B.Lab; entry = entry || B.LAB.champ[0]; if (!L.canEnter(entry) || this.loadingOpp) return; const def = B.creatures[entry.creature];
       if (!def._loaded && def.lazy) { this.loadingOpp = true; B.Lab.say('Loading opponent...'); R.loadOpponent(def, entry).catch(() => {}).then(() => { this.loadingOpp = false; this.startFight(entry); }); return; }
-      const pre = entry.arena && B.Arena ? B.Arena.use(entry.arena) : Promise.resolve();      // the arena is loaded first: the introduction is staged inside it
+      const pre = Promise.all([entry.arena && B.Arena ? B.Arena.use(entry.arena) : null, R.loadIntroArt(entry)]).catch(() => {});      // the arena is loaded first: the introduction is staged inside it
       if (entry.intro && !(this.introSeen || {})[entry.id]) { this.introSeen = this.introSeen || {}; this.loadingOpp = true; pre.then(() => { this.loadingOpp = false; this.beginIntro(entry); }); return; }
       this.launchFight(entry);
     }
     launchFight(entry) {
-      const d = this.S(), L = B.Lab; this.fightEntry = entry;
+      const d = this.S(), L = B.Lab; this.fightEntry = entry; if (entry.id === 'leech' && B.Tutorial && !B.PREVIEW) B.Tutorial.mark(d, 'briefed');
       const go = () => { this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
         this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele(); };
       if (entry.arena && B.Arena) B.Arena.use(entry.arena).then(go); else go();      // an entry with its own arena (data/arenas.js) loads it before the fight starts
@@ -92,7 +92,10 @@
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
-      B.Save.save(); B.sound(won ? 'victory' : 'defeat');
+      if (won && e.final && !d.ending) { d.ending = 1; this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
+      this.newRecord = false; if (st.combo >= 2 && st.combo > (d.bestCombo || 0)) { d.bestCombo = st.combo; this.newRecord = true; }      // personal record kept in the save (default 0 for old saves)
+      d.bestHit = Math.max(d.bestHit || 0, Math.round(st.comboDmg || 0));
+      B.Save.save(); B.sound(won ? 'victory' : 'defeat'); if (this.newRecord) setTimeout(() => B.sound('record'), 900);
     }
     newMatch(opts) {
       this.rewarded = false; if (!(opts && opts.story)) { this.mode = 'free'; if (B.Arena) B.Arena.stop(); }      // only a championship fight with its own arena keeps it
@@ -133,7 +136,7 @@
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
         const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
-        m.step(this.hooks.input ? this.hooks.input(inp) : inp, other); this.cam.update(m.fighters);
+        m.step(this.hooks.input ? this.hooks.input(inp) : inp, other); this.cam.update(m.fighters); if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
       }
     }
@@ -158,7 +161,7 @@
     // ------------------------------------------------------------------ menus
     items() {
       if (this.state === 'title') { if (this.tsub === 'options') { const v = SETTINGS.vol, f = k => '  < ' + Math.round(v[k] * 10) + ' >'; return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'MASTER' + f('master'), 'MUSIC' + f('music'), 'AMBIENCE' + f('amb'), 'EFFECTS' + f('sfx'), 'BACK']; } if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['SETTINGS', 'CONTROLS', 'CREDITS']); }
-      if (this.state === 'pause') return this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
+      if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end') return this.mode === 'story' ? ['REMATCH', 'BACK TO THE LAB', 'QUIT TO TITLE'] : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
@@ -305,7 +308,7 @@
       this.drawMenu(ctx, null, this.items(), 150, 212);
     }
     hudAndOverlay(ctx, m) {
-      R.hud(ctx, this);
+      R.hud(ctx, this); if (this.mode === 'practice') B.Practice.draw(ctx, this);
       if (m.cfg.rounds > 1) [0, 1].forEach(i => [0, 1].forEach(k => { const won = m.rwin[i] > k, x = i ? 252 + k * 9 : 222 - k * 9; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, 29, 7, 7); ctx.fillStyle = won ? '#f5b53a' : '#3a2c28'; ctx.fillRect(x, 30, 5, 5); }));
       const f = m.fighters;
       if (m.phase === 'intro') {

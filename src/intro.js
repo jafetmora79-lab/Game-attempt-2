@@ -8,7 +8,7 @@
   G.beginIntro = function (entry) { this.intro = { entry, t: 0, done: false }; this.state = 'intro'; this.menuSel = 0; B.sound('door'); };
   G.skipIntro = function () { const i = this.intro; if (!i || i.done) return; i.done = true; (this.introSeen = this.introSeen || {})[i.entry.id] = true; this.launchFight(i.entry); };
   G.stepIntro = function () {
-    const i = this.intro; if (!i || i.done) return; const it = i.entry.intro; if (it.arena) { if (it.kind === 'vesper') { if (i.t === 24) B.sound('pressure'); if (i.t === 100) { B.sound('spasm'); if (B.Arena && B.Arena.ready) B.Arena.event('hit', 3, 600); } if (i.t === 176) B.sound('screech'); } else { if (i.t === 50) B.sound('sacs'); if (i.t === 176) B.sound('screech'); if (i.t === 236) B.sound('sacs'); } }
+    const i = this.intro; if (!i || i.done) return; const it = i.entry.intro; if (it.stage) { if (it.kind === 'vesper') { if (i.t === 30) B.sound('pressure'); if (i.t === 110) B.sound('spasm'); if (i.t === 176) B.sound('screech'); } else { if (i.t === 40 || i.t === 150 || i.t === 250) B.sound('bubbles'); if (i.t === 90) B.sound('sacs'); } } else if (it.arena) { if (it.kind === 'vesper') { if (i.t === 24) B.sound('pressure'); if (i.t === 100) { B.sound('spasm'); if (B.Arena && B.Arena.ready) B.Arena.event('hit', 3, 600); } if (i.t === 176) B.sound('screech'); } else { if (i.t === 50) B.sound('sacs'); if (i.t === 176) B.sound('screech'); if (i.t === 236) B.sound('sacs'); } }
     if (++i.t >= TOTAL) this.skipIntro();
   };
   /** an introduction staged INSIDE the opponent's arena (data/lab.js intro.arena): the arena lights come up and its tanks are already bubbling, the opponent fades in as an animated idle, swells its sacs,
@@ -42,8 +42,45 @@
     if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 258, '#8a7660', { align: 'center', shadow: false });
     if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); } if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
   };
+
+  /** PRESENTATION ROOM (data/lab.js intro.stage): an empty industrial room (it.bg) with the opponent's real animated idle at the right and everything else rendered here, never baked into the art:
+      round, name, description, combat intelligence, signature abilities (the real move names) and star ratings (intro.ratings, stored in the opponent data). Creature at an integer 1x so no pixel is resampled. */
+  const star = (ctx, x, y, on) => {      // 7x7 pixel star, filled amber or empty bronze outline
+    const m = ['...#...', '...#...', '#######', '.#####.', '..###..', '.##.##.', '.#...#.']; ctx.fillStyle = on ? '#f5b53a' : '#4a3a2a';
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 7; c++) if (m[r][c] === '#') ctx.fillRect(x + c, y + r, 1, 1);
+    if (on) { ctx.fillStyle = '#ffe08a'; ctx.fillRect(x + 3, y + 1, 1, 2); }
+  };
+  B.Intro = { star };
+  const ROWS = [['STRENGTH', 'str'], ['DEFENSE', 'def'], ['SPEED', 'spd'], ['DIFFICULTY', 'diff']];
+  G.drawIntroStage = function (ctx) {
+    const i = this.intro, t = i.t, it = i.entry.intro, def = B.creatures[i.entry.creature], bg = R.img[it.bg], V = it.kind === 'vesper', T = (s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
+    ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); const fade = Math.min(1, t / 30); ctx.globalAlpha = fade; if (bg) ctx.drawImage(bg, 0, 0); ctx.globalAlpha = 1;
+    // atmosphere (cheap): vesper = slow red light swell + drifting dust; spitter = bubbles rising inside the two yellow tanks + a faint lamp flicker
+    if (V) { ctx.fillStyle = `rgba(150,10,12,${(0.05 + 0.04 * Math.sin(t * 0.05) + (t > 108 && t < 130 ? 0.07 : 0)) * fade})`; ctx.fillRect(0, 0, K.W, K.H); }
+    else { ctx.fillStyle = `rgba(255,170,40,${(0.04 + 0.025 * Math.sin(t * 0.3) + (t % 61 < 2 ? 0.05 : 0)) * fade})`; ctx.fillRect(60, 0, 200, 150);
+      [[8, 108, 14, 62], [472, 108, 14, 62]].forEach(([tx, ty, tw, th], k) => { for (let b = 0; b < 5; b++) { const ph = (t * (0.35 + b * 0.07) + b * 31 + k * 17) % th; ctx.fillStyle = 'rgba(230,240,120,0.7)'; ctx.fillRect(tx - (k ? tw : 0) + ((b * 5 + k * 3) % tw), ty + th - Math.round(ph), 1, b % 2 ? 2 : 1); } }); }
+    ctx.fillStyle = 'rgba(8,4,6,0.34)'; ctx.fillRect(0, 0, 232, K.H);                           // local dark band behind the text only, never a global darkening
+    const band = ctx.createLinearGradient(232, 0, 252, 0); band.addColorStop(0, 'rgba(8,4,6,0.34)'); band.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = band; ctx.fillRect(232, 0, 20, K.H);
+    // the creature: real idle frames (vesper: its wings-folded -> unfurled 'intro' strip first). 1x, feet on the floor of the room, never clipped
+    const [cw, ch] = def.cell, [ax, ay] = def.anchor, fx = V ? 372 : 366, fy = V ? 238 : 240, slide = ease((t - 30) / 60);
+    let sheet = def.sheets.idle, fr = Math.floor(t / 7) % def.anims.idle.frames;
+    if (V && def.sheets.intro && t < 190) { sheet = def.sheets.intro; fr = t < 60 ? 0 : Math.min(def.anims.intro.frames - 1, Math.floor((t - 60) / 22)); }
+    if (slide > 0 && sheet) { ctx.fillStyle = 'rgba(8,4,6,0.55)'; ctx.fillRect(fx - 78, fy + 1, 156, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = slide; const flip = def.nativeFacing === 1;      // the creature faces the information panel (left)
+      ctx.translate(Math.round(fx + (1 - slide) * 40), fy); if (flip) ctx.scale(-1, 1); ctx.drawImage(sheet, fr * cw, 0, cw, ch, -ax, -ay, cw, ch); ctx.restore(); }
+    const type = (s, t0, cps) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps))), x0 = 16, wrap = (s, w, t0, cps, y, col) => { const L = U.wrapLines(s, w), shown = type(s, t0, cps).length; let used = 0; L.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, y + n * 9, col, { shadow: false }); }); return y + L.length * 9; };
+    T(type(it.round, 24, 1.0), x0, 12, '#b09a6a', { shadow: false });
+    T(type(it.name, 40, 0.6), x0, 23, '#ffe08a', { font: 'font_big', outline: true });
+    if (t > 40) { ctx.fillStyle = '#f5b53a'; ctx.fillRect(x0, 40, Math.min(196, (t - 40) * 4), 1); }
+    if (it.sub) T(type(it.sub, 60, 0.7), x0, 44, '#d8b414', { shadow: false });
+    let y = wrap(it.desc, 204, 70, 2.2, 58, '#ece2c8') + 6;
+    if (t > 130) { T('COMBAT INTELLIGENCE', x0, y, '#b09a6a', { shadow: false }); y = wrap(it.intel, 204, 136, 2.2, y + 10, '#c8e0c0') + 6; }
+    if (t > 200) { T('SIGNATURE ABILITIES', x0, y, '#b09a6a', { shadow: false }); it.abilities.forEach((a, n) => { const s = type(a, 206 + n * 10, 1.4); if (s) T('- ' + s, x0 + 4, y + 10 + n * 9, '#f5b53a', { shadow: false }); }); y += 10 + it.abilities.length * 9 + 5; }
+    if (t > 250) ROWS.forEach(([lab, k], n) => { const yy = y + n * 10, shown = Math.min(5, Math.floor((t - 250 - n * 10) / 6)); T(lab, x0, yy + 1, '#b09a6a', { shadow: false }); for (let q = 0; q < Math.max(0, shown); q++) star(ctx, x0 + 76 + q * 9, yy, q < i.entry.ratings[k]); });
+    if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 260, '#8a7660', { align: 'center', shadow: false });
+    if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); } if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
+  };
   G.drawIntro = function (ctx) {
-    const i = this.intro; if (!i) return; if (i.entry.intro.arena) return this.drawIntroArena(ctx); const t = i.t, it = i.entry.intro, bg = R.img[it.bg], art = R.img[it.art], T = (s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
+    const i = this.intro; if (!i) return; if (i.entry.intro.stage) return this.drawIntroStage(ctx); if (i.entry.intro.arena) return this.drawIntroArena(ctx); const t = i.t, it = i.entry.intro, bg = R.img[it.bg], art = R.img[it.art], T = (s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
     const fade = Math.min(1, t / 30), drift = Math.round(-t * 0.02);          // background parallax: 7 px over the whole sequence
     ctx.globalAlpha = fade; if (bg) { ctx.drawImage(bg, drift, 0); ctx.drawImage(bg, bg.width - 1, 0, 1, bg.height, bg.width + drift, 0, -drift + 1, bg.height); } ctx.globalAlpha = 1;

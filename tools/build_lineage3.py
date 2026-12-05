@@ -61,11 +61,17 @@ def build(fid, c):
         for k, v in TIM.items():
             n = len(S[k]); mv[k].update(v, anim=k, seq=list(range(n)), temp=False)
             if k != 'high': mv[k].pop('lift', None)
+    if RIGGED:
+        SP = {'jug3': dict(name='CARAPACE GUARD', icon='assets/ui/icon_bite.png', level='mid', ticks=[4, 3, 3, 4, 4, 2, 2, 3, 4, 4], seq=list(range(10)), active=[6, 7], vx=[0, 0, 0, 0, 0, 0.6, 1.8, 1.4, 0, 0], carapace=[2, 4],
+                       box=dict(x=f(0.05 * bw), y=f(-0.95 * bh), w=f(reach * 1.15), h=f(0.80 * bh)), dmg=11, hitstun=24, blockstun=16, kb=3.4, hitstop=8, stamina=14, bioCost=35, bio=0, guardDmg=10, sfx='chomp'),
+              'nm3': dict(name='PREDATORY DASH', icon='assets/ui/icon_lash.png', level='mid', ticks=[3, 3, 3, 2, 2, 2, 3, 3, 4], seq=list(range(9)), active=[3, 5], vx=[0, 0, 0, 3.6, 4.2, 3.0, 0.8, 0, 0],
+                       box=dict(x=f(0.05 * bw), y=f(-0.8 * bh), w=f(reach * 1.2), h=f(0.55 * bh)), dmg=8, hitstun=20, blockstun=12, kb=3.0, hitstop=7, stamina=12, bioCost=30, bio=0, sfx='whip', trail=True)}[fid]
+        mv['special1'] = dict(anim='special1', temp=False, **SP)
     nfr = {k: len(v) for k, v in S.items()}; tkd = {'idle': 4, 'victory': 4, 'walk': 5, 'crouch': 3, 'jump': 5, 'block': 3, 'lowblock': 3, 'hit': 4, 'guardbreak': 8, 'ko': 7}
     anims = {k: dict(frames=v, **({'ticks': tkd[k]} if k in tkd else {}), **({'loop': True} if k in ('idle', 'walk', 'victory') else {})) for k, v in nfr.items()}
     st = dict(c['stats']); st.update(bio=100, bioStart=0)
     return dict(id=fid, stage=3, lineage={'jug3': 'juggernaut', 'nm3': 'nightmare'}[fid], name=c['name'], short=c['short'], dir=d, origDir=d, nativeFacing=-1, cell=[cw, ch], anchor=[ax, ay], portrait=None,
-                shadow=int(max(14, bw * 0.36)), bright=1.3, stats=st, col=profile(m), anims=anims, moves=mv, body=dict(w=bw, h=bh), temp=not RIGGED or 'partial')
+                shadow=int(max(14, bw * 0.36)), bright=1.3, stats=st, col=profile(m), anims=anims, moves=mv, body=dict(w=bw, h=bh), temp=False)
 if __name__ == '__main__':
     out = {k: build(k, v) for k, v in LIN.items()}
     for k, v in out.items(): print(k, 'cell', v['cell'], 'body', v['body'])

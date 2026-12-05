@@ -77,6 +77,35 @@ MOVES = {'jug3': {
     # both big claws fold in front of the body
     'block': [dict(body=(0, 0, 1), L_BIG=-16, R_BIG=16), dict(body=(0, 0, 2), L_BIG=-34, R_BIG=34, L_LOW=-6, R_LOW=6), dict(body=(0, 0, 2), L_BIG=-38, R_BIG=38, L_LOW=-6, R_LOW=6)]}}
 MOVES['nm3'] = MOVES_NM
+
+import math as _m
+def _walk(amp, claw, n=8, bob=1):
+    out = []
+    for i in range(n):
+        t = 2 * _m.pi * i / n; s_ = _m.sin(t); out.append(dict(body=(0, 0, bob if i % 4 in (1, 2) else 0), L_LOW=round(amp * s_), R_LOW=round(-amp * s_), L_BIG=round(claw * -s_), R_BIG=round(claw * s_)))
+    return out
+EXTRA = {
+ 'jug3': {
+  'walk': _walk(9, 5, 8, 1),
+  'jump': [dict(body=(0, 0, 3), L_BIG=8, R_BIG=-8), dict(L_BIG=-24, R_BIG=24, L_LOW=-12, R_LOW=12), dict(L_BIG=-28, R_BIG=28, L_LOW=-14, R_LOW=14), dict(L_BIG=-18, R_BIG=18, L_LOW=-8, R_LOW=8), dict(body=(0, 0, 4), L_BIG=10, R_BIG=-10)],
+  'crouch': [dict(body=(0, 0, 3)), dict(body=(0, 1, 6), L_BIG=-8, R_BIG=8), dict(body=(0, 1, 8), L_BIG=-10, R_BIG=10)],
+  'lowblock': [dict(body=(0, 1, 6), L_BIG=-24, R_BIG=24), dict(body=(0, 1, 8), L_BIG=-34, R_BIG=34, L_LOW=-8, R_LOW=8), dict(body=(0, 1, 8), L_BIG=-36, R_BIG=36, L_LOW=-8, R_LOW=8)],
+  'guardbreak': [dict(body=(3, 0, 1), L_BIG=-20, R_BIG=20), dict(body=(6, 0, 2), L_BIG=24, R_BIG=-24, L_LOW=10, R_LOW=-10), dict(body=(6, 1, 3), L_BIG=34, R_BIG=-34, L_LOW=12, R_LOW=-12), dict(body=(3, 0, 1), L_BIG=14, R_BIG=-14)],
+  'ko': [dict(body=(3, 0, 1), L_BIG=16, R_BIG=-16), dict(body=(5, 1, 3), L_BIG=30, R_BIG=-30, L_LOW=12, R_LOW=-12), dict(body=(6, 1, 6), L_BIG=44, R_BIG=-44, L_LOW=18, R_LOW=-18), dict(body=(6, 1, 9), L_BIG=56, R_BIG=-56, L_LOW=24, R_LOW=-24), dict(body=(6, 1, 12), L_BIG=64, R_BIG=-64, L_LOW=30, R_LOW=-30), dict(body=(6, 1, 12), L_BIG=66, R_BIG=-66, L_LOW=30, R_LOW=-30)],
+  # CARAPACE GUARD: claws fold into an armoured shell (frames 2-5 absorb hits), then the shell crashes forward
+  'special1': [dict(), dict(body=(0, 0, 1), L_BIG=-18, R_BIG=18), dict(body=(0, 0, 2), L_BIG=-38, R_BIG=38, L_LOW=-8, R_LOW=8), dict(body=(0, 0, 3), L_BIG=-42, R_BIG=42, L_LOW=-10, R_LOW=10), dict(body=(0, 0, 3), L_BIG=-42, R_BIG=42, L_LOW=-10, R_LOW=10),
+               dict(body=(-4, 0, 2), L_BIG=-30, R_BIG=30, L_LOW=6), dict(body=(-8, 1, 0), L_BIG=-14, R_BIG=14, L_LOW=14, R_LOW=-6), dict(body=(-8, 1, 0), L_BIG=-12, R_BIG=12, L_LOW=14, R_LOW=-6), dict(body=(-4, 0, 1), L_BIG=-4), dict(body=(-1, 0, 0))]},
+ 'nm3': {
+  'walk': _walk(10, 8, 8, 0),
+  'jump': [dict(body=(0, 0, 3), L_BIG=10, R_BIG=-10), dict(L_BIG=-30, R_BIG=30, L_LOW=-14, R_LOW=14), dict(L_BIG=-36, R_BIG=36, L_LOW=-16, R_LOW=16), dict(L_BIG=-24, R_BIG=24, L_LOW=-10, R_LOW=10), dict(body=(0, 0, 4), L_BIG=12, R_BIG=-12)],
+  'crouch': [dict(body=(0, 0, 3)), dict(body=(0, 1, 6), L_LOW=-10), dict(body=(0, 1, 8), L_LOW=-14, R_LOW=6)],
+  'lowblock': [dict(body=(0, 1, 6), L_BIG=-26, R_BIG=26), dict(body=(0, 1, 8), L_BIG=-36, R_BIG=36, L_LOW=-10, R_LOW=10), dict(body=(0, 1, 8), L_BIG=-38, R_BIG=38, L_LOW=-10, R_LOW=10)],
+  'guardbreak': [dict(body=(3, 0, 1), L_BIG=-16, R_BIG=16), dict(body=(6, 0, 2), L_BIG=26, R_BIG=-26, L_LOW=10, R_LOW=-10), dict(body=(6, 1, 3), L_BIG=36, R_BIG=-36, L_LOW=14, R_LOW=-14), dict(body=(3, 0, 1), L_BIG=14, R_BIG=-14)],
+  'ko': [dict(body=(3, 0, 1), L_BIG=18, R_BIG=-18), dict(body=(5, 1, 3), L_BIG=34, R_BIG=-34, L_LOW=12, R_LOW=-12), dict(body=(6, 1, 6), L_BIG=48, R_BIG=-48, L_LOW=18, R_LOW=-18), dict(body=(6, 1, 9), L_BIG=60, R_BIG=-60, L_LOW=24, R_LOW=-24), dict(body=(6, 1, 12), L_BIG=70, R_BIG=-70, L_LOW=30, R_LOW=-30), dict(body=(6, 1, 12), L_BIG=72, R_BIG=-72, L_LOW=30, R_LOW=-30)],
+  # PREDATORY DASH: crouch to a pounce, blades forward, a long streaking lunge, then a recovery slash
+  'special1': [dict(), dict(body=(2, 0, 3), L_BIG=-20, L_LOW=-10, R_BIG=-10), dict(body=(3, 1, 5), L_BIG=-26, L_LOW=-14, R_BIG=-12), dict(body=(-6, 0, 1), L_BIG=40, L_LOW=16, R_BIG=-10), dict(body=(-10, 0, 0), L_BIG=46, L_LOW=20, R_BIG=-12, R_LOW=-8),
+               dict(body=(-10, 0, 0), L_BIG=46, L_LOW=20, R_BIG=-12, R_LOW=-8), dict(body=(-6, 0, 1), L_BIG=24, L_LOW=10), dict(body=(-2, 0, 1), L_BIG=8), dict(body=(-1, 0, 0))]}}
+for _k, _v in EXTRA.items(): MOVES[_k].update(_v)
 def frames(fid, name, canvas, off): return [despeckle(pose(canvas, off, PARTS[fid], s)) for s in MOVES[fid][name]]
 def attack_frames(fid, canvas, off): return frames(fid, 'attack', canvas, off)
 if __name__ == '__main__':

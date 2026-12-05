@@ -23,6 +23,8 @@
   B.FORM_TRADEOFF = {
     stage3: { stats: { jumpCost: 9, landLag: 5 }, tag: 'STRIKER: first special, but a heavier jump' },
     stage4: { stats: { speed: 1.22, backSpeed: 0.95, jumpV: 6.2, jumpCost: 11, staminaRegen: 0.12, blockDrain: 0.1, armor: 0.08, landLag: 6 }, tag: 'ARMORED: natural armor, cheap guard; slow, heavy, short of breath' },
+    jug3: { stats: { landLag: 6 }, moveStamina: { attack: 1 }, tag: 'JUGGERNAUT: heavy armour and Carapace Guard; slow and short-reaching' },
+    nm3: { stats: { landLag: 3 }, tag: 'NIGHTMARE: fast, aerial and Predatory Dash; fragile' },
     stage5: { stats: { staminaRegen: 0.12, jumpCost: 9, landLag: 5 }, moveStamina: { attack: 2, high: 2, low: 2 }, tag: 'APEX: most health and reach; every swing costs more stamina' }
   };
   B.tuneDef = def => {
@@ -314,6 +316,11 @@
         this.burst(cx, cy, dir, 5, '#8fb4e0', 1);
         if (def.st <= 0) def.guardBreak();
         return;
+      }
+      const cp = def.state === 'move' && def.moveDef && def.moveDef.carapace;       // CARAPACE GUARD: the shell absorbs hits without flinching
+      if (cp && def.seq >= cp[0] && def.seq <= cp[1]) {
+        const d = Math.min(dmgBase * 0.35, Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; att.vx = 0; att.move(-dir * 3); S[att.side].dealt += d; S[def.side].taken += d;
+        this.hitstop = Math.round(mv.hitstop * 0.6); this.pop(def, 'CARAPACE', '#c9b27a'); this.sfx('block'); this.shake(1); this.burst(cx, cy, dir, 6, '#c9b27a', 1); return;
       }
       if (def.airborne) S[def.side].airHit++;
       if (!def.activeNow && (def.state === 'land' || (def.state === 'move' && def.moveDef && def.moveDef.active && def.seq > def.moveDef.active[1]))) S[att.side].punishes++;      // hit while the opponent was recovering from its own move

@@ -131,6 +131,9 @@ BTK.lineageForms = {
    },
    "high": {
     "frames": 8
+   },
+   "special1": {
+    "frames": 10
    }
   },
   "moves": {
@@ -295,13 +298,80 @@ BTK.lineageForms = {
     "bio": 5,
     "sfx": "whip",
     "temp": false
+   },
+   "special1": {
+    "anim": "special1",
+    "temp": false,
+    "name": "CARAPACE GUARD",
+    "icon": "assets/ui/icon_bite.png",
+    "level": "mid",
+    "ticks": [
+     4,
+     3,
+     3,
+     4,
+     4,
+     2,
+     2,
+     3,
+     4,
+     4
+    ],
+    "seq": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "active": [
+     6,
+     7
+    ],
+    "vx": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0.6,
+     1.8,
+     1.4,
+     0,
+     0
+    ],
+    "carapace": [
+     2,
+     4
+    ],
+    "box": {
+     "x": 5,
+     "y": -69,
+     "w": 57,
+     "h": 58
+    },
+    "dmg": 11,
+    "hitstun": 24,
+    "blockstun": 16,
+    "kb": 3.4,
+    "hitstop": 8,
+    "stamina": 14,
+    "bioCost": 35,
+    "bio": 0,
+    "guardDmg": 10,
+    "sfx": "chomp"
    }
   },
   "body": {
    "w": 96,
    "h": 73
   },
-  "temp": "partial"
+  "temp": false
  },
  "nm3": {
   "id": "nm3",
@@ -433,6 +503,9 @@ BTK.lineageForms = {
    },
    "high": {
     "frames": 7
+   },
+   "special1": {
+    "frames": 9
    }
   },
   "moves": {
@@ -585,12 +658,72 @@ BTK.lineageForms = {
     "bio": 5,
     "sfx": "whip",
     "temp": false
+   },
+   "special1": {
+    "anim": "special1",
+    "temp": false,
+    "name": "PREDATORY DASH",
+    "icon": "assets/ui/icon_lash.png",
+    "level": "mid",
+    "ticks": [
+     3,
+     3,
+     3,
+     2,
+     2,
+     2,
+     3,
+     3,
+     4
+    ],
+    "seq": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8
+    ],
+    "active": [
+     3,
+     5
+    ],
+    "vx": [
+     0,
+     0,
+     0,
+     3.6,
+     4.2,
+     3.0,
+     0.8,
+     0,
+     0
+    ],
+    "box": {
+     "x": 5,
+     "y": -61,
+     "w": 87,
+     "h": 42
+    },
+    "dmg": 8,
+    "hitstun": 20,
+    "blockstun": 12,
+    "kb": 3.0,
+    "hitstop": 7,
+    "stamina": 12,
+    "bioCost": 30,
+    "bio": 0,
+    "sfx": "whip",
+    "trail": true
    }
   },
   "body": {
    "w": 93,
    "h": 76
   },
-  "temp": "partial"
+  "temp": false
  }
 };

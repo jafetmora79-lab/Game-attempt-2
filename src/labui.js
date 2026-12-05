@@ -54,24 +54,46 @@
     glow(ctx, TCX, 122, 80, '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
   }
   // per-station reactions. heat[id] eases 0..1 while the pointer is over (or the panel is open at) the station; everything is drawn as small pixel marks, never a full-screen layer
+  const NC = 18;   // ECG trace columns
   function reacts(ctx, t, evo) {
     const H = id => ui.heat[id] || 0, A = (v, k) => Math.max(0, Math.min(1, v)) * (k || 1), pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0;
     ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
     // GENETIC ANALYZER: DNA strands scroll on the monitor, status lights blink faster when hot
     let s = ST.analyzer, h = H('analyzer'), cx = 106;
-    // wall screen: cover the painted text, then draw a spinning DNA helix and the real clock (local time and date)
-    ctx.fillStyle = '#0e2a1c'; ctx.fillRect(85, 95, 43, 28); ctx.fillStyle = '#16402a'; ctx.fillRect(85, 95, 43, 1); ctx.fillRect(85, 122, 43, 1);
-    for (let y = 99; y < 119; y++) { const ph = y * 0.55 + t * (0.07 + 0.06 * h), a = Math.sin(ph) * 3, z = Math.cos(ph), hx = 118; ctx.fillStyle = z > 0 ? '#9affc4' : '#3fa070'; ctx.fillRect(Math.round(hx + a), y, 2, 1); ctx.fillStyle = z > 0 ? '#3fa070' : '#9affc4'; ctx.fillRect(Math.round(hx - a), y, 2, 1); if (y % 4 === 0) { ctx.fillStyle = '#2a7a52'; const w = Math.round(Math.abs(a) * 2); ctx.fillRect(Math.round(hx - Math.abs(a)) + 2, y, Math.max(0, w - 2), 1); } }
-    const now = new Date(), p2 = n => String(n).padStart(2, '0');
-    T(ctx, p2(now.getHours()) + (Math.floor(Date.now() / 500) % 2 ? ':' : ' ') + p2(now.getMinutes()), 89, 101, '#baffd8', { shadow: false });
-    T(ctx, p2(now.getDate()) + '/' + p2(now.getMonth() + 1), 89, 111, '#6fd8a0', { shadow: false });
+    // wall screen (43x28): a small centred clock and date on the left, a thin divider, a spinning DNA helix on the right. Hover turns the clock into scrolling code and spins the helix faster.
+    const SX = 85, SY = 95, SW = 43, SH = 28, ZX = 88, ZW = 27, ZC = ZX + ZW / 2, hh = Math.min(1, h * 1.7);
+    ctx.fillStyle = '#0a2216'; ctx.fillRect(SX, SY, SW, SH); ctx.fillStyle = '#16402a'; ctx.fillRect(SX, SY, SW, 1); ctx.fillRect(SX, SY + SH - 1, SW, 1); ctx.fillStyle = '#0e301f'; ctx.fillRect(SX + 31, SY + 3, 1, SH - 6);
+    ui.hx = (ui.hx || 0) + 0.07 + 0.32 * h;                                                              // helix phase accumulates so a change of speed never jumps
+    for (let y = SY + 4; y < SY + SH - 4; y++) { const ph2 = y * 0.6 + ui.hx, a2 = Math.sin(ph2) * 3, z = Math.cos(ph2), hx = SX + 37; ctx.fillStyle = z > 0 ? '#9affc4' : '#3fa070'; ctx.fillRect(Math.round(hx + a2), y, 2, 1); ctx.fillStyle = z > 0 ? '#3fa070' : '#9affc4'; ctx.fillRect(Math.round(hx - a2), y, 2, 1); if (y % 4 === 0) { ctx.fillStyle = '#2a7a52'; const w = Math.round(Math.abs(a2) * 2); ctx.fillRect(Math.round(hx - Math.abs(a2)) + 2, y, Math.max(0, w - 2), 1); } }
+    ctx.save(); ctx.beginPath(); ctx.rect(ZX, SY + 3, ZW, SH - 6); ctx.clip();
+    if (hh < 0.98) { const now = new Date(), p2 = n => String(n).padStart(2, '0'); ctx.globalAlpha = 1 - hh;
+      const hs = p2(now.getHours()), ms = p2(now.getMinutes()), tw = R.textW(hs), cw = 1;
+      T(ctx, hs, ZC - 1 - cw - tw, SY + 6, '#baffd8', { shadow: false }); T(ctx, ms, ZC + 1 + cw, SY + 6, '#baffd8', { shadow: false });
+      if (Math.floor(Date.now() / 500) % 2) { ctx.fillStyle = '#baffd8'; ctx.fillRect(ZC - 1, SY + 8, 2, 2); ctx.fillRect(ZC - 1, SY + 11, 2, 2); }
+      ctx.fillStyle = '#1c5a3a'; ctx.fillRect(ZC - 8, SY + 15, 16, 1);
+      T(ctx, p2(now.getDate()) + '/' + p2(now.getMonth() + 1), ZC, SY + 18, '#5fc890', { shadow: false, align: 'center' }); ctx.globalAlpha = 1; }
+    if (hh > 0.02) { ctx.globalAlpha = hh; const sc = Math.floor(t / 7), off = Math.floor(t / 7) === sc ? (t % 7) / 7 : 0;
+      for (let r = 0; r < 8; r++) { const li = sc + r, y = SY + 4 + r * 3 - Math.round(off * 3), ind = [0, 3, 3, 6, 3, 0, 6, 3][li % 8] % 7; let x = ZX + 1 + ind, k = 0;
+        while (x < ZX + ZW - 3) { const hv = ((li * 2654435761 + k * 40503) >>> 8) % 100, w = 2 + hv % 6; if (x + w > ZX + ZW - 1) break; ctx.fillStyle = hv % 11 === 0 ? '#f5b53a' : hv % 4 === 0 ? '#9affc4' : hv % 7 === 0 ? '#2a7a52' : '#3fa070'; ctx.fillRect(x, y, w, 2); x += w + 1 + (hv % 2); k++; } }
+      if ((t >> 4) % 2) { ctx.fillStyle = '#baffd8'; ctx.fillRect(ZX + 1 + 6, SY + SH - 7, 3, 2); } ctx.globalAlpha = 1; }
+    ctx.restore();
     for (let i = 0; i < 4; i++) { const on = ((t >> (h > 0.3 ? 3 : 5)) + i * 3) % 7 < 3; ctx.fillStyle = on ? (i % 2 ? '#7affb0' : '#f5b53a') : '#241a14'; ctx.fillRect(s.x + 14 + i * 7, s.y + 6, 3, 3); }
     if (h > 0.05) glow(ctx, cx, 108, 40, '120,255,190', 0.16 * h);
-    // MEDICAL STATION: cross pulse and a heartbeat trace that jumps on healing
-    s = ST.medical; h = H('medical'); const hb = ph ? 28 : 56, beat = (t % hb) / hb;
-    ctx.fillStyle = 'rgba(8,16,12,0.85)'; ctx.fillRect(s.x + 5, s.y + 36, 24, 12);
-    for (let i = 0; i < 24; i++) { const u = ((t * 0.9 + i) % 40) / 40; let v = 0; if (u > 0.55 && u < 0.62) v = -2; else if (u >= 0.62 && u < 0.68) v = 5; else if (u >= 0.68 && u < 0.74) v = -3; else if (u > 0.82 && u < 0.9) v = -1; ctx.fillStyle = ph ? '#9cf0c4' : `rgba(255,${90 + 100 * h | 0},${90 + 80 * h | 0},${0.55 + 0.4 * h})`; ctx.fillRect(s.x + 5 + (23 - i), s.y + 42 + v, 1, 1); }
-    const bp = beat < 0.12 ? 1 - beat / 0.12 : 0; glow(ctx, s.x + 17, s.y + 21, 20, ph ? '90,255,160' : '255,60,60', 0.1 * bp + 0.18 * h + 0.25 * ph);
+    // MEDICAL STATION: a real pulse trace driven by the specimen's health (rate, height, rhythm and colour follow it); the cross flashes on each beat; healing shows a strong green trace
+    s = ST.medical; h = H('medical'); const fh = ph ? Math.max(L.hp(), 0.9) : L.hp(), V = L.vitals(fh), E = ui.ecg = ui.ecg || { phase: 0, col: 0, acc: 0, n: 0, buf: new Array(NC).fill(null), since: 99, per: 1, skip: false, amp: V.amp };
+    E.phase += V.bpm * E.per / 3600; E.since++;
+    if (E.phase >= 1) { E.phase -= 1; E.since = 0; E.per = V.ragged ? 1 + (Math.random() - 0.5) * 0.7 * V.ragged : 1; E.skip = Math.random() < V.skip; E.amp += (V.amp - E.amp) * 0.6; }
+    const u = E.phase, AM = E.skip ? 0.6 : E.amp, bump = (c, w) => Math.abs(u - c) < w ? Math.cos((u - c) / w * Math.PI / 2) : 0;
+    let v = 0.9 * bump(0.13, 0.06) - 0.8 * bump(0.28, 0.025) + AM * (E.skip ? 0.3 : 1) * bump(0.32, 0.03) - 1.3 * bump(0.37, 0.03) + 1.5 * (1.1 - 0.5 * V.ragged) * bump(0.62, 0.1) - (V.tier === 'crit' ? 0.6 * bump(0.46, 0.08) : 0);
+    if (V.ragged && E.since > 3) v += (Math.random() - 0.5) * 0.9 * V.ragged;
+    if (Math.abs(v) > Math.abs(E.acc)) E.acc = v; E.n++;
+    if (E.n % 2 === 0) { E.buf[E.col] = E.acc; E.acc = 0; for (let g = 1; g <= 3; g++) E.buf[(E.col + g) % NC] = null; E.col = (E.col + 1) % NC; }
+    const tc = ph ? [160, 255, 190] : V.tier === 'good' ? [110, 255, 170] : V.tier === 'warn' ? [255, 196, 80] : [255, 96, 84], bx = s.x + 6, by = s.y + 34, base = by + 6, yy = q => Math.round(base - Math.max(-4, Math.min(5, q * 0.7)));   // the painted panel face is x145-165: a bezelled 19x12 screen replaces the first two knob rows (y151-164) and the trace stays inside it
+    ctx.fillStyle = '#120c0a'; ctx.fillRect(bx - 2, by - 2, 21, 15); ctx.fillStyle = '#06140e'; ctx.fillRect(bx - 1, by - 1, 19, 13); ctx.fillStyle = '#0d2a1c'; ctx.fillRect(bx - 1, by - 1, 19, 1); ctx.fillStyle = 'rgba(60,120,90,0.22)'; ctx.fillRect(bx - 1, base, 19, 1);
+    let prev = null; for (let i = 0; i < NC; i++) { const c = (E.col - 1 - i + NC * 2) % NC, vv = E.buf[c]; if (vv == null) { prev = null; continue; } const y = yy(vv), al = Math.max(0.25, 1 - i / 20), x = bx + c;
+      ctx.fillStyle = `rgba(${tc[0]},${tc[1]},${tc[2]},${al.toFixed(2)})`; const nx = E.buf[(c + 1) % NC]; if (nx != null && (c + 1) % NC !== E.col) { const y2 = yy(nx); ctx.fillRect(x, Math.min(y, y2), 1, Math.abs(y - y2) + 1); } else ctx.fillRect(x, y, 1, 1); }
+    { const hc = (E.col - 1 + NC) % NC, hv = E.buf[hc]; if (hv != null) { ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + hc, yy(hv), 1, 1); } }
+    const bp = E.since < 8 ? 1 - E.since / 8 : 0; glow(ctx, s.x + 17, s.y + 21, 20, ph ? '90,255,160' : V.tier === 'crit' ? '255,60,60' : V.tier === 'warn' ? '255,170,60' : '255,70,60', 0.12 * bp + 0.12 * h + 0.25 * ph);
     if (ph) for (let i = 0; i < 3; i++) { const y = s.y + 20 - ((t * 0.6 + i * 9) % 22); ctx.fillStyle = `rgba(160,255,190,${0.8 * ph})`; ctx.fillRect(s.x + 8 + i * 9, Math.round(y), 1, 3); ctx.fillRect(s.x + 7 + i * 9, Math.round(y) + 1, 3, 1); }
     // CONTAINMENT CHAMBER: glass rim glow, side tubes pulse, extra bubbles; stronger while feeding or evolving
     h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
@@ -85,7 +107,19 @@
     // TERMINAL: CRT bloom, scanline roll and a blinking cursor
     h = H('terminal');
 
-    if ((t >> 4) % 2) { ctx.fillStyle = '#d8ffe8'; ctx.fillRect(390, 134, 4, 2); }
+    // desk monitor: the painted screen carries garbled lettering, so a clean terminal is drawn over its glass (x390-446, y110-137): title, divider, typed command lines, blinking cursor
+    { const mx0 = 390, my0 = 110, mw = 56, mh = 28; ctx.fillStyle = '#082016'; ctx.fillRect(mx0, my0, mw, mh); ctx.fillStyle = '#0e301f'; ctx.fillRect(mx0, my0, mw, 1); ctx.fillRect(mx0, my0 + mh - 1, mw, 1);
+      T(ctx, 'TERMINAL', mx0 + 3, my0 + 3, h > 0.3 ? '#d8ffe8' : '#9affc4', { shadow: false }); ctx.fillStyle = '#1c5a3a'; ctx.fillRect(mx0 + 3, my0 + 11, mw - 6, 1);
+      const cyc = Math.floor(t / 6) % 90, rows = [[9, '#3fa070'], [20, '#f5b53a'], [14, '#3fa070']];
+      for (let r = 0; r < 3; r++) { const full = rows[r][0] * 2, typed = Math.max(0, Math.min(full, cyc * 1.1 - r * 22)); ctx.fillStyle = '#2a7a52'; ctx.fillRect(mx0 + 3, my0 + 14 + r * 4, 2, 2); ctx.fillStyle = rows[r][1]; let x = mx0 + 7, left = Math.floor(typed / 2); while (left > 0 && x < mx0 + mw - 4) { const w = Math.min(left, 2 + ((r * 5 + x) % 4)); ctx.fillRect(x, my0 + 14 + r * 4, w, 2); x += w + 1; left -= w + 1; } if (r === 2 || typed < full) { if ((t >> 4) % 2 && (typed < full || r === 2)) { ctx.fillStyle = '#d8ffe8'; ctx.fillRect(Math.min(x, mx0 + mw - 5), my0 + 14 + r * 4, 2, 2); } } }
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = my0 + 1; y < my0 + mh - 1; y += 2) ctx.fillRect(mx0, y, mw, 1); }
+    // wall unit beside the desk: its painted lamp and display carry garbled glyphs, so both are redrawn with complete frames: a bezelled five-segment power gauge (x329-342, y137-147); the tall painted box above it is covered with the wall
+    { const WL = R.img.labbg, pw = Math.max(0, Math.min(1, L.power));   // the tall painted box above the display is removed: the wall beside it is tiled over it; only the low unit with its power gauge remains
+      if (WL) for (let x = 335; x < 346; x += 3) ctx.drawImage(WL, 347, 112, 3, 20, x, 112, 3, 20);
+      ctx.fillStyle = '#dd7722'; ctx.fillRect(336, 133, 7, 1); ctx.fillStyle = '#ee9933'; ctx.fillRect(343, 133, 1, 1); ctx.fillStyle = '#884433'; ctx.fillRect(343, 134, 1, 1);   // top edge continues across to the right wall so the block's corner closes
+      ctx.fillStyle = '#9a6128'; ctx.fillRect(329, 137, 14, 11); ctx.fillStyle = '#1a100c'; ctx.fillRect(330, 138, 12, 9); ctx.fillStyle = '#06140e'; ctx.fillRect(331, 139, 10, 7);
+      const lit = Math.round(pw * 5); for (let i = 0; i < 5; i++) { const on = i < lit && !(i === lit - 1 && lit < 5 && (t >> 3) % 2); ctx.fillStyle = on ? (i < 3 ? '#3fa070' : i < 4 ? '#9affc4' : '#f5b53a') : '#12301f'; ctx.fillRect(331 + i * 2, 141, 2, 3); }
+      ctx.fillStyle = '#1c5a3a'; ctx.fillRect(331, 140, 10, 1); ctx.fillRect(331, 144, 10, 1); }
     if (h > 0.05) glow(ctx, 421, 122, 48, '120,255,170', 0.18 * h);
     // steam from the two overhead pipes
     if (t % 840 === 0 && t > 0) B.sound('steam'); if (t % 14 === 0 && ui.steam.length < 14) ui.steam.push({ x: 150, y: 58, vx: 0.15, a: 1 }, ...(t % 28 === 0 ? [{ x: 336, y: 100, vx: -0.1, a: 1 }] : []));
@@ -193,7 +227,7 @@
     tabs(ctx, [['status', 'STATUS'], ['feed', 'FEED'], ['evolve', 'EVOLVE']], tab, id => { ui.tab.chamber = id; });
     const gn = ev.final ? 1 : C.evolve[s].growth;
     if (tab === 'status') {
-      tankView(ctx, g, d, x0, IN.y, 140, 142); U.inset(ctx, x0, IN.y + 146, 140, 22); T(ctx, 'STAGE ' + ROMAN[s] + '  ' + d.title.toLowerCase().replace(/^./, c => c.toUpperCase()), x0 + 70, IN.y + 153, UC.amb, { align: 'center' });
+      tankView(ctx, g, d, x0, IN.y, 140, 142); U.inset(ctx, x0, IN.y + 146, 140, 22); T(ctx, B.specName().length <= 3 ? 'SPECIMEN ' + B.specName() : B.specName(), x0 + 6, IN.y + 150, UC.hi, { shadow: false }); T(ctx, 'Stage ' + ROMAN[s] + ' ' + d.title.toLowerCase().replace(/^./, c => c.toUpperCase()), x0 + 6, IN.y + 159, UC.amb, { shadow: false }); U.btn(ctx, x0 + 140 - 48, IN.y + 149, 44, 16, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
       const rx = x0 + 150, rw = IN.w - 150, st = L.statLines(d), mxs = L.statLines(B.STAGES[6]); let y = IN.y;
       U.heading(ctx, 'STATISTICS', rx, y, rw); y += 15;
       [['Health', 'health', st.health / mxs.health, '' + st.health], ['Strength', 'strength', st.strength / Math.max(1, mxs.strength), '' + st.strength], ['Armor', 'armor', st.armor / 12, st.armor + '%'], ['Agility', 'agility', st.agility / mxs.agility, st.agility.toFixed(2)]].forEach(([n, k, f, txt]) => {
@@ -341,6 +375,30 @@
     const p = U.panelBox(ctx, 170, 80, 140, 92, 'LABORATORY', closePanel, 1); U.btn(ctx, 182, 110, 116, 18, 'CONTROLS', () => { g.from = 'lab'; g.state = 'controls'; g.sel = 0; }); U.btn(ctx, 182, 134, 116, 18, 'QUIT TO TITLE', () => g.toTitle(), { kind: 'danger' }); p.done();
   }
   L.say = (s, col) => U.notify(sentence(s), col, null);
+  // ---- naming: a typed name for the specimen. First time (after the intro) and again any time from the chamber (RENAME).
+  L.beginNaming = function (first) { ui.open = null; ui.confirm = null; ui.naming = { text: first || !L.d().named ? '' : L.d().name, first: !!first, t: 0 }; };
+  L.finishNaming = function (keep) {
+    const nm = ui.naming; if (!nm) return; const d = L.d(), t = keep ? '' : B.cleanName(nm.text); d.name = t === '007' ? '' : t; d.named = true; ui.naming = null; L.save(); B.sound('ok');
+    L.say(d.name ? 'SPECIMEN NAMED: ' + d.name : 'SPECIMEN KEEPS ITS REGISTRY NUMBER: 007', '#9affc4');
+  };
+  if (typeof window.addEventListener === 'function') window.addEventListener('keydown', e => {
+    const nm = ui.naming; if (!nm || (B.game && B.game.state !== 'lab')) return; e.preventDefault(); e.stopPropagation();
+    if (e.key === 'Enter') { L.finishNaming(!B.cleanName(nm.text) && nm.first); if (ui.naming) ui.naming = null; }
+    else if (e.key === 'Escape') { if (!nm.first) { ui.naming = null; B.sound('ui'); } }
+    else if (e.key === 'Backspace') { nm.text = nm.text.slice(0, -1); B.sound('ui'); }
+    else if (e.key.length === 1 && nm.text.length < B.NAME_MAX && /[A-Za-z0-9 \-]/.test(e.key)) { nm.text += e.key.toUpperCase(); B.sound('ui'); }
+  }, true);
+  function nameModal(ctx) {
+    const nm = ui.naming; if (!nm) return; nm.t++; ui.modalAt = ui.btns.length; const x = 100, y = 70, w = 280, h = 122;
+    ctx.fillStyle = 'rgba(2,2,3,0.72)'; ctx.fillRect(0, 0, K.W, K.H); R.panel(ctx, x, y, w, h); ctx.fillStyle = 'rgba(245,181,58,0.6)'; ctx.fillRect(x + 6, y + 5, w - 12, 1);
+    T(ctx, nm.first ? 'NAME YOUR SPECIMEN' : 'RENAME YOUR SPECIMEN', 240, y + 11, UC.hi, { align: 'center' });
+    T(ctx, nm.first ? 'The registry lists it only as 007.' : 'Its name appears across the lab and the arena.', 240, y + 25, UC.dim, { align: 'center', shadow: false });
+    U.inset(ctx, x + 50, y + 42, 180, 20, '#0e1a12'); const txt = nm.text, tw = R.textW(txt), cur = (nm.t >> 4) % 2 ? '_' : ' ';
+    T(ctx, txt + cur, 240 - (tw + R.textW('_')) / 2 + 0, y + 48, txt ? '#baffd8' : UC.mute, { shadow: false }); if (!txt) T(ctx, 'TYPE A NAME', 240, y + 48, UC.mute, { align: 'center', shadow: false });
+    T(ctx, 'Letters, numbers, space, dash. Up to ' + B.NAME_MAX + '.', 240, y + 68, UC.mute, { align: 'center', shadow: false });
+    const ok = !!B.cleanName(txt); U.btn(ctx, x + 18, y + 86, 118, 22, 'CONFIRM', () => { L.finishNaming(false); }, { kind: 'primary', on: ok });
+    U.btn(ctx, x + w - 136, y + 86, 118, 22, nm.first ? 'KEEP 007' : 'CANCEL', () => { if (nm.first) L.finishNaming(true); else { ui.naming = null; B.sound('ui'); } });
+  }
   L.draw = function (ctx, g) {
     ui.btns = []; ui.t = g.t; U.begin(ui); if (ui.open !== ui._po) { ui._po = ui.open; ui.openT = 0; } ui.openT = Math.min(2, ui.openT + 0.16);
     L.drawScene(ctx, g, null); header(ctx);
@@ -352,7 +410,7 @@
     if (B.Tutorial) { if (!ui.open || ui.open === 'chamber') B.Tutorial.draw(ctx, g, 'lab'); B.Tutorial.drawAnt(ctx); B.Tutorial.drawAnalysis(ctx); }
     const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
-    U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx);
+    U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx);
   };
   // ---- EVOLUTION: charge (arcs, heartbeat), morph (helix, light column, a shock ring and a crunch on every frame change, climax flash), reveal (sparkles, chord, title)
   const EV_PRE = 110, EV_POST = 110;
@@ -404,11 +462,11 @@
     if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
   };
   L.click = function (g, x, y) {
-    ui.mx = x; ui.my = y; for (let i = ui.btns.length - 1; i >= 0; i--) { const b = ui.btns[i]; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { if (b.on) b.fn(); else B.sound('ui'); return; } }
-    if (ui.confirm) return;
+    ui.mx = x; ui.my = y; for (let i = ui.btns.length - 1; i >= (ui.naming ? ui.modalAt || 0 : 0); i--) { const b = ui.btns[i]; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { if (b.on) b.fn(); else B.sound('ui'); return; } }
+    if (ui.confirm || ui.naming) return;
     if (ui.open) { const p = panelRect(ui.open); if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) return; }
     const id = Object.keys(ST).find(k => { const s = ST[k]; return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h; }); if (id) { ui.open = id; B.sound('door'); } else ui.open = null;
   };
   L.move = (x, y) => { ui.mx = x; ui.my = y; };
-  L.key = function (g, k) { if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
+  L.key = function (g, k) { if (ui.naming) return; if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
 })();

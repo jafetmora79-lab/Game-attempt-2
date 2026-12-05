@@ -55,7 +55,7 @@
     /** new campaign: the skippable cinematic, then the (still dim) laboratory and the first tutorial step. Continuing a save never plays it. */
     newCampaign() {
       const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
-      this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); });
+      this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); });
     }
     toLab(msg) { this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
     toTitle() { this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }

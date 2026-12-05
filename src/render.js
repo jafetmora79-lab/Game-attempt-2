@@ -103,6 +103,10 @@
       const bx = m.box; for (let i = 0; i <= 40; i++) { const t = i / 40, px = x + f.facing * (bx.x + t * bx.w), py = y + bx.y + bx.h * 0.5 + Math.sin(t * Math.PI) * -10 + t * 8; ctx.fillRect(Math.round(px), Math.round(py), 2, 1); }      // the streak is exactly the lash's hitbox span
     }
   };
+  R.stains = function (ctx, m) {      // blood that landed: dark pools with a bright wet edge, fading slowly
+    (m.stains || []).forEach(t => { const a = Math.min(1, t.life / 200); ctx.globalAlpha = 0.85 * a; ctx.fillStyle = '#4a0a10'; ctx.fillRect(t.x - 1, t.y, t.w + 2, 2); ctx.fillStyle = '#b01c24'; ctx.fillRect(t.x, t.y, t.w, 1); });
+    ctx.globalAlpha = 1;
+  };
   R.fx = function (ctx, m) {
     m.particles.forEach(p => { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); });
   };

@@ -228,7 +228,7 @@
       let ox = 0, oy = 0; if (m.shakeT > 0 && m.shakeAmp) { ox = ((m.frame * 7) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; oy = ((m.frame * 5) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; }
       const cx = this.cam.ix; ctx.save(); ctx.translate(ox, oy);
       R.arena(ctx, cx, 0, 5);
-      ctx.save(); ctx.translate(-cx, 0);
+      ctx.save(); ctx.translate(-cx, 0); R.stains(ctx, m);
       const order = m.fighters.slice().sort((a, b) => (a.state === 'ko' ? -1 : 0) - (b.state === 'ko' ? -1 : 0) || (a.state === 'move' ? 1 : 0) - (b.state === 'move' ? 1 : 0));
       order.forEach(f => R.fighter(ctx, f)); R.fx(ctx, m); ctx.restore();
       R.arena(ctx, cx, 5, 7); ctx.save(); ctx.translate(-cx, 0); R.lamps(ctx, this.t); ctx.restore();

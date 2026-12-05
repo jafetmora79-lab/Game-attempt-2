@@ -165,7 +165,7 @@
     sfx(n, v) { this.emit('sfx', n, v); }
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
-      Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], pops: [], result: null, koT: 0,
+      Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], result: null, koT: 0,
         stats: [0, 1].map(() => ({ moves: 0, specials: 0, hits: { atk: 0, high: 0, low: 0, special: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
     }
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
@@ -261,7 +261,7 @@
       const need = Math.floor(N / 2) + 1, done = this.rwin[0] >= need || this.rwin[1] >= need || this.round >= N;
       if (done) { const fw = this.rwin[0] === this.rwin[1] ? -1 : (this.rwin[0] > this.rwin[1] ? 0 : 1); this.result = Object.assign({}, last, { winner: fw, rounds: this.rwin.slice() }); this.phase = 'over'; return; }
       this.round++; this.fighters.forEach((f, i) => { f.reset(); f.hp = f.stats.hp * this.startHp[i]; });
-      Object.assign(this, { phase: 'count', pt: 100, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], pops: [], koT: 0, result: null }); this.sfx('bell');
+      Object.assign(this, { phase: 'count', pt: 100, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], koT: 0, result: null }); this.sfx('bell');
     }
     finish() {
       const [a, b] = this.fighters, pa = a.hp / a.stats.hp, pb = b.hp / b.stats.hp;
@@ -278,17 +278,18 @@
         const mv = f.moveDef, fr = mv.seq[f.seq], pf = mv.seq[Math.max(0, f.seq - 1)], list = (d.drips[f.moveId] || []), splat = (d.splat && d.splat[f.moveId]) || [];
         const arms = f.moveId === 'special1' ? ['R', 'L'] : ['R'];
         if (list.includes(f.seq)) arms.forEach(a => { const t = T[a]; if (!t[fr]) return; const [x, y] = at(t, fr), vx = (t[fr][0] - t[pf][0]) * 0.16 * face, vy = (t[fr][1] - t[pf][1]) * 0.16;
-          for (let i = 0; i < 3; i++) m.particles.push({ x, y, vx: vx + (R() - 0.5) * 1.4, vy: vy - R() * 1.2, life: 20 + R() * 16, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2 }); });
-        if (splat.includes(f.seq) && f.tick === 0) { const [x, y] = at(T.R, fr); for (let i = 0; i < 9; i++) m.particles.push({ x, y: y - 1, vx: (R() - 0.2) * 2.6 * face, vy: -(R() * 2.8 + 0.6), life: 24 + R() * 18, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2 }); }
+          for (let i = 0; i < 3; i++) m.particles.push({ x, y, vx: vx + (R() - 0.5) * 1.4, vy: vy - R() * 1.2, life: 20 + R() * 16, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2, blood: 1 }); });
+        if (splat.includes(f.seq) && f.tick === 0) { const [x, y] = at(T.R, fr); for (let i = 0; i < 9; i++) m.particles.push({ x, y: y - 1, vx: (R() - 0.2) * 2.6 * face, vy: -(R() * 2.8 + 0.6), life: 24 + R() * 18, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2, blood: 1 }); }
       } else if (f.state !== 'ko' && d.tips && d.tips.idle && (m.frame + (f.side ? 11 : 0)) % 26 === 0 && R() < 0.8) {
-        const t = d.tips.idle[(R() * d.tips.idle.length) | 0], a = R() < 0.5 ? 'R' : 'L'; m.particles.push({ x: f.x + face * t[a][0], y: f.y + t[a][1] - 2, vx: 0, vy: 0.3, life: 18 + R() * 8, col: cols[(R() * 3) | 0], s: 2 });
+        const t = d.tips.idle[(R() * d.tips.idle.length) | 0], a = R() < 0.5 ? 'R' : 'L'; m.particles.push({ x: f.x + face * t[a][0], y: f.y + t[a][1] - 2, vx: 0, vy: 0.3, life: 18 + R() * 8, col: cols[(R() * 3) | 0], s: 2, blood: 1 });
       }
     }
     burst(x, y, dir, n, col, size) {
       for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: dir * (0.6 + Math.random() * 2.4) + (Math.random() - 0.5) * 1.2, vy: -(Math.random() * 2.6 + 0.4), life: 22 + Math.random() * 18, col, s: Math.random() < 0.3 ? size + 1 : size });
     }
     updateFx() {
-      this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.97; if (p.y > K.GROUND + 8) { p.y = K.GROUND + 8; p.vy = 0; p.vx *= 0.5; } return --p.life > 0; });
+      this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.97; if (p.y > K.GROUND + 8) { if (p.blood && !p.landed) { p.landed = 1; this.stains.push({ x: Math.round(p.x), y: K.GROUND + 3 + ((Math.random() * 9) | 0), w: p.s + 1 + ((Math.random() * 3) | 0), life: 900 }); if (this.stains.length > 70) this.stains.shift(); } p.y = K.GROUND + 8; p.vy = 0; p.vx *= 0.5; } return --p.life > 0; });
+      this.stains = this.stains.filter(s => --s.life > 0);
       this.pops = this.pops.filter(p => { p.y -= 0.25; return --p.life > 0; });
       if (this.shakeT > 0 && --this.shakeT === 0) this.shakeAmp = 0;
     }

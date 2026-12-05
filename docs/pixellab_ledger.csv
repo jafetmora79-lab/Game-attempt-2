@@ -1,0 +1,185 @@
+asset,endpoint,canvas,frames_returned,status,credits_before,credits_after,spent,action
+leech/lunge,animate-with-text-v3,137x84,9,completed,1941.0,1939.0,2.0,"lunging forward, body stretching toward the right and the circular toothed mouth snapping open wide, then recoiling back, facing right"
+leech/lunge_loop,animate-with-text-v3,137x84,9,completed,1939.0,1937.0,2.0,"lunging forward, body stretching toward the right with the circular toothed mouth open wide and snapping, then pulling back to rest, facing right"
+leech/low_loop,animate-with-text-v3,137x84,9,completed,1937.0,1935.0,2.0,"dropping its body low and sweeping a hooked leg out forward along the ground to the right, then pulling back, facing right"
+leech/idle_loop,animate-with-text-v3,137x84,9,completed,1937.0,1931.0,6.0,"resting low to the ground, body breathing slowly with gentle swelling, legs shifting slightly, facing right"
+leech/walk_loop,animate-with-text-v3,137x84,9,completed,1937.0,1931.0,6.0,"scuttling forward to the right on its six hooked legs in a low fast crawl, body undulating, facing right"
+leech/hit_loop,animate-with-text-v3,137x84,7,completed,1937.0,1929.0,8.0,"flinching backward from a blow with its body recoiling and shrinking, facing right"
+leech/block_loop,animate-with-text-v3,137x84,7,completed,1935.0,1927.0,8.0,"hunkering down, body pressed flat and segments tightening into an armored shell, mouth closed, facing right"
+leech/ko,animate-with-text-v3,137x84,9,completed,1931.0,1925.0,6.0,"collapsing onto its side, legs curling in and going limp, mouth falling open, facing right"
+specimen007/high_loop,animate-with-text-v3,147x111,9,completed,1931.0,1921.0,10.0,"rearing up and lashing a tendril upward and forward to the left in a high strike, then retracting, facing left"
+specimen007/block_loop,animate-with-text-v3,147x111,7,completed,1927.0,1921.0,6.0,"retracting its tendrils and tucking its soft flesh behind its ivory bone armor, hunkering down, facing left"
+specimen007/low_loop,animate-with-text-v3,147x111,9,completed,1929.0,1917.0,12.0,"crouching and sweeping a long tendril low along the ground forward to the left, then retracting, facing left"
+specimen007/hit_loop,animate-with-text-v3,147x111,7,completed,1925.0,1917.0,8.0,"recoiling briefly backward from a blow, body jolting, tendrils whipping, facing left"
+specimen007/crouch_loop,animate-with-text-v3,147x111,5,completed,1921.0,1916.0,5.0,"lowering its central body down through its articulated legs into a crouch, facing left"
+specimen007/ko,animate-with-text-v3,147x111,9,completed,1921.0,1914.0,7.0,"collapsing to the ground with limbs losing tension and tendrils going limp, facing left"
+specimen007/jump_loop,animate-with-text-v3,147x111,7,completed,1917.0,1912.0,5.0,"compressing its legs, leaping upward, hanging in the air and landing, facing left"
+crawler/crawl,animate-with-text-v3,64x64,9,completed,1912.0,1911.0,1.0,"the segmented grub crawls slowly forward to the right, body ripples in a wave, legs shuffle, side view, keep the same creature and colours"
+shellback/idle_loop,animate-with-text-v3,76x64,9,completed,1911.0,1910.0,1.0,"the armored beetle breathes slowly in place, shell rises slightly, legs shift weight, side view, same creature"
+crawler/idle_loop,animate-with-text-v3,64x64,9,completed,1911.0,1909.0,2.0,"the grub breathes slowly in place, body segments gently pulse, mouth ring opens slightly, side view, same creature"
+crawler/death,animate-with-text-v3,64x64,9,completed,1911.0,1909.0,2.0,"the grub convulses, curls and collapses flat onto the ground, legs go limp, side view, same creature"
+crawler/attack,animate-with-text-v3,64x64,9,completed,1911.0,1907.0,4.0,"the grub rears its front up and snaps its toothed mouth forward weakly then settles back, side view, same creature"
+shellback/move,animate-with-text-v3,76x64,9,completed,1907.0,1904.0,3.0,"the armored beetle walks slowly forward to the right on its spiked legs, shell bobbing, side view, same creature"
+shellback/defend,animate-with-text-v3,76x64,9,completed,1907.0,1904.0,3.0,"the armored beetle pulls its legs and mouth in under the shell and hunkers down sealed, shell lowers to the ground, side view, same creature"
+shellback/death,animate-with-text-v3,76x64,9,completed,1907.0,1904.0,3.0,"the armored beetle shudders, shell cracks and it collapses onto its side, legs curl, side view, same creature"
+shellback/attack,animate-with-text-v3,76x64,9,completed,1907.0,1903.0,4.0,"the armored beetle lunges its head forward and bites with its toothed mouth then pulls back, side view, same creature"
+skitter/idle_loop,animate-with-text-v3,92x72,9,completed,1903.0,1901.0,2.0,"the lanky parasite breathes in place, spines twitch, head sways slightly, legs shift, side view, same creature"
+skitter/death,animate-with-text-v3,92x72,9,completed,1903.0,1901.0,2.0,"the lanky parasite staggers, legs buckle and fold, collapses to the ground, side view, same creature"
+skitter/move,animate-with-text-v3,92x72,9,completed,1903.0,1900.0,3.0,"the lanky parasite skitters quickly forward to the right with fast articulated leg strides, side view, same creature"
+skitter/leap,animate-with-text-v3,92x72,9,completed,1900.0,1899.0,1.0,"the lanky parasite crouches coiling its legs, then springs forward and upward with legs extended, then lands, side view, same creature"
+shellback/defend2,animate-with-text-v3,76x64,9,completed,1899.0,1897.0,2.0,"the beetle tucks its head and all its legs completely inside, the heavy bone shell drops down flat to the ground like a sealed dome, no legs and no face visible at the end, side view"
+shellback/attack2,animate-with-text-v3,76x64,9,completed,1899.0,1897.0,2.0,"the beetle rears up on its back legs and stretches its toothed head far forward, jaws wide open, then snaps down, big exaggerated lunge, side view"
+shellback/death2,animate-with-text-v3,76x64,9,completed,1899.0,1896.0,3.0,"the beetle tips over onto its back, legs sticking up and twitching then curling in, shell cracks, side view, lying belly up at the end"
+form3/walk,animate-with-text-v3,148x112,9,completed,1896.0,1890.0,6.0,"the creature walks forward to the left on its bony legs, legs alternate, tendrils sway gently, same creature same colours, side view"
+form1/walk,animate-with-text-v3,148x112,9,completed,1896.0,1884.0,12.0,"the small round eyeball creature scuttles forward to the left on its short spiky legs, legs alternate, body bobs slightly, same creature same colours, side view"
+form2/walk,animate-with-text-v3,148x112,9,completed,1896.0,1884.0,12.0,"the creature walks forward to the left on its bony legs, legs alternate in a spider-like walk, body bobs, same creature same colours, side view"
+form4/walk,animate-with-text-v3,148x112,9,completed,1896.0,1884.0,12.0,"the armored creature walks forward to the left on its bony legs, legs alternate, heavy bob, same creature same colours, side view"
+form5/walk,animate-with-text-v3,148x112,9,completed,1896.0,1881.0,15.0,"the armored creature walks forward to the left on its bony legs, legs alternate, tendrils sway, same creature same colours, side view"
+form6/atk,animate-with-text-v3,148x112,9,completed,1881.0,1875.0,6.0,"the creature lunges forward to the left and strikes with its front claw, anticipation then fast strike then recovery, same creature same colours, same number of limbs, side view"
+form6/bite,animate-with-text-v3,148x112,9,completed,1881.0,1869.0,12.0,"the creature draws its head back, opens its jaws wide, lunges forward to the left and snaps its jaws shut, then recovers, same creature same colours, side view"
+form6/lash,animate-with-text-v3,148x112,9,completed,1881.0,1869.0,12.0,"the creature coils its lower tentacle back then whips it out forward to the left, then pulls it back, same creature same colours, side view"
+form6/high,animate-with-text-v3,148x112,9,completed,1881.0,1869.0,12.0,"the creature rears up and strikes downward with its raised claws at head height, then recovers, same creature same colours, same number of limbs, side view"
+form6/low,animate-with-text-v3,148x112,9,completed,1881.0,1866.0,15.0,"the creature drops low and sweeps its front claw along the ground to the left, then recovers, same creature same colours, same number of limbs, side view"
+env/lab_11,create-image-pixflux-background,400x268,1,completed,1866.0,1865.0,1.0,"side view of a dark sci-fi bio-laboratory interior, 2D game background: large green glowing glass containment tank in th"
+env/lab_22,create-image-pixflux-background,400x268,1,completed,1865.0,1864.0,1.0,"side view of a dark sci-fi bio-laboratory interior, 2D game background: large green glowing glass containment tank in th"
+env/lab_33,create-image-pixflux-background,400x268,1,completed,1864.0,1863.0,1.0,"side view of a dark sci-fi bio-laboratory interior, 2D game background: large green glowing glass containment tank in th"
+env/labwall_1,create-image-pixflux-background,400x268,1,completed,1863.0,1862.0,1.0,"flat 2D side-scrolling game background, straight-on front view of an empty dark sci-fi laboratory room wall, riveted ste"
+env/labwall_2,create-image-pixflux-background,400x268,1,completed,1862.0,1861.0,1.0,"flat 2D side-scrolling game background, straight-on front view of an empty dark sci-fi laboratory room wall, riveted ste"
+env/tank_1,create-image-pixflux-background,128x192,1,completed,1861.0,1860.0,1.0,"glass cylindrical containment tank full of glowing green liquid with empty interior, steel base and top cap with pipes, "
+env/analyzer_1,create-image-pixflux-background,96x144,1,completed,1860.0,1859.0,1.0,"sci-fi genetic analyzer machine cabinet with monitor showing green DNA helix and colored vials, front view, dark metal, "
+env/terminal_1,create-image-pixflux-background,128x112,1,completed,1859.0,1858.0,1.0,"retro sci-fi computer terminal desk with large CRT monitor green text, front view, dark metal, pixel art"
+env/medical_1,create-image-pixflux-background,64x144,1,completed,1858.0,1857.0,1.0,"sci-fi medical station wall cabinet with red cross, small screen, front view, dark metal, pixel art"
+env/tank_2,create-image-pixflux-background,192x192,1,completed,1858.0,1856.0,2.0,"tall glass containment tank, front view, thick steel base and steel top cap, clear transparent glass with faint green gl"
+env/medical_2,create-image-pixflux-background,64x144,1,completed,1856.0,1855.0,1.0,"sci-fi medical station cabinet with a red cross, small heartbeat monitor screen, front view, dark metal, pixel art"
+env/gen_1,create-image-pixflux-background,96x128,1,completed,1855.0,1854.0,1.0,"industrial incinerator furnace generator with glowing orange fire window, pressure gauge dial and pipes, front view, dar"
+env/arena_41,create-image-pixflux-background,400x268,1,completed,1854.0,1853.0,1.0,"flat 2D side-view underground bio-monster fighting pit arena, straight-on view: dark industrial concrete back wall with "
+env/arena_42,create-image-pixflux-background,400x268,1,completed,1853.0,1852.0,1.0,"flat 2D side-view underground bio-monster fighting pit arena, straight-on view: dark industrial concrete back wall with "
+env/arena_43,create-image-pixflux-background,400x268,1,completed,1852.0,1851.0,1.0,"flat 2D side-view underground bio-monster fighting pit arena, straight-on view: dark industrial concrete back wall with "
+env/arenatest_350,create-image-pixflux-background,400x268,1,completed,1851.0,1850.0,1.0,"flat 2D side-view underground monster fighting pit arena, straight-on front view, dark brick back wall with chain-link f"
+env/arenatest_600,create-image-pixflux-background,400x268,1,completed,1850.0,1849.0,1.0,"flat 2D side-view underground monster fighting pit arena, straight-on front view, dark brick back wall with chain-link f"
+env/arenatest_60,create-image-pixflux-background,400x268,1,completed,1849.0,1848.0,1.0,"flat 2D side-view underground monster fighting pit arena, straight-on front view, dark brick back wall with chain-link f"
+env/arenatest_130,create-image-pixflux-background,400x268,1,completed,1848.0,1847.0,1.0,"flat 2D side-view underground monster fighting pit arena, straight-on front view, dark brick back wall with chain-link f"
+env/arenatest_200,create-image-pixflux-background,400x268,1,completed,1847.0,1846.0,1.0,"flat 2D side-view underground monster fighting pit arena, straight-on front view, dark brick back wall with chain-link f"
+env/arenaP_0,create-image-pixflux-background,400x268,1,completed,1846.0,1845.0,1.0,"flat 2D side-view underground monster fighting pit arena, straight-on front view, dark brick back wall with steel posts "
+env/arenaP_1,create-image-pixflux-background,400x268,1,completed,1845.0,1844.0,1.0,"flat 2D side-view underground monster fighting pit arena, straight-on front view, dark brick back wall with steel posts "
+env/arenaP_2,create-image-pixflux-background,400x268,1,completed,1844.0,1843.0,1.0,"flat 2D side-view underground monster fighting pit arena, straight-on front view, dark brick back wall with steel posts "
+env/labL_130,create-image-pixflux-background,400x268,1,completed,1843.0,1842.0,1.0,"flat 2D side-view dark sci-fi bio-weapon breeding laboratory, one consistent lighting: green glow from the big containme"
+env/labL_200,create-image-pixflux-background,400x268,1,completed,1842.0,1841.0,1.0,"flat 2D side-view dark sci-fi bio-weapon breeding laboratory, one consistent lighting: green glow from the big containme"
+env/labL2_150,create-image-pixflux-background,400x268,1,completed,1841.0,1840.0,1.0,"flat 2D side-view dark sci-fi bio-weapon breeding laboratory, consistent lighting: green glow from the big containment t"
+env/labL2_190,create-image-pixflux-background,400x268,1,completed,1840.0,1839.0,1.0,"flat 2D side-view dark sci-fi bio-weapon breeding laboratory, consistent lighting: green glow from the big containment t"
+env/labR2_190,create-image-pixflux-background,400x268,1,completed,1839.0,1838.0,1.0,"flat 2D side-view dark sci-fi bio-weapon breeding laboratory, consistent lighting: green glow from the big containment t"
+env/arenaC_0,create-image-pixflux-background,400x268,1,completed,1838.0,1837.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, red and orange warm lighting, hanging lamps with chains, "
+env/labC_L,create-image-pixflux-background,400x268,1,completed,1836.0,1835.0,1.0,"dark sci-fi bio-weapon breeding laboratory, flat 2D side view, large steampunk containment tank with green liquid, DNA m"
+env/labC_R,create-image-pixflux-background,400x268,1,completed,1835.0,1834.0,1.0,"dark sci-fi bio-weapon breeding laboratory, flat 2D side view, large steampunk containment tank with green liquid, DNA m"
+env/arenaD_0,create-image-pixflux-background,400x268,1,completed,1834.0,1833.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, dark ceiling with rusty pipes "
+env/arenaD_1,create-image-pixflux-background,400x268,1,completed,1833.0,1832.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, dark ceiling with rusty pipes "
+env/arenaD_2,create-image-pixflux-background,400x268,1,completed,1832.0,1831.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, dark ceiling with rusty pipes "
+env/arenaE_0,create-image-pixflux-background,400x268,1,completed,1831.0,1830.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaE_1,create-image-pixflux-background,400x268,1,completed,1830.0,1829.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaE_2,create-image-pixflux-background,400x268,1,completed,1829.0,1828.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaE_3,create-image-pixflux-background,400x268,1,completed,1828.0,1827.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaE_4,create-image-pixflux-background,400x268,1,completed,1827.0,1826.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaF_0,create-image-pixflux-background,400x268,1,completed,1826.0,1825.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaF_1,create-image-pixflux-background,400x268,1,completed,1825.0,1824.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaF_2,create-image-pixflux-background,400x268,1,completed,1824.0,1823.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaF_3,create-image-pixflux-background,400x268,1,completed,1823.0,1822.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+env/arenaF_4,create-image-pixflux-background,400x268,1,completed,1822.0,1821.0,1.0,"dark industrial monster fighting pit arena, flat 2D side view, warm red and orange light, rusty ceiling pipes and hangin"
+form2/jump,animate-with-text-v3,148x112,7,completed,1821.0,1819.0,2.0,"the eyeball spider creature crouches then leaps up into the air with its legs spread, then lands"
+form2/atk,animate-with-text-v3,148x112,9,completed,1821.0,1816.0,5.0,"the eyeball spider creature lunges forward and stabs with its front claw legs in a quick strike, then pulls back to its idle stance"
+form2/hit,animate-with-text-v3,148x112,7,completed,1821.0,1814.0,7.0,"the eyeball spider creature recoils backwards in pain, flinching, body squashing, then recovers"
+form2/ko,animate-with-text-v3,148x112,9,completed,1821.0,1811.0,10.0,"the eyeball spider creature collapses, legs curling in, falls onto its side and goes limp"
+form2/jump,animate-with-text-v3,100x84,7,completed,1811.0,1810.0,1.0,"no visual effects. The creature crouches, springs into the air with its legs spread and eye staying on the body, then lands"
+form2/hit,animate-with-text-v3,100x84,7,completed,1811.0,1809.0,2.0,"no visual effects, no particles. The creature flinches as if struck from the left: its body squashes down and jerks to the right, legs splay, then it recovers"
+form2/ko,animate-with-text-v3,100x84,9,completed,1811.0,1807.0,4.0,"no visual effects. The creature collapses in place: its legs buckle and fold under the body, the body sinks to the ground and lies still, the eye stays attached to the body"
+form2/atk,animate-with-text-v3,100x84,9,completed,1811.0,1805.0,6.0,"no visual effects, no particles. The spider-like creature faces left. It rears back slightly then thrusts its front claw legs forward to the left in a fast stabbing strike, then returns to its idle stance"
+form2/hit3,animate-with-text-v3,100x84,7,completed,1805.0,1803.0,2.0,"no visual effects. The creature is knocked back: its body leans far to the right, legs skidding, eye squeezed, then it rights itself"
+form2/hit2,animate-with-text-v3,100x84,7,completed,1805.0,1803.0,2.0,"no visual effects. The creature is struck: its whole body compresses downward and tilts backwards, legs bending and trembling, then it springs back to idle"
+form2/atk2,animate-with-text-v3,100x84,9,completed,1805.0,1801.0,4.0,"no visual effects. The spider-like creature rears up and raises both front claw legs high, then slams them down and forward hard like a hammer strike, body lurching forward, then returns to its idle stance"
+form2/atk3,animate-with-text-v3,100x84,9,completed,1805.0,1799.0,6.0,"no visual effects. The spider-like creature quickly snaps its two front claw legs forward and crosses them like scissors in a fast pincer strike, body thrusting forward, then returns to idle"
+form2s/attack,animate-with-skeleton-v3,148x84,8,completed,1798.0,1798.0,0.0,attack
+form2s/hit,animate-with-skeleton-v3,148x84,5,completed,1790.0,1787.0,3.0,hit reaction
+form2s/guardbreak,animate-with-skeleton-v3,148x84,5,completed,1790.0,1785.0,5.0,guardbreak
+form2s/block,animate-with-skeleton-v3,148x84,3,completed,1790.0,1782.0,8.0,block
+form2s/idle,animate-with-skeleton-v3,148x84,12,completed,1790.0,1776.0,14.0,idle breathing
+form2s/walk,animate-with-skeleton-v3,148x84,12,completed,1790.0,1776.0,14.0,walk
+form2s/victory,animate-with-skeleton-v3,148x84,12,completed,1787.0,1773.0,14.0,victory
+form2s/crouch,animate-with-skeleton-v3,196x116,3,completed,1773.0,1771.0,2.0,crouch
+form2s/high,animate-with-skeleton-v3,196x116,8,completed,1773.0,1768.0,5.0,high attack
+form2s/jump,animate-with-skeleton-v3,196x116,8,completed,1773.0,1765.0,8.0,jump
+form2s/lowblock,animate-with-skeleton-v3,196x116,3,completed,1768.0,1763.0,5.0,lowblock
+form2s/low,animate-with-skeleton-v3,196x116,8,completed,1771.0,1760.0,11.0,low sweep attack
+form2s/ko,animate-with-skeleton-v3,196x116,7,completed,1765.0,1757.0,8.0,collapse
+form2s/low,animate-with-skeleton-v3,196x116,8,completed,1757.0,1757.0,0.0,low sweep attack
+form2s/high,animate-with-skeleton-v3,196x116,8,completed,1757.0,1751.0,6.0,high attack
+form2s/block,animate-with-skeleton-v3,196x116,3,completed,1751.0,1749.0,2.0,block
+form2s/ko,animate-with-skeleton-v3,196x116,7,completed,1754.0,1746.0,8.0,collapse
+form1s/crouch,animate-with-skeleton-v3,172x104,3,completed,1746.0,1744.0,2.0,crouch
+form1s/jump,animate-with-skeleton-v3,172x104,8,completed,1746.0,1744.0,2.0,jump
+form1s/idle,animate-with-skeleton-v3,172x104,8,completed,1746.0,1741.0,5.0,idle breathing
+form1s/block,animate-with-skeleton-v3,172x104,3,completed,1741.0,1736.0,5.0,block
+form1s/lowblock,animate-with-skeleton-v3,172x104,3,completed,1738.0,1736.0,2.0,lowblock
+form1s/attack,animate-with-skeleton-v3,172x104,8,completed,1744.0,1731.0,13.0,attack
+form1s/walk,animate-with-skeleton-v3,172x104,8,completed,1746.0,1728.0,18.0,walk
+form1s/hit,animate-with-skeleton-v3,172x104,5,completed,1736.0,1725.0,11.0,hit reaction
+form1s/guardbreak,animate-with-skeleton-v3,172x104,5,completed,1734.0,1722.0,12.0,guardbreak
+form1s/ko,animate-with-skeleton-v3,172x104,7,completed,1731.0,1719.0,12.0,collapse
+form3s/crouch,animate-with-skeleton-v3,220x140,3,completed,1719.0,1716.0,3.0,crouch
+form1s/victory,animate-with-skeleton-v3,172x104,8,completed,1728.0,1716.0,12.0,victory
+form3s/walk,animate-with-skeleton-v3,220x140,8,completed,1722.0,1714.0,8.0,walk
+form3s/block,animate-with-skeleton-v3,220x140,3,completed,1714.0,1711.0,3.0,block
+form3s/jump,animate-with-skeleton-v3,220x140,8,completed,1714.0,1706.0,8.0,jump
+form3s/attack,animate-with-skeleton-v3,220x140,8,completed,1714.0,1703.0,11.0,attack
+form3s/idle,animate-with-skeleton-v3,220x140,8,completed,1725.0,1700.0,25.0,idle breathing
+form3s/lowblock,animate-with-skeleton-v3,220x140,3,completed,1711.0,1698.0,13.0,lowblock
+form3s/hit,animate-with-skeleton-v3,220x140,5,completed,1706.0,1695.0,11.0,hit reaction
+form3s/guardbreak,animate-with-skeleton-v3,220x140,5,completed,1703.0,1689.0,14.0,guardbreak
+form3s/ko,animate-with-skeleton-v3,220x140,7,completed,1700.0,1689.0,11.0,collapse
+form3s/victory,animate-with-skeleton-v3,220x140,8,completed,1698.0,1686.0,12.0,victory
+form3s/high,animate-with-skeleton-v3,220x140,8,completed,1695.0,1683.0,12.0,high attack
+form3s/low,animate-with-skeleton-v3,220x140,8,completed,1689.0,1680.0,9.0,low sweep attack
+form3s/special1,animate-with-skeleton-v3,220x140,10,completed,1689.0,1677.0,12.0,pounce bite
+form4s/idle,animate-with-skeleton-v3,224x140,8,completed,1686.0,1674.0,12.0,idle breathing
+form4s/walk,animate-with-skeleton-v3,224x140,8,completed,1683.0,1669.0,14.0,walk
+form4s/crouch,animate-with-skeleton-v3,224x140,3,completed,1680.0,1669.0,11.0,crouch
+form4s/block,animate-with-skeleton-v3,224x140,3,completed,1669.0,1667.0,2.0,block
+form4s/lowblock,animate-with-skeleton-v3,224x140,3,completed,1669.0,1667.0,2.0,lowblock
+form4s/jump,animate-with-skeleton-v3,224x140,8,completed,1677.0,1662.0,15.0,jump
+form4s/attack,animate-with-skeleton-v3,224x140,8,completed,1674.0,1659.0,15.0,attack
+form4s/guardbreak,animate-with-skeleton-v3,224x140,5,completed,1665.0,1656.0,9.0,guardbreak
+form4s/hit,animate-with-skeleton-v3,224x140,5,completed,1667.0,1653.0,14.0,hit reaction
+form4s/ko,animate-with-skeleton-v3,224x140,7,completed,1662.0,1650.0,12.0,collapse
+form4s/victory,animate-with-skeleton-v3,224x140,8,completed,1659.0,1647.0,12.0,victory
+form4s/high,animate-with-skeleton-v3,224x140,8,completed,1656.0,1641.0,15.0,high attack
+form4s/low,animate-with-skeleton-v3,224x140,8,completed,1653.0,1641.0,12.0,low sweep attack
+form4s/special1,animate-with-skeleton-v3,224x140,10,completed,1650.0,1641.0,9.0,pounce bite
+form5s/crouch,animate-with-skeleton-v3,236x144,3,completed,1641.0,1636.0,5.0,crouch
+form5s/idle,animate-with-skeleton-v3,236x144,8,completed,1647.0,1633.0,14.0,idle breathing
+form5s/walk,animate-with-skeleton-v3,236x144,8,completed,1641.0,1633.0,8.0,walk
+form5s/jump,animate-with-skeleton-v3,236x144,8,completed,1641.0,1630.0,11.0,jump
+form5s/block,animate-with-skeleton-v3,236x144,3,completed,1633.0,1623.0,10.0,block
+form5s/lowblock,animate-with-skeleton-v3,236x144,3,completed,1633.0,1623.0,10.0,lowblock
+form5s/attack,animate-with-skeleton-v3,236x144,8,completed,1636.0,1623.0,13.0,attack
+form5s/hit,animate-with-skeleton-v3,236x144,5,completed,1627.0,1620.0,7.0,hit reaction
+form5s/guardbreak,animate-with-skeleton-v3,236x144,5,completed,1623.0,1617.0,6.0,guardbreak
+form5s/ko,animate-with-skeleton-v3,236x144,7,completed,1623.0,1614.0,9.0,collapse
+form5s/victory,animate-with-skeleton-v3,236x144,8,completed,1620.0,1608.0,12.0,victory
+form5s/high,animate-with-skeleton-v3,236x144,8,completed,1617.0,1608.0,9.0,high attack
+form5s/low,animate-with-skeleton-v3,236x144,8,completed,1614.0,1602.0,12.0,low sweep attack
+form5s/special1,animate-with-skeleton-v3,236x144,10,completed,1611.0,1599.0,12.0,pounce bite
+form5s/special2,animate-with-skeleton-v3,236x144,9,completed,1608.0,1596.0,12.0,tentacle lash
+form6s/crouch,animate-with-skeleton-v3,256x156,3,completed,1596.0,1591.0,5.0,crouch
+form6s/jump,animate-with-skeleton-v3,256x156,8,completed,1596.0,1591.0,5.0,jump
+form6s/walk,animate-with-skeleton-v3,256x156,8,completed,1596.0,1588.0,8.0,walk
+form6s/idle,animate-with-skeleton-v3,256x156,8,completed,1596.0,1585.0,11.0,idle breathing
+form6s/lowblock,animate-with-skeleton-v3,256x156,3,completed,1588.0,1583.0,5.0,lowblock
+form6s/block,animate-with-skeleton-v3,256x156,3,completed,1591.0,1583.0,8.0,block
+form6s/hit,animate-with-skeleton-v3,256x156,5,completed,1585.0,1581.0,4.0,hit reaction
+form6s/attack,animate-with-skeleton-v3,256x156,8,completed,1591.0,1578.0,13.0,attack
+form6s/guardbreak,animate-with-skeleton-v3,256x156,5,completed,1583.0,1572.0,11.0,guardbreak
+form6s/ko,animate-with-skeleton-v3,256x156,7,completed,1581.0,1569.0,12.0,collapse
+form6s/victory,animate-with-skeleton-v3,256x156,8,completed,1578.0,1569.0,9.0,victory
+form6s/high,animate-with-skeleton-v3,256x156,8,completed,1575.0,1563.0,12.0,high attack
+form6s/low,animate-with-skeleton-v3,256x156,8,completed,1572.0,1560.0,12.0,low sweep attack
+form6s/special2,animate-with-skeleton-v3,256x156,9,completed,1566.0,1560.0,6.0,tentacle lash
+form6s/special1,animate-with-skeleton-v3,256x156,10,completed,1566.0,1554.0,12.0,pounce bite
+butcher/high,animate-with-text-v3,256x138,9,completed,1554.0,1549.0,5.0,raises both bone cleaver arms overhead then slams them down

@@ -58,17 +58,17 @@ window.BTK = window.BTK || {};
     // pipe network. run: horizontal line (y = centre). drop: tee on a run with a vertical branch ending at a machine connection (y1). riseTo: tee on a run with a vertical branch into the
     // ceiling. cap: where a run turns and enters a wall or the ceiling (elbow). Every run starts and ends at a wall, a machine, a spout or a ceiling collar.
     pipes: [
-      { t: 'run', id: 'e1', x0: 0, x1: 470, y: 138 },
-      { t: 'run', id: 'c1', x0: 520, x1: 1040, y: 150, to: 'spout:O1' }, { t: 'run', id: 'c2', x0: 1450, x1: 1820, y: 150, to: 'spout:O2' },
+      { t: 'run', id: 'e1', x0: 0, x1: 470, y: 170 },
+      { t: 'run', id: 'c1', x0: 520, x1: 1046, y: 170, to: 'spout:O1' }, { t: 'run', id: 'c2', x0: 1444, x1: 1820, y: 170, to: 'spout:O2' },
       { t: 'run', id: 'p1', x0: 1830, x1: 2580, y: 30 },
       { t: 'drop', run: 'p1', x: 2110, y1: 126 }, { t: 'drop', run: 'p1', x: 2187, y1: 128 }, { t: 'drop', run: 'p1', x: 2353, y1: 150 },
-      { t: 'run', id: 'f1', x0: 2580, x1: 2905, y: 76, to: 'spout:O3' }, { t: 'drop', run: 'f1', x: 2670, y1: 134, end: 'manifold' },
-      { t: 'run', id: 'f2', x0: 3150, x1: 3420, y: 76, to: 'spout:O4' }, { t: 'drop', run: 'f2', x: 3316, y1: 130 },
+      { t: 'run', id: 'f1', x0: 2580, x1: 2911, y: 107, to: 'spout:O3' }, { t: 'drop', run: 'f1', x: 2670, y1: 134, end: 'manifold' },
+      { t: 'run', id: 'f2', x0: 3144, x1: 3420, y: 107, to: 'spout:O4' }, { t: 'drop', run: 'f2', x: 3316, y1: 130 },
       { t: 'run', id: 'x1', x0: 3420, x1: W, y: 124 }
     ],
     platforms: [
       // canal bridge: one continuous stone bridge on arched piers with two collapsed sections (28-30 px gaps, jumpable)
-      { id: 'br1', kind: 'bridge', x: 790, w: 305, y: U, piers: [880, 1030, 1095] }, { id: 'br2', kind: 'bridge', x: 1125, w: 244, y: U, piers: [1125, 1250, 1369] }, { id: 'br3', kind: 'bridge', x: 1397, w: 223, y: U, piers: [1397, 1510] },
+      { id: 'br1', kind: 'bridge', x: 790, w: 305, y: U, piers: [880, 1030, 1095] }, { id: 'br2', kind: 'bridge', x: 1125, w: 244, y: U, piers: [1125, 1282, 1369] }, { id: 'br3', kind: 'bridge', x: 1397, w: 223, y: U, piers: [1397, 1510] },
       // pumping station: one stair flight and one gantry over the machine floor (ladder at the far end)
       { id: 'sp', kind: 'stair', x: 1876, w: 62, y0: F, y1: GY, flip: true }, { id: 'gp', kind: 'gantry', x: 1938, w: 412, y: GY, piers: [1990, 2140, 2290, 2338] },
       // filtration chamber: the upper maintenance route crosses the reservoir on a steel gantry between two stair flights
@@ -88,21 +88,21 @@ window.BTK = window.BTK || {};
       { kind: 'steam', id: 'V1', x: 2000, y: F, phase: 0 }, { kind: 'steam', id: 'V2', x: 2380, y: F, phase: 160 }
     ],
     // outfalls: the mouth (x,y,w) read off each outlet sprite (elbow pipe: 16 px bore; big culvert: 28 px) and the basin they land in. The surface and the bottom are resolved by drainGeo.fallGeom.
-    falls: [{ id: 'O1', x: 1081, y: 136, w: 16, basin: 'B1' }, { id: 'O2', x: 1393, y: 136, w: 16, basin: 'B1' }, { id: 'O3', x: 2946, y: 60, w: 16, basin: 'B2' }, { id: 'O4', x: 3093, y: 60, w: 16, basin: 'B2' }, { id: 'O5', x: 1226, y: 152, w: 28, basin: 'B1' }],
+    falls: [{ id: 'O1', x: 1081, y: 123, w: 16, basin: 'B1' }, { id: 'O2', x: 1393, y: 123, w: 16, basin: 'B1' }, { id: 'O3', x: 2946, y: 60, w: 16, basin: 'B2' }, { id: 'O4', x: 3093, y: 60, w: 16, basin: 'B2' }, { id: 'O5', x: 1226, y: 152, w: 28, basin: 'B1' }],
     // props. `at`: floor | deck:ID | wall (y given) | ceil | chain (hangs `drop` px below the ceiling) | plinth:ID.  Checked by tools/drain_check.js.
     props: [
       // --- A. drainage entrance: reinforced security corridor, one terminal, one crate stack
       { s: 'airlock', x: 20, at: 'floor', extract: true, id: 'X0' }, { s: 'console', x: 128, at: 'floor' }, { s: 'crate_steel', x: 318, at: 'floor' }, { s: 'barrel', x: 372, at: 'floor' },
-      { s: 'lamp_strip', x: 90, at: 'ceil' }, { s: 'lamp_strip', x: 300, at: 'ceil' }, { s: 'sign_bio', x: 236, at: 'wall', y: 146 }, { s: 'sign_arrow', x: 436, at: 'wall', y: 156 },
+      { s: 'lamp_strip', x: 90, at: 'ceil' }, { s: 'lamp_strip', x: 300, at: 'ceil' }, { s: 'sign_bio', x: 236, at: 'wall', y: 128 }, { s: 'sign_arrow', x: 436, at: 'wall', y: 156 },
       // --- B. wastewater canal: outfalls, drain mouths at the waterline, lamps on chains, debris under the collapsed bridge sections
-      { s: 'outlet_fall', x: 1040, at: 'wall', y: 117, id: 'O1' }, { s: 'outlet_fall', x: 1380, at: 'wall', y: 117, flip: true, id: 'O2' }, { s: 'outlet_big', x: 1210, at: 'wall', y: 106, id: 'O5' },
+      { s: 'outlet_fall', x: 1040, at: 'wall', y: 104, id: 'O1' }, { s: 'outlet_fall', x: 1380, at: 'wall', y: 104, flip: true, id: 'O2' }, { s: 'outlet_big', x: 1210, at: 'wall', y: 106, id: 'O5' },
       { s: 'drain_round', x: 960, at: 'wall', y: 217 }, { s: 'drain_arch', x: 1330, at: 'wall', y: 216 },
       { s: 'lamp_amber_a', x: 675, at: 'chain', drop: 70 }, { s: 'lamp_amber_b', x: 1005, at: 'chain', drop: 70 }, { s: 'lamp_amber_a', x: 1335, at: 'chain', drop: 70 }, { s: 'lamp_amber_b', x: 1665, at: 'chain', drop: 70 },
       { s: 'sign_warn', x: 716, at: 'wall', y: 158 }, { s: 'sign_bio', x: 1640, at: 'wall', y: 158 }, { s: 'crate_steel', x: 700, at: 'floor' }, { s: 'barrel_bio', x: 1636, at: 'floor' },
       { s: 'rubble', x: 1070, at: 'floor' }, { s: 'rubble', x: 1348, at: 'floor' },
       // --- C. pumping station: machinery on the rear plinth, an open floor in front of it
       { s: 'pump', x: 2050, at: 'plinth:pl1' }, { s: 'boiler_ladder', x: 2146, at: 'plinth:pl1' }, { s: 'boiler', x: 2210, at: 'plinth:pl1' }, { s: 'generator', x: 2326, at: 'plinth:pl1' }, { s: 'tanks_twin', x: 2384, at: 'plinth:pl1' }, { s: 'gauge_cabinet', x: 2450, at: 'plinth:pl1' },
-      { s: 'lamp_amber_a', x: 2010, at: 'chain', drop: 76 }, { s: 'lamp_amber_b', x: 2400, at: 'chain', drop: 76 }, { s: 'lamp_red', x: 1850, at: 'wall', y: 70 }, { s: 'vent_grate', x: 1930, at: 'wall', y: 70 },
+      { s: 'lamp_amber_a', x: 2010, at: 'chain', drop: 76 }, { s: 'lamp_amber_b', x: 2400, at: 'chain', drop: 76 }, { s: 'lamp_red', x: 1850, at: 'chain', drop: 56 }, { s: 'vent_grate', x: 1930, at: 'wall', y: 70 },
       // --- D. filtration chamber: tanks on the west side, reactor on the east, both piped into the reservoir
       { s: 'tanks_twin', x: 2640, at: 'plinth:pl2' }, { s: 'reactor', x: 3294, at: 'plinth:pl3' }, { s: 'outlet_fall', x: 2905, at: 'wall', y: 41, id: 'O3' }, { s: 'outlet_fall', x: 3080, at: 'wall', y: 41, flip: true, id: 'O4' },
       { s: 'lamp_amber_b', x: 2830, at: 'chain', drop: 60 }, { s: 'lamp_amber_a', x: 3115, at: 'chain', drop: 60 },

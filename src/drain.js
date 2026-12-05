@@ -25,7 +25,10 @@
   const MASK = { outlet_fall: [[41, 21, 29, 24]], outlet_big: [[13, 52, 40, 20]] };      // painted water + foam baked into the supplied outlet sprites: erased, the water is procedural
   const tinted = (n, a) => { const k = n + '|' + a, T = R.dr.tint; if (T[k]) return T[k]; const r = N()[n], [c, g] = cvs(r[2], r[3]); g.drawImage(R.dr.atlas, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); (MASK[n] || []).forEach(m => g.clearRect(m[0], m[1], m[2], m[3])); g.globalCompositeOperation = 'source-atop'; g.fillStyle = `rgba(4,10,12,${a})`; g.fillRect(0, 0, r[2], r[3]); return (T[k] = c); };
   const sprT = (g, n, x, y, a, flip) => { const r = N()[n], c = tinted(n, a); x = Math.round(x); y = Math.round(y); if (flip) { g.save(); g.translate(x + r[2], y); g.scale(-1, 1); g.drawImage(c, 0, 0); g.restore(); } else g.drawImage(c, x, y); };
-  const glow = (ctx, x, y, rx, ry, rgb, a) => { for (let i = 3; i >= 1; i--) { ctx.fillStyle = `rgba(${rgb},${(a / 3).toFixed(3)})`; ctx.fillRect(Math.round(x - rx * i / 3), Math.round(y - ry * i / 3), Math.round(rx * 2 * i / 3), Math.round(ry * 2 * i / 3)); } };
+  /** a soft elliptical light pool (radial falloff, no rectangles). a = centre alpha; `add` blends additively so it lights what is under it instead of tinting it */
+  /** the mounting plate a hanging lamp's chain is bolted to, so nothing hangs from bare wall */
+  const flange = (g, x, y) => { g.fillStyle = '#080b0c'; g.fillRect(x - 8, y - 1, 16, 4); g.fillStyle = '#4a5148'; g.fillRect(x - 8, y - 1, 16, 1); g.fillStyle = '#2b312c'; g.fillRect(x - 7, y, 14, 2); g.fillStyle = '#6a7266'; g.fillRect(x - 6, y, 1, 1); g.fillRect(x + 5, y, 1, 1); };
+  const glow = (ctx, x, y, rx, ry, rgb, a, add) => { ctx.save(); if (add) ctx.globalCompositeOperation = 'lighter'; ctx.translate(x, y); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a.toFixed(3)})`); g.addColorStop(0.4, `rgba(${rgb},${(a * 0.45).toFixed(3)})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill(); ctx.restore(); };
   const FL = ['floor_a', 'floor_b', 'floor_c', 'floor_a', 'floor_moss'], WALL = { brick: ['wall_brick', 'wall_moss', 'wall_crack', 'wall_brick'], panel: ['wall_panel'], mixed: ['wall_brick', 'wall_panel', 'wall_moss', 'wall_brick'] };
   const gy = (lv, x) => S.terrainY(lv, x);
 
@@ -53,13 +56,17 @@
       if (at === 'wall' && (p.s === 'outlet_fall' || p.s === 'outlet_big')) { sprT(g, p.s, p.x, y, 0.15, p.flip); return; }
       sprT(g, p.s, p.x, y, at.indexOf('plinth') === 0 ? 0.30 : 0.18, p.flip); });
     // 6. ceilings: solid mass above each ceiling line, hiding the pipe ends that run into it; slab lip
-    lv.rooms.forEach(r => { g.save(); g.beginPath(); g.rect(r.x0, TOP, r.x1 - r.x0, r.ceil - TOP); g.clip(); const names = WALL[r.wall] || WALL.brick; for (let row = -4, y = lv.levels.F - 64 * 5; y < r.ceil; row++, y += 64) { let x = r.x0 - (row & 1) * 31; for (let i = 0; x < r.x1; i++) { const n = names[Math.floor(hash(i + 9, row + 40) * names.length)], q = A[n]; g.drawImage(R.dr.atlas, q[0], q[1], q[2], 64, x, y, q[2], 64); x += q[2]; } }
-      g.fillStyle = 'rgba(2,6,8,0.72)'; g.fillRect(r.x0, TOP, r.x1 - r.x0, r.ceil - TOP); g.restore(); g.fillStyle = '#0a0f10'; g.fillRect(r.x0, r.ceil - 4, r.x1 - r.x0, 4); g.fillStyle = '#4b4a3d'; g.fillRect(r.x0, r.ceil - 1, r.x1 - r.x0, 1);
-      for (let x = r.x0 + 40; x < r.x1 - 20; x += 150) { g.fillStyle = '#1a2224'; g.fillRect(x, r.ceil, 10, 7); g.fillStyle = '#4b4a3d'; g.fillRect(x, r.ceil, 10, 1); } });
+    lv.rooms.forEach(r => { const w = r.x1 - r.x0, cl = r.ceil;
+      g.fillStyle = '#0b1013'; g.fillRect(r.x0, TOP, w, cl - TOP);
+      for (let row = 0, y = cl - 30; y > TOP - 30; y -= 30, row++) { g.fillStyle = '#11191d'; g.fillRect(r.x0, y, w, 1); for (let x = r.x0 + ((row & 1) ? 56 : 0); x < r.x1; x += 112) { g.fillStyle = '#0f171b'; g.fillRect(x, y, 1, 30); } }
+      g.fillStyle = '#1b2220'; g.fillRect(r.x0, cl - 12, w, 12); g.fillStyle = '#3c443d'; g.fillRect(r.x0, cl - 12, w, 1); g.fillStyle = '#2a312c'; g.fillRect(r.x0, cl - 7, w, 1); g.fillStyle = '#080b0c'; g.fillRect(r.x0, cl - 1, w, 1);
+      for (let x = r.x0 + 12; x < r.x1 - 6; x += 24) { g.fillStyle = '#070a0b'; g.fillRect(x, cl - 10, 2, 2); g.fillStyle = '#566057'; g.fillRect(x, cl - 11, 2, 1); }
+      const gr = g.createLinearGradient(0, cl, 0, cl + 18); gr.addColorStop(0, 'rgba(0,0,0,0.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(r.x0, cl, w, 18);
+      for (let x = r.x0 + 40; x < r.x1 - 20; x += 150) { g.fillStyle = '#1a2224'; g.fillRect(x, cl, 10, 7); g.fillStyle = '#4b4a3d'; g.fillRect(x, cl, 10, 1); } });
     // 7. doorway bulkheads: a masonry partition above the door, flanking pillars, a dark opening and the door housing
     lv.doors.forEach(d => door(g, lv, d));
     // 9. hanging lamps: chain from the ceiling to the fitting
-    lv.props.forEach(p => { if (p.at !== 'chain') return; const q = N()[p.s], r = S.room(lv, p.x), y = S.propY(lv, p, N()); for (let yy = r.ceil - 2; yy < y; yy += 36) spr(g, 'chain_a', p.x + Math.floor(q[2] / 2) - 3, yy); sprT(g, p.s, p.x, y, 0.05); });
+    lv.props.forEach(p => { if (p.at !== 'chain') return; const q = N()[p.s], r = S.room(lv, p.x), y = S.propY(lv, p, N()); for (let yy = r.ceil - 2; yy < y; yy += 36) spr(g, 'chain_a', p.x + Math.floor(q[2] / 2) - 3, yy); flange(g, p.x + Math.floor(q[2] / 2), r.ceil - 1); sprT(g, p.s, p.x, y, 0.05); });
     lv.props.forEach(p => { if (p.at !== 'ceil' && !(p.at === 'wall' && p.s.indexOf('lamp') === 0)) return; sprT(g, p.s, p.x, S.propY(lv, p, N()), 0.05); });
     return c;
   }
@@ -89,7 +96,7 @@
   // SUPPORTS: piers and posts under bridges and gantries. A separate canvas so they draw IN FRONT of the outfalls (water runs behind the bridge architecture) but under the water body.
   function supportCanvas(lv) {
     const [c, g] = cvs(lv.width, CH); g.translate(0, -TOP);
-    lv.platforms.forEach(p => { if (p.y0 != null) return; (p.piers || []).forEach(px => { const by = gy(lv, px) + 6, ty = p.y + (p.kind === 'bridge' ? 20 : 26); if (p.kind === 'bridge') { stretchV(g, 'pillar', px - 20, ty, by, 8, 18, 30, 40); g.fillStyle = 'rgba(4,10,12,0.3)'; g.fillRect(px - 20, ty, 40, by - ty); } else { stretchV(g, 'column', px - 13, ty, by, 12, 14, 28, 16); g.fillStyle = 'rgba(4,10,12,0.2)'; g.fillRect(px - 13, ty, 26, by - ty); } }); });
+    lv.platforms.forEach(p => { if (p.y0 != null) return; (p.piers || []).forEach(px => { const by = gy(lv, px) + 6, ty = p.y + (p.kind === 'bridge' ? 20 : 14); if (p.kind === 'bridge') { stretchV(g, 'pillar', px - 20, ty, by, 8, 18, 30, 40); g.fillStyle = 'rgba(4,10,12,0.3)'; g.fillRect(px - 20, ty, 40, by - ty); } else { stretchV(g, 'column', px - 13, ty, by, 12, 14, 28, 16); g.fillStyle = 'rgba(4,10,12,0.2)'; g.fillRect(px - 13, ty, 26, by - ty); } }); });
     return c;
   }
   function pipes(g, lv) {
@@ -97,13 +104,23 @@
     runs.forEach(p => { tileH(g, 'pipe_h', p.x0, p.x1, p.y - 10, true); g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(p.x0, p.y + 10, p.x1 - p.x0, 2);
       for (let x = p.x0 + 50; x < p.x1 - 30; x += 140) { g.fillStyle = '#241c12'; g.fillRect(x, p.y - 12, 5, 24); g.fillStyle = '#7a5f36'; g.fillRect(x, p.y - 12, 1, 24); }          // wall clamps
       g.fillStyle = 'rgba(4,10,12,0.28)'; g.fillRect(p.x0, p.y - 10, p.x1 - p.x0, 20); });
+    // every run that feeds a spout ends in a corner and a riser that meets the spout's foot flange (no butt joints, no stubs)
+    runs.forEach(p => { if (!p.to || p.to.indexOf('spout:') !== 0) return; const sp = lv.props.find(q => q.id === p.to.slice(6)); if (!sp) return; const r = N().pipe_elbow_d, W = N().outlet_fall[2], flip = !!sp.flip, xf = sp.x + (flip ? W - 16 : 16), fb = sp.y + 42, yc = p.y;
+      g.save(); g.translate(xf, yc + 8); g.scale(flip ? -1 : 1, -1); g.drawImage(R.dr.atlas, r[0], r[1], r[2], 26, -19, 0, r[2], 26);                 // bend (sprite rows 0..26, flipped so the arm runs along the pipe and the stem rises)
+      const top = yc - 18, h = top - fb; if (h > 0) { g.restore(); g.save(); g.translate(xf, 0); const sx = r[0] + 12, sw = 15; g.drawImage(R.dr.atlas, sx, r[1] + 34, sw, 10, -7.5, fb, sw, h + 1); }
+      g.restore(); });
     lv.pipes.forEach(p => { if (p.t !== 'drop') return; const run = byId[p.run], y0 = run.y - 10; stretchV(g, 'pipe_v_small', p.x - 10, run.y, p.y1, 6, 8, 12, 24); spr(g, 'pipe_tee_b', p.x - 22, run.y - 14); g.fillStyle = 'rgba(4,10,12,0.28)'; g.fillRect(p.x - 10, run.y, 20, p.y1 - run.y); });
   }
   function door(g, lv, d) {
     const x = d.x, fy = gy(lv, x), top = fy - 86, ceilMin = Math.min(...lv.rooms.filter(r => r.x0 === d.x || r.x1 === d.x).map(r => r.ceil)), hw = 30; const names = WALL.panel;
     g.save(); g.beginPath(); g.rect(x - 70, ceilMin - 2, 140, top - ceilMin + 4); g.clip(); for (let row = 0, y = top - 64; y > ceilMin - 64; row++, y -= 64) for (let xx = x - 70 - (row & 1) * 30, i = 0; xx < x + 70; i++) { part(g, 'wall_panel', 0, 0, 62, 64, xx, y); xx += 62; } g.fillStyle = 'rgba(2,6,8,0.45)'; g.fillRect(x - 70, ceilMin - 2, 140, top - ceilMin + 4); g.restore();
     [x - 70, x + 30].forEach(px => { stretchV(g, 'pillar', px, ceilMin - 2, fy + 4, 22, 18, 30, 40); g.fillStyle = 'rgba(4,10,12,0.25)'; g.fillRect(px, ceilMin - 2, 40, fy - ceilMin + 6); });
-    g.fillStyle = '#070d0e'; g.fillRect(x - hw, top, hw * 2, fy - top); g.fillStyle = 'rgba(30,70,60,0.14)'; g.fillRect(x - hw, top, hw * 2, fy - top); g.fillStyle = '#2d2a20'; g.fillRect(x - hw - 2, top - 3, hw * 2 + 4, 3);
+    { const gr = g.createLinearGradient(0, top, 0, fy); gr.addColorStop(0, '#05090a'); gr.addColorStop(0.6, '#0a1417'); gr.addColorStop(1, '#10201f'); g.fillStyle = gr; g.fillRect(x - hw, top, hw * 2, fy - top);
+      g.fillStyle = 'rgba(90,150,130,0.10)'; g.fillRect(x - 12, top + 18, 24, fy - top - 18); g.fillStyle = 'rgba(150,210,180,0.10)'; g.fillRect(x - 5, top + 30, 10, fy - top - 30);      // far end of the corridor
+      g.fillStyle = '#0b1214'; g.fillRect(x - hw, fy - 6, hw * 2, 6); g.fillStyle = 'rgba(120,170,150,0.16)'; g.fillRect(x - hw, fy - 6, hw * 2, 1);
+      if (d.kind !== 'grate') for (const sd of [-1, 1]) { const lx = sd < 0 ? x - hw : x + hw - 13; g.fillStyle = '#34372f'; g.fillRect(lx, top, 13, fy - top); g.fillStyle = '#4e5247'; g.fillRect(sd < 0 ? lx : lx + 12, top, 1, fy - top); g.fillStyle = '#23261f'; g.fillRect(sd < 0 ? lx + 12 : lx, top, 1, fy - top);
+        for (let yy = top + 8; yy < fy - 12; yy += 18) { g.fillStyle = '#1b1d17'; g.fillRect(lx + 2, yy, 9, 5); g.fillStyle = '#5a5e52'; g.fillRect(lx + 2, yy, 9, 1); }
+        for (let yy = fy - 14; yy < fy; yy += 4) { g.fillStyle = (yy - fy) % 8 ? '#c89a28' : '#17120c'; g.fillRect(lx + 1, yy, 11, 2); } } } g.fillStyle = '#2d2a20'; g.fillRect(x - hw - 2, top - 3, hw * 2 + 4, 3);
     const k = d.kind;
     if (k === 'grate') { part(g, 'gate_arch', 0, 0, 66, 34, x - 33, top - 22); for (let i = 0; i < 3; i++) spr(g, 'chain_a', x - 22 + i * 22, top - 10); }
     else if (k === 'blast') part(g, 'door_security', 0, 0, 60, 24, x - 30, top - 8);
@@ -132,7 +149,7 @@
   function deckCanvas(lv) {
     const [c, g] = cvs(lv.width, CH); g.translate(0, -TOP);
     lv.platforms.forEach(p => {
-      if (p.kind === 'bridge') { const y = p.y; g.save(); g.beginPath(); g.rect(p.x, y - 16, p.w, 60); g.clip(); tileH(g, 'arch_bridge', p.x, p.x + p.w, y); g.fillStyle = 'rgba(4,10,12,0.12)'; g.fillRect(p.x, y, p.w, 34); g.restore();
+      if (p.kind === 'bridge') { const y = p.y; g.save(); g.beginPath(); g.rect(p.x, y - 16, p.w, 60); g.clip(); tileH(g, 'arch_bridge', p.x, p.x + p.w, y); g.restore(); g.save(); g.beginPath(); g.rect(p.x, y + 21, p.w, 20); g.clip(); g.clearRect(p.x, y + 21, p.w, 20); g.restore(); (p.piers || []).forEach(px => { part(g, 'arch_bridge', 0, 21, 20, 13, Math.max(p.x, px - 20), y + 21); part(g, 'arch_bridge', 41, 21, 20, 13, Math.min(p.x + p.w - 20, px), y + 21); }); g.fillStyle = 'rgba(4,10,12,0.12)'; g.fillRect(p.x, y, p.w, 21);
         g.fillStyle = 'rgba(255,214,140,0.55)'; g.fillRect(p.x, y, p.w, 1);
         g.fillStyle = '#5a4020'; for (let px = p.x + 8; px < p.x + p.w - 8; px += 30) if (hash(px, 11) > 0.28) { g.fillStyle = '#2a1c10'; g.fillRect(px, y - 12, 2, 12); g.fillStyle = '#6a4c28'; g.fillRect(px, y - 12, 1, 12); }
         g.fillStyle = '#6a4c28'; g.fillRect(p.x + 8, y - 12, p.w - 16, 1);
@@ -273,11 +290,11 @@
   // local lighting: lamp pools, emergency beacons, console glow, extraction guidance. Each light is a small local pool, there is no full-screen tint.
   R.drainLights = function (ctx, lv, t, vis) {
     lv.props.forEach((p, i) => { const r = N()[p.s]; if (!vis(p.x - 30, r[2] + 60)) return; const y = S.propY(lv, p, N()), x = p.x + r[2] / 2, yc = y + r[3] / 2;
-      if (p.s === 'lamp_red') { const fl = 0.10 + 0.05 * Math.sin(t * 0.1 + i * 2) + (((t + i * 53) % 211) < 4 ? -0.07 : 0); ctx.fillStyle = `rgba(255,60,40,${Math.max(0, fl).toFixed(3)})`; ctx.fillRect(x - 14, yc - 10, 28, 22); ctx.fillRect(x - 24, yc - 14, 48, 30); }
-      else if (p.s.indexOf('lamp_amber') === 0 || p.s === 'lamp_cage') { const fl = 0.07 + 0.03 * Math.sin(t * 0.06 + i); glow(ctx, x, yc + 4, 30, 22, '255,170,60', fl * 3); }
-      else if (p.s === 'lamp_strip') glow(ctx, x, y + 16, 34, 16, '255,190,90', 0.13);
+      if (p.s === 'lamp_red') { const fl = 0.30 + 0.12 * Math.sin(t * 0.1 + i * 2) + (((t + i * 53) % 211) < 4 ? -0.2 : 0); glow(ctx, x, yc, 50, 38, '255,50,36', Math.max(0, fl), true); glow(ctx, x, yc, 12, 10, '255,140,110', Math.max(0, fl) * 0.8, true); }
+      else if (p.s.indexOf('lamp_amber') === 0 || p.s === 'lamp_cage') { const fl = 1 + 0.07 * Math.sin(t * 0.06 + i) + 0.03 * Math.sin(t * 0.23 + i * 3); glow(ctx, x, yc + 2, 74, 62, '255,150,50', 0.30 * fl, true); glow(ctx, x, yc + 1, 30, 26, '255,200,110', 0.34 * fl, true); glow(ctx, x, yc, 11, 10, '255,236,170', 0.5 * fl, true); }
+      else if (p.s === 'lamp_strip') glow(ctx, x, y + 14, 62, 30, '255,190,90', 0.30, true);
       else if (p.s === 'console') { const on = (t + i * 17) % 90 < 70; glow(ctx, x, y + 14, 18, 12, p.terminal ? '120,255,170' : '110,230,150', on ? 0.11 : 0.05); } });
-    lv.beacons.forEach(b => { if (!vis(b.x - 150, 300)) return; const a = t * 0.045, pulse = 0.5 + 0.5 * Math.sin(t * 0.045); spr(ctx, 'lamp_red', b.x - 9, b.y - 4); for (const dir of [0, Math.PI]) { const an = a + dir; ctx.fillStyle = `rgba(255,50,30,${(0.08 + 0.06 * Math.max(0, Math.cos(an))).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(b.x, b.y + 6); ctx.lineTo(b.x + Math.cos(an) * 100, b.y + 6 + Math.sin(an) * 40 - 26); ctx.lineTo(b.x + Math.cos(an) * 100, b.y + 6 + Math.sin(an) * 40 + 34); ctx.closePath(); ctx.fill(); } glow(ctx, b.x, b.y + 10, 16, 12, '255,60,40', 0.14 + 0.12 * pulse); });
+    lv.beacons.forEach(b => { if (!vis(b.x - 150, 300)) return; const a = t * 0.045, pulse = 0.5 + 0.5 * Math.sin(t * 0.045); flange(ctx, b.x, S.room(lv, b.x).ceil - 1); for (let yy = S.room(lv, b.x).ceil - 2; yy < b.y - 4; yy += 36) spr(ctx, 'chain_a', b.x - 3, yy); spr(ctx, 'lamp_red', b.x - 9, b.y - 4); for (const dir of [0, Math.PI]) { const an = a + dir; ctx.fillStyle = `rgba(255,50,30,${(0.08 + 0.06 * Math.max(0, Math.cos(an))).toFixed(3)})`; ctx.beginPath(); ctx.moveTo(b.x, b.y + 6); ctx.lineTo(b.x + Math.cos(an) * 100, b.y + 6 + Math.sin(an) * 40 - 26); ctx.lineTo(b.x + Math.cos(an) * 100, b.y + 6 + Math.sin(an) * 40 + 34); ctx.closePath(); ctx.fill(); } glow(ctx, b.x, b.y + 10, 16, 12, '255,60,40', 0.14 + 0.12 * pulse); });
     lv.extract.forEach(e => { const p = lv.props.find(q => q.id === e.id); if (!p || !vis(p.x - 60, 200)) return; const r = N()[p.s], x = p.x + r[2] / 2, fy = gy(lv, x), y = fy - r[3];
       ctx.globalAlpha = 0.9; spr(ctx, p.s, p.x, y); ctx.globalAlpha = 1;
       for (let k = 0; k < 3; k++) { const a = 0.3 + 0.55 * Math.max(0, Math.sin(t * 0.09 - k * 0.9)); ctx.fillStyle = `rgba(110,240,160,${a.toFixed(2)})`; const cxk = x - 54 - k * 11; ctx.fillRect(cxk, fy - 5, 2, 2); ctx.fillRect(cxk + 2, fy - 3, 2, 2); ctx.fillRect(cxk, fy - 1, 2, 1); ctx.fillRect(cxk + 2, fy - 7, 2, 2); }

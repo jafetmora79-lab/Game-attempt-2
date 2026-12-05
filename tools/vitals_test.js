@@ -1,0 +1,20 @@
+// Lab monitor + specimen naming (headless): node tools/vitals_test.js
+global.window = global; global.localStorage = { getItem: () => null, setItem() {} };
+require('../data/creatures.js'); require('../data/forms.js'); require('../data/roster.js'); require('../src/combat.js'); window.BTK.Render = {}; window.BTK.Input = { label: x => x };
+require('../data/contracts.js'); require('../src/enemy.js'); require('../src/save.js'); require('../data/lab.js'); require('../src/lab.js');
+const B = window.BTK; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+const L = B.Lab, v = f => L.vitals(f);
+ok(v(1).bpm < v(0.5).bpm && v(0.5).bpm < v(0.05).bpm, 'heart rate rises as health falls (' + [1, 0.5, 0.05].map(f => v(f).bpm).join(' / ') + ' bpm)');
+ok(v(1).amp > v(0.5).amp && v(0.5).amp > v(0.05).amp && v(0.05).amp > 0, 'trace height shrinks as health falls but never vanishes');
+ok(v(1).ragged === 0 && v(0.5).ragged === 0 && v(0.1).ragged > 0.5, 'rhythm is regular when healthy and ragged when critical');
+ok(v(0.9).tier === 'good' && v(0.45).tier === 'warn' && v(0.1).tier === 'crit', 'colour tier follows health');
+ok(v(0).bpm === v(0.05).bpm && v(2).bpm === v(1).bpm, 'health is clamped to 5%..100%');
+B.Save.reset(); const d = B.Save.data;
+ok(d.name === '' && d.named === false && B.specName() === '007', 'a new save is unnamed and the specimen is 007');
+ok(B.nameSub('SPECIMEN 007 REPORT') === 'SPECIMEN 007 REPORT', 'text is unchanged until the player names it (the intro shows 007)');
+ok(B.cleanName('  vex-9 <b>!! ') === 'VEX-9 B', 'names are cleaned to letters, digits, space and dash: ' + B.cleanName('  vex-9 <b>!! '));
+ok(B.cleanName('abcdefghijklmnop').length === 10, 'names are limited to 10 characters');
+d.name = 'REAPER'; d.named = true;
+ok(B.specName() === 'REAPER' && B.nameSub('SPECIMEN 007 REPORT') === 'REAPER REPORT' && B.nameSub('Specimen 007 has exceeded') === 'Reaper has exceeded', 'the chosen name replaces Specimen 007 in UI text');
+d.name = ''; ok(B.specName() === '007', 'clearing the name returns to 007');
+console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

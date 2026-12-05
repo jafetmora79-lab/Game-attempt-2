@@ -30,6 +30,8 @@
       this.sold = 0; this.ko = null; this.koCount = 0; this.extracted = false; this.contractDone = false; this.contract = opts.contract ? Object.assign({}, opts.contract) : null; this.cprog = 0; this.mat = {}; this.hitSet = new Set(); this.ambientT = 0; this.motes = [];
       for (let i = 0; i < 14; i++) this.motes.push({ x: Math.random() * K.W, y: Math.random() * K.H, vx: 0.05 + Math.random() * 0.1, vy: -0.03 - Math.random() * 0.05 });
       this.platforms = level.platforms.map(p => { const r = B.activeAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
+      // decks laid end to end are one continuous walkway: close the inset gaps so walking along them never drops you through a seam
+      this.platforms.slice().sort((a, b) => a.x0 - b.x0).forEach((p, i, arr) => { const q = arr.slice(i + 1).find(o => o.top === p.top && o.x0 - p.x1 < 16 && o.x0 >= p.x0); if (q && q.x0 > p.x1) { const m = Math.round((p.x1 + q.x0) / 2); p.x1 = m; q.x0 = m; } });
       const surf = id => id === 'floor' ? level.ground : (this.platforms.find(p => p.id === id) || {}).top;
       this.platforms.forEach(p => { const b = level.platforms.find(q => q.id === p.id).base; p.baseY = b ? surf(b) : level.ground; });
       this.ladders = (level.ladders || []).map(l => ({ id: l.id, x: l.x, bottom: surf(l.from), top: surf(l.to), from: l.from, to: l.to })); this.climb = null;
@@ -110,7 +112,7 @@
     }
     stepLoot() {
       const f = this.f; this.loot = this.loot.filter(l => {
-        l.t++; if (!l.rest) { l.x += l.vx; l.y += l.vy; l.vy += 0.25; l.vx *= 0.97; const g = this.floorAt({ x: l.x, y: l.y - 4 }); if (l.vy > 0 && l.y >= g) { l.y = g; l.vy = 0; l.vx = 0; l.rest = true; } }
+        l.t++; if (l.rest) this.loot.forEach(o => { if (o !== l && o.rest && Math.abs(o.x - l.x) < 9 && Math.abs(o.y - l.y) < 6) l.x += (l.x >= o.x ? 0.4 : -0.4); }); if (!l.rest) { l.x += l.vx; l.y += l.vy; l.vy += 0.25; l.vx *= 0.97; const g = this.floorAt({ x: l.x, y: l.y - 4 }); if (l.vy > 0 && l.y >= g) { l.y = g; l.vy = 0; l.vx = 0; l.rest = true; } }
         const dx = f.x - l.x, dy = (f.y - 8) - l.y;
         if (l.t > 20 && f.state !== 'ko' && Math.abs(dx) < 46 && Math.abs(dy) < 40) { l.x += Math.sign(dx) * Math.min(Math.abs(dx), 1.6); if (l.rest && dy < -8) l.y -= 0.4; }
         if (l.t > 18 && Math.abs(dx) < 11 && Math.abs(dy) < 28 && f.state !== 'ko') { this.held[l.kind] = (this.held[l.kind] || 0) + 1; this.mat[l.kind] = (this.mat[l.kind] || 0) + 1; this.pop({ x: f.x, y: f.y + 6 }, '+1 ' + B.MATERIALS[l.kind].short, B.MATERIALS[l.kind].col); this.sfx(l.kind === 'rare' ? 'rare' : l.kind === 'neural' ? 'neural' : 'loot'); this.burst(f.x, f.y - 14, 0, l.kind === 'rare' ? 10 : 4, B.MATERIALS[l.kind].col, 1); if (l.kind === 'rare') this.say('RARE ORGANIC SAMPLE ACQUIRED  +$' + B.MATERIALS.rare.price, 120); return false; }
@@ -237,6 +239,11 @@
   R.loadFeeding = () => R.loadSector(B.feedingLevel);
   const spr = (ctx, kind, id, x, y, flip) => { const r = B.activeAtlas.rects[kind][id]; if (flip) { ctx.save(); ctx.translate(x + r[2], y); ctx.scale(-1, 1); ctx.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); ctx.restore(); } else ctx.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); };
   const strip = (ctx, im, f, cam, yOff) => { const W = im.width, ox = -(Math.round(cam.x * f) % W) - (cam.x * f < 0 ? W : 0), oy = Math.round(-cam.y * f) + (yOff || 0); for (let x = ox; x < K.W; x += W) ctx.drawImage(im, x, oy); };
+  /** a 1 px coloured silhouette around a sprite, so things you can use stand out from the painted wall behind them */
+  const OUT = {};
+  const outlined = (kind, id, col) => { const k = kind + id + col; if (OUT[k]) return OUT[k]; const r = B.activeAtlas.rects[kind][id], c = document.createElement('canvas'); c.width = r[2] + 4; c.height = r[3] + 4; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(([dx, dy]) => g.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], 2 + dx, 2 + dy, r[2], r[3])); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (OUT[k] = c); };
+  const glow = (ctx, x, y, rx, ry, rgb, a) => { for (let i = 3; i >= 1; i--) { ctx.fillStyle = `rgba(${rgb},${(a / 3).toFixed(3)})`; ctx.fillRect(Math.round(x - rx * i / 3), Math.round(y - ry * i / 3), Math.round(rx * 2 * i / 3), Math.round(ry * 2 * i / 3)); } };
   R.huntScene = function (ctx, h, t, o) {
     o = o || {}; const lv = h.lv, cam = h.cam, cx = cam.ix, cy = cam.iy, L = R.hunt.layers, P = lv.parallax;
     ctx.fillStyle = '#0c2619'; ctx.fillRect(0, 0, K.W, K.H);
@@ -247,16 +254,29 @@
       ctx.save(); ctx.translate(-cx, -cy); const g = lv.ground, T = lv.tile, i0 = Math.max(0, Math.floor(cx / T) - 1), i1 = Math.ceil((cx + K.W) / T) + 1;
       // back props + platforms with their supports
       R.walls(ctx, lv, cx);
+      lv.walls.forEach(w => { if (w.x1 < cx || w.x0 > cx + K.W) return; const hh = w.rows * 47 + 27; ctx.fillStyle = 'rgba(4,10,8,0.34)'; ctx.fillRect(w.x0, g - hh, w.x1 - w.x0, hh); });   // push the wall back: the plane you walk on reads brighter than the wall behind it
       Object.keys(lv.entrances || {}).forEach(id => { const en = lv.entrances[id]; if (en.x + 70 < cx || en.x > cx + K.W) return; R.entrance(ctx, lv, en, h.ent[id], t); });
-      lv.props.forEach(p => { if (p.layer !== 'back') return; const r = B.activeAtlas.rects.props[p.s]; if (p.x + r[2] < cx - 4 || p.x > cx + K.W + 4) return; spr(ctx, 'props', p.s, p.x, p.y != null ? p.y : g - r[3]); });
+      lv.props.forEach(p => { if (p.layer !== 'back' || p.sample) return; const r = B.activeAtlas.rects.props[p.s]; if (p.x + r[2] < cx - 4 || p.x > cx + K.W + 4) return; spr(ctx, 'props', p.s, p.x, p.y != null ? p.y : g - r[3]); });
       h.brk.forEach(b => { const r = B.activeAtlas.rects.props[b.s]; if (b.x + r[2] < cx - 4 || b.x > cx + K.W + 4) return;
         if (b.dead) { ctx.fillStyle = '#3a2a1c'; ctx.fillRect(b.x + 6, g - 3, r[2] - 12, 3); ctx.fillStyle = '#6a4a2c'; ctx.fillRect(b.x + 10, g - 5, 9, 2); ctx.fillRect(b.x + r[2] - 22, g - 4, 8, 2); return; }
-        spr(ctx, 'props', b.s, b.x + (b.flash > 0 ? (b.flash % 2 ? 1 : -1) : 0), g - r[3]); if (b.hpNow < b.hp) { ctx.fillStyle = 'rgba(10,6,8,0.5)'; ctx.fillRect(b.x + 8, g - r[3] + 4, r[2] - 16, 1); } });
+        const bx = b.x + (b.flash > 0 ? (b.flash % 2 ? 1 : -1) : 0), pul = 0.55 + 0.35 * Math.sin(t * 0.08 + b.x), near = Math.abs(h.f.x - (b.x + r[2] / 2)) < 70 && Math.abs(h.f.y - g) < 30;
+        ctx.globalAlpha = b.flash > 0 ? 1 : near ? 0.95 : pul; ctx.drawImage(outlined('props', b.s, '#ffc83a'), bx - 2, g - r[3] - 2); ctx.globalAlpha = 1;
+        spr(ctx, 'props', b.s, bx, g - r[3]);
+        if (b.hpNow < b.hp) { ctx.fillStyle = '#120a06'; const cx0 = b.x + (r[2] >> 1), cy0 = g - r[3] + 6; [[0, 0, 1, 9], [-1, 3, 1, 3], [1, 5, 1, 4], [-2, 8, 1, 3], [2, 2, 1, 3]].forEach(([dx, dy, w2, h2]) => ctx.fillRect(cx0 + dx, cy0 + dy, w2, h2)); }
+        if (near) { R.text(ctx, 'BITE x' + Math.max(0, b.hpNow), b.x + r[2] / 2, g - r[3] - 12, '#ffc83a', { align: 'center', outline: true }); } });
       h.ladders.forEach(L => { if (L.x + 14 < cx || L.x - 14 > cx + K.W) return; ctx.save(); ctx.beginPath(); ctx.rect(L.x - 12, L.top - 3, 24, L.bottom - L.top + 3); ctx.clip(); for (let y = L.bottom; y > L.top - 36; y -= 36) spr(ctx, 'terrain', 33, L.x - 10, y - 39); ctx.restore(); });
       h.platforms.forEach(p => { const base = p.baseY != null ? p.baseY : g, sp = base - p.top; for (let y = base - 44; y > p.top + 20; y -= 44) { spr(ctx, 'terrain', 25, p.x + 6, Math.max(y, p.top + 26)); if (p.w > 100) spr(ctx, 'terrain', 25, p.x + p.w - 28, Math.max(y, p.top + 26)); }
         if (sp > 36) { const sx = p.x + (p.w > 100 ? 12 : p.w / 2 - 11); for (let y = p.top + sp - 44 + 2; y > p.top + 20; y -= 44) spr(ctx, 'terrain', 25, sx, y); } spr(ctx, 'terrain', p.sprite, p.x, p.top); });
       lv.railings.forEach(r => spr(ctx, 'terrain', r.s, r.x, g + r.y));
       for (let i = i0; i < i1; i++) { if (i * T >= lv.width) break; const id = lv.floorVariants[i] != null ? lv.floorVariants[i] : (i % 2 ? 1 : 0); spr(ctx, 'terrain', id, i * T, g); }
+      ctx.fillStyle = 'rgba(255,214,140,0.55)'; ctx.fillRect(cx - 4, g, K.W + 8, 1); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(cx - 4, g - 1, K.W + 8, 1);
+      h.platforms.forEach(p => { if (p.x1 < cx - 4 || p.x0 > cx + K.W + 4) return; ctx.fillStyle = 'rgba(0,0,0,0.30)'; ctx.fillRect(p.x0 - 3, p.top + 9, p.x1 - p.x0 + 6, 6); ctx.fillStyle = 'rgba(255,214,140,0.7)'; ctx.fillRect(p.x0 - 2, p.top, p.x1 - p.x0 + 4, 1); });
+      // harvest tanks: drawn after the decks so no rim covers them; a pulsing outline and a bobbing marker until the sample is taken
+      lv.props.forEach(p => { if (!p.sample) return; const r = B.activeAtlas.rects.props[p.s]; if (p.x + r[2] < cx - 4 || p.x > cx + K.W + 4) return; const py = p.y != null ? p.y : g - r[3], done = h.harvested[p.sample];
+        if (!done) { ctx.globalAlpha = 0.55 + 0.4 * Math.sin(t * 0.09 + p.x); ctx.drawImage(outlined('props', p.s, '#9cf0c4'), p.x - 2, py - 2); ctx.globalAlpha = 1; }
+        spr(ctx, 'props', p.s, p.x, py);
+        if (done) { ctx.fillStyle = 'rgba(6,14,10,0.62)'; ctx.fillRect(p.x + 3, py + 8, r[2] - 6, r[3] - 14); }
+        else { const mx = Math.round(p.x + r[2] / 2), my = py - 14 + Math.round(Math.sin(t * 0.1 + p.x) * 2); ctx.fillStyle = '#0c0608'; ctx.fillRect(mx - 8, my - 1, 16, 12); ctx.fillStyle = '#9cf0c4'; ctx.fillRect(mx - 7, my, 14, 10); R.text(ctx, 'F', mx, my + 1, '#0c0608', { align: 'center' }); ctx.fillStyle = '#9cf0c4'; ctx.fillRect(mx - 1, my + 11, 2, 2); } });
       if (!h.gateOpen) { for (let y = 0; y < 80; y += 20) spr(ctx, 'terrain', 16, lv.solids[0].x - 8, g - 27 - y); }
       (o.world || []).forEach(fn => fn(ctx));
       lv.props.forEach(p => { if (p.layer === 'front') { const r = B.activeAtlas.rects.props[p.s]; spr(ctx, 'props', p.s, p.x, p.y); } });
@@ -293,8 +313,12 @@
     ctx.globalAlpha = 1;
     if (!e.dead && e.hp < e.max) { const w = 22; ctx.fillStyle = '#1b0e10'; ctx.fillRect(x - 11, y - ch - 5, w, 3); ctx.fillStyle = '#b8402e'; ctx.fillRect(x - 11, y - ch - 5, Math.round(w * Math.max(0, e.hp) / e.max), 3); }
   };
-  R.loot = function (ctx, h) { h.loot.forEach(l => { const ic = R.icons[l.kind], bob = l.rest ? Math.round(Math.sin((h.frame + l.x) * 0.1) * 1) : 0; ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(Math.round(l.x) - 4, Math.round(h.floorAt({ x: l.x, y: l.y - 4 })), 8, 1); ctx.drawImage(ic, Math.round(l.x) - 5, Math.round(l.y) - 9 + bob);
-    if (l.rest && (h.frame + (l.x | 0)) % 70 < 3) { ctx.fillStyle = '#fff'; ctx.fillRect(Math.round(l.x) + 2, Math.round(l.y) - 8, 1, 1); } }); };
+  const LOOTCOL = { biomass: '255,110,80', muscle: '255,110,160', bone: '255,235,170', neural: '200,140,255', rare: '255,220,70' };
+  R.loot = function (ctx, h) { h.loot.forEach(l => { const ic = R.icons[l.kind], bob = l.rest ? Math.round(Math.sin((h.frame + l.x) * 0.1) * 2) : 0, x = Math.round(l.x), gy = Math.round(h.floorAt({ x: l.x, y: l.y - 4 })), col = LOOTCOL[l.kind], pul = 0.5 + 0.5 * Math.sin((h.frame + l.x) * 0.12);
+    if (l.rest) { ctx.fillStyle = `rgba(${col},${(0.10 + 0.10 * pul).toFixed(2)})`; ctx.fillRect(x - 3, gy - 34, 6, 34); ctx.fillStyle = `rgba(${col},0.22)`; ctx.fillRect(x - 1, gy - 34, 2, 34); }      // a thin beam of light so a drop reads from across the room
+    glow(ctx, x, l.y - 3 + bob, 11, 8, col, 0.10 + 0.12 * pul); ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(x - 5, gy, 10, 1); ctx.fillRect(x - 3, gy + 1, 6, 1);
+    ctx.drawImage(ic, 0, 0, 10, 9, x - 8, Math.round(l.y) - 16 + bob, 16, 14);
+    if (l.rest && (h.frame + (l.x | 0)) % 60 < 4) { ctx.fillStyle = '#fff'; ctx.fillRect(x + 4, Math.round(l.y) - 14 + bob, 2, 2); } }); };
   /** emergency-light flicker, door glow, drifting dust: drawn over the world, under the foreground silhouettes */
   R.huntAtmos = function (ctx, h, t) {
     const lv = h.lv;

@@ -122,7 +122,7 @@
     ctx.fillStyle = '#ffe85a'; ctx.fillRect(x - hw + 3, y - hh + 1, 3, 2); ctx.fillRect(x - hw + 3, y - hh + 3, 1, 1);
     if (p.vx) { ctx.fillStyle = '#a88a0c'; ctx.fillRect(x - Math.sign(p.vx) * (hw + 2) - 1, y - 1 + wob, 2, 2); }
   };
-  R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, p.x, p.y, p.col, { align: 'center', outline: true }); }); };
+  R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, Math.round(p.x), Math.round(p.y), p.col, { align: 'center', outline: true, font: p.num ? 'font_big' : undefined }); }); };
   R.lamps = function () {};      // the PixelLab arena has its own baked lamps
 
   // ------------------------------------------------------------------ HUD
@@ -135,6 +135,18 @@
     if (gw > fw) rect(fw, 0, gw - fw, h, '#e8d8b0');
     if (fw > 0) { rect(0, 0, fw, h, cols[1]); rect(0, 0, fw, 1, cols[2]); rect(0, h - 2, fw, 2, cols[0]); }
   }
+  /** COMBO COUNTERS (left = player, right = opponent) under the HUD, and the single prioritised callout under the timer. Pure presentation of m.cmb / m.call. */
+  const MILE = [[8, 'SAVAGE'], [6, 'BRUTAL'], [4, 'VICIOUS'], [3, 'TRIPLE HIT'], [2, 'DOUBLE HIT']];
+  R.comboHud = function (ctx, m, t) {
+    if (!m.cmb || m.phase === 'intro' || m.phase === 'count') return;
+    for (let s = 0; s < 2; s++) { const c = m.cmb[s]; if (c.n < 2) continue; const left = s === 0, x = left ? 10 : 470, al = left ? 'left' : 'right', fade = c.hold > 0 && c.hold < 14 && c.hold % 2 ? 0 : 1; if (!fade) continue;
+      const y = left ? 84 : 58, mile = (MILE.find(e => c.n >= e[0]) || [0, ''])[1], hot = c.bump > 0, done = c.hold > 0;
+      ctx.save(); ctx.scale(2, 2); R.text(ctx, String(c.n), x / 2, (y - (hot ? 2 : 0)) / 2, hot ? '#fff0b0' : done ? '#c8b088' : '#f5b53a', { font: 'font_big', align: al, outline: true }); ctx.restore();      // 2x integer scale: prominent, pixel-safe
+      const nw = R.textW(String(c.n), 'font_big') * 2 + 4; R.text(ctx, 'HIT COMBO', left ? x + nw : x - nw, y + 8, '#e8dcc0', { align: al, outline: true });
+      R.text(ctx, Math.round(c.dmg) + ' DAMAGE', x, y + 30, '#d8b414', { align: al, outline: true });
+      if (mile) R.text(ctx, mile, x, y + 40, done ? '#a08868' : '#ff9a5a', { align: al, outline: true }); }
+    const k = m.call; if (k && !(k.life < 8 && k.life % 2)) R.text(ctx, k.text, 240, 62, k.col, { font: 'font_big', align: 'center', outline: true });
+  };
   R.hud = function (ctx, g) {
     const m = g.match, F = m.fighters, t = g.t;
     g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = f.hp / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
@@ -150,6 +162,9 @@
       R.text(ctx, 'STA', left ? bx + 114 : bx + 150 - 114, 29, '#a8905a', { align: left ? 'left' : 'right', shadow: false });
       R.text(ctx, 'BIO', left ? bx + 114 : bx + 150 - 114, 41, '#3fbf80', { align: left ? 'left' : 'right', shadow: false });
     });
+    // low-health pulse around the portrait (restrained: only the frame, never the screen)
+    [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 436 : 4; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 4, 40, 1); ctx.fillRect(px, 43, 40, 1); ctx.fillRect(px, 4, 1, 40); ctx.fillRect(px + 39, 4, 1, 40); });
+    R.comboHud(ctx, m, t);
     ctx.drawImage(R.img.timer, 217, 4);
     const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 8, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // the player's two abilities (drawn by src/ui_screens.js)

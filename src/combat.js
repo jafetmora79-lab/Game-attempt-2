@@ -235,7 +235,7 @@
     }
     guardBreak() {
       this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.2; this.st = 0;
-      this.m.tele(1 - this.side, 'guardBreaks'); this.m.pop(this, 'GUARD BREAK', '#ff3a2a'); this.m.sfx('guardbreak'); this.m.shake(3); if (this.m.burst) this.m.burst(this.x, this.y - 40, 0, 14, '#dfe8f2', 2);
+      this.m.tele(1 - this.side, 'guardBreaks'); this.m.pop(this, 'GUARD BREAK', '#ff3a2a'); this.m.callout('GUARD BREAK', '#ff6a50', 3); this.m.sfx('guardbreak'); this.m.shake(3); if (this.m.burst) this.m.burst(this.x, this.y - 40, 0, 14, '#dfe8f2', 2);
     }
   }
 
@@ -252,17 +252,36 @@
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
       Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], projectiles: [], result: null, koT: 0,
-        stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
+        stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0, counters: 0, combo: 0, comboDmg: 0, comboHits: 0 })), cmb: [0, 1].map(() => ({ n: 0, dmg: 0, hold: 0, bump: 0, hi: 0 })), call: null, ready: [false, false] });
     }
     whiff(side, id) { const w = this.stats[side].whiffs, k = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special'; w[k]++; }
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
+    /** FEEDBACK LAYER (visual only, never feeds back into the simulation): floating numbers, one prioritised callout slot, and the true combo tracker */
+    num(f, v, col) { if (v < 1) return; const n = Math.round(v); this.pops.push({ x: f.x + ((this.frame * 7) % 17) - 8, y: f.y - 84, text: String(n), col, life: 34, num: true }); }
+    callout(text, col, pri) { const c = this.call; if (c && c.life > 14 && c.pri > pri) return; this.call = { text, col, pri, life: 52, max: 52 }; }
+    /** a REAL combo: each hit that lands while the defender is still in hit-stun from the previous one (def.combo > 1); the chain is capped by the existing stun-lock protection */
+    comboHit(att, def, dmg) {
+      const c = this.cmb[att.side], S = this.stats[att.side];
+      if (def.combo <= 1) { c.n = 0; c.dmg = 0; }
+      c.n++; c.dmg += dmg; c.hold = 0; c.bump = 6; c.hi = Math.max(c.hi, c.n);
+      if (c.n >= 2) { S.comboHits++; if (c.n > S.combo || (c.n === S.combo && c.dmg > S.comboDmg)) { S.combo = c.n; S.comboDmg = c.dmg; } }
+    }
+    tickFeedback() {
+      const F = this.fighters;
+      for (let s = 0; s < 2; s++) { const c = this.cmb[s], d = F[1 - s]; if (c.bump > 0) c.bump--;
+        if (c.n > 0 && c.hold === 0 && d.state !== 'hit' && d.state !== 'guardbreak') c.hold = 70;        // the opponent recovered: the combo is over, its result is held briefly, then fades
+        else if (c.hold > 0 && --c.hold === 0) { c.n = 0; c.dmg = 0; } }
+      if (this.call && --this.call.life <= 0) this.call = null;
+      const f = F[0], sp = ['special1', 'special2'].some(k => { const mv = f.def.moves[k]; return mv && !mv.utility && f.bio >= mv.bioCost && f.st >= mv.stamina; });
+      if (sp && !this.ready[0] && this.phase === 'fight' && !this.cfg.noReady) this.callout('SPECIAL READY', '#9cf0c4', 0); this.ready[0] = sp;
+    }
     pop(f, text, col) { this.pops.push({ x: f.x, y: f.y - 98 - (this.pops.length % 2) * 9, text, col, life: 48 }); }
     shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 8; if (B.Arena && B.Arena.ready) { const f = this.fighters; B.Arena.event('hit', a, f && f.length > 1 ? (f[0].x + f[1].x) / 2 : 600); } }   // arenas react to impacts (visual only)
     evaded(def) { if (def.state === 'ko') return; this.stats[def.side].evades++; this.pop(def, 'EVADED', '#d8d0c0'); }
     get timeLeft() { return Math.max(0, Math.ceil(this.cfg.timer - this.fightFrames / 60)); }
     step(inA, inB) {
       if (!this.startHp) this.startHp = this.fighters.map(f => f.hp / f.stats.hp);
-      this.frame++; this.updateFx(); this.fighters.forEach(f => { if (f.def.drips) this.bladeFx(f); });
+      this.frame++; this.updateFx(); this.tickFeedback(); this.fighters.forEach(f => { if (f.def.drips) this.bladeFx(f); });
       const F = this.fighters, none = B.emptyInput();
       if (this.phase === 'intro') { if (++this.pt >= 130) { this.phase = 'count'; this.pt = 0; } F.forEach((f, i) => f.update(none, F[1 - i])); return; }
       if (this.phase === 'count') {
@@ -326,7 +345,7 @@
         if (!proj && (def.x <= this.bounds.l + 20 || def.x >= this.bounds.r - 20)) att.move(-dir * 6);     // cornered: the attacker is pushed back instead
         def.hp = Math.max(1, def.hp - dmgBase * 0.1); def.st = Math.max(0, def.st - cost); def.bio = Math.min(def.stats.bio, def.bio + 3);
         S[def.side].blocks++; S[att.side].dealt += dmgBase * 0.1; S[def.side].taken += dmgBase * 0.1;
-        this.hitstop = Math.round(mv.hitstop * 0.55); this.pop(def, 'BLOCKED', '#8fb4e0'); this.sfx('block'); this.shake(1);
+        this.hitstop = Math.round(mv.hitstop * 0.55); this.pop(def, 'BLOCKED', '#8fb4e0'); this.num(def, dmgBase * 0.1 + 0.5, '#9a9a9a'); this.sfx('block'); this.shake(1);
         this.burst(cx, cy, dir, 5, '#8fb4e0', 1);
         if (def.st <= 0) def.guardBreak();
         return;
@@ -336,16 +355,20 @@
         const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; if (!proj) { att.vx = 0; att.move(-dir * 3); } S[att.side].dealt += d; S[def.side].taken += d;
         this.hitstop = Math.round(mv.hitstop * 0.6); this.pop(def, 'CARAPACE', '#c9b27a'); this.sfx('block'); this.shake(1); this.burst(cx, cy, dir, 6, '#c9b27a', 1); return;
       }
+      const interrupted = def.state === 'move' && def.moveDef && def.moveDef.active && def.seq < def.moveDef.active[0];      // hit during its startup: a counter hit
       if (def.airborne) S[def.side].airHit++;
-      if (!def.activeNow && (def.state === 'land' || (def.state === 'move' && def.moveDef && def.moveDef.active && def.seq > def.moveDef.active[1]))) S[att.side].punishes++;      // hit while the opponent was recovering from its own move
+      const punish = !def.activeNow && (def.state === 'land' || (def.state === 'move' && def.moveDef && def.moveDef.active && def.seq > def.moveDef.active[1])); if (punish) S[att.side].punishes++;      // hit while the opponent was recovering from its own move
       const scale = [1, 1, 0.85, 0.7, 0.55][Math.min(def.combo, 4)], dmg = Math.min(dmgBase * scale, def.hp);
       def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;
       def.hp = Math.max(cfg.infiniteHp[def.side] ? def.stats.hp : 0, def.hp - dmg);
+      this.comboHit(att, def, dmg); this.num(def, dmg, dmg >= 10 ? '#f5b53a' : '#f0e8d0');
+      if (interrupted) { S[att.side].counters++; this.callout('COUNTER HIT', '#ffb040', 2); } else if (punish) this.callout('PUNISH', '#f5e0a0', 1);
+      if (def.airborne && def.combo >= 2) this.callout('AIR COMBO', '#9cd0ff', 2);
       def.state = 'hit'; def.stun = Math.max(10, Math.round(mv.hitstun * Math.pow(0.82, def.combo - 1))); def.setAnim('hit');
       def.vx = dir * mv.kb * (def.combo >= K.COMBO_LIMIT ? 1.8 : 1); def.flash = 3; def.moveId = null; def.lift = 0; def.airQ = null;
       def.bio = Math.min(def.stats.bio, def.bio + dmg * 0.5); att.bio = Math.min(att.stats.bio, att.bio + (mv.bio || 0));
       const heal = (mv.heal || 0) + (mv.drain || 0);
-      if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); }
+      if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); this.num(att, h, '#7fbf8a'); }
       S[att.side].hits[kind]++; S[att.side].dealt += dmg; S[def.side].taken += dmg;
       this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
       this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : 'hit'); this.burst(cx, cy, dir, kind === 'special' ? 16 : 9, '#9c1c1c', 2);
@@ -414,7 +437,7 @@
     updateFx() {
       this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.97; if (p.y > K.GROUND + 8) { if (p.blood && !p.landed) { p.landed = 1; this.stains.push({ x: Math.round(p.x), y: K.GROUND + 3 + ((Math.random() * 9) | 0), w: p.s + 1 + ((Math.random() * 3) | 0), life: 900 }); if (this.stains.length > 70) this.stains.shift(); } p.y = K.GROUND + 8; p.vy = 0; p.vx *= 0.5; } return --p.life > 0; });
       this.stains = this.stains.filter(s => --s.life > 0);
-      this.pops = this.pops.filter(p => { p.y -= 0.25; return --p.life > 0; });
+      this.pops = this.pops.filter(p => { p.y -= p.num ? 0.45 : 0.25; return --p.life > 0; });
       if (this.shakeT > 0 && --this.shakeT === 0) this.shakeAmp = 0;
     }
   }

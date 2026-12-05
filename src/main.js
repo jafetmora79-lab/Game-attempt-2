@@ -156,6 +156,7 @@
       if (st === 'title') return 'menu'; if (st === 'lab' || st === 'extsum' || st === 'evolve' || st === 'card' || st === 'mutate' || st === 'diverge') return st === 'evolve' || st === 'mutate' ? null : 'lab'; if (st === 'hunt' || st === 'training') return 'hunt';
       if (st === 'intro') { const id = this.intro && this.intro.entry && this.intro.entry.id; return B.MUSIC['intro_' + id] ? 'intro_' + id : null; }
       if (st === 'match') { const m = this.match; if (!m || m.phase === 'intro' || m.phase === 'ko' || m.phase === 'over') return null; const k = 'pit_' + opp(); return B.MUSIC[k] ? k : 'pit_leech'; }
+      if (st === 'end') { const r = this.match && this.match.result; return r && r.winner === 0 ? 'victory' : r && r.winner === 1 ? 'defeat' : null; }      // a dark, serious result theme (it plays once)
       return null;
     }
     // ------------------------------------------------------------------ menus

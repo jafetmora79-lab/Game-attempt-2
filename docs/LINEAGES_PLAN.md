@@ -33,3 +33,5 @@ Cost basis from the ledger: skeleton-v3 custom-rig job 4-13 credits (256x156), t
 Not affordable alongside Drainage and later stages: generating everything. Recommended: generate only attack, high, low, special, hit and KO per form (about 12 jobs x 8 forms), keep idle, walk, jump, block procedural.
 
 Juggernaut idle retry (2 credits, balance 1,520): the smoke is gone and the anatomy matches, but the whole body rises about 11 px mid-cycle (a float, feet leave the ground), so it is still not usable as an idle. Frames: docs/lineage_jug_idle_try2.png. Total PixelLab spend this feature: 6 credits.
+
+Phase D trial (2 credits, balance 1,518): Juggernaut III attack via animate-with-text-v3 (reference as first and last frame) is unusable: claws vanish, swoosh arcs are invented, silhouette overlap with the base falls to 49%. Frames: docs/lineage_jug_attack_try1.png. Text-to-animation does not hold this front-facing anatomy; next candidate is animate-with-skeleton-v3 with a custom rig. Total PixelLab spend this feature: 8 credits.

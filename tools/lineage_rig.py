@@ -11,7 +11,12 @@ PARTS = {
         L_LOW=([(19, 48), (32, 48), (32, 73), (19, 73)], (27, 50)),
         L_TOP=([(15, 4), (31, 4), (31, 24), (23, 34), (15, 34)], (29, 30)),
         R_BIG=([(70, 18), (97, 18), (97, 74), (80, 74), (80, 45), (70, 45)], (71, 38)),
-        R_LOW=([(55, 48), (71, 48), (71, 74), (55, 74)], (60, 50)))}
+        R_LOW=([(55, 48), (71, 48), (71, 74), (55, 74)], (60, 50))),
+    'nm3': dict(
+        L_LOW=([(17, 40), (34, 40), (34, 78), (17, 78)], (31, 44)),
+        L_BIG=([(0, 18), (31, 18), (31, 43), (18, 43), (18, 64), (0, 64)], (32, 38)),
+        R_LOW=([(70, 31), (81, 31), (88, 46), (88, 76), (80, 76), (70, 50)], (72, 38)),
+        R_BIG=([(62, 8), (95, 8), (95, 50), (88, 50), (80, 30), (62, 36)], (66, 26)))}
 def cut(base, poly):
     m = Image.new('L', base.size, 0); ImageDraw.Draw(m).polygon(poly, fill=255); a = np.array(base); k = np.array(m) > 0
     part = a.copy(); part[~k] = 0; rest = a.copy(); rest[k] = 0; return Image.fromarray(part, 'RGBA'), Image.fromarray(rest, 'RGBA')
@@ -47,6 +52,19 @@ ATTACK = [dict(),
 def despeckle(im, minn=2):
     """drop opaque pixels with fewer than `minn` opaque 4-neighbours (cut-seam dust); body pixels always have more"""
     a = np.array(im); o = a[:, :, 3] > 0; n = np.zeros(o.shape, int); n[1:] += o[:-1]; n[:-1] += o[1:]; n[:, 1:] += o[:, :-1]; n[:, :-1] += o[:, 1:]; a[o & (n < minn)] = 0; return Image.fromarray(a, 'RGBA')
+
+MOVES_NM = {
+    # quick double slash: the near blade tucks and whips out, the lower blade follows
+    'attack': [dict(), dict(body=(1, 0, 1), L_BIG=-18, R_BIG=-4), dict(body=(2, 0, 2), L_BIG=-30, L_LOW=-8, R_BIG=-8), dict(body=(-3, 0, 1), L_BIG=34, L_LOW=14, R_BIG=-6), dict(body=(-5, 1, 0), L_BIG=42, L_LOW=18, R_BIG=-8, R_LOW=-6),
+               dict(body=(-3, 0, 1), L_BIG=16, L_LOW=8), dict(body=(-1, 0, 0), L_BIG=4)],
+    # both upper blades snap up and cut down
+    'high': [dict(), dict(body=(0, 0, 1), L_BIG=20, R_BIG=-20), dict(body=(1, 0, 2), L_BIG=48, R_BIG=-44), dict(body=(-3, 0, 1), L_BIG=10, R_BIG=-8, L_LOW=6), dict(body=(-4, 1, 0), L_BIG=-14, R_BIG=14, L_LOW=10, R_LOW=-6),
+             dict(body=(-4, 1, 0), L_BIG=-16, R_BIG=16, L_LOW=10, R_LOW=-6), dict(body=(-1, 0, 1), L_BIG=-4, R_BIG=4)],
+    # crouching sweep with the lower blades
+    'low': [dict(), dict(body=(1, 0, 3), L_LOW=-14), dict(body=(2, 1, 6), L_LOW=-24, L_BIG=-10), dict(body=(-3, 1, 5), L_LOW=34, L_BIG=8), dict(body=(-5, 1, 4), L_LOW=56, L_BIG=14, R_LOW=-10),
+            dict(body=(-5, 1, 4), L_LOW=58, L_BIG=14, R_LOW=-10), dict(body=(-2, 0, 2), L_LOW=24)],
+    'hit': [dict(body=(2, 0, 1), L_BIG=8, R_BIG=-8), dict(body=(4, 0, 2), L_BIG=16, R_BIG=-16, L_LOW=8, R_LOW=-8), dict(body=(3, 0, 1), L_BIG=8, R_BIG=-8), dict()],
+    'block': [dict(body=(0, 0, 1), L_BIG=-14, R_BIG=14), dict(body=(0, 0, 2), L_BIG=-34, R_BIG=34, L_LOW=-10, R_LOW=10), dict(body=(0, 0, 2), L_BIG=-38, R_BIG=38, L_LOW=-10, R_LOW=10)]}
 MOVES = {'jug3': {
     'attack': ATTACK,
     # both big claws rise over the body, then crash down together
@@ -58,6 +76,7 @@ MOVES = {'jug3': {
     'hit': [dict(body=(2, 0, 1), L_BIG=8, R_BIG=-8), dict(body=(4, 0, 2), L_BIG=14, R_BIG=-14, L_LOW=6, R_LOW=-6), dict(body=(3, 0, 1), L_BIG=8, R_BIG=-8), dict()],
     # both big claws fold in front of the body
     'block': [dict(body=(0, 0, 1), L_BIG=-16, R_BIG=16), dict(body=(0, 0, 2), L_BIG=-34, R_BIG=34, L_LOW=-6, R_LOW=6), dict(body=(0, 0, 2), L_BIG=-38, R_BIG=38, L_LOW=-6, R_LOW=6)]}}
+MOVES['nm3'] = MOVES_NM
 def frames(fid, name, canvas, off): return [despeckle(pose(canvas, off, PARTS[fid], s)) for s in MOVES[fid][name]]
 def attack_frames(fid, canvas, off): return frames(fid, 'attack', canvas, off)
 if __name__ == '__main__':

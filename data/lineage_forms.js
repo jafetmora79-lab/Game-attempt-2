@@ -401,7 +401,7 @@ BTK.lineageForms = {
     "frames": 7
    },
    "low": {
-    "frames": 6
+    "frames": 7
    },
    "crouch": {
     "frames": 3,
@@ -430,6 +430,9 @@ BTK.lineageForms = {
    "ko": {
     "frames": 6,
     "ticks": 7
+   },
+   "high": {
+    "frames": 7
    }
   },
   "moves": {
@@ -451,8 +454,8 @@ BTK.lineageForms = {
      2,
      2,
      2,
-     2,
-     2
+     3,
+     3
     ],
     "active": [
      3,
@@ -461,10 +464,10 @@ BTK.lineageForms = {
     "vx": [
      0,
      0,
-     0.4,
-     1.0,
-     0.8,
      0,
+     1.6,
+     2.4,
+     1.0,
      0
     ],
     "box": {
@@ -481,10 +484,10 @@ BTK.lineageForms = {
     "stamina": 7,
     "bio": 5,
     "sfx": "bite",
-    "temp": true
+    "temp": false
    },
    "high": {
-    "anim": "attack",
+    "anim": "high",
     "level": "high",
     "seq": [
      0,
@@ -496,13 +499,13 @@ BTK.lineageForms = {
      6
     ],
     "ticks": [
+     3,
+     3,
      2,
      2,
      2,
-     2,
-     2,
-     2,
-     2
+     3,
+     3
     ],
     "active": [
      3,
@@ -510,12 +513,12 @@ BTK.lineageForms = {
     ],
     "lift": [
      0,
-     2,
-     5,
-     8,
-     8,
-     5,
-     2
+     1,
+     3,
+     6,
+     6,
+     3,
+     0
     ],
     "box": {
      "x": 7,
@@ -531,7 +534,7 @@ BTK.lineageForms = {
     "stamina": 10,
     "bio": 6,
     "sfx": "whip",
-    "temp": true
+    "temp": false
    },
    "low": {
     "anim": "low",
@@ -542,26 +545,29 @@ BTK.lineageForms = {
      2,
      3,
      4,
-     5
+     5,
+     6
     ],
     "ticks": [
      2,
      2,
+     3,
      2,
      2,
-     2,
-     2
+     3,
+     3
     ],
     "active": [
-     2,
-     3
+     3,
+     4
     ],
     "vx": [
      0,
-     0.4,
-     0.8,
-     0.8,
      0,
+     0,
+     1.2,
+     1.6,
+     0.6,
      0
     ],
     "box": {
@@ -578,13 +584,13 @@ BTK.lineageForms = {
     "stamina": 9,
     "bio": 5,
     "sfx": "whip",
-    "temp": true
+    "temp": false
    }
   },
   "body": {
    "w": 93,
    "h": 76
   },
-  "temp": true
+  "temp": "partial"
  }
 };

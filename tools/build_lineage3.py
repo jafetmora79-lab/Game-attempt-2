@@ -56,10 +56,11 @@ def build(fid, c):
     mv['low'] = dict(anim='low', level='low', seq=[0, 1, 2, 3, 4, 5], ticks=[tk[2]] * 6, active=[2, 3], vx=[0, 0.4, 0.8, 0.8, 0, 0], box=dict(x=f(0.10 * bw), y=f(-0.26 * bh), w=f(reach * 1.05 - 0.10 * bw), h=f(0.26 * bh)),
                      dmg=dm[2], hitstun=c['hs'][2], blockstun=c['hs'][2] - 5, kb=c['kb'][2], hitstop=5, stamina=c['stam'][2], bio=5, sfx='whip', temp=True)
     if RIGGED:
-        mv['attack'].update(seq=list(range(9)), ticks=[3, 3, 3, 3, 2, 2, 3, 3, 4], active=[5, 6], vx=[0, 0, 0, 0, 0.8, 1.6, 0.8, 0, 0], temp=False)
-        mv['high'].update(anim='high', seq=list(range(8)), ticks=[4, 4, 4, 3, 2, 2, 4, 4], active=[4, 5], lift=[0, 1, 3, 5, 5, 2, 0, 0], temp=False)
-        mv['low'].update(anim='low', seq=list(range(8)), ticks=[3, 3, 3, 3, 2, 2, 3, 4], active=[4, 5], vx=[0, 0, 0, 0, 0.8, 1.2, 0.6, 0], temp=False)
-        for k in ('attack', 'high', 'low'): mv[k].pop('lift', None) if k != 'high' else None
+        TIM = {'jug3': dict(attack=dict(ticks=[3, 3, 3, 3, 2, 2, 3, 3, 4], active=[5, 6], vx=[0, 0, 0, 0, 0.8, 1.6, 0.8, 0, 0]), high=dict(ticks=[4, 4, 4, 3, 2, 2, 4, 4], active=[4, 5], lift=[0, 1, 3, 5, 5, 2, 0, 0]), low=dict(ticks=[3, 3, 3, 3, 2, 2, 3, 4], active=[4, 5], vx=[0, 0, 0, 0, 0.8, 1.2, 0.6, 0])),
+               'nm3': dict(attack=dict(ticks=[2, 2, 2, 2, 2, 3, 3], active=[3, 4], vx=[0, 0, 0, 1.6, 2.4, 1.0, 0]), high=dict(ticks=[3, 3, 2, 2, 2, 3, 3], active=[3, 4], lift=[0, 1, 3, 6, 6, 3, 0]), low=dict(ticks=[2, 2, 3, 2, 2, 3, 3], active=[3, 4], vx=[0, 0, 0, 1.2, 1.6, 0.6, 0]))}[fid]
+        for k, v in TIM.items():
+            n = len(S[k]); mv[k].update(v, anim=k, seq=list(range(n)), temp=False)
+            if k != 'high': mv[k].pop('lift', None)
     nfr = {k: len(v) for k, v in S.items()}; tkd = {'idle': 4, 'victory': 4, 'walk': 5, 'crouch': 3, 'jump': 5, 'block': 3, 'lowblock': 3, 'hit': 4, 'guardbreak': 8, 'ko': 7}
     anims = {k: dict(frames=v, **({'ticks': tkd[k]} if k in tkd else {}), **({'loop': True} if k in ('idle', 'walk', 'victory') else {})) for k, v in nfr.items()}
     st = dict(c['stats']); st.update(bio=100, bioStart=0)

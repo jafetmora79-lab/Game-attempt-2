@@ -40,6 +40,7 @@
     move(dx) {
       if (!dx) return 0; const b = this.bounds, o = this.m.other ? this.m.other(this) : null; let nx = clamp(this.x + dx, b.l, b.r);
       if (o) { const sep = Math.abs(nx - o.x), cur = Math.abs(this.x - o.x); if (sep > K.MAXSEP && sep > cur) nx = o.x + Math.sign(nx - o.x) * Math.max(K.MAXSEP, cur); }
+      if (this.m.solidX) nx = this.m.solidX(this, nx);            // hunting levels with terrain walls (Drainage Works)
       const d = nx - this.x; this.x = nx; return d;
     }
     /** knockback / momentum: if a wall stops the target, part of it is passed on to the attacker so nobody is trapped inside the wall */

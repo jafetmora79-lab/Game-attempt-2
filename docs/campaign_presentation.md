@@ -1,0 +1,28 @@
+# Campaign narrative, tutorial and combat presentation - delivery notes
+
+Branch `feature/campaign-presentation` (cut from `feature/championship-arenas`). Not merged. 0 PixelLab credits. Nothing published.
+
+## What was reconciled with the existing game (not rebuilt)
+The repository already had a cinematic sequencer, a terminal message system, a flag-driven tutorial, an opponent introduction screen, ability HUD, health-bar ghost segment, pop-up text, hit-stop/shake/particles, a results screen with coach advice, the three-lineage divergence screen (permanent choice, confirmation text) and the evolution sequence. These were extended, not replaced.
+
+## Completed
+| Phase | Commit | Content |
+|---|---|---|
+| C | `4850e7b` | Presentation rooms for The Spitter and Sister Vesper from the two supplied backgrounds (prepared locally to 480x270, no credits). Creature = real animated idle, 1x integer scale, facing the panel. Round, name, description, combat intelligence, signature abilities (real move names) and star ratings are drawn by the game, never baked in. Ratings are data (`ratings` on each `B.LAB.champ` entry). |
+| D | `af4ea19` | True combo tracking (`Match.cmb`, `comboHit`): only hits that land during the defender's hit-stun count; blocks, whiffs and hits after recovery never do. Combo counters (left = player, right = opponent), milestones, floating damage numbers (= real damage after armor/combo scaling; gray for chip, green for healing), one prioritised callout slot (COUNTER HIT, PUNISH, GUARD BREAK, AIR COMBO, SPECIAL READY), low-health portrait pulse. All visual: nothing feeds back into the simulation. |
+| A | `HEAD~3` area | New opening (research terminated, Voss, discovery, championship invitation, title; 35 s, skippable). Campaign story messages (Mara after the debut and Spitter, Voss's data request after lineage choice, containment warning after the Butcher, Voss vs the player after Vesper) and four optional research logs that only appear once their sector is open. |
+| B | see log | Tutorial gains the medical-station step (opening the panel completes it; nothing is bought) and Mara's first-fight briefing; saves from before these steps reconcile automatically. The Leech now has the same presentation room. |
+| E | see log | Results screen: best combo, counter hits, specials used, personal record marker (`bestCombo` saved, default 0). Ladder shows eight positions; unreachable fights read OPPONENT DATA CLASSIFIED; defeated fights collapse to compact rows. |
+| F | see log | Campaign ending (`B.Cine.defs.ending`): one cinematic for all lineages (the chamber shows the real final form; closing line and summary vary by lineage). It fires once, only after a legitimate victory over the final opponent, which is not built, so it cannot trigger today. |
+| G | see log | Developer room: "Story and presentation previews" (opening, ending, Leech/Butcher/Spitter/Vesper pre-match, combo and damage numbers, callouts, ladder). Previews never write the save. New test `tools/feedback_test.js`; narrative test updated. |
+
+## Known limitations / honest notes
+- **Combo length**: the existing stun-lock protection caps a chain at about 3-4 hits, so the SAVAGE (8) milestone is effectively unreachable. Milestones are DOUBLE HIT (2), TRIPLE HIT (3), VICIOUS (4), BRUTAL (6), SAVAGE (8); rules were not changed.
+- **Eight fights**: only six exist. Positions 5 and 6 are data hooks (`B.LAB.future`) shown as classified; never playable.
+- **Creature size** in the presentation room is 1x (192x128 Spitter) to avoid non-integer scaling; text takes the left 230 px.
+- **Not done / left as already implemented**: the 10-step tutorial is the existing flag machine plus two steps (no scripted combat-training encounter; no freeze of gameplay). Evolution, divergence and lab-upgrade presentations were already present and were not redone. Defeat screen keeps its existing coach advice. A PERFECT GUARD callout was not added (there is no timed-block mechanic). Match start/end presentation is the existing count-in and victory/defeat flow.
+- Lab ambience extras (feeding/medical reactions, new sounds) were not added in this pass.
+- Heavy hits vs light hits already differ in the existing hit-stop/shake values; no new audio was added.
+
+## Needs manual QA
+Opening cinematic pacing and text; combo counter placement with the ability HUD at small window sizes; callout readability during fast exchanges; tutorial medical step on a fresh campaign and on an old save; ladder panel at each progression state; the three presentation rooms.

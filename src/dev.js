@@ -14,6 +14,14 @@
     g.muteSfx = true; g.player = B.creatures.stage2; g.enemy = B.creatures.leechFirst; start(); fillAnims(); timing(); colText();
     ['selP', 'selO'].forEach(i => $(i).onchange = () => { g.player = B.creatures[$('selP').value]; g.enemy = B.creatures[$('selO').value]; start(); timing(); colText(); });
     $('selArena') && ($('selArena').onchange = start); $('preVesper') && ($('preVesper').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'vesper'); g.introSeen = {}; const d = B.creatures[e.creature]; Promise.all([B.Arena.use('hollow'), B.Render.loadOpponent(d, e)]).then(() => g.beginIntro(e)); }); $('preSpitter') && ($('preSpitter').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'spitter'); g.introSeen = {}; const d = B.creatures[e.creature]; Promise.all([B.Arena.use('corrosion'), B.Render.loadOpponent(d, e)]).then(() => g.beginIntro(e)); });
+    B.PREVIEW = true;      // previews never write the campaign save
+    const pre = id => { const e = B.LAB.champ.find(x => x.id === id), d = B.creatures[e.creature]; g.introSeen = {}; Promise.all([B.Render.loadOpponent(d, e), B.Render.loadIntroArt(e), e.arena && B.Arena ? B.Arena.use(e.arena) : null]).then(() => g.beginIntro(e)); };
+    $('preLeech') && ($('preLeech').onclick = () => pre('leech')); $('preButcher') && ($('preButcher').onclick = () => pre('butcher'));
+    $('pvIntro') && ($('pvIntro').onclick = () => g.beginCine('intro', () => start())); $('pvEnding') && ($('pvEnding').onclick = () => g.beginCine('ending', () => start()));
+    const hit = n => { const m = g.match; if (!m || g.state === 'cine') return; const a = m.fighters[0], d = m.fighters[1], mv = a.def.moves.attack, box = { x: d.x - 10, y: d.y - 60, w: 20, h: 40 }; a.moveId = 'attack'; for (let i = 0; i < n; i++) m.strike(a, d, mv, box, box, null); };
+    $('pvCombo') && ($('pvCombo').onclick = () => { start(); const w = setInterval(() => { if (g.match && g.match.phase === 'fight') { clearInterval(w); hit(3); } }, 100); });
+    $('pvCallouts') && ($('pvCallouts').onclick = () => { const m = g.match; if (!m) return; ['COUNTER HIT', 'PUNISH', 'GUARD BREAK', 'AIR COMBO', 'SPECIAL READY'].forEach((t, i) => setTimeout(() => m.callout(t, '#ffb040', i), i * 700)); });
+    $('pvLadder') && ($('pvLadder').onclick = () => { B.Lab.enter(g); B.Lab.ui.open = 'terminal'; B.Lab.ui.tab.terminal = 'champ'; });
     $('reset').onclick = start; addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') start(); });
     document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => setMode(r.value));
     $('diff').onchange = () => { if (g.ai) g.ai.set($('diff').value); };

@@ -57,7 +57,7 @@
       const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
       this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); });
     }
-    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
+    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => this.toLab()); } }      // the campaign ending plays once, on the way back to the lab after the final victory
     toTitle() { if (B.Arena) B.Arena.stop(); this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (B.Lineage.divergenceOpen() && L.evoStatus().ok) { L.ui.open = null; B.Lineage.begin(this); return; } if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
@@ -79,7 +79,7 @@
       this.launchFight(entry);
     }
     launchFight(entry) {
-      const d = this.S(), L = B.Lab; this.fightEntry = entry; if (entry.id === 'leech' && B.Tutorial) B.Tutorial.mark(d, 'briefed');
+      const d = this.S(), L = B.Lab; this.fightEntry = entry; if (entry.id === 'leech' && B.Tutorial && !B.PREVIEW) B.Tutorial.mark(d, 'briefed');
       const go = () => { this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
         this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele(); };
       if (entry.arena && B.Arena) B.Arena.use(entry.arena).then(go); else go();      // an entry with its own arena (data/arenas.js) loads it before the fight starts
@@ -92,6 +92,7 @@
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
+      if (won && e.final && !d.ending) { d.ending = 1; this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
       this.newRecord = false; if (st.combo >= 2 && st.combo > (d.bestCombo || 0)) { d.bestCombo = st.combo; this.newRecord = true; }      // personal record kept in the save (default 0 for old saves)
       d.bestHit = Math.max(d.bestHit || 0, Math.round(st.comboDmg || 0));
       B.Save.save(); B.sound(won ? 'victory' : 'defeat');

@@ -80,6 +80,7 @@
       if (this.scene === 'menu' || this.scene === 'cine') { if (now >= (this.beatAt || 0)) { this.beat(this.scene === 'menu' ? 0.07 : 0.1, 'amb'); this.beatAt = now + 1.05; } }
       if (now < this.nextEv) return; const R = Math.random, s = this.scene; let gap = 4 + R() * 7;
       if (s === 'lab') { const k = R(); if (k < 0.3) this.play('drip'); else if (k < 0.55) this.play('buzz'); else if (k < 0.8) this.play('steam'); else this.play('bubbles'); gap = 3 + R() * 6; }
+      else if (s === 'hunt' && this.sector === 'drain') { const k = R(); if (k < 0.34) this.play('drip'); else if (k < 0.6) this.play('waterLap'); else if (k < 0.8) this.play('pumpThrum'); else if (k < 0.92) this.play('pipeTick'); else this.play('steam'); gap = 2.5 + R() * 5; }
       else if (s === 'hunt') { const k = R(); if (k < 0.25) this.play('creak'); else if (k < 0.5) this.play('drip'); else if (k < 0.75) this.play('distant'); else this.play('clank'); gap = 4 + R() * 8; }
       else if (s === 'pit') { const k = R(); if (k < 0.5) this.swell(1.8 + R(), 0.05, 380, 650, 0, 'amb'); else if (k < 0.8) this.play('clank'); else this.play('steam'); gap = 3 + R() * 6; }
       else if (s === 'menu') { if (R() < 0.5) this.play('creak'); else this.play('distant'); gap = 7 + R() * 9; }
@@ -162,6 +163,15 @@
         case 'drip': this.tone(1800 + R() * 600, 700, 0.07, 'sine', 0.05, 0, 'amb'); this.tone(900, 500, 0.05, 'sine', 0.025, 0.09, 'amb'); break;
         case 'buzz': this.tone(100, 100, 0.35, 'sawtooth', 0.03, 0, 'amb'); this.noise(0.3, 0.05, 2600, 0, 4, 'amb'); break;
         case 'steam': this.swell(1.1, 0.07, 3200, 2200, 0, 'amb', 0.15); break;
+        // ---- drainage works (quiet, wet, mechanical)
+        case 'waterLap': this.swell(1.6, 0.05, 500, 260, 0, 'amb', 0.4); this.tone(90 + R() * 30, 70, 0.5, 'sine', 0.03, 0.1); break;
+        case 'pumpThrum': this.tone(48, 46, 2.4, 'sine', 0.06); this.tone(96, 92, 2.4, 'triangle', 0.025); this.swell(2.4, 0.03, 180, 120, 0, 'amb', 0.5); break;
+        case 'pipeTick': this.tone(260 + R() * 80, 210, 0.07, 'square', 0.025); this.tone(130, 110, 0.18, 'sine', 0.03, 0.05); break;
+        case 'splash': this.noise(0.22, 0.28, 900, 0, 0.5); this.tone(220, 90, 0.16, 'sine', 0.1); this.swell(0.4, 0.1, 1800, 500, 0, 'sfx', 0.2); break;
+        case 'toxTick': this.tone(520, 330, 0.07, 'sine', 0.05); this.noise(0.08, 0.1, 2400); break;
+        case 'steamWarn': this.swell(1.0, 0.09, 1400, 3200, 0, 'sfx', 0.95); this.tone(880, 880, 0.08, 'square', 0.025); this.tone(880, 880, 0.08, 'square', 0.025, 0.4); this.tone(880, 880, 0.08, 'square', 0.025, 0.8); break;
+        case 'steamBurst': this.noise(0.85, 0.5, 3600, 0, 0.18); this.swell(0.85, 0.28, 4200, 1500, 0, 'sfx', 0.08); this.tone(70, 40, 0.5, 'sine', 0.18); break;
+        case 'exitAlarm': this.tone(660, 660, 0.12, 'square', 0.05); this.tone(990, 990, 0.12, 'square', 0.05, 0.16); break;
         case 'bubbles': for (let i = 0; i < 6; i++) this.tone(300 + R() * 500, 600 + R() * 500, 0.06, 'sine', 0.03, i * 0.09 + R() * 0.05, 'amb'); break;
         case 'creak': { const f = 160 + R() * 120; this.tone(f, f * (0.7 + R() * 0.5), 0.5 + R() * 0.4, 'sawtooth', 0.02, 0, 'amb'); this.noise(0.4, 0.015, 900, 0.05, 6, 'amb'); break; }
         case 'distant': { const f = 70 + R() * 70, d = 0.7 + R() * 0.6; this.tone(f * 1.6, f * 0.8, d, 'sawtooth', 0.025, 0, 'amb'); this.tone(f * 2.4, f * 1.1, d, 'square', 0.01, 0.04, 'amb'); this.noise(d, 0.025, 300, 0, 1, 'amb'); break; }

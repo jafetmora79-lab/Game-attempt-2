@@ -29,7 +29,7 @@
       this.diff = opts.diff || 1; this.lootMul = opts.lootMul != null ? opts.lootMul : 1; this.stage = opts.stage || 1; this.pending = []; this.waveState = level.waves.map(() => ({ started: false, spawned: 0, cleared: false })); this.harvested = {}; this.harvest = null;
       this.sold = 0; this.ko = null; this.koCount = 0; this.extracted = false; this.contractDone = false; this.contract = opts.contract ? Object.assign({}, opts.contract) : null; this.cprog = 0; this.mat = {}; this.hitSet = new Set(); this.ambientT = 0; this.motes = [];
       for (let i = 0; i < 14; i++) this.motes.push({ x: Math.random() * K.W, y: Math.random() * K.H, vx: 0.05 + Math.random() * 0.1, vy: -0.03 - Math.random() * 0.05 });
-      this.platforms = level.platforms.map(p => { const r = B.activeAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
+      this.platforms = level.platforms.map(p => { const r = p.w ? [0, 0, p.w, 0] : B.activeAtlas.rects.terrain[p.sprite]; return { id: p.id, x0: p.x + 3, x1: p.x + r[2] - 3, top: level.ground - p.h, sprite: p.sprite, x: p.x, w: r[2], h: p.h }; });
       // decks laid end to end are one continuous walkway: close the inset gaps so walking along them never drops you through a seam
       this.platforms.slice().sort((a, b) => a.x0 - b.x0).forEach((p, i, arr) => { const q = arr.slice(i + 1).find(o => o.top === p.top && o.x0 - p.x1 < 16 && o.x0 >= p.x0); if (q && q.x0 > p.x1) { const m = Math.round((p.x1 + q.x0) / 2); p.x1 = m; q.x0 = m; } });
       const surf = id => id === 'floor' ? level.ground : (this.platforms.find(p => p.id === id) || {}).top;
@@ -39,8 +39,8 @@
       this.brk = (level.breakables || []).map(b => Object.assign({ hpNow: b.hp, dead: false, flash: 0 }, b)); this.stat = { smashed: 0, rare: 0, kills: 0 };
       this.f = new B.Fighter(def, 0, this); this.fighters = [this.f]; this.f.state = 'idle'; this.f.x = opts.x || level.start.x; this.f.facing = 1; this.f.bio = 0;
       const sm = this.f.startMove.bind(this.f); this.f.startMove = id => { sm(id); this.hitSet = new Set(); };
-      this.cam = new HuntCamera(level); this.cam.snap(this.f); this.target = { x: 0, y: K.GROUND, state: 'idle' };
-      this.say('HUNT THE CONTAINMENT BREACH - ' + level.name, 220);
+      this.cam = new HuntCamera(level); this.cam.snap(this.f); if (level.openAtStart) this.openGate(true); if (B.Audio) B.Audio.sector = level.renderer === 'drain' ? 'drain' : null; this.target = { x: 0, y: K.GROUND, state: 'idle' };
+      this.say(level.quiet ? level.name + ' - NO HOSTILES DETECTED. FIND THE EMERGENCY EXTRACTION' : 'HUNT THE CONTAINMENT BREACH - ' + level.name, 220);
     }
     on(n, f) { (this.listeners[n] = this.listeners[n] || []).push(f); } emit(n, ...a) { (this.listeners[n] || []).forEach(f => f(...a)); }
     sfx(n, v) { this.emit('sfx', n, v); }
@@ -181,14 +181,14 @@
       const cx = this.cam.ix, t = this.frame;
       if (t % 7 === 0) this.lv.props.forEach(p => { if (p.sample && Math.abs(this.propX(p) - cx - 240) < 300) this.particles.push({ x: this.propX(p) + (Math.random() - 0.5) * 22, y: this.lv.ground - 20 - Math.random() * 14, vx: 0, vy: -0.45, life: 36 + Math.random() * 20, col: 'rgba(190,255,200,0.75)', s: 1, bubble: true }); });
       if (t % 5 === 0) (this.lv.steam || []).forEach(s => { if (Math.abs(s.x - cx - 240) < 300 && (Math.floor(t / 140 + s.x) % 3 === 0)) this.particles.push({ x: s.x + (Math.random() - 0.5) * 4, y: s.y, vx: 0.1 + Math.random() * 0.2, vy: -0.5 - Math.random() * 0.3, life: 30 + Math.random() * 20, col: 'rgba(200,225,205,0.35)', s: 2, bubble: true }); });
-      if (t % 420 === 0) this.sfx('hum'); if (t % 1100 === 700) this.sfx('growl'); if (t % 900 === 450 && this.lv.steam) this.sfx('steam');
+      if (!this.lv.quiet) { if (t % 420 === 0) this.sfx('hum'); if (t % 1100 === 700) this.sfx('growl'); if (t % 900 === 450 && this.lv.steam) this.sfx('steam'); }
       if (['walk'].includes(this.f.state) && t % 17 === 0 && this.f.y >= this.lv.ground - 40) this.sfx('step');
     }
     step(inp) {
       this.frame++; const f = this.f;
       this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; if (!p.bubble) { p.vy += 0.2; p.vx *= 0.97; } return --p.life > 0; });
       this.pops = this.pops.filter(p => { p.y -= 0.25; return --p.life > 0; }); if (this.shakeT > 0 && --this.shakeT === 0) this.shakeAmp = 0; if (this.notice.t > 0) this.notice.t--;
-      this.lv.props.forEach(p => { if (p.open > 0) p.open--; }); this.ambient();
+      this.lv.props.forEach(p => { if (p.open > 0) p.open--; }); this.ambient(); if (this.lv.hazards && this.lv.hazards.length && this.stepHazards) this.stepHazards();
       if (this.hitstop > 0) { this.hitstop--; return; }
       if (this.ko) { f.update(B.emptyInput(), this.target); this.enemies.forEach(e => e.step(this, { x: f.x + 9999, y: f.y })); if (++this.ko.t >= CFG.koTicks) this.rescue(); this.cam.update(f); return; }
       if (this.drop > 0) this.drop--;
@@ -245,6 +245,7 @@
     [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(([dx, dy]) => g.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], 2 + dx, 2 + dy, r[2], r[3])); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return (OUT[k] = c); };
   const glow = (ctx, x, y, rx, ry, rgb, a) => { for (let i = 3; i >= 1; i--) { ctx.fillStyle = `rgba(${rgb},${(a / 3).toFixed(3)})`; ctx.fillRect(Math.round(x - rx * i / 3), Math.round(y - ry * i / 3), Math.round(rx * 2 * i / 3), Math.round(ry * 2 * i / 3)); } };
   R.huntScene = function (ctx, h, t, o) {
+    if (h.lv.renderer === 'drain' && R.drainScene) return R.drainScene(ctx, h, t, o);
     o = o || {}; const lv = h.lv, cam = h.cam, cx = cam.ix, cy = cam.iy, L = R.hunt.layers, P = lv.parallax;
     ctx.fillStyle = '#0c2619'; ctx.fillRect(0, 0, K.W, K.H);
     if (L[0]) { strip(ctx, R.fFar, P.far, cam, 0); const oy = Math.round(-cam.y * P.far) + R.fFar.height; if (oy < K.H) { ctx.fillStyle = '#0c3326'; ctx.fillRect(0, oy, K.W, K.H - oy); } ctx.fillStyle = 'rgba(10,22,20,0.50)'; ctx.fillRect(0, 0, K.W, K.H); }       // distant hall: darker and greyer

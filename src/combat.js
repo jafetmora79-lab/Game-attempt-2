@@ -258,12 +258,12 @@
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
     /** FEEDBACK LAYER (visual only, never feeds back into the simulation): floating numbers, one prioritised callout slot, and the true combo tracker */
     num(f, v, col) { if (v < 1) return; const n = Math.round(v); this.pops.push({ x: f.x + ((this.frame * 7) % 17) - 8, y: f.y - 84, text: String(n), col, life: 34, num: true }); }
-    callout(text, col, pri) { const c = this.call; if (c && c.life > 14 && c.pri > pri) return; this.call = { text, col, pri, life: 52, max: 52 }; }
+    callout(text, col, pri) { const c = this.call; if (c && c.life > 14 && c.pri > pri) return; if (text === 'COUNTER HIT') this.sfx('counter'); else if (text === 'SPECIAL READY') this.sfx('ready'); this.call = { text, col, pri, life: 52, max: 52 }; }
     /** a REAL combo: each hit that lands while the defender is still in hit-stun from the previous one (def.combo > 1); the chain is capped by the existing stun-lock protection */
     comboHit(att, def, dmg) {
       const c = this.cmb[att.side], S = this.stats[att.side];
       if (def.combo <= 1) { c.n = 0; c.dmg = 0; }
-      c.n++; c.dmg += dmg; c.hold = 0; c.bump = 6; c.hi = Math.max(c.hi, c.n);
+      c.n++; c.dmg += dmg; c.hold = 0; c.bump = 6; c.hi = Math.max(c.hi, c.n); if (c.n >= 2) this.sfx(c.n >= 4 ? 'combo4' : c.n === 3 ? 'combo3' : 'combo2');
       if (c.n >= 2) { S.comboHits++; if (c.n > S.combo || (c.n === S.combo && c.dmg > S.comboDmg)) { S.combo = c.n; S.comboDmg = c.dmg; } }
     }
     tickFeedback() {

@@ -95,7 +95,7 @@
       if (won && e.final && !d.ending) { d.ending = 1; this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
       this.newRecord = false; if (st.combo >= 2 && st.combo > (d.bestCombo || 0)) { d.bestCombo = st.combo; this.newRecord = true; }      // personal record kept in the save (default 0 for old saves)
       d.bestHit = Math.max(d.bestHit || 0, Math.round(st.comboDmg || 0));
-      B.Save.save(); B.sound(won ? 'victory' : 'defeat');
+      B.Save.save(); B.sound(won ? 'victory' : 'defeat'); if (this.newRecord) setTimeout(() => B.sound('record'), 900);
     }
     newMatch(opts) {
       this.rewarded = false; if (!(opts && opts.story)) { this.mode = 'free'; if (B.Arena) B.Arena.stop(); }      // only a championship fight with its own arena keeps it

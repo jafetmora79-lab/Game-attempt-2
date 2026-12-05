@@ -21,8 +21,8 @@ The repository already had a cinematic sequencer, a terminal message system, a f
 - **Eight fights**: only six exist. Positions 5 and 6 are data hooks (`B.LAB.future`) shown as classified; never playable.
 - **Creature size** in the presentation room is 1x (192x128 Spitter) to avoid non-integer scaling; text takes the left 230 px.
 - **Not done / left as already implemented**: the 10-step tutorial is the existing flag machine plus two steps (no scripted combat-training encounter; no freeze of gameplay). Evolution, divergence and lab-upgrade presentations were already present and were not redone. Defeat screen keeps its existing coach advice. A PERFECT GUARD callout was not added (there is no timed-block mechanic). Match start/end presentation is the existing count-in and victory/defeat flow.
-- Lab ambience extras (feeding/medical reactions, new sounds) were not added in this pass.
-- Heavy hits vs light hits already differ in the existing hit-stop/shake values; no new audio was added.
+- Lab ambience extras (feeding/medical reactions) and the scripted combat-training encounter are still not done.
+- New sounds (locally synthesised, no assets): combo steps (2/3/4+), counter hit, special ready, new record. Heavy vs light hits already differ in the existing hit-stop/shake values.
 
 ## Needs manual QA
 Opening cinematic pacing and text; combo counter placement with the ability HUD at small window sizes; callout readability during fast exchanges; tutorial medical step on a fresh campaign and on an old save; ladder panel at each progression state; the three presentation rooms.

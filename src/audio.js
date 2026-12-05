@@ -164,6 +164,12 @@
         case 'evoSparkle': this.tone(1800 + R() * 2400, 2600 + R() * 1600, 0.22, 'sine', 0.045); break;
         case 'evoStart': this.beat(0.35); this.swell(2.4, 0.3, 90, 600, 0, 'sfx', 0.9); this.tone(60, 160, 2.2, 'sawtooth', 0.12); break;
         case 'evolve': this.noise(0.5, 0.8, 600, 0, 0.5); this.tone(50, 30, 1.4, 'sine', 0.5); this.tone(110, 110, 2.4, 'sawtooth', 0.08, 0.1); this.tone(165, 165, 2.4, 'triangle', 0.1, 0.1); this.tone(220, 220, 2.6, 'triangle', 0.11, 0.1); this.tone(330, 330, 2.8, 'sine', 0.1, 0.35); this.tone(495, 495, 3, 'sine', 0.08, 0.6); this.swell(1.6, 0.25, 4000, 600, 0.05, 'sfx', 0.15); break;
+        case 'combo2': this.tone(330, 440, 0.07, 'triangle', 0.16); break;
+        case 'combo3': this.tone(330, 440, 0.06, 'triangle', 0.16); this.tone(440, 560, 0.08, 'triangle', 0.16, 0.06); break;
+        case 'combo4': this.tone(330, 440, 0.06, 'triangle', 0.16); this.tone(440, 560, 0.06, 'triangle', 0.16, 0.06); this.tone(560, 740, 0.12, 'sawtooth', 0.12, 0.12); this.noise(0.1, 0.4, 900, 0.12); break;
+        case 'counter': this.noise(0.06, 0.6, 3000, 0, 4); this.tone(700, 240, 0.12, 'square', 0.14); break;
+        case 'ready': this.tone(620, 620, 0.06, 'sine', 0.12); this.tone(930, 930, 0.1, 'sine', 0.1, 0.07); break;
+        case 'record': this.tone(520, 520, 0.1, 'triangle', 0.14); this.tone(660, 660, 0.1, 'triangle', 0.14, 0.1); this.tone(880, 880, 0.3, 'triangle', 0.14, 0.2); break;
         case 'msg': this.tone(1040, 1040, 0.05, 'square', 0.1); this.tone(1560, 1560, 0.07, 'square', 0.08, 0.07); break;
         case 'invite': for (let i = 0; i < 3; i++) this.tone(900 + i * 220, 900 + i * 220, 0.1, 'square', 0.1, i * 0.12); this.tone(1320, 1320, 0.5, 'triangle', 0.1, 0.4); break;
         case 'victory': [262, 330, 392, 523].forEach((f, i) => { this.tone(f, f, 0.5, 'sawtooth', 0.09, i * 0.14); this.tone(f * 1.5, f * 1.5, 0.5, 'triangle', 0.06, i * 0.14); }); this.crowd('roar'); break;

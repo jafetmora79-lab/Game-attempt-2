@@ -5,7 +5,7 @@
   const g = window.game = new B.Game($('c'), { scale: 2, startState: 'match', onReady: () => R2().loadOpponent(B.creatures.butcher, B.LAB.champ.find(e => e.id === 'butcher')).then(ready) });
   function R2() { return B.Render; }
   g.boot(); B.Save.save = () => {};   // the developer room never writes the campaign save
-  const ids = B.FORM_ORDER.concat(['leech', 'leechFirst', 'butcher', 'jug3', 'nm3']); let mode = 'train';
+  const ids = B.FORM_ORDER.concat(['leech', 'leechFirst', 'butcher', 'jug3', 'jug4', 'jug5', 'jug6', 'nm3', 'nm4', 'nm5', 'nm6']); let mode = 'train';
   const V = { f: null, playing: true, acc: 0, tick: 0, orig: {} };
   function fill(sel, vals, cur) { sel.innerHTML = ''; vals.forEach(v => { const o = document.createElement('option'); o.textContent = v; o.value = v; if (v === cur) o.selected = true; sel.appendChild(o); }); }
   const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src + '?v=' + B.VERSION; });

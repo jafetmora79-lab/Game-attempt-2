@@ -25,6 +25,12 @@
     stage4: { stats: { speed: 1.22, backSpeed: 0.95, jumpV: 6.2, jumpCost: 11, staminaRegen: 0.12, blockDrain: 0.1, armor: 0.08, landLag: 6 }, tag: 'ARMORED: natural armor, cheap guard; slow, heavy, short of breath' },
     jug3: { stats: { landLag: 6 }, moveStamina: { attack: 1 }, tag: 'JUGGERNAUT: heavy armour and Carapace Guard; slow and short-reaching' },
     nm3: { stats: { landLag: 3 }, tag: 'NIGHTMARE: fast, aerial and Predatory Dash; fragile' },
+    jug4: { stats: { landLag: 6 }, moveStamina: { attack: 1 }, tag: 'JUGGERNAUT: armoured; Seismic Slam shakes the floor' },
+    jug5: { stats: { landLag: 6 }, moveStamina: { attack: 1, high: 1, low: 1 }, tag: 'JUGGERNAUT: heavier armour; Bone Breaker wrecks guards' },
+    jug6: { stats: { landLag: 7 }, moveStamina: { attack: 2, high: 2, low: 2 }, tag: 'JUGGERNAUT: living fortress; nearly immovable, slow to turn' },
+    nm4: { stats: { landLag: 3 }, tag: 'NIGHTMARE: Aerial Rend leaps over low attacks' },
+    nm5: { stats: { landLag: 3 }, tag: 'NIGHTMARE: Phantom Strike slips through attacks' },
+    nm6: { stats: { landLag: 3 }, tag: 'NIGHTMARE: winged apex; Apex Predator feeds on its prey' },
     stage5: { stats: { staminaRegen: 0.12, jumpCost: 9, landLag: 5 }, moveStamina: { attack: 2, high: 2, low: 2 }, tag: 'APEX: most health and reach; every swing costs more stamina' }
   };
   B.tuneDef = def => {
@@ -299,6 +305,8 @@
       if (hbs.some(hb => wb.x < hb.x + hb.w && wb.x + wb.w > hb.x)) att.moveNear = true;
       const hb = hbs.find(h => overlap(wb, h));
       if (def.state === 'ko' || def.invuln > 0 || !hb) return;
+      const ph = def.state === 'move' && def.moveDef && def.moveDef.phase;       // PHANTOM STRIKE: out of phase, attacks pass through
+      if (ph && def.seq >= ph[0] && def.seq <= ph[1]) return;
       att.moveHit = true;
       const cfg = this.cfg, dir = att.facing, id = att.moveId;
       const blocking = (def.state === 'block' || def.state === 'blockstun') && def.y >= def.ground - 0.01;
@@ -319,7 +327,7 @@
       }
       const cp = def.state === 'move' && def.moveDef && def.moveDef.carapace;       // CARAPACE GUARD: the shell absorbs hits without flinching
       if (cp && def.seq >= cp[0] && def.seq <= cp[1]) {
-        const d = Math.min(dmgBase * 0.35, Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; att.vx = 0; att.move(-dir * 3); S[att.side].dealt += d; S[def.side].taken += d;
+        const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; att.vx = 0; att.move(-dir * 3); S[att.side].dealt += d; S[def.side].taken += d;
         this.hitstop = Math.round(mv.hitstop * 0.6); this.pop(def, 'CARAPACE', '#c9b27a'); this.sfx('block'); this.shake(1); this.burst(cx, cy, dir, 6, '#c9b27a', 1); return;
       }
       if (def.airborne) S[def.side].airHit++;

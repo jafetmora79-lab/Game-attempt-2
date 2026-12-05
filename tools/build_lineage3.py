@@ -9,13 +9,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_sprites as bs
 from build_forms import save_sheet, profile, plant
 import lineage_rig as rig
+def _j(st, hp, stam, spd, back, jv, arm, jc, bd, dmg, reach, ab, name):
+    return dict(src='juggernaut', stage=st, fam='jug', name='STAGE %s - JUGGERNAUT' % ('', '', '', 'III', 'IV', 'V', 'VI')[st], short='JUG ' + ('', '', '', 'III', 'IV', 'V', 'VI')[st], amp=0.030, sway=0.4, bob=1,
+                stats=dict(hp=hp, stamina=stam, speed=spd, backSpeed=back, jumpV=jv, armor=arm, jumpCost=jc, staminaRegen=0.13, blockDrain=bd, gravity=0.45),
+                dmg=dmg, reach=reach, tk=(3, 4, 4), hs=(16, 20, 18), kb=(2.3, 3.0, 2.6), stam=(10 + st - 3, 14 + st - 3, 13 + st - 3), abil=ab)
+def _n(st, hp, stam, spd, back, jv, jc, bd, dmg, reach, ab, sway=1.2):
+    return dict(src='nightmare', stage=st, fam='nm', name='STAGE %s - NIGHTMARE' % ('', '', '', 'III', 'IV', 'V', 'VI')[st], short='NTM ' + ('', '', '', 'III', 'IV', 'V', 'VI')[st], amp=0.050, sway=sway, bob=2,
+                stats=dict(hp=hp, stamina=stam, speed=spd, backSpeed=back, jumpV=jv, armor=0.0, jumpCost=jc, staminaRegen=0.14 + 0.005 * (st - 3), blockDrain=bd, gravity=0.36),
+                dmg=dmg, reach=reach, tk=(2, 2, 2), hs=(13, 17, 15), kb=(1.7, 2.2, 2.0), stam=(7 + (st - 3) // 2, 10 + (st - 3) // 2, 9 + (st - 3) // 2), abil=ab)
 LIN = {
-    'jug3': dict(src='juggernaut', name='STAGE III - JUGGERNAUT', short='JUG III', amp=0.030, sway=0.4, bob=1,
-                 stats=dict(hp=100, stamina=96, speed=1.10, backSpeed=0.90, jumpV=5.9, armor=0.10, jumpCost=11, staminaRegen=0.13, blockDrain=0.10, gravity=0.45),
-                 dmg=(6, 9, 8), reach=0.52, tk=(3, 4, 4), hs=(16, 20, 18), kb=(2.3, 3.0, 2.6), stam=(10, 14, 13)),
-    'nm3': dict(src='nightmare', name='STAGE III - NIGHTMARE', short='NTM III', amp=0.050, sway=1.2, bob=2,
-                stats=dict(hp=68, stamina=90, speed=1.62, backSpeed=1.32, jumpV=7.7, armor=0.0, jumpCost=7, staminaRegen=0.14, blockDrain=0.17, gravity=0.36),
-                dmg=(4, 6, 5), reach=0.78, tk=(2, 2, 2), hs=(13, 17, 15), kb=(1.7, 2.2, 2.0), stam=(7, 10, 9))}
+    'jug3': _j(3, 100, 96, 1.10, .90, 5.9, .10, 11, .10, (6, 9, 8), .52, ['CARAPACE GUARD'], ''),
+    'jug4': _j(4, 125, 100, 1.12, .92, 5.9, .12, 11, .09, (7, 10, 9), .52, ['CARAPACE GUARD', 'SEISMIC SLAM'], ''),
+    'jug5': _j(5, 150, 104, 1.14, .94, 6.0, .15, 11, .08, (8, 11, 10), .50, ['SEISMIC SLAM', 'BONE BREAKER'], ''),
+    'jug6': _j(6, 175, 108, 1.16, .96, 6.0, .18, 12, .07, (9, 13, 11), .42, ['BONE BREAKER', 'LIVING FORTRESS'], ''),
+    'nm3': _n(3, 68, 90, 1.62, 1.32, 7.7, 7, .17, (4, 6, 5), .78, ['PREDATORY DASH']),
+    'nm4': _n(4, 80, 94, 1.70, 1.38, 7.9, 7, .17, (5, 7, 6), .75, ['PREDATORY DASH', 'AERIAL REND']),
+    'nm5': _n(5, 90, 98, 1.80, 1.45, 8.1, 7, .16, (6, 8, 7), .68, ['AERIAL REND', 'PHANTOM STRIKE']),
+    'nm6': _n(6, 100, 104, 1.95, 1.60, 8.4, 7, .17, (7, 10, 8), .52, ['PHANTOM STRIKE', 'APEX PREDATOR'], 1.6)}
 def lean(im, dx, rows):
     """whole-pixel horizontal lean of the upper part of the body (feet stay planted); no resampling"""
     a = np.asarray(im).copy(); ys = np.where(a[:, :, 3].any(1))[0]; top, bot = ys.min(), ys.max()
@@ -24,8 +34,8 @@ def lean(im, dx, rows):
         if s: a[y] = np.roll(a[y], s, axis=0)
     return Image.fromarray(a, 'RGBA')
 def build(fid, c):
-    base = Image.open(f"assets/source/lineages/{c['src']}_III_exact.png").convert('RGBA'); bb = base.getchannel('A').getbbox(); base = base.crop(bb)
-    bw, bh = base.size; cw, ch = bw + 24, bh + 12; ax, ay = cw // 2, ch - 4
+    base = Image.open(f"assets/source/lineages/{c['src']}_{'III' if c['stage'] == 3 else c['stage']}_exact.png").convert('RGBA'); bb = base.getchannel('A').getbbox(); base = base.crop(bb)
+    bw, bh = base.size; px, pt, pb = rig.PAD.get(fid, (12, 8, 0)); cw, ch = bw + 2 * px, bh + pt + 4 + pb; ax, ay = cw // 2, ch - 4 - pb
     cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0)); cv.alpha_composite(base, (ax - bw // 2, ay - bh)); h = bh
     rd = lambda im, fr: bs.rowdrop(im, max(1, round(fr * h)), 0.15, 0.2)
     S = {}
@@ -40,10 +50,12 @@ def build(fid, c):
     S['hit'] = [lean(rd(cv, .05), -3, 0), lean(rd(cv, .10), -4, 0), lean(rd(cv, .08), -2, 0), cv]
     S['guardbreak'] = [rd(cv, .10), rd(cv, .20), rd(cv, .20), rd(cv, .10)]
     S['ko'] = [rd(cv, .08), rd(cv, .18), rd(cv, .30), rd(cv, .40), rd(cv, .45), rd(cv, .45)]
-    RIGGED = fid in rig.MOVES
+    RIGGED = fid in rig.MOVES and fid in rig.PARTS
     if RIGGED:
         off = (ax - bw // 2, ay - bh)
-        for nm in rig.MOVES[fid]: S[nm] = rig.frames(fid, nm, cv, off)
+        for nm in rig.MOVES[fid]:
+            if nm != 'special1': S[nm] = rig.frames(fid, nm, cv, off)
+        for slot, ab in zip(('special1', 'special2'), c['abil']): S[slot] = rig.frames_spec(fid, rig.winged(rig._soft(rig.ABIL[ab], 0.55), lambda i, n: 14 if 2 <= i <= 5 else 4) if fid == 'nm6' else rig.ABIL[ab], cv, off)
     d = f'assets/sprites/{fid}/'
     for k, fr in S.items(): save_sheet(d + k + '.png', fr, (cw, ch))
     m = dict(bw=bw, bh=bh); f = lambda v: int(round(v)); reach = max(c['reach'] * bw, 22); dm = c['dmg']; tk = c['tk']
@@ -57,20 +69,27 @@ def build(fid, c):
                      dmg=dm[2], hitstun=c['hs'][2], blockstun=c['hs'][2] - 5, kb=c['kb'][2], hitstop=5, stamina=c['stam'][2], bio=5, sfx='whip', temp=True)
     if RIGGED:
         TIM = {'jug3': dict(attack=dict(ticks=[3, 3, 3, 3, 2, 2, 3, 3, 4], active=[5, 6], vx=[0, 0, 0, 0, 0.8, 1.6, 0.8, 0, 0]), high=dict(ticks=[4, 4, 4, 3, 2, 2, 4, 4], active=[4, 5], lift=[0, 1, 3, 5, 5, 2, 0, 0]), low=dict(ticks=[3, 3, 3, 3, 2, 2, 3, 4], active=[4, 5], vx=[0, 0, 0, 0, 0.8, 1.2, 0.6, 0])),
-               'nm3': dict(attack=dict(ticks=[2, 2, 2, 2, 2, 3, 3], active=[3, 4], vx=[0, 0, 0, 1.6, 2.4, 1.0, 0]), high=dict(ticks=[3, 3, 2, 2, 2, 3, 3], active=[3, 4], lift=[0, 1, 3, 6, 6, 3, 0]), low=dict(ticks=[2, 2, 3, 2, 2, 3, 3], active=[3, 4], vx=[0, 0, 0, 1.2, 1.6, 0.6, 0]))}[fid]
+               'nm3': dict(attack=dict(ticks=[2, 2, 2, 2, 2, 3, 3], active=[3, 4], vx=[0, 0, 0, 1.6, 2.4, 1.0, 0]), high=dict(ticks=[3, 3, 2, 2, 2, 3, 3], active=[3, 4], lift=[0, 1, 3, 6, 6, 3, 0]), low=dict(ticks=[2, 2, 3, 2, 2, 3, 3], active=[3, 4], vx=[0, 0, 0, 1.2, 1.6, 0.6, 0]))}[c['fam'] + '3']
         for k, v in TIM.items():
             n = len(S[k]); mv[k].update(v, anim=k, seq=list(range(n)), temp=False)
             if k != 'high': mv[k].pop('lift', None)
     if RIGGED:
-        SP = {'jug3': dict(name='CARAPACE GUARD', icon='assets/ui/icon_bite.png', level='mid', ticks=[4, 3, 3, 4, 4, 2, 2, 3, 4, 4], seq=list(range(10)), active=[6, 7], vx=[0, 0, 0, 0, 0, 0.6, 1.8, 1.4, 0, 0], carapace=[2, 4],
-                       box=dict(x=f(0.05 * bw), y=f(-0.95 * bh), w=f(reach * 1.15), h=f(0.80 * bh)), dmg=11, hitstun=24, blockstun=16, kb=3.4, hitstop=8, stamina=14, bioCost=35, bio=0, guardDmg=10, sfx='chomp'),
-              'nm3': dict(name='PREDATORY DASH', icon='assets/ui/icon_lash.png', level='mid', ticks=[3, 3, 3, 2, 2, 2, 3, 3, 4], seq=list(range(9)), active=[3, 5], vx=[0, 0, 0, 3.6, 4.2, 3.0, 0.8, 0, 0],
-                       box=dict(x=f(0.05 * bw), y=f(-0.8 * bh), w=f(reach * 1.2), h=f(0.55 * bh)), dmg=8, hitstun=20, blockstun=12, kb=3.0, hitstop=7, stamina=12, bioCost=30, bio=0, sfx='whip', trail=True)}[fid]
-        mv['special1'] = dict(anim='special1', temp=False, **SP)
+        k = 1 + 0.10 * (c['stage'] - 3); fd = lambda v: int(round(v * k))
+        FLOOR = dict(x=f(0.0), y=f(-0.30 * bh), w=f(reach * 1.5), h=f(0.30 * bh)); MIDB = dict(x=f(0.05 * bw), y=f(-0.85 * bh), w=f(reach * 1.15), h=f(0.70 * bh)); DASHB = dict(x=f(0.05 * bw), y=f(-0.8 * bh), w=f(reach * 1.2), h=f(0.55 * bh))
+        AB = {'CARAPACE GUARD': dict(level='mid', ticks=[4, 3, 3, 4, 4, 2, 2, 3, 4, 4], active=[6, 7], vx=[0, 0, 0, 0, 0, 0.6, 1.8, 1.4, 0, 0], carapace=[2, 4], box=MIDB, dmg=fd(11), hitstun=24, blockstun=16, kb=3.4, hitstop=8, stamina=14, bioCost=35, guardDmg=10, sfx='chomp', icon='assets/ui/icon_bite.png'),
+              'SEISMIC SLAM': dict(level='low', ticks=[3, 3, 3, 4, 4, 2, 3, 4, 4, 5], active=[5, 6], vx=[0] * 10, box=FLOOR, dmg=fd(12), hitstun=26, blockstun=16, kb=3.8, hitstop=10, stamina=16, bioCost=40, guardDmg=8, sfx='chomp', icon='assets/ui/icon_bite.png'),
+              'BONE BREAKER': dict(level='mid', ticks=[4, 4, 4, 4, 4, 2, 2, 3, 4, 4, 4], active=[5, 6], vx=[0, 0, 0, 0, 0, 1.0, 2.2, 1.0, 0, 0, 0], box=MIDB, dmg=fd(13), hitstun=24, blockstun=16, kb=3.6, hitstop=9, stamina=18, bioCost=40, guardDmg=24, sfx='chomp', icon='assets/ui/icon_bite.png'),
+              'LIVING FORTRESS': dict(level='mid', ticks=[4, 4, 3, 3, 4, 4, 4, 2, 2, 3, 4], active=[7, 8], vx=[0, 0, 0, 0, 0, 0, 0.6, 1.8, 1.4, 0, 0], carapace=[2, 5], carapaceMul=0.2, box=MIDB, dmg=fd(13), hitstun=26, blockstun=17, kb=3.8, hitstop=9, stamina=18, bioCost=45, guardDmg=12, sfx='chomp', icon='assets/ui/icon_bite.png'),
+              'PREDATORY DASH': dict(level='mid', ticks=[3, 3, 3, 2, 2, 2, 3, 3, 4], active=[3, 5], vx=[0, 0, 0, 3.6, 4.2, 3.0, 0.8, 0, 0], box=DASHB, dmg=fd(8), hitstun=20, blockstun=12, kb=3.0, hitstop=7, stamina=12, bioCost=30, sfx='whip', trail=True, icon='assets/ui/icon_lash.png'),
+              'AERIAL REND': dict(level='high', ticks=[3, 3, 3, 2, 2, 2, 3, 3, 4], active=[3, 5], vx=[0, 0, 0, 2.4, 3.0, 2.0, 0.8, 0, 0], lift=[0, 2, 6, 10, 12, 10, 6, 2, 0], box=dict(x=f(0.05 * bw), y=f(-1.0 * bh), w=f(reach * 1.15), h=f(0.75 * bh)), dmg=fd(9), hitstun=22, blockstun=13, kb=3.0, hitstop=7, stamina=13, bioCost=30, sfx='whip', trail=True, icon='assets/ui/icon_lash.png'),
+              'PHANTOM STRIKE': dict(level='mid', ticks=[3, 3, 2, 2, 2, 3, 3, 3, 4], active=[4, 5], vx=[0, 0, 2.4, 5.0, 5.0, 1.0, 0.5, 0, 0], phase=[2, 4], box=DASHB, dmg=fd(10), hitstun=22, blockstun=13, kb=3.4, hitstop=8, stamina=14, bioCost=35, sfx='whip', trail=True, icon='assets/ui/icon_lash.png'),
+              'APEX PREDATOR': dict(level='mid', ticks=[3, 3, 3, 2, 2, 2, 2, 3, 3, 4], active=[3, 7], vx=[0, 0, 0, 4.0, 5.0, 3.0, 1.5, 0.5, 0, 0], box=DASHB, dmg=fd(12), heal=8, hitstun=24, blockstun=14, kb=3.6, hitstop=9, stamina=16, bioCost=50, sfx='chomp', icon='assets/ui/icon_bite.png')}
+        for slot, ab in zip(('special1', 'special2'), c['abil']):
+            abd = dict(AB[ab]); mv[slot] = dict(anim=slot, name=ab, bio=0, seq=list(range(len(rig.ABIL[ab]))), temp=False, **abd)
     nfr = {k: len(v) for k, v in S.items()}; tkd = {'idle': 4, 'victory': 4, 'walk': 5, 'crouch': 3, 'jump': 5, 'block': 3, 'lowblock': 3, 'hit': 4, 'guardbreak': 8, 'ko': 7}
     anims = {k: dict(frames=v, **({'ticks': tkd[k]} if k in tkd else {}), **({'loop': True} if k in ('idle', 'walk', 'victory') else {})) for k, v in nfr.items()}
     st = dict(c['stats']); st.update(bio=100, bioStart=0)
-    return dict(id=fid, stage=3, lineage={'jug3': 'juggernaut', 'nm3': 'nightmare'}[fid], name=c['name'], short=c['short'], dir=d, origDir=d, nativeFacing=-1, cell=[cw, ch], anchor=[ax, ay], portrait=None,
+    return dict(id=fid, stage=c['stage'], lineage={'jug': 'juggernaut', 'nm': 'nightmare'}[c['fam']], name=c['name'], short=c['short'], dir=d, origDir=d, nativeFacing=-1, cell=[cw, ch], anchor=[ax, ay], portrait=None,
                 shadow=int(max(14, bw * 0.36)), bright=1.3, stats=st, col=profile(m), anims=anims, moves=mv, body=dict(w=bw, h=bh), temp=False)
 if __name__ == '__main__':
     out = {k: build(k, v) for k, v in LIN.items()}

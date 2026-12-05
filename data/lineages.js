@@ -4,13 +4,13 @@
 window.BTK = window.BTK || {};
 BTK.LINEAGE_ORDER = ['juggernaut', 'devourer', 'nightmare'];
 BTK.LINEAGES = {
-  juggernaut: { id: 'juggernaut', name: 'JUGGERNAUT', kind: 'DEFENSIVE LINEAGE', motto: 'BUILT TO ENDURE.', col: '#9ab0b8', forms: { 3: 'jug3' }, ready: false, needs: 'STAGE III COMBAT SET',
+  juggernaut: { id: 'juggernaut', name: 'JUGGERNAUT', kind: 'DEFENSIVE LINEAGE', motto: 'BUILT TO ENDURE.', col: '#9ab0b8', forms: { 3: 'jug3', 4: 'jug4', 5: 'jug5', 6: 'jug6' }, ready: false, needs: 'STAGE III COMBAT SET',
     strong: ['HIGH HEALTH AND ARMOR', 'HEAVY STRIKES', 'STRONG GUARD PRESSURE'], weak: ['SLOW MOVEMENT', 'LIMITED AIR CONTROL', 'LONG ATTACK RECOVERY'],
     ability: { name: 'CARAPACE GUARD', text: 'A REINFORCED STANCE THAT ABSORBS PRESSURE FOR STAMINA.' }, style: 'WEAR THEM DOWN AND PUNISH HEAVY COMMITMENTS.' },
   devourer: { id: 'devourer', name: 'DEVOURER', kind: 'BALANCED LINEAGE', motto: 'BUILT TO CONSUME.', col: '#f5b53a', forms: { 3: 'stage3', 4: 'stage4', 5: 'stage5', 6: 'stage6' }, ready: true,
     strong: ['BALANCED STATS', 'FEEDING RECOVERY', 'VERSATILE TENTACLES'], weak: ['NO EXTREME STRENGTH', 'MODERATE SPEED'],
     ability: { name: 'RAVENOUS BITE', text: 'A BITE THAT DRAINS HEALTH FROM THE TARGET.' }, style: 'ADAPT TO EVERY OPPONENT AND FEED TO RECOVER.' },
-  nightmare: { id: 'nightmare', name: 'NIGHTMARE', kind: 'AGILITY LINEAGE', motto: 'BUILT TO HUNT.', col: '#e0584a', forms: { 3: 'nm3' }, ready: false, needs: 'STAGE III COMBAT SET',
+  nightmare: { id: 'nightmare', name: 'NIGHTMARE', kind: 'AGILITY LINEAGE', motto: 'BUILT TO HUNT.', col: '#e0584a', forms: { 3: 'nm3', 4: 'nm4', 5: 'nm5', 6: 'nm6' }, ready: false, needs: 'STAGE III COMBAT SET',
     strong: ['HIGH AGILITY', 'LONG BLADE REACH', 'AERIAL COMBAT'], weak: ['LOW HEALTH', 'NO NATURAL ARMOR', 'HEAVY HITS PUNISH IT'],
     ability: { name: 'PREDATORY DASH', text: 'A FAST CONTROLLED BURST. NOT INVULNERABLE.' }, style: 'STRIKE, EVADE AND NEVER STAND STILL.' }
 };

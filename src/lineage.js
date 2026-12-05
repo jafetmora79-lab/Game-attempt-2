@@ -8,7 +8,7 @@
   const T = (ctx, s, x, y, c, o) => R.text(ctx, s, x, y, c || UC.txt, o);
   const Ln = B.Lineage = { dev: false, ui: { btns: [], mx: -1, my: -1, t: 0 } };
   B.STAGES_BASE = B.STAGES.slice();                       // the Devourer line (and the shared Stages I-II) as shipped
-  Object.values(B.lineageForms || {}).forEach(d => { d.stageNo = 3; d.roman = 'III'; d.title = 'MUTATION'; B.creatures[d.id] = d; });
+  Object.values(B.lineageForms || {}).forEach(d => { d.stageNo = d.stage; d.roman = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][d.stage]; d.title = ['', 'SPECIMEN', 'ADAPTATION', 'MUTATION', 'FORTIFICATION', 'EVOLUTION', 'ABERRATION'][d.stage]; B.creatures[d.id] = d; });
   const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI'];
   // ------------------------------------------------------------------ resolution
   /** form of a stage for a lineage (Stages I-II are shared); null when that form does not exist yet */

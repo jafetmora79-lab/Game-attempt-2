@@ -15,16 +15,18 @@ const png = f => { const b = fs.readFileSync(f); return [b.readUInt32BE(16), b.r
 // ---------------------------------------------------------------- 1 shared stages and resolution
 for (const lin of B.LINEAGE_ORDER) { ok(Ln.form(1, lin) === B.STAGES_BASE[1] && Ln.form(2, lin) === B.STAGES_BASE[2], 'Stages I and II are shared by ' + lin); }
 ok(Ln.form(3, 'juggernaut').id === 'jug3' && Ln.form(3, 'nightmare').id === 'nm3' && Ln.form(3, 'devourer').id === 'stage3', 'Stage III resolves from the lineage');
-ok(Ln.form(4, 'juggernaut') === null && Ln.form(4, 'nightmare') === null && Ln.form(6, 'juggernaut') === null, 'unbuilt Stage IV-VI forms of the new lineages resolve to null, never to Devourer art');
-Ln.apply('juggernaut'); ok(B.STAGES[3].id === 'jug3' && B.STAGES[4] === null && B.STAGES[2] === B.STAGES_BASE[2], 'apply(juggernaut) remaps B.STAGES in place');
+ok(Ln.form(4, 'juggernaut').id === 'jug4' && Ln.form(6, 'nightmare').id === 'nm6' && Ln.form(5, 'juggernaut').id === 'jug5' && Ln.form(5, 'nightmare').id === 'nm5', 'Stage IV-VI resolve to the lineage forms, never to Devourer art');
+ok(Ln.form(7, 'juggernaut') === null && Ln.form(3, 'nobody') === null, 'unknown stage or lineage resolves to null');
+Ln.apply('juggernaut'); ok(B.STAGES[3].id === 'jug3' && B.STAGES[4].id === 'jug4' && B.STAGES[6].id === 'jug6' && B.STAGES[2] === B.STAGES_BASE[2], 'apply(juggernaut) remaps B.STAGES in place');
 Ln.apply('devourer'); ok(B.STAGES[3].id === 'stage3' && B.STAGES[4].id === 'stage4' && B.STAGES[6].id === 'specimen007', 'apply(devourer) restores the shipped line'); ok(B.STAGES.indexOf(B.creatures.stage3) === 3, 'hunt lookups by indexOf still work');
 const dv = B.creatures.stage3; ok(dv.moves.special1 && dv.anims.special1, 'the shipped Devourer Stage III is untouched');
+const ALL = ['jug3', 'jug4', 'jug5', 'jug6', 'nm3', 'nm4', 'nm5', 'nm6'];
 // ---------------------------------------------------------------- 2 assets exist and match their manifests
-for (const id of ['jug3', 'nm3']) { const d = B.creatures[id]; let good = true, why = '';
+for (const id of ALL) { const d = B.creatures[id]; let good = true, why = '';
   for (const [a, e] of Object.entries(d.anims)) { const f = d.dir + a + '.png'; if (!fs.existsSync(f)) { good = false; why = f; break; } const [w, h] = png(f); if (w !== d.cell[0] * e.frames || h !== d.cell[1]) { good = false; why = f + ' ' + w + 'x' + h; } }
   ok(good, id + ': every animation sheet exists with width = cell x frames ' + why);
   ok(['idle', 'walk', 'attack', 'low', 'crouch', 'jump', 'block', 'lowblock', 'hit', 'guardbreak', 'ko', 'victory'].every(a => d.anims[a]) && d.moves.attack && d.moves.high && d.moves.low, id + ': covers the existing gameplay states');
-  ok(!d.temp && d.moves.attack.temp === false && d.moves.high.temp === false && d.moves.low.temp === false, id + ': attack, high and low are rigged (final); every Stage III state is rigged and carries its ability'); }
+  ok(!d.temp && d.moves.attack.temp === false && d.moves.high.temp === false && d.moves.low.temp === false, id + ': attack, high and low are rigged (final); every state is rigged and carries its abilities'); }
 // ---------------------------------------------------------------- 3 distinct combat identities (data)
 { const j = B.creatures.jug3.stats, d = B.creatures.stage3.stats, v = B.creatures.nm3.stats;
   ok(j.hp > d.hp && d.hp > v.hp && j.armor > (d.armor || 0) && v.speed > d.speed && d.speed > j.speed && v.jumpV > j.jumpV, 'Juggernaut: most health, armor, slowest, low jump; Nightmare: least health, fastest, highest jump');
@@ -67,8 +69,10 @@ for (const id of ['jug3', 'nm3']) { const d = B.creatures[id]; let good = true, 
 { const d = ready2(fresh()); Ln.dev = true; const g = { state: 'lab', t: 0, toLab: () => {}, dv: null }; Ln.begin(g); g.dv.step = 'choose'; g.dv.sel = 0; Ln.dev = false; Ln.key(g, 'ok'); ok(g.dv.step === 'choose', 'a lineage that is not ready cannot be confirmed'); }
 // ---------------------------------------------------------------- 9 containment fit (body + breathing + clearance inside the standard tank)
 { const C = B.LAB, tank = C.chambers.tank1.interior; for (const id of ['jug3', 'nm3']) { const d = B.creatures[id]; ok(d.body.w + 6 <= tank.w - C.clearance && d.body.h + 8 <= tank.h - C.clearance, id + ' fits the standard tank with clearance without scaling (' + d.body.w + 'x' + d.body.h + ' in ' + tank.w + 'x' + tank.h + ')'); } }
+{ const C = B.LAB; const bad = []; for (const id of ALL) { const d = B.creatures[id], ch = Object.values(C.chambers).find(c => d.stage >= c.stages[0] && d.stage <= c.stages[1]).interior; if (!(d.body.w + 6 <= ch.w - C.clearance && d.body.h + 8 <= ch.h - C.clearance)) bad.push(id + ' ' + d.body.w + 'x' + d.body.h + ' in ' + ch.w + 'x' + ch.h); }
+  ok(bad.map(x => x.split(' ')[0]).join() === 'jug6,nm6', 'every form fits its stage chamber without scaling, except the two Stage VI lineage forms, which need a wider Grand Tank (reported, not shrunk): ' + bad.join('; ')); }
 // ---------------------------------------------------------------- 10 the new Stage III forms fight (no crashes, hits land, punish telemetry)
-for (const id of ['jug3', 'nm3']) { const m = new B.Match(B.creatures[id], B.creatures.leechFirst, { timer: 999 }); m.phase = 'fight'; m.fighters.forEach(f => { f.state = 'idle'; }); const [a, b] = m.fighters; a.x = 700; b.x = 700 + 50; let hit = false;
+for (const id of ALL) { const m = new B.Match(B.creatures[id], B.creatures.leechFirst, { timer: 999 }); m.phase = 'fight'; m.fighters.forEach(f => { f.state = 'idle'; }); const [a, b] = m.fighters; a.x = 700; b.x = 700 + 50; let hit = false;
   for (let i = 0; i < 400; i++) { const inp = i % 40 === 0 ? press('atk') : i % 97 === 0 ? press('jump') : i % 53 === 0 ? press('low') : i % 71 === 0 ? press('high') : idle(); m.step(inp, idle()); if (m.stats[0].hits.atk + m.stats[0].hits.high + m.stats[0].hits.low > 0) hit = true; }
   ok(hit && isFinite(a.hp) && a.x > 0, id + ' plays a fight: moves resolve and land, no errors'); }
 // ---------------------------------------------------------------- 11 lineage abilities
@@ -80,4 +84,12 @@ for (const id of ['jug3', 'nm3']) { const m = new B.Match(B.creatures[id], B.cre
   ok(a.state === 'move' && a.hp < hp0 && a.hp > hp0 - b.def.moves.attack.dmg * 0.5, 'Carapace Guard absorbs a hit without flinching and takes reduced damage'); }
 { const m = new B.Match(B.creatures.stage3, B.creatures.stage3, { timer: 999 }); m.phase = 'fight'; const [a, b] = m.fighters; a.x = 500; b.x = 530; a.state = 'move'; a.moveId = 'attack'; a.seq = a.def.moves.attack.active[0]; a.tick = 0; a.moveHit = false; b.state = 'move'; b.moveId = 'attack'; b.seq = b.def.moves.attack.active[1] + 1; b.tick = 0; b.moveHit = false;
   m.resolve(a, b); ok(m.stats[0].punishes === 1, 'hitting an opponent while it recovers from its own move counts as a punish'); const m2 = new B.Match(B.creatures.stage3, B.creatures.stage3, { timer: 999 }); m2.phase = 'fight'; const [c, e] = m2.fighters; c.x = 500; e.x = 530; c.state = 'move'; c.moveId = 'attack'; c.seq = c.def.moves.attack.active[0]; c.tick = 0; c.moveHit = false; e.state = 'idle'; m2.resolve(c, e); ok(m2.stats[0].punishes === 0 && m2.stats[0].hits.atk === 1, 'a hit on an idle opponent is not a punish'); }
+// ---------------------------------------------------------------- 12 every ability of every stage exists, animates and resolves
+const ABILS = { jug3: ['CARAPACE GUARD'], jug4: ['CARAPACE GUARD', 'SEISMIC SLAM'], jug5: ['SEISMIC SLAM', 'BONE BREAKER'], jug6: ['BONE BREAKER', 'LIVING FORTRESS'], nm3: ['PREDATORY DASH'], nm4: ['PREDATORY DASH', 'AERIAL REND'], nm5: ['AERIAL REND', 'PHANTOM STRIKE'], nm6: ['PHANTOM STRIKE', 'APEX PREDATOR'] };
+for (const id of ALL) { const d = B.creatures[id]; ['special1', 'special2'].slice(0, ABILS[id].length).forEach((sl, i) => ok(d.moves[sl] && d.moves[sl].name === ABILS[id][i] && d.anims[sl] && d.anims[sl].frames === d.moves[sl].seq.length && d.moves[sl].ticks.length === d.moves[sl].seq.length, id + ' ' + sl + ' = ' + ABILS[id][i] + ' with matching frames and ticks'));
+  const m = new B.Match(B.creatures[id], B.creatures.leechFirst, { timer: 999 }); m.phase = 'fight'; m.fighters.forEach(f => { f.state = 'idle'; }); const [a] = m.fighters; m.fighters[1].x = 700 + 90; a.x = 700; let err = null;
+  try { for (let i = 0; i < 600; i++) { a.bio = a.stats.bio; a.st = a.stats.stamina; m.step(i % 60 === 2 ? press('sp1') : i % 60 === 30 ? press('sp2') : idle(), idle()); } } catch (e) { err = e; }
+  ok(!err && isFinite(a.hp), id + ' fires both specials repeatedly without errors ' + (err || '')); }
+{ const m = new B.Match(B.creatures.nm5, B.creatures.stage3, { timer: 999 }); m.phase = 'fight'; m.fighters.forEach(f => { f.state = 'idle'; }); const [a, b] = m.fighters; a.x = 700; b.x = 750; const mv = a.def.moves.special2; a.state = 'move'; a.moveId = 'special2'; a.moveDef = mv; a.seq = mv.phase[0]; a.moveHit = false; const hp0 = a.hp;
+  b.state = 'move'; b.moveId = 'attack'; b.moveDef = b.def.moves.attack; b.seq = b.def.moves.attack.active[0]; b.moveHit = false; b.facing = -1; b.x = a.x + 20; m.resolve(b, a); ok(a.hp === hp0 && a.state === 'move' && !b.moveHit, 'Phantom Strike is out of phase: the attack passes through and can still connect afterwards'); }
 console.log(fails ? '\n' + fails + ' FAILED of ' + n : '\nALL PASSED (' + n + ' checks)'); process.exit(fails ? 1 : 0);

@@ -464,7 +464,7 @@
         T(ctx, 'Prize $' + L.prize(e) + (won ? ' (rematch)' : ' on first win'), x0 + 56, y + 30, UC.amb, { shadow: false }); if (won) { ctx.drawImage(U.icon('check'), x0 + 56, y + 40); T(ctx, 'Defeated: counts once', x0 + 70, y + 41, UC.grn, { shadow: false }); }
         U.btn(ctx, x0 + w - 70, y + 16, 64, 20, won ? 'REMATCH' : 'FIGHT', () => g.startFight(e), { kind: 'primary' });
         y += 55; });
-      T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, y + 2, UC.dim);
+      U.btn(ctx, x0 + w - 112, y - 1, 112, 14, 'COMBAT TRAINING', () => g.beginPractice()); T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, y + 2, UC.dim);
     } else if (tab === 'msgs') {
       const list = B.Msgs.list(d).slice(0, 5); if (!list.length) T(ctx, 'No messages.', x0, y + 4, UC.mute);
       if (!ui.msgSel || !list.some(m => m.id === ui.msgSel)) { const u = list.find(m => !d.msgs[m.id].r); ui.msgSel = (u || list[0] || {}).id; }

@@ -31,7 +31,7 @@
       case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed', text: 'You choose the feed. Nothing is given automatically.' };
       case 'evolved': return { where: 'lab', obj: null };      // the regular objective already says what the next evolution needs
       case 'invited': return { where: 'lab', obj: 'A message is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' };
-      case 'briefed': return { where: 'lab', obj: 'Enter The Pit from the computer terminal.', target: 'terminal', tab: 'champ', text: 'MARA: "Your specimen is registered. The rules are simple: survive, win, get paid." A knockout means medical treatment before the next deployment; nothing else is taken from you.' };
+      case 'briefed': return { where: 'lab', obj: 'Enter The Pit from the computer terminal.', target: 'terminal', tab: 'champ', text: 'MARA: "Your specimen is registered. The rules are simple: survive, win, get paid." Practice first with COMBAT TRAINING in The Pit tab if you like. A knockout means medical treatment before the next deployment; nothing else is taken from you.' };
     }
   };
   const TIPS = ['HEALTH: how much punishment he survives.', 'GROWTH: fills as he eats. It brings evolution closer.', 'FEEDING: hunted materials become growth.'];

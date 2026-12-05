@@ -57,7 +57,7 @@
       const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
       this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); });
     }
-    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => this.toLab()); } }      // the campaign ending plays once, on the way back to the lab after the final victory
+    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; this.dummy = null; this.practice = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => this.toLab()); } }      // the campaign ending plays once, on the way back to the lab after the final victory
     toTitle() { if (B.Arena) B.Arena.stop(); this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (B.Lineage.divergenceOpen() && L.evoStatus().ok) { L.ui.open = null; B.Lineage.begin(this); return; } if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
@@ -136,7 +136,7 @@
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
         const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
-        m.step(this.hooks.input ? this.hooks.input(inp) : inp, other); this.cam.update(m.fighters);
+        m.step(this.hooks.input ? this.hooks.input(inp) : inp, other); this.cam.update(m.fighters); if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
       }
     }
@@ -161,7 +161,7 @@
     // ------------------------------------------------------------------ menus
     items() {
       if (this.state === 'title') { if (this.tsub === 'options') { const v = SETTINGS.vol, f = k => '  < ' + Math.round(v[k] * 10) + ' >'; return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'MASTER' + f('master'), 'MUSIC' + f('music'), 'AMBIENCE' + f('amb'), 'EFFECTS' + f('sfx'), 'BACK']; } if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['SETTINGS', 'CONTROLS', 'CREDITS']); }
-      if (this.state === 'pause') return this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
+      if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end') return this.mode === 'story' ? ['REMATCH', 'BACK TO THE LAB', 'QUIT TO TITLE'] : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
@@ -308,7 +308,7 @@
       this.drawMenu(ctx, null, this.items(), 150, 212);
     }
     hudAndOverlay(ctx, m) {
-      R.hud(ctx, this);
+      R.hud(ctx, this); if (this.mode === 'practice') B.Practice.draw(ctx, this);
       if (m.cfg.rounds > 1) [0, 1].forEach(i => [0, 1].forEach(k => { const won = m.rwin[i] > k, x = i ? 252 + k * 9 : 222 - k * 9; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, 29, 7, 7); ctx.fillStyle = won ? '#f5b53a' : '#3a2c28'; ctx.fillRect(x, 30, 5, 5); }));
       const f = m.fighters;
       if (m.phase === 'intro') {

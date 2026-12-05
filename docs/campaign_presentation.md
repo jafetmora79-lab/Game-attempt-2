@@ -21,7 +21,7 @@ The repository already had a cinematic sequencer, a terminal message system, a f
 - **Eight fights**: only six exist. Positions 5 and 6 are data hooks (`B.LAB.future`) shown as classified; never playable.
 - **Creature size** in the presentation room is 1x (192x128 Spitter) to avoid non-integer scaling; text takes the left 230 px.
 - **Not done / left as already implemented**: the 10-step tutorial is the existing flag machine plus two steps (no scripted combat-training encounter; no freeze of gameplay). Evolution, divergence and lab-upgrade presentations were already present and were not redone. Defeat screen keeps its existing coach advice. A PERFECT GUARD callout was not added (there is no timed-block mechanic). Match start/end presentation is the existing count-in and victory/defeat flow.
-- Lab ambience extras (feeding/medical reactions) and the scripted combat-training encounter are still not done.
+- Combat training: optional practice room (`src/practice.js`, COMBAT TRAINING button in The Pit tab, leave from the pause menu): passive Leech dummy that throws an attack every few seconds; checklist built from the form's real moves, each step completed by a real hit/block/punish/combo/special; keys shown from the current bindings; rewardless (only `trained` is saved). Feeding and medical reactions in the lab (pulses, bubbles, sounds) already existed.
 - New sounds (locally synthesised, no assets): combo steps (2/3/4+), counter hit, special ready, new record. Heavy vs light hits already differ in the existing hit-stop/shake values.
 
 ## Needs manual QA

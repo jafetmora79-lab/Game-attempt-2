@@ -84,7 +84,9 @@
     }
     storyEnd() {
       const m = this.match, d = this.S(), L = B.Lab, won = m.result && m.result.winner === 0; if (this.rewarded) return; this.rewarded = true;
-      const e = this.fightEntry || B.LAB.champ[0], st = m.stats[0], f = m.fighters[0], T = { block: st.blocks, regular: st.hits.atk, special: st.hits.special, evade: st.evades, taken: st.taken };
+      const e = this.fightEntry || B.LAB.champ[0], st = m.stats[0], f = m.fighters[0], T = { block: st.blocks, regular: st.hits.atk + st.hits.aerial, special: st.hits.special, evade: st.evades, taken: st.taken };
+      if (L.beaten(e.id)) Object.keys(T).forEach(k => { T[k] = Math.floor(T[k] * 0.5); });      // a rematch teaches half as much: no farming the same opponent
+      this.coach = won ? [] : B.Coach.analyze(m, 0, { lab: L });
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }

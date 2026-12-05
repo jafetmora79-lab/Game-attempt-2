@@ -17,8 +17,17 @@
                   has landing recovery (long on a whiff, short on a hit) and may be used once per jump. Needs a form that has the full move set (Stage II and up, the Leech, the Butcher).
         cancel  : which moves a connected (hit or blocked) regular attack / sweep may cancel into. Only moves that start up faster than the stun they cause are allowed, so
                   fast forms get real short strings while slow heavies (the Butcher) get none; heavies and specials never cancel. */
+  /** What each form trades for what it gains (applied once per definition, on top of data/forms.js). Stage II is the reference body the first fight was balanced on.
+        landLag = landing recovery after a jump; armor = share of damage ignored; blockDrain = stamina drained per tick of holding guard. Larger bodies already have larger hurtboxes and pushboxes
+        from their art, so the cost of size is paid here: slower, costlier jumps, longer landings, hungrier moves. */
+  B.FORM_TRADEOFF = {
+    stage3: { stats: { jumpCost: 9, landLag: 5 }, tag: 'STRIKER: first special, but a heavier jump' },
+    stage4: { stats: { speed: 1.22, backSpeed: 0.95, jumpV: 6.2, jumpCost: 11, staminaRegen: 0.12, blockDrain: 0.1, armor: 0.08, landLag: 6 }, tag: 'ARMORED: natural armor, cheap guard; slow, heavy, short of breath' },
+    stage5: { stats: { staminaRegen: 0.12, jumpCost: 9, landLag: 5 }, moveStamina: { attack: 2, high: 2, low: 2 }, tag: 'APEX: most health and reach; every swing costs more stamina' }
+  };
   B.tuneDef = def => {
-    if (def._tuned) return def; def._tuned = true; const M = def.moves, a = M.attack; if (!a || !M.high || !M.low || !def.anims.jump) return def;
+    if (def._tuned) return def; def._tuned = true;
+    const T = B.FORM_TRADEOFF[def.id]; if (T) { Object.assign(def.stats, T.stats); Object.keys(T.moveStamina || {}).forEach(k => { if (def.moves[k]) def.moves[k].stamina += T.moveStamina[k]; }); def.tradeoff = T.tag; } const M = def.moves, a = M.attack; if (!a || !M.high || !M.low || !def.anims.jump) return def;
     let tk = a.ticks.slice(); const tot = tk.reduce((x, y) => x + y, 0), cap = tot > 30 ? 28 : 24;
     if (tot > cap) tk = tk.map(t => Math.max(1, Math.round(t * cap / tot)));
     M.aerial = { air: true, anim: a.anim, seq: a.seq.slice(), ticks: tk, active: a.active.slice(), level: 'high', box: { x: a.box.x, y: a.box.y + 12, w: a.box.w, h: Math.min(a.box.h + 22, 20 - (a.box.y + 12)) },
@@ -124,17 +133,17 @@
       // jump + attack pressed together is ONE gesture: take off and queue the aerial attack (the old priority ate the jump and attacked on the floor)
       if (this.canAerial() && !this.buffer.some(b => b.a === 'sp1' || b.a === 'sp2')) {
         const jb = this.buffer.find(b => b.a === 'jump'), ab = jb && this.buffer.find(b => AIRATK.includes(b.a) && Math.abs(b.f - jb.f) <= K.SIMUL);
-        if (ab) { this.buffer = this.buffer.filter(b => b !== jb && b !== ab); if (this.st >= S.jumpCost) { this.st -= S.jumpCost; this.jump(inp); this.airQ = { t: K.AIR_PEND }; return; } this.m.pop(this, 'TIRED', '#f0c030'); }
+        if (ab) { this.buffer = this.buffer.filter(b => b !== jb && b !== ab); if (this.st >= S.jumpCost) { this.st -= S.jumpCost; this.jump(inp); this.airQ = { t: K.AIR_PEND }; return; } this.tired(); }
       }
       // buffered actions, most committed first; unaffordable ones are dropped with feedback
       for (const a of ['sp1', 'sp2', 'high', 'low', 'atk', 'jump']) {
         const i = this.buffer.findIndex(b => b.a === a); if (i < 0) continue;
         this.buffer.splice(i, 1);
-        if (a === 'jump') { if (this.st >= S.jumpCost) { this.st -= S.jumpCost; this.jump(inp); return; } this.m.pop(this, 'TIRED', '#f0c030'); continue; }
+        if (a === 'jump') { if (this.st >= S.jumpCost) { this.st -= S.jumpCost; this.jump(inp); return; } this.tired(); continue; }
         const mv = this.def.moves[MOVE_OF[a]]; if (!mv) continue;
         const noBio = (mv.bioCost || 0) > this.bio, noSt = this.st < mv.stamina * this.m.cfg.stMul;
         if (!noBio && !noSt) { this.startMove(MOVE_OF[a]); return; }
-        this.m.pop(this, noBio ? 'NO BIO' : 'TIRED', noBio ? '#4ed08a' : '#f0c030');
+        if (noBio) this.m.pop(this, 'NO BIO', '#4ed08a'); else this.tired();
       }
       if (inp.block) {
         if (this.st <= 0) { this.guardBreak(); return; }
@@ -157,7 +166,7 @@
     }
     jump(inp) {
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      Object.assign(this, { state: 'air', vy: -this.stats.jumpV, vx: dir * this.stats.speed * 0.95, airUsed: false, airQ: null }); this.setAnim('jump'); this.animT = 0; this.m.sfx('jump');
+      Object.assign(this, { state: 'air', vy: -this.stats.jumpV, vx: dir * this.stats.speed * 0.95, airUsed: false, airQ: null }); this.setAnim('jump'); this.animT = 0; this.m.sfx('jump'); this.m.tele(this.side, 'jumps');
     }
     runAir(opp, inp) {
       // steer in the air: free-facing modes (the hunt) have full air control; fights keep their committed jump
@@ -168,18 +177,21 @@
         if ((pend || bi >= 0) && this.ground - this.y >= K.AIR_MIN) { if (bi >= 0) this.buffer.splice(bi, 1); this.airQ = null; if (this.startAerial()) return; }
       }
       this.move(this.vx); this.fall();
-      if (this.y >= this.ground - 0.001) { this.state = 'land'; this.stun = K.LAND; this.vx = 0; this.airQ = null; this.m.sfx('land'); }
+      if (this.y >= this.ground - 0.001) { this.state = 'land'; this.stun = this.stats.landLag || K.LAND; this.vx = 0; this.airQ = null; this.m.sfx('land'); }
     }
+    tired() { this.m.pop(this, 'TIRED', '#f0c030'); this.m.tele(this.side, 'tired'); }
+    /** a move that ended without touching anything (telemetry for the post-fight feedback) */
+    whiffed(id) { if (this.m.whiff && !this.moveHit && id) this.m.whiff(this.side, id); }
     /** begin the aerial attack from the current airborne state: momentum (vx, vy) is kept, only the attack is added */
     startAerial() {
-      const mv = this.def.moves.aerial, cost = mv.stamina * this.m.cfg.stMul; if (this.st < cost) { this.m.pop(this, 'TIRED', '#f0c030'); this.airUsed = true; return false; }
+      const mv = this.def.moves.aerial, cost = mv.stamina * this.m.cfg.stMul; if (this.st < cost) { this.tired(); this.airUsed = true; return false; }
       this.st = Math.max(0, this.st - cost);
       Object.assign(this, { state: 'move', moveId: 'aerial', seq: 0, tick: 0, moveHit: false, moveNear: false, airUsed: true, lift: 0 });
       this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); this.m.tele(this.side, 'aerials'); this.m.sfx('swing'); return true;
     }
     /** an aerial attack touched the floor: recovery is long if it missed, short if it connected, and being caught in it is the price of the move */
     landFromMove(mv, opp) {
-      if (!this.moveHit && this.moveNear && opp && opp.state !== 'ko') this.m.evaded(opp);
+      if (!this.moveHit && this.moveNear && opp && opp.state !== 'ko') this.m.evaded(opp); this.whiffed('aerial');
       Object.assign(this, { state: 'land', stun: this.moveHit ? mv.landLagHit : mv.landLag, vx: 0, vy: 0, lift: 0, moveId: null, airQ: null }); this.m.sfx('land');
     }
     runMove(opp) {
@@ -187,7 +199,7 @@
       if (mv.cancel && this.moveHit) { const nx = this.cancelInto(mv); if (nx) { this.startMove(nx); return; } }
       if (mv.air) {         // airborne move: gravity and the jump's own momentum keep running, the attack only adds its animation and hitbox
         this.lift = 0; this.move(this.vx); this.fall(); if (this.y >= this.ground - 0.001) { this.landFromMove(mv, opp); return; }
-        if (++this.tick >= mv.ticks[this.seq]) { this.tick = 0; this.seq++; if (this.seq >= mv.seq.length) { this.state = 'air'; this.moveId = null; this.setAnim('jump'); this.animT = 14; } }
+        if (++this.tick >= mv.ticks[this.seq]) { this.tick = 0; this.seq++; if (this.seq >= mv.seq.length) { this.whiffed('aerial'); this.state = 'air'; this.moveId = null; this.setAnim('jump'); this.animT = 14; } }
         return;
       }
       this.vx = (mv.vx ? mv.vx[Math.min(this.seq, mv.vx.length - 1)] : 0) * this.facing; this.lift = mv.lift ? mv.lift[Math.min(this.seq, mv.lift.length - 1)] : 0;
@@ -195,7 +207,7 @@
       if (++this.tick >= mv.ticks[this.seq]) {
         this.tick = 0; this.seq++;
         if (this.seq >= mv.seq.length) {
-          if (!this.moveHit && this.moveNear && opp.state !== 'ko') this.m.evaded(opp);
+          if (!this.moveHit && this.moveNear && opp.state !== 'ko') this.m.evaded(opp); this.whiffed(this.moveId);
           this.state = 'idle'; this.moveId = null; this.vx = 0; this.lift = 0; this.setAnim('idle');
         }
       }
@@ -228,8 +240,9 @@
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
       Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], result: null, koT: 0,
-        stats: [0, 1].map(() => ({ moves: 0, specials: 0, aerials: 0, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
+        stats: [0, 1].map(() => ({ moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
     }
+    whiff(side, id) { const w = this.stats[side].whiffs, k = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special'; w[k]++; }
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
     pop(f, text, col) { this.pops.push({ x: f.x, y: f.y - 98 - (this.pops.length % 2) * 9, text, col, life: 48 }); }
     shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 8; }
@@ -250,6 +263,7 @@
       if (this.hitstop > 0) { this.hitstop--; return; }
       if (this.phase === 'fight') this.fightFrames++;
       F[0].update(this.phase === 'fight' ? inA : none, F[1]); F[1].update(this.phase === 'fight' ? inB : none, F[0]);
+      if (this.phase === 'fight') F.forEach(f => { const t = this.stats[f.side]; if (!t.exhaustT && f.st <= 0.5 && !this.cfg.infiniteSt[f.side]) t.exhaustT = Math.max(1, this.fightFrames); });
       this.separate();
       if (this.phase === 'fight') { this.resolve(F[0], F[1]); this.resolve(F[1], F[0]); if (this.phase === 'fight' && this.timeLeft <= 0) this.finish(); }
       else if (this.phase === 'ko') this.afterKo();
@@ -299,6 +313,7 @@
         if (def.st <= 0) def.guardBreak();
         return;
       }
+      if (def.airborne) S[def.side].airHit++;
       const scale = [1, 1, 0.85, 0.7, 0.55][Math.min(def.combo, 4)], dmg = Math.min(dmgBase * scale, def.hp);
       def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;
       def.hp = Math.max(cfg.infiniteHp[def.side] ? def.stats.hp : 0, def.hp - dmg);

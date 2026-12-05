@@ -13,7 +13,7 @@
     lvl(id) { return this.lab().adapt[id] || 0; },
     fx(id) { const a = C.adapt.find(x => x.id === id), l = this.lvl(id); return l ? a.val[l - 1] : 0; },
     bred(def) {
-      const st = Object.assign({}, def.stats); st.hp = Math.round(st.hp * (1 + this.fx('regen'))); st.speed *= 1 + this.fx('reflex'); st.backSpeed *= 1 + this.fx('reflex'); st.armor = this.fx('carapace');
+      const st = Object.assign({}, def.stats); st.hp = Math.round(st.hp * (1 + this.fx('regen'))); st.speed *= 1 + this.fx('reflex'); st.backSpeed *= 1 + this.fx('reflex'); st.armor = Math.min(0.5, (def.stats.armor || 0) + this.fx('carapace'));
       const moves = {}; Object.keys(def.moves).forEach(k => { const m = Object.assign({}, def.moves[k]); const sp = k === 'special1' || k === 'special2', fx = sp ? this.fx('tendril') : (k === 'attack' || k === 'high' || k === 'low') ? this.fx('muscle') : 0; if (fx > 0) m.dmg += Math.max(1, Math.round(m.dmg * fx)); moves[k] = m; });
       return Object.assign({}, def, { stats: st, moves });
     },

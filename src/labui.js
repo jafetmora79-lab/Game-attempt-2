@@ -105,11 +105,26 @@
   // POWER: 0 = dead laboratory, 1 = fully lit. Stations come on one after another (generator, terminal, analyzer, medical, chamber); lit ones may flicker briefly.
   L.power = 1; L.powerTarget = 1;
   const POW = [['lab', 0.12], ['terminal', 0.3], ['analyzer', 0.48], ['medical', 0.62], ['chamber', 0.78]];
+  let PWR = null, pwrPrev = 0;
+  /** darkness with soft pools of light: each station's lamp ramps up with a stutter (never a hard rectangle), pushes a ring of light out when it catches, and the whole room warms behind it */
   L.drawPower = function (ctx, t) {
-    const p = L.power, d = 0.86 * (1 - Math.pow(p, 0.7)); if (d <= 0.01) return;
-    ctx.fillStyle = 'rgba(3,5,9,' + d.toFixed(3) + ')'; ctx.beginPath(); ctx.rect(0, 0, K.W, K.H);
-    POW.forEach(([id, th], i) => { const s = ST[id], on = p > th && !(p < th + 0.12 && ((t * 7 + i * 13) % 23 < 4)); if (on) ctx.rect(s.x, s.y, s.w, s.h); }); ctx.fill('evenodd');
-    POW.forEach(([id, th], i) => { const s = ST[id]; if (p > th && p < th + 0.1 && (t + i * 9) % 31 < 2) { ctx.fillStyle = 'rgba(200,255,230,0.16)'; ctx.fillRect(s.x, s.y, s.w, s.h); } });
+    const p = L.power, d = 0.88 * (1 - Math.pow(p, 0.7)); if (d <= 0.01) { pwrPrev = p; return; }
+    if (!PWR) { PWR = document.createElement('canvas'); PWR.width = K.W; PWR.height = K.H; } const g = PWR.getContext('2d');
+    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, K.W, K.H); g.fillStyle = 'rgba(3,5,9,' + d.toFixed(3) + ')'; g.fillRect(0, 0, K.W, K.H);
+    g.globalCompositeOperation = 'destination-out';
+    POW.forEach(([id, th], i) => {
+      const s = ST[id], k = Math.max(0, Math.min(1, (p - th) / 0.16)); if (k <= 0) return;
+      const stutter = k < 1 ? (((t * 5 + i * 17) % 19) < 5 ? 0.25 : ((t * 3 + i * 7) % 13) < 3 ? 0.6 : 1) : 1, a = k * k * (3 - 2 * k) * stutter, cx = s.x + s.w / 2, cy = s.y + s.h / 2, R = Math.max(s.w, s.h) * 0.9 + 26;
+      for (let r = 7; r >= 1; r--) { g.fillStyle = 'rgba(0,0,0,' + (a * 0.2).toFixed(3) + ')'; g.beginPath(); g.ellipse(cx, cy, R * r / 7 * 1.25, R * r / 7, 0, 0, 7); g.fill(); }
+      if (pwrPrev <= th && p > th) { B.sound('ui'); }
+    });
+    ctx.drawImage(PWR, 0, 0);
+    POW.forEach(([id, th], i) => {      // ignition: a ring of light spreads out from the station as it catches, then a thin scan line
+      const s = ST[id], k = (p - th) / 0.1; if (k < 0 || k > 1) return; const cx = s.x + s.w / 2, cy = s.y + s.h / 2, rr = 10 + k * (Math.max(s.w, s.h) + 30);
+      ctx.strokeStyle = 'rgba(190,255,225,' + (0.5 * (1 - k)).toFixed(2) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, rr * 1.25, rr, 0, 0, 7); ctx.stroke();
+      ctx.fillStyle = 'rgba(190,255,225,' + (0.18 * (1 - k)).toFixed(2) + ')'; ctx.fillRect(s.x, s.y + Math.round(k * s.h), s.w, 1);
+    });
+    pwrPrev = p;
   };
   L.stepPower = function () { if (L.power !== L.powerTarget) { const d = L.powerTarget - L.power; L.power = Math.abs(d) < 0.002 ? L.powerTarget : L.power + Math.sign(d) * Math.min(Math.abs(d), 0.0035); } };
   // =====================================================================================================================

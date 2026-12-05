@@ -54,7 +54,9 @@
   Ln.afterLoad = () => { const d = B.Save.data; if (d.mutation) Ln.finish(); Ln.apply(); };
   { const ld = B.Save.load, rs = B.Save.reset; B.Save.load = function () { const r = ld.call(this); Ln.afterLoad(); return r; }; B.Save.reset = function () { const r = rs.call(this); Ln.apply(); return r; }; }
   // ------------------------------------------------------------------ drawing helpers
-  const TCX = 245, TBASE = 172, TANK = { x: 186, y: 72, w: 118, h: 100 };
+  let TCX = 245, TBASE = 172; const TANK = { x: 186, y: 72, w: 118, h: 100 };
+  /** follow the tank of the lab that is installed (scene 1 small glass, scene 2 wide glass) */
+  const geo = () => { const q = B.Lab.geom && B.Lab.geom(); if (!q) return; Object.assign(TANK, q.tank); TCX = q.cx; TBASE = q.base; };
   const frameOf = (d, t, anim) => { const a = d.anims[anim || 'idle'], f = Math.floor(t / (a.ticks || 4)) % a.frames; return f; };
   /** a creature's idle frame with its feet at (x, y) */
   const drawForm = (ctx, d, t, x, y, o) => { o = o || {}; const f = frameOf(d, t), [cw, ch] = d.cell, [ax, ay] = d.anchor, sh = d.sheets && d.sheets.idle; if (!sh) return; ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha = o.alpha; ctx.drawImage(sh, f * cw, 0, cw, ch, Math.round(x - ax), Math.round(y - ay), cw, ch); ctx.restore(); };
@@ -120,7 +122,7 @@
   const drawEvent = (ctx, g, dv) => {
     const t = dv.t, ui = Ln.ui; bg(ctx, g, 0.5 + 0.08 * Math.sin(t * 0.08));
     const fl = (t % 60) < 30; ctx.fillStyle = `rgba(200,40,30,${fl ? 0.1 : 0.03})`; ctx.fillRect(0, 0, K.W, K.H); warnStrip(ctx, t, 22); warnStrip(ctx, t, 244);
-    const d = Ln.form(2, null) || B.STAGES_BASE[2]; drawForm(ctx, d, t, TCX, TBASE, { alpha: 0.9 });
+    geo(); const d = Ln.form(2, null) || B.STAGES_BASE[2]; drawForm(ctx, d, t, TCX, TBASE, { alpha: 0.9 });
     const show = n => Math.min(1, Math.max(0, (t - n) / 24)); let a = show(10);
     ctx.globalAlpha = a; R.panel(ctx, 40, 40, 400, 38); T(ctx, 'GENETIC DIVERGENCE DETECTED', 240, 52, fl ? UC.red : '#ffb0a0', { font: 'font_big', align: 'center', outline: true }); ctx.globalAlpha = 1;
     const lines = [B.nameSub('SPECIMEN 007 HAS REACHED A CRITICAL DEVELOPMENTAL THRESHOLD.'), 'THREE VIABLE MUTATION PATHWAYS HAVE EMERGED FROM ITS ACCUMULATED', 'COMBAT AND BIOLOGICAL DATA.', 'THE NEXT MUTATION WILL PERMANENTLY DETERMINE ITS EVOLUTIONARY LINEAGE.'];
@@ -161,25 +163,35 @@
   let scr = null, sg = null, NZ = null;
   /** pixel dissolve of an idle frame inside the tank: 'out' erases it (top first), 'in' builds it (floor first); the front glows in the lineage colour */
   const dissolve = (ctx, d, t, p, mode, rgb) => {
-    if (!scr) { scr = document.createElement('canvas'); scr.width = TANK.w; scr.height = TANK.h; sg = scr.getContext('2d', { willReadFrequently: true }); NZ = new Float32Array(TANK.w * TANK.h); for (let n = 0; n < NZ.length; n++) NZ[n] = hash(n * 0.731 + 5); }
+    if (!scr || scr.width !== TANK.w || scr.height !== TANK.h) { scr = document.createElement('canvas'); scr.width = TANK.w; scr.height = TANK.h; sg = scr.getContext('2d', { willReadFrequently: true }); NZ = new Float32Array(TANK.w * TANK.h); for (let n = 0; n < NZ.length; n++) NZ[n] = hash(n * 0.731 + 5); }
     sg.clearRect(0, 0, TANK.w, TANK.h); drawForm(sg, d, t, TCX - TANK.x, TBASE - TANK.y); const im = sg.getImageData(0, 0, TANK.w, TANK.h), a = im.data, th = p * 1.14 - 0.07;
     for (let y = 0; y < TANK.h; y++) for (let x = 0; x < TANK.w; x++) { const i = (y * TANK.w + x) * 4; if (!a[i + 3]) continue; const n = NZ[y * TANK.w + x], v = 0.65 * n + 0.35 * (mode === 'out' ? y / TANK.h : 1 - y / TANK.h), alive = mode === 'out' ? v > th : v < th, edge = mode === 'out' ? (v > th && v < th + 0.07) : (v < th && v > th - 0.07);
       if (!alive) a[i + 3] = 0; else if (edge) { a[i] = Math.min(255, rgb[0] * 0.5 + 150); a[i + 1] = Math.min(255, rgb[1] * 0.5 + 150); a[i + 2] = Math.min(255, rgb[2] * 0.5 + 150); } }
     sg.putImageData(im, 0, 0); ctx.drawImage(scr, TANK.x, TANK.y);
   };
+  /** Stage III-VI evolution of a Juggernaut / Nightmare: the old body dissolves into the fluid, an energy core holds its place, the new body condenses (drawn inside the clipped tank) */
+  Ln.evoForms = (ctx, evo, lin) => {
+    geo(); const a = Ln.form(evo.from, lin), b = Ln.form(evo.to, lin), l = B.LINEAGES[lin]; if (!a || !b) return;
+    const t = evo.t, rgb = hexRGB(l.col), rg = k => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${k})`, my = TANK.y + (TANK.h >> 1), p = seg(t, evo.pre, evo.pre + evo.morph);
+    if (t < evo.pre) { drawForm(ctx, a, t, TCX, TBASE); return; }
+    if (p >= 1) { drawForm(ctx, b, t, TCX, TBASE); return; }
+    if (p < 0.5) dissolve(ctx, a, t, seg(p, 0.05, 0.5), 'out', rgb); else dissolve(ctx, b, t, seg(p, 0.5, 0.95), 'in', rgb);
+    const k = Math.sin(Math.PI * p), rad = 6 + 18 * k, og = ctx.createRadialGradient(TCX, my + 6, 1, TCX, my + 6, rad * 1.8); og.addColorStop(0, `rgba(255,255,255,${0.9 * k})`); og.addColorStop(0.4, rg(0.7 * k)); og.addColorStop(1, rg(0)); ctx.fillStyle = og; ctx.fillRect(TCX - 60, my - 54, 120, 120);
+  };
   // ------------------------------------------------------------------ the mutation sequence (12 s)
   const drawMutate = (ctx, g, mu) => {
+    geo(); const my = TANK.y + (TANK.h >> 1), sk = TANK.h / 100, sx = TANK.w / 118;
     const t = mu.t, l = B.LINEAGES[mu.lin], oldD = Ln.form(Math.min(2, mu.from), null) || B.STAGES_BASE[2], newD = Ln.form(3, mu.lin);
     const dark = 0.55 * ease(seg(t, 0, 120)) * (1 - ease(seg(t, 570, 660))), shake = (t > 120 && t < 600) ? (t % 3 === 0 ? 1 : 0) * (t < 420 ? 1 : 0) : 0;
     ctx.save(); if (shake) ctx.translate((hash(t) > 0.5 ? 1 : -1), (hash(t + 9) > 0.5 ? 1 : 0));
     B.Lab.drawScene(ctx, g, null, false); vignette(ctx, dark);
     // lockdown: clamps close on the tank, warning light
-    const lock = ease(seg(t, 0, 90)) * (1 - ease(seg(t, 560, 640))); if (lock > 0) { const w = Math.round(14 * lock); ctx.fillStyle = '#2a2220'; ctx.fillRect(TANK.x - 2 - w, TANK.y + 8, w, 20); ctx.fillRect(TANK.x - 2 - w, TANK.y + 70, w, 20); ctx.fillRect(TANK.x + TANK.w + 2, TANK.y + 8, w, 20); ctx.fillRect(TANK.x + TANK.w + 2, TANK.y + 70, w, 20); ctx.fillStyle = '#6a5a48'; ctx.fillRect(TANK.x - 2 - w, TANK.y + 8, w, 2); ctx.fillRect(TANK.x + TANK.w + 2, TANK.y + 70, w, 2); }
-    if (t < 240 && (t % 40) < 20) { ctx.fillStyle = 'rgba(220,50,30,0.16)'; ctx.fillRect(0, 0, K.W, K.H); ctx.fillStyle = '#ff5a40'; ctx.fillRect(TCX - 3, 60, 6, 3); }
+    const lock = ease(seg(t, 0, 90)) * (1 - ease(seg(t, 560, 640))); if (lock > 0) { const w = Math.round(14 * lock); ctx.fillStyle = '#2a2220'; ctx.fillRect(TANK.x - 2 - w, TANK.y + 8, w, 20); ctx.fillRect(TANK.x - 2 - w, TANK.y + TANK.h - 30, w, 20); ctx.fillRect(TANK.x + TANK.w + 2, TANK.y + 8, w, 20); ctx.fillRect(TANK.x + TANK.w + 2, TANK.y + TANK.h - 30, w, 20); ctx.fillStyle = '#6a5a48'; ctx.fillRect(TANK.x - 2 - w, TANK.y + 8, w, 2); ctx.fillRect(TANK.x + TANK.w + 2, TANK.y + TANK.h - 30, w, 2); }
+    if (t < 240 && (t % 40) < 20) { ctx.fillStyle = 'rgba(220,50,30,0.16)'; ctx.fillRect(0, 0, K.W, K.H); ctx.fillStyle = '#ff5a40'; ctx.fillRect(TCX - 3, TANK.y - 12, 6, 3); }
     const rgb = hexRGB(l.col), rg = (a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`, pulse = (t % 50) < 8 ? 1 : 0.55 + 0.25 * Math.sin(t * 0.09);
     const heat = ease(seg(t, 110, 300)) * (1 - ease(seg(t, 470, 600))), murk = ease(seg(t, 240, 330)) * (1 - ease(seg(t, 480, 570)));
-    if (heat > 0) { const gr = ctx.createRadialGradient(TCX, 118, 6, TCX, 118, 96); gr.addColorStop(0, rg(0.42 * heat * pulse)); gr.addColorStop(1, rg(0)); ctx.fillStyle = gr; ctx.fillRect(TCX - 100, 20, 200, 200); }       // light spilling out of the glass
-    { const sp = Math.max(0, 1 - Math.abs(t - 425) / 40); if (sp > 0) { const og2 = ctx.createRadialGradient(TCX, 122, 10, TCX, 122, 120); og2.addColorStop(0, `rgba(255,250,230,${0.45 * sp})`); og2.addColorStop(1, 'rgba(255,250,230,0)'); ctx.fillStyle = og2; ctx.fillRect(TCX - 125, 0, 250, 250); } }
+    if (heat > 0) { const gr = ctx.createRadialGradient(TCX, my - 4, 6, TCX, my - 4, 96 * sx); gr.addColorStop(0, rg(0.42 * heat * pulse)); gr.addColorStop(1, rg(0)); ctx.fillStyle = gr; ctx.fillRect(TCX - 100 * sx, my - 102, 200 * sx, 200); }       // light spilling out of the glass
+    { const sp = Math.max(0, 1 - Math.abs(t - 425) / 40); if (sp > 0) { const og2 = ctx.createRadialGradient(TCX, my, 10, TCX, my, 120 * sx); og2.addColorStop(0, `rgba(255,250,230,${0.45 * sp})`); og2.addColorStop(1, 'rgba(255,250,230,0)'); ctx.fillStyle = og2; ctx.fillRect(TCX - 125 * sx, 0, 250 * sx, 250); } }
     ctx.save(); ctx.beginPath(); ctx.rect(TANK.x, TANK.y, TANK.w, TANK.h); ctx.clip();
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(TANK.x + 20, TANK.y + TANK.h - 4, TANK.w - 40, 2);
     // creature: the old form twitches (2-5 s), dissolves into the fluid pixel by pixel (5-7 s), the new form condenses from the floor up (7-9 s)
@@ -187,18 +199,18 @@
     if (t < 300) drawForm(ctx, oldD, t, TCX + jx, TBASE + jy); else if (t < 420) dissolve(ctx, oldD, t, seg(t, 300, 420), 'out', rgb);
     if (t >= 420 && newD) { if (t < 560) dissolve(ctx, newD, t, seg(t, 420, 540), 'in', rgb); else drawForm(ctx, newD, t, TCX, TBASE); }
     // murk: soft drifting clouds of coloured fluid (never a flat fill: the glass and the room stay readable through it)
-    if (murk > 0) { for (let b = 0; b < 6; b++) { const bx = TCX + Math.sin(t * 0.017 + b * 2.1) * 22, by = 122 + Math.cos(t * 0.013 + b * 1.7) * 14, rad = 28 + 6 * Math.sin(t * 0.02 + b), gr = ctx.createRadialGradient(bx, by, 2, bx, by, rad); gr.addColorStop(0, `rgba(46,150,92,${0.34 * murk})`); gr.addColorStop(1, 'rgba(46,150,92,0)'); ctx.fillStyle = gr; ctx.fillRect(bx - rad, by - rad, rad * 2, rad * 2); }
-      const cg = ctx.createRadialGradient(TCX, 130, 4, TCX, 130, 60); cg.addColorStop(0, rg(0.75 * murk * pulse)); cg.addColorStop(1, rg(0)); ctx.fillStyle = cg; ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h);
+    if (murk > 0) { for (let b = 0; b < Math.round(6 * sx); b++) { const bx = TCX + Math.sin(t * 0.017 + b * 2.1) * 22 * sx, by = my + Math.cos(t * 0.013 + b * 1.7) * 14 * sk, rad = (28 + 6 * Math.sin(t * 0.02 + b)) * sk, gr = ctx.createRadialGradient(bx, by, 2, bx, by, rad); gr.addColorStop(0, `rgba(46,150,92,${0.34 * murk})`); gr.addColorStop(1, 'rgba(46,150,92,0)'); ctx.fillStyle = gr; ctx.fillRect(bx - rad, by - rad, rad * 2, rad * 2); }
+      const cg = ctx.createRadialGradient(TCX, my + 8, 4, TCX, my + 8, 60 * sx); cg.addColorStop(0, rg(0.75 * murk * pulse)); cg.addColorStop(1, rg(0)); ctx.fillStyle = cg; ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h);
       for (let y = TANK.y + 4; y < TANK.y + TANK.h; y += 7) { ctx.fillStyle = `rgba(190,255,220,${0.05 * murk})`; ctx.fillRect(TANK.x + 3 + Math.round(Math.sin(t * 0.04 + y) * 6), y, TANK.w - 14, 1); } }
     // the energy core: a pulsing orb in the lineage colour holds the place of the body while it is rebuilt, and detonates into the new form
-    if (t > 300 && t < 440) { const k = ease(seg(t, 300, 380)) * (1 - seg(t, 425, 440)), rad = 8 + 16 * ease(seg(t, 330, 425)) + 2 * Math.sin(t * 0.3), og = ctx.createRadialGradient(TCX, 128, 1, TCX, 128, rad * 1.8); og.addColorStop(0, `rgba(255,255,255,${0.95 * k})`); og.addColorStop(0.35, rg(0.8 * k)); og.addColorStop(1, rg(0)); ctx.fillStyle = og; ctx.fillRect(TCX - 60, 128 - 60, 120, 120); }
+    if (t > 300 && t < 440) { const k = ease(seg(t, 300, 380)) * (1 - seg(t, 425, 440)), rad = 8 + 16 * ease(seg(t, 330, 425)) + 2 * Math.sin(t * 0.3), og = ctx.createRadialGradient(TCX, my + 6, 1, TCX, my + 6, rad * 1.8); og.addColorStop(0, `rgba(255,255,255,${0.95 * k})`); og.addColorStop(0.35, rg(0.8 * k)); og.addColorStop(1, rg(0)); ctx.fillStyle = og; ctx.fillRect(TCX - 60, my + 6 - 60, 120, 120); }
     // genome strands orbit the specimen while it is reassembled
-    if (t > 320 && t < 500) { const k = ease(seg(t, 320, 380)) * (1 - ease(seg(t, 450, 500))); for (let n = 0; n < 26; n++) { const a = t * 0.07 + n * 0.5, rr = (46 - n * 1.3) * (0.6 + 0.4 * Math.sin(t * 0.03)), x = TCX + Math.cos(a) * rr, y = 126 - n * 2.4 + Math.sin(a) * 7; ctx.fillStyle = n % 2 ? rg(0.9 * k) : `rgba(235,255,240,${0.85 * k})`; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); } }
+    if (t > 320 && t < 500) { const k = ease(seg(t, 320, 380)) * (1 - ease(seg(t, 450, 500))); for (let n = 0; n < 26; n++) { const a = t * 0.07 + n * 0.5, rr = (46 - n * 1.3) * sx * (0.6 + 0.4 * Math.sin(t * 0.03)), x = TCX + Math.cos(a) * rr, y = my + 4 - n * 2.4 * sk + Math.sin(a) * 7; ctx.fillStyle = n % 2 ? rg(0.9 * k) : `rgba(235,255,240,${0.85 * k})`; ctx.fillRect(Math.round(x), Math.round(y), 2, 1); } }
     // electric arcs from the glass to the creature while it is under strain
-    if (t > 150 && t < 440) for (let j = 0; j < 3; j++) { const sd = Math.floor(t / 5) * 3 + j; if (hash(sd) < 0.5) continue; let x = hash(sd + 1) < 0.5 ? TANK.x : TANK.x + TANK.w, y = TANK.y + 10 + hash(sd + 2) * 70; const tx = TCX + (hash(sd + 3) - 0.5) * 24, ty = 128 + (hash(sd + 4) - 0.5) * 30; for (let n = 0; n < 6; n++) { const nx = x + (tx - x) / (6 - n) + (hash(sd + n * 5) - 0.5) * 12, ny = y + (ty - y) / (6 - n) + (hash(sd + n * 7) - 0.5) * 12; ctx.strokeStyle = n % 2 ? rg(0.9) : 'rgba(240,255,250,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, Math.round(y) + 0.5); ctx.lineTo(Math.round(nx) + 0.5, Math.round(ny) + 0.5); ctx.stroke(); x = nx; y = ny; } }
+    if (t > 150 && t < 440) for (let j = 0; j < 3; j++) { const sd = Math.floor(t / 5) * 3 + j; if (hash(sd) < 0.5) continue; let x = hash(sd + 1) < 0.5 ? TANK.x : TANK.x + TANK.w, y = TANK.y + 10 + hash(sd + 2) * (TANK.h - 30); const tx = TCX + (hash(sd + 3) - 0.5) * 24, ty = my + 6 + (hash(sd + 4) - 0.5) * 30; for (let n = 0; n < 6; n++) { const nx = x + (tx - x) / (6 - n) + (hash(sd + n * 5) - 0.5) * 12, ny = y + (ty - y) / (6 - n) + (hash(sd + n * 7) - 0.5) * 12; ctx.strokeStyle = n % 2 ? rg(0.9) : 'rgba(240,255,250,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, Math.round(y) + 0.5); ctx.lineTo(Math.round(nx) + 0.5, Math.round(ny) + 0.5); ctx.stroke(); x = nx; y = ny; } }
     // bubbles and embers
     for (let i = 0; i < 60; i++) { const s = hash(i * 7.3), x = TANK.x + 4 + s * (TANK.w - 8), sp = 0.4 + hash(i) * 1.3, y = TANK.y + TANK.h - ((t * sp + i * 29) % (TANK.h + 10)), a = clamp(Math.min(seg(t, 120, 200), 1 - seg(t, 520, 600)), 0, 1); if (a <= 0) continue; const ember = i % 4 === 0 && t > 300 && t < 540; ctx.fillStyle = ember ? rg(0.95 * a) : `rgba(200,255,220,${0.5 * a})`; const r = 1 + (i % 3 === 0 ? 1 : 0); ctx.fillRect(Math.round(x + Math.sin(y * 0.15 + i) * 3), Math.round(y), r, r); }
-    const fl = Math.max(0, 1 - Math.abs(t - 425) / 14); if (fl > 0) { const fg = ctx.createRadialGradient(TCX, 124, 2, TCX, 124, 58); fg.addColorStop(0, `rgba(255,255,255,${0.9 * fl})`); fg.addColorStop(0.5, `rgba(255,255,255,${0.3 * fl})`); fg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = fg; ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h); }       // the burst when the new body takes hold
+    const fl = Math.max(0, 1 - Math.abs(t - 425) / 14); if (fl > 0) { const fg = ctx.createRadialGradient(TCX, my + 2, 2, TCX, my + 2, 58 * sx); fg.addColorStop(0, `rgba(255,255,255,${0.9 * fl})`); fg.addColorStop(0.5, `rgba(255,255,255,${0.3 * fl})`); fg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = fg; ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h); }       // the burst when the new body takes hold
     ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(TANK.x + 8, TANK.y + 4, 4, TANK.h - 12); ctx.fillRect(TANK.x + 16, TANK.y + 8, 1, TANK.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(TANK.x + TANK.w - 6, TANK.y, 6, TANK.h);
     ctx.restore();
     // heartbeat pulse on the glass

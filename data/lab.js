@@ -13,8 +13,8 @@ BTK.LAB = {
   stageInk: { 1: [45, 46], 2: [70, 60], 3: [98, 84], 4: [98, 81], 5: [108, 87], 6: null }, clearance: 12,
   chambers: {
     tank1: { name: 'STANDARD TANK', stages: [1, 3], interior: { w: 118, h: 100 }, art: 'tank_painted_v1', status: 'built' },
-    tank2: { name: 'LARGE TANK', stages: [4, 5], interior: { w: 150, h: 130 }, art: null, status: 'needs art' },
-    tank3: { name: 'GRAND TANK', stages: [6, 6], interior: { w: 190, h: 150 }, art: null, status: 'needs art' } },
+    tank2: { name: 'LARGE TANK', stages: [4, 5], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' },      // upgraded laboratory (assets/lab/lab_bg2.png, generated from the user's concept, see tools/build_lab_stage2.py)
+    tank3: { name: 'GRAND TANK', stages: [6, 6], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' } },      // same painted tank: the widest Stage VI wings touch the glass edge
   growth: { biomass: 1, muscle: 3, bone: 2, neural: 4, rare: 8 },            // growth points per unit fed
   buyMul: 2.2,                                                                // market buy price = sell price x this (so buying to resell never pays)
   // evolution from stage N to N+1: growth consumed, catalyst materials consumed, the unique championship opponent that must have been beaten (rematches never count)

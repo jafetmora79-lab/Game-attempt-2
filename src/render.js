@@ -9,7 +9,7 @@
   const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src + '?v=' + (B.VERSION || 1); });
   R.loadAll = async function (defs, onProgress) {
     const jobs = [];
-    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png']);
+    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png'], ['labbg2', 'assets/lab/lab_bg2.png']);
     defs.forEach(d => { d.sheets = {}; Object.keys(d.anims).forEach(a => jobs.push([d, `${d.dir}${a}.png`, a])); });
     R.defs = defs;
     let done = 0;

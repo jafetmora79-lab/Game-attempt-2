@@ -7,6 +7,13 @@
     analyzer: { x: 8, y: 60, w: 130, h: 116, label: 'GENETIC ANALYZER', side: 'right' }, medical: { x: 140, y: 118, w: 34, h: 58, label: 'MEDICAL STATION', side: 'right' },
     chamber: { x: 174, y: 10, w: 136, h: 180, label: 'CONTAINMENT CHAMBER', side: 'right' }, lab: { x: 324, y: 105, w: 42, h: 78, label: 'LAB UPGRADES', side: 'left' },
     terminal: { x: 368, y: 98, w: 102, h: 86, label: 'COMPUTER TERMINAL', side: 'left' } };
+  const ST1 = JSON.parse(JSON.stringify(ST)), BGS = {}; let BGK = null;
+  function syncScene() {
+    const n = (L.level && L.level() >= 2) ? 2 : 1, sc = SCENES[n]; if (n === SCN && BGK) return; SCN = n; BGK = sc.bg; BG = null; Object.assign(tankRect, sc.tank); TCX = sc.cx; TBASE = sc.base; ui.bub = [];
+    Object.keys(ST1).forEach(k => Object.assign(ST[k], ST1[k], (sc.ST || {})[k] || {}));
+  }
+  L.sceneNo = () => SCN;
+  L.geom = () => { syncScene(); return { tank: Object.assign({}, tankRect), cx: TCX, base: TBASE }; };
   const ICON = { biomass: ['.xxx..', 'xxoxx.', 'xxxxxx', 'xxxxxx', '.xxxx.', '..xx..'], muscle: ['xoxoxx', 'xxxxxx', 'oxxoxx', 'xxxxxx', 'xoxxox', '.xxxx.'], bone: ['xx..xx', 'xxxxxx', '.xooxx', '.xxxxx', 'xxxxxx', 'xx..xx'],
     neural: ['.xxxx.', 'xoxxox', 'xxoxxx', 'xoxxxx', 'xxxoxx', '.xxxx.'], rare: ['..oo..', '.oxxo.', 'oxxxxo', 'oxxxxo', '.xxxx.', '..xx..'] };
   const icon = (ctx, m, x, y) => { const rows = ICON[m], col = B.MATERIALS[m].col; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, y - 1, 8, 8); rows.forEach((r, j) => { for (let i = 0; i < 6; i++) { const c = r[i]; if (c === '.') continue; ctx.fillStyle = c === 'o' ? '#fff3d0' : col; ctx.fillRect(x + i, y + j, 1, 1); } }); };
@@ -19,11 +26,17 @@
   const vpipe = (c, x, y0, y1, w, col) => { c.fillStyle = col || '#4a3a34'; c.fillRect(x, y0, w, y1 - y0); c.fillStyle = '#6a5348'; c.fillRect(x, y0, 1, y1 - y0); c.fillStyle = '#241a18'; c.fillRect(x + w - 1, y0, 1, y1 - y0); for (let y = y0 + 20; y < y1 - 6; y += 46) { c.fillStyle = '#2a201c'; c.fillRect(x - 1, y, w + 2, 5); } };
   const cable = (c, x0, y0, x1, y1, sag, col) => { c.fillStyle = col; const n = Math.abs(x1 - x0); for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag; c.fillRect(Math.round(x), Math.round(y), 1, 2); } };
   let BG = null;
-  function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
-  const tankRect = { x: 186, y: 72, w: 118, h: 100 }, TCX = 245, TBASE = 172;
+  function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img[SCENES[SCN].bg] || R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
+  const tankRect = { x: 186, y: 72, w: 118, h: 100 }; let TCX = 245, TBASE = 172, SCN = 1;
+  /** laboratory scenes: 1 = back-room lab (the original painted room); 2 = upgraded laboratory (levels 2-3: the wide Large/Grand tank, generated from assets/reference/lab_stage2_concept.webp by tools/build_lab_stage2.py).
+      Station rectangles, the glass interior, lamp positions and the painted background all come from the active scene; overlays are drawn per scene. */
+  const SCENES = {
+    1: { bg: 'labbg', tank: { x: 186, y: 72, w: 118, h: 100 }, cx: 245, base: 172, lamps: [[64, 40], [380, 40]] },
+    2: { bg: 'labbg2', tank: { x: 156, y: 54, w: 202, h: 134 }, cx: 257, base: 186, lamps: [[92, 41], [450, 39]],
+         ST: { analyzer: { x: 24, y: 132, w: 60, h: 90 }, medical: { x: 86, y: 132, w: 58, h: 90 }, chamber: { x: 150, y: 8, w: 218, h: 200 }, lab: { x: 366, y: 132, w: 42, h: 92 }, terminal: { x: 410, y: 130, w: 64, h: 92 } } } };
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [], confirm: null, openT: 2 };
   const panelRect = id => id === 'menu' ? { x: 170, y: 80, w: 140, h: 92 } : { x: 55, y: 24, w: 370, h: 240 };
-  L.enter = function (g, msg) { ui.open = null; ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
+  L.enter = function (g, msg) { syncScene(); ui.open = null; ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
   L.say = (s, col) => { ui.msg = s; ui.msgT = 220; ui.msgCol = col || AMB; };
   const bubble = () => ui.bub.push({ x: tankRect.x + 8 + Math.random() * (tankRect.w - 16), y: tankRect.y + tankRect.h - 4, v: 0.25 + Math.random() * 0.4, r: Math.random() < 0.3 ? 2 : 1 });
   function btn(ctx, x, y, w, h, label, fn, on, col) {
@@ -45,21 +58,42 @@
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
     ctx.fillStyle = `rgba(4,40,24,${0.22 + 0.04 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(r.x + 20, r.y + r.h - 4, r.w - 40, 2);
-    if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
+    const eln = evo && evo.from >= 3 && B.Lineage && B.Lineage.current && B.Lineage.current() !== 'devourer' ? B.Lineage.current() : null;
+    if (eln) B.Lineage.evoForms(ctx, evo, eln);
+    else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
     else if (d) { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, TBASE - ay, cw, ch); }
     ctx.fillStyle = 'rgba(40,200,120,0.14)'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
     ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(r.x + 8, r.y + 4, 4, r.h - 12); ctx.fillRect(r.x + 16, r.y + 8, 1, r.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(r.x + r.w - 6, r.y, 6, r.h);
     ctx.restore();
-    glow(ctx, TCX, 122, 80, '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
+    glow(ctx, TCX, Math.round(r.y + r.h / 2), Math.max(80, Math.round(r.w * 0.62)), '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
   }
   // per-station reactions. heat[id] eases 0..1 while the pointer is over (or the panel is open at) the station; everything is drawn as small pixel marks, never a full-screen layer
   const NC = 18;   // ECG trace columns
+  function medicalTrace(ctx, t, ph, h, M) {
+    const s = ST.medical;
+    const fh = ph ? Math.max(L.hp(), 0.9) : L.hp(), V = L.vitals(fh), E = ui.ecg = ui.ecg || { phase: 0, col: 0, acc: 0, n: 0, buf: new Array(NC).fill(null), since: 99, per: 1, skip: false, amp: V.amp };
+    E.phase += V.bpm * E.per / 3600; E.since++;
+    if (E.phase >= 1) { E.phase -= 1; E.since = 0; E.per = V.ragged ? 1 + (Math.random() - 0.5) * 0.7 * V.ragged : 1; E.skip = Math.random() < V.skip; E.amp += (V.amp - E.amp) * 0.6; }
+    const u = E.phase, AM = E.skip ? 0.6 : E.amp, bump = (c, w) => Math.abs(u - c) < w ? Math.cos((u - c) / w * Math.PI / 2) : 0;
+    let v = 0.9 * bump(0.13, 0.06) - 0.8 * bump(0.28, 0.025) + AM * (E.skip ? 0.3 : 1) * bump(0.32, 0.03) - 1.3 * bump(0.37, 0.03) + 1.5 * (1.1 - 0.5 * V.ragged) * bump(0.62, 0.1) - (V.tier === 'crit' ? 0.6 * bump(0.46, 0.08) : 0);
+    if (V.ragged && E.since > 3) v += (Math.random() - 0.5) * 0.9 * V.ragged;
+    if (Math.abs(v) > Math.abs(E.acc)) E.acc = v; E.n++;
+    if (E.n % 2 === 0) { E.buf[E.col] = E.acc; E.acc = 0; for (let g = 1; g <= 3; g++) E.buf[(E.col + g) % NC] = null; E.col = (E.col + 1) % NC; }
+    const tc = ph ? [160, 255, 190] : V.tier === 'good' ? [110, 255, 170] : V.tier === 'warn' ? [255, 196, 80] : [255, 96, 84], bx = M.bx, by = M.by, base = by + 6, yy = q => Math.round(base - Math.max(-4, Math.min(5, q * 0.7)));   // the painted panel face is x145-165: a bezelled 19x12 screen replaces the first two knob rows (y151-164) and the trace stays inside it
+    ctx.fillStyle = '#120c0a'; ctx.fillRect(bx - 2, by - 2, 21, 15); ctx.fillStyle = '#06140e'; ctx.fillRect(bx - 1, by - 1, 19, 13); ctx.fillStyle = '#0d2a1c'; ctx.fillRect(bx - 1, by - 1, 19, 1); ctx.fillStyle = 'rgba(60,120,90,0.22)'; ctx.fillRect(bx - 1, base, 19, 1);
+    let prev = null; for (let i = 0; i < NC; i++) { const c = (E.col - 1 - i + NC * 2) % NC, vv = E.buf[c]; if (vv == null) { prev = null; continue; } const y = yy(vv), al = Math.max(0.25, 1 - i / 20), x = bx + c;
+      ctx.fillStyle = `rgba(${tc[0]},${tc[1]},${tc[2]},${al.toFixed(2)})`; const nx = E.buf[(c + 1) % NC]; if (nx != null && (c + 1) % NC !== E.col) { const y2 = yy(nx); ctx.fillRect(x, Math.min(y, y2), 1, Math.abs(y - y2) + 1); } else ctx.fillRect(x, y, 1, 1); }
+    { const hc = (E.col - 1 + NC) % NC, hv = E.buf[hc]; if (hv != null) { ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + hc, yy(hv), 1, 1); } }
+    const bp = E.since < 8 ? 1 - E.since / 8 : 0; glow(ctx, M.gx, M.gy, 20, ph ? '90,255,160' : V.tier === 'crit' ? '255,60,60' : V.tier === 'warn' ? '255,170,60' : '255,70,60', 0.12 * bp + 0.12 * h + 0.25 * ph);
+    if (ph) for (let i = 0; i < 3; i++) { const y = s.y + 20 - ((t * 0.6 + i * 9) % 22); ctx.fillStyle = `rgba(160,255,190,${0.8 * ph})`; ctx.fillRect(s.x + 8 + i * 9, Math.round(y), 1, 3); ctx.fillRect(s.x + 7 + i * 9, Math.round(y) + 1, 3, 1); }
+  }
   function reacts(ctx, t, evo) {
     const H = id => ui.heat[id] || 0, A = (v, k) => Math.max(0, Math.min(1, v)) * (k || 1), pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0;
     ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
     // GENETIC ANALYZER: DNA strands scroll on the monitor, status lights blink faster when hot
     let s = ST.analyzer, h = H('analyzer'), cx = 106;
+    if (SCN === 1) {
     // wall screen (43x28): a small centred clock and date on the left, a thin divider, a spinning DNA helix on the right. Hover turns the clock into scrolling code and spins the helix faster.
     const SX = 85, SY = 95, SW = 43, SH = 28, ZX = 88, ZW = 27, ZC = ZX + ZW / 2, hh = Math.min(1, h * 1.7);
     ctx.fillStyle = '#0a2216'; ctx.fillRect(SX, SY, SW, SH); ctx.fillStyle = '#16402a'; ctx.fillRect(SX, SY, SW, 1); ctx.fillRect(SX, SY + SH - 1, SW, 1); ctx.fillStyle = '#0e301f'; ctx.fillRect(SX + 31, SY + 3, 1, SH - 6);
@@ -79,22 +113,9 @@
     ctx.restore();
     for (let i = 0; i < 4; i++) { const on = ((t >> (h > 0.3 ? 3 : 5)) + i * 3) % 7 < 3; ctx.fillStyle = on ? (i % 2 ? '#7affb0' : '#f5b53a') : '#241a14'; ctx.fillRect(s.x + 14 + i * 7, s.y + 6, 3, 3); }
     if (h > 0.05) glow(ctx, cx, 108, 40, '120,255,190', 0.16 * h);
+    }
     // MEDICAL STATION: a real pulse trace driven by the specimen's health (rate, height, rhythm and colour follow it); the cross flashes on each beat; healing shows a strong green trace
-    s = ST.medical; h = H('medical'); const fh = ph ? Math.max(L.hp(), 0.9) : L.hp(), V = L.vitals(fh), E = ui.ecg = ui.ecg || { phase: 0, col: 0, acc: 0, n: 0, buf: new Array(NC).fill(null), since: 99, per: 1, skip: false, amp: V.amp };
-    E.phase += V.bpm * E.per / 3600; E.since++;
-    if (E.phase >= 1) { E.phase -= 1; E.since = 0; E.per = V.ragged ? 1 + (Math.random() - 0.5) * 0.7 * V.ragged : 1; E.skip = Math.random() < V.skip; E.amp += (V.amp - E.amp) * 0.6; }
-    const u = E.phase, AM = E.skip ? 0.6 : E.amp, bump = (c, w) => Math.abs(u - c) < w ? Math.cos((u - c) / w * Math.PI / 2) : 0;
-    let v = 0.9 * bump(0.13, 0.06) - 0.8 * bump(0.28, 0.025) + AM * (E.skip ? 0.3 : 1) * bump(0.32, 0.03) - 1.3 * bump(0.37, 0.03) + 1.5 * (1.1 - 0.5 * V.ragged) * bump(0.62, 0.1) - (V.tier === 'crit' ? 0.6 * bump(0.46, 0.08) : 0);
-    if (V.ragged && E.since > 3) v += (Math.random() - 0.5) * 0.9 * V.ragged;
-    if (Math.abs(v) > Math.abs(E.acc)) E.acc = v; E.n++;
-    if (E.n % 2 === 0) { E.buf[E.col] = E.acc; E.acc = 0; for (let g = 1; g <= 3; g++) E.buf[(E.col + g) % NC] = null; E.col = (E.col + 1) % NC; }
-    const tc = ph ? [160, 255, 190] : V.tier === 'good' ? [110, 255, 170] : V.tier === 'warn' ? [255, 196, 80] : [255, 96, 84], bx = s.x + 6, by = s.y + 34, base = by + 6, yy = q => Math.round(base - Math.max(-4, Math.min(5, q * 0.7)));   // the painted panel face is x145-165: a bezelled 19x12 screen replaces the first two knob rows (y151-164) and the trace stays inside it
-    ctx.fillStyle = '#120c0a'; ctx.fillRect(bx - 2, by - 2, 21, 15); ctx.fillStyle = '#06140e'; ctx.fillRect(bx - 1, by - 1, 19, 13); ctx.fillStyle = '#0d2a1c'; ctx.fillRect(bx - 1, by - 1, 19, 1); ctx.fillStyle = 'rgba(60,120,90,0.22)'; ctx.fillRect(bx - 1, base, 19, 1);
-    let prev = null; for (let i = 0; i < NC; i++) { const c = (E.col - 1 - i + NC * 2) % NC, vv = E.buf[c]; if (vv == null) { prev = null; continue; } const y = yy(vv), al = Math.max(0.25, 1 - i / 20), x = bx + c;
-      ctx.fillStyle = `rgba(${tc[0]},${tc[1]},${tc[2]},${al.toFixed(2)})`; const nx = E.buf[(c + 1) % NC]; if (nx != null && (c + 1) % NC !== E.col) { const y2 = yy(nx); ctx.fillRect(x, Math.min(y, y2), 1, Math.abs(y - y2) + 1); } else ctx.fillRect(x, y, 1, 1); }
-    { const hc = (E.col - 1 + NC) % NC, hv = E.buf[hc]; if (hv != null) { ctx.fillStyle = '#ffffff'; ctx.fillRect(bx + hc, yy(hv), 1, 1); } }
-    const bp = E.since < 8 ? 1 - E.since / 8 : 0; glow(ctx, s.x + 17, s.y + 21, 20, ph ? '90,255,160' : V.tier === 'crit' ? '255,60,60' : V.tier === 'warn' ? '255,170,60' : '255,70,60', 0.12 * bp + 0.12 * h + 0.25 * ph);
-    if (ph) for (let i = 0; i < 3; i++) { const y = s.y + 20 - ((t * 0.6 + i * 9) % 22); ctx.fillStyle = `rgba(160,255,190,${0.8 * ph})`; ctx.fillRect(s.x + 8 + i * 9, Math.round(y), 1, 3); ctx.fillRect(s.x + 7 + i * 9, Math.round(y) + 1, 3, 1); }
+    s = ST.medical; h = H('medical'); const M = SCN === 1 ? { bx: s.x + 6, by: s.y + 34, gx: s.x + 17, gy: s.y + 21 } : { bx: 114, by: 156, gx: 100, gy: 158 }; medicalTrace(ctx, t, ph, h, M);
     // CONTAINMENT CHAMBER: glass rim glow, side tubes pulse, extra bubbles; stronger while feeding or evolving
     h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
     if (h > 0.02) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); glow(ctx, TCX, 122, 90, '90,255,180', 0.12 * h); }
@@ -102,6 +123,7 @@
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 30) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 40), Math.round(130 - ((t * 0.8 + i * 20) % 70)), 1, 1); }
     // LAB UPGRADES: a piston and gear tick; the level lamps already show progress
+    if (SCN === 1) {
     h = H('lab');
     if (h > 0.05) glow(ctx, s.x + 21, s.y + 30, 28, '245,181,58', 0.16 * h);
     // TERMINAL: CRT bloom, scanline roll and a blinking cursor
@@ -121,20 +143,39 @@
       const lit = Math.round(pw * 5); for (let i = 0; i < 5; i++) { const on = i < lit && !(i === lit - 1 && lit < 5 && (t >> 3) % 2); ctx.fillStyle = on ? (i < 3 ? '#3fa070' : i < 4 ? '#9affc4' : '#f5b53a') : '#12301f'; ctx.fillRect(331 + i * 2, 141, 2, 3); }
       ctx.fillStyle = '#1c5a3a'; ctx.fillRect(331, 140, 10, 1); ctx.fillRect(331, 144, 10, 1); }
     if (h > 0.05) glow(ctx, 421, 122, 48, '120,255,170', 0.18 * h);
+    }
     // steam from the two overhead pipes
     if (t % 840 === 0 && t > 0) B.sound('steam'); if (t % 14 === 0 && ui.steam.length < 14) ui.steam.push({ x: 150, y: 58, vx: 0.15, a: 1 }, ...(t % 28 === 0 ? [{ x: 336, y: 100, vx: -0.1, a: 1 }] : []));
     ui.steam = ui.steam.filter(p => { p.y -= 0.35; p.x += p.vx + Math.sin(p.y * 0.2) * 0.1; p.a -= 0.014; if (p.a <= 0) return false; ctx.fillStyle = `rgba(210,220,215,${0.28 * p.a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.a > 0.5 ? 2 : 1, p.a > 0.5 ? 2 : 1); return true; });
   }
+  /** overlays of the upgraded laboratory (scene 2): the painted stations stay as generated; only light and motion are added on top, in the same small-mark style */
+  function reacts2(ctx, t, evo) {
+    const H = id => ui.heat[id] || 0, pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0; ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
+    // GENETICS: a scan line sweeps the monitor, status lights blink faster when hot
+    let h = H('analyzer'); ctx.fillStyle = 'rgba(190,255,220,0.2)'; ctx.fillRect(32, 150 + ((t >> 1) % 22), 46, 1); if (h > 0.05) glow(ctx, 55, 160, 40, '120,255,190', 0.16 * h);
+    // MEDICAL: the pulse trace on its monitor (same engine as the back-room lab), healing shows a strong green trace
+    medicalTrace(ctx, t, ph, H('medical'), { bx: 114, by: 156, gx: 100, gy: 158 });
+    // CHAMBER: rim light, side tubes pulse, extra bubbles while feeding or evolving
+    h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
+    if (h > 0.02) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); glow(ctx, TCX, 122, 110, '90,255,180', 0.12 * h); }
+    if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 40) bubble();
+    if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 60), Math.round(150 - ((t * 0.8 + i * 20) % 90)), 1, 1); }
+    // UPGRADES: the amber reactor cylinder breathes, brighter when hot
+    h = H('lab'); { const k = 0.5 + 0.5 * Math.sin(t * 0.05); glow(ctx, 388, 189, 24, '245,181,58', 0.1 + 0.08 * k + 0.2 * h); }
+    // TERMINAL: scanline roll over the screen and a blinking cursor
+    h = H('terminal'); ctx.fillStyle = 'rgba(200,255,220,0.14)'; ctx.fillRect(420, 149 + ((t >> 1) % 24), 44, 1); if ((t >> 4) % 2) { ctx.fillStyle = '#baffd8'; ctx.fillRect(421, 168, 3, 2); } if (h > 0.05) glow(ctx, 441, 160, 40, '120,255,170', 0.18 * h);
+    ui.steam = [];
+  }
   L.drawScene = function (ctx, g, evo, def) {
-    const t = g.t; ui.t = t; if (!BG) BG = buildBG(); ctx.drawImage(BG, 0, 0);
+    syncScene(); const t = g.t; ui.t = t; if (!BG) BG = buildBG(); ctx.drawImage(BG, 0, 0);
     if (Math.random() < (evo ? 0.5 : 0.08) && ui.bub.length < (evo ? 60 : 16)) bubble(); ui.bub = ui.bub.filter(b => (b.y -= b.v * (evo ? 3 : 1)) > tankRect.y + 2);
     if (ui.flash > 0) ui.flash--;
-    const lv = L.level(), flick = (t % 400 > 380 && (t >> 1) % 2) ? 0.1 : 1; glow(ctx, 64, 40, 48, '245,181,58', 0.22 * flick); glow(ctx, 380, 40, 48, '245,181,58', 0.22 * (t % 530 > 515 ? 0.1 : 1));
-    equipment(ctx, t, lv); chamber(ctx, g, t, evo, def); reacts(ctx, t, evo); L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
+    const lv = L.level(), flick = (t % 400 > 380 && (t >> 1) % 2) ? 0.1 : 1; { const lp = SCENES[SCN].lamps; glow(ctx, lp[0][0], lp[0][1], 48, '245,181,58', 0.22 * flick); glow(ctx, lp[1][0], lp[1][1], 48, '245,181,58', 0.22 * (t % 530 > 515 ? 0.1 : 1)); }
+    if (SCN === 1) equipment(ctx, t, lv); chamber(ctx, g, t, evo, def); if (SCN === 1) reacts(ctx, t, evo); else reacts2(ctx, t, evo); L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
   };
   // sparse dust drifting through the lamp light (hard pixels, 14 motes); the lamps are at x 64 and x 380
   L.dust = function (ctx, t) {
-    for (let i = 0; i < 14; i++) { const lamp = i % 2 ? 380 : 64, x = lamp + Math.sin(t * 0.004 + i * 2.1) * (26 + i * 2) + ((i * 37) % 30) - 15, y = 30 + (((i * 41) + t * (0.12 + (i % 3) * 0.05)) % 150); ctx.fillStyle = 'rgba(255,214,150,' + (0.25 + 0.2 * Math.sin(t * 0.05 + i)).toFixed(2) + ')'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
+    for (let i = 0; i < 14; i++) { const lamp = SCENES[SCN].lamps[i % 2][0], x = lamp + Math.sin(t * 0.004 + i * 2.1) * (26 + i * 2) + ((i * 37) % 30) - 15, y = 30 + (((i * 41) + t * (0.12 + (i % 3) * 0.05)) % 150); ctx.fillStyle = 'rgba(255,214,150,' + (0.25 + 0.2 * Math.sin(t * 0.05 + i)).toFixed(2) + ')'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
   };
   // POWER: 0 = dead laboratory, 1 = fully lit. Stations come on one after another (generator, terminal, analyzer, medical, chamber); lit ones may flicker briefly.
   L.power = 1; L.powerTarget = 1;
@@ -184,7 +225,7 @@
   /** the real animated containment tank (painted glass, glow, bubbles, the creature's idle loop) cropped into a panel */
   function tankView(ctx, g, def, x, y, w, h, dim) {
     const sx = TCX - (w >> 1), sy = TBASE + 20 - h; U.inset(ctx, x - 1, y - 1, w + 2, h + 2, '#000'); ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.translate(x - sx, y - sy);
-    ctx.drawImage(BG, 0, 0); chamber(ctx, g, ui.t, null, def); ctx.restore(); if (dim) { ctx.fillStyle = 'rgba(8,4,6,' + dim + ')'; ctx.fillRect(x, y, w, h); }
+    syncScene(); if (!BG) BG = buildBG(); ctx.drawImage(BG, 0, 0); chamber(ctx, g, ui.t, null, def); ctx.restore(); if (dim) { ctx.fillStyle = 'rgba(8,4,6,' + dim + ')'; ctx.fillRect(x, y, w, h); }
   }
   function objective() {
     const d = L.d(), ev = L.evoStatus(), inv = L.inv(), st = L.stage(), lab = L.lab();

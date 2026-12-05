@@ -11,7 +11,7 @@
   const L = JSON.parse(JSON.stringify(C.leech));
   L.id = 'leechFirst'; L.name = 'THE LEECH'; L.sheetsFrom = 'leech'; L.dir = C.leech.dir; L.portrait = C.leech.portrait;
   Object.assign(L.stats, { hp: 54, stamina: 80, speed: 1.55, backSpeed: 1.3 });
-  Object.values(L.moves).forEach(m => { m.dmg = Math.max(2, Math.round(m.dmg * 0.6)); if (m.vx) m.vx = m.vx.map(v => v * 0.8); m.stamina = Math.round(m.stamina * 1.2); });
+  Object.values(L.moves).forEach(m => { m.dmg = Math.max(2, Math.round(m.dmg * 0.7)); if (m.vx) m.vx = m.vx.map(v => v * 0.8); m.stamina = Math.round(m.stamina * 1.2); });
   C.leechFirst = L;
   Object.keys(C).forEach(k => { C[k].id = C[k].id || k; });
 })();

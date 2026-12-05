@@ -1,6 +1,6 @@
 // node tools/balance_first_fight.js [hp] [dmgMul] [speed]  - AI-vs-AI win rates of Stage II vs the first-fight Leech
 global.window = global;
-['data/creatures.js', 'data/forms.js', 'data/roster.js', 'src/combat.js', 'src/ai.js'].forEach(f => require('../' + f));
+['data/creatures.js', 'data/forms.js', 'data/roster.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js'].forEach(f => require('../' + f));
 const B = window.BTK; const [hp, dm, sp] = process.argv.slice(2).map(Number);
 const L = B.creatures.leechFirst, base = B.creatures.leech;
 if (hp) L.stats.hp = hp; if (sp) { L.stats.speed = sp; L.stats.backSpeed = sp * 0.85; }

@@ -1,6 +1,6 @@
 // Phase 5 (headless): node tools/butcher_test.js  -- The Butcher: sheets match data, move sanity, AI-vs-AI balance against Stage III, no input peeking.
 global.window = global; const fs = require('fs');
-['data/creatures.js', 'data/forms.js', 'data/roster.js', 'data/butcher.js', 'src/combat.js', 'src/ai.js'].forEach(f => require('../' + f));
+['data/creatures.js', 'data/forms.js', 'data/roster.js', 'data/butcher.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js'].forEach(f => require('../' + f));
 const B = window.BTK, D = B.creatures.butcher; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const png = f => { const b = fs.readFileSync(f); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
 let bad = []; Object.entries(D.anims).forEach(([a, v]) => { const [w, h] = png(`${D.dir}${a}.png`); if (w !== v.frames * D.cell[0] || h !== D.cell[1]) bad.push(`${a} ${w}x${h}`); });

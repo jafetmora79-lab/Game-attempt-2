@@ -1,6 +1,6 @@
 // Phase 1B acceptance tests (headless): node tools/accept_test.js
 global.window = global;
-['data/creatures.js', 'data/forms.js', 'data/roster.js', 'src/combat.js', 'src/ai.js', 'src/camera.js', 'src/input.js', 'src/training.js'].forEach(f => require('../' + f));
+['data/creatures.js', 'data/forms.js', 'data/roster.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js', 'src/camera.js', 'src/input.js', 'src/training.js'].forEach(f => require('../' + f));
 const B = window.BTK, K = B.K; B.Input.label = a => a;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const I = (o = {}) => { const i = B.emptyInput(); Object.assign(i, o); return i; };

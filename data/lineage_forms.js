@@ -22,12 +22,12 @@ BTK.lineageForms = {
   "shadow": 34,
   "bright": 1.3,
   "stats": {
-   "hp": 100,
-   "stamina": 96,
-   "speed": 1.1,
-   "backSpeed": 0.9,
+   "hp": 108,
+   "stamina": 100,
+   "speed": 1.28,
+   "backSpeed": 1.03,
    "jumpV": 5.9,
-   "armor": 0.1,
+   "armor": 0.18,
    "jumpCost": 11,
    "staminaRegen": 0.13,
    "blockDrain": 0.1,
@@ -152,10 +152,10 @@ BTK.lineageForms = {
      8
     ],
     "ticks": [
-     3,
-     3,
-     3,
-     3,
+     2,
+     2,
+     2,
+     2,
      2,
      2,
      3,
@@ -180,10 +180,10 @@ BTK.lineageForms = {
     "box": {
      "x": 10,
      "y": -53,
-     "w": 40,
+     "w": 50,
      "h": 34
     },
-    "dmg": 6,
+    "dmg": 7,
     "hitstun": 16,
     "blockstun": 11,
     "kb": 2.3,
@@ -207,13 +207,13 @@ BTK.lineageForms = {
      7
     ],
     "ticks": [
-     4,
-     4,
-     4,
+     3,
+     3,
      3,
      2,
      2,
-     4,
+     2,
+     3,
      4
     ],
     "active": [
@@ -233,10 +233,10 @@ BTK.lineageForms = {
     "box": {
      "x": 8,
      "y": -82,
-     "w": 42,
+     "w": 52,
      "h": 31
     },
-    "dmg": 9,
+    "dmg": 10,
     "hitstun": 20,
     "blockstun": 14,
     "kb": 3.0,
@@ -260,9 +260,9 @@ BTK.lineageForms = {
      7
     ],
     "ticks": [
+     2,
      3,
-     3,
-     3,
+     2,
      3,
      2,
      2,
@@ -286,10 +286,10 @@ BTK.lineageForms = {
     "box": {
      "x": 10,
      "y": -19,
-     "w": 43,
+     "w": 53,
      "h": 19
     },
-    "dmg": 8,
+    "dmg": 9,
     "hitstun": 18,
     "blockstun": 13,
     "kb": 2.6,
@@ -352,7 +352,7 @@ BTK.lineageForms = {
     "box": {
      "x": 5,
      "y": -62,
-     "w": 57,
+     "w": 68,
      "h": 51
     },
     "dmg": 11,
@@ -394,12 +394,12 @@ BTK.lineageForms = {
   "shadow": 36,
   "bright": 1.3,
   "stats": {
-   "hp": 125,
-   "stamina": 100,
-   "speed": 1.12,
-   "backSpeed": 0.92,
+   "hp": 172,
+   "stamina": 106,
+   "speed": 1.34,
+   "backSpeed": 1.09,
    "jumpV": 5.9,
-   "armor": 0.12,
+   "armor": 0.22,
    "jumpCost": 11,
    "staminaRegen": 0.13,
    "blockDrain": 0.09,
@@ -527,10 +527,10 @@ BTK.lineageForms = {
      8
     ],
     "ticks": [
-     3,
-     3,
-     3,
-     3,
+     2,
+     2,
+     2,
+     2,
      2,
      2,
      3,
@@ -555,10 +555,10 @@ BTK.lineageForms = {
     "box": {
      "x": 10,
      "y": -49,
-     "w": 43,
+     "w": 53,
      "h": 31
     },
-    "dmg": 7,
+    "dmg": 9,
     "hitstun": 16,
     "blockstun": 11,
     "kb": 2.3,
@@ -582,13 +582,13 @@ BTK.lineageForms = {
      7
     ],
     "ticks": [
-     4,
-     4,
-     4,
+     3,
+     3,
      3,
      2,
      2,
-     4,
+     2,
+     3,
      4
     ],
     "active": [
@@ -608,10 +608,10 @@ BTK.lineageForms = {
     "box": {
      "x": 8,
      "y": -76,
-     "w": 45,
+     "w": 55,
      "h": 29
     },
-    "dmg": 10,
+    "dmg": 12,
     "hitstun": 20,
     "blockstun": 14,
     "kb": 3.0,
@@ -635,9 +635,9 @@ BTK.lineageForms = {
      7
     ],
     "ticks": [
+     2,
      3,
-     3,
-     3,
+     2,
      3,
      2,
      2,
@@ -661,10 +661,10 @@ BTK.lineageForms = {
     "box": {
      "x": 10,
      "y": -18,
-     "w": 45,
+     "w": 56,
      "h": 18
     },
-    "dmg": 9,
+    "dmg": 11,
     "hitstun": 18,
     "blockstun": 13,
     "kb": 2.6,
@@ -727,7 +727,7 @@ BTK.lineageForms = {
     "box": {
      "x": 5,
      "y": -58,
-     "w": 61,
+     "w": 73,
      "h": 48
     },
     "dmg": 12,
@@ -790,7 +790,7 @@ BTK.lineageForms = {
     "box": {
      "x": 0,
      "y": -20,
-     "w": 80,
+     "w": 95,
      "h": 20
     },
     "dmg": 13,
@@ -832,12 +832,12 @@ BTK.lineageForms = {
   "shadow": 40,
   "bright": 1.3,
   "stats": {
-   "hp": 150,
-   "stamina": 104,
-   "speed": 1.14,
-   "backSpeed": 0.94,
+   "hp": 172,
+   "stamina": 110,
+   "speed": 1.36,
+   "backSpeed": 1.11,
    "jumpV": 6.0,
-   "armor": 0.15,
+   "armor": 0.18,
    "jumpCost": 11,
    "staminaRegen": 0.13,
    "blockDrain": 0.08,
@@ -965,10 +965,10 @@ BTK.lineageForms = {
      8
     ],
     "ticks": [
-     3,
-     3,
-     3,
-     3,
+     2,
+     2,
+     2,
+     2,
      2,
      2,
      3,
@@ -993,10 +993,10 @@ BTK.lineageForms = {
     "box": {
      "x": 11,
      "y": -49,
-     "w": 45,
+     "w": 56,
      "h": 31
     },
-    "dmg": 8,
+    "dmg": 10,
     "hitstun": 16,
     "blockstun": 11,
     "kb": 2.3,
@@ -1020,13 +1020,13 @@ BTK.lineageForms = {
      7
     ],
     "ticks": [
-     4,
-     4,
-     4,
+     3,
+     3,
      3,
      2,
      2,
-     4,
+     2,
+     3,
      4
     ],
     "active": [
@@ -1046,10 +1046,10 @@ BTK.lineageForms = {
     "box": {
      "x": 9,
      "y": -76,
-     "w": 47,
+     "w": 58,
      "h": 29
     },
-    "dmg": 11,
+    "dmg": 13,
     "hitstun": 20,
     "blockstun": 14,
     "kb": 3.0,
@@ -1073,9 +1073,9 @@ BTK.lineageForms = {
      7
     ],
     "ticks": [
+     2,
      3,
-     3,
-     3,
+     2,
      3,
      2,
      2,
@@ -1099,10 +1099,10 @@ BTK.lineageForms = {
     "box": {
      "x": 11,
      "y": -18,
-     "w": 48,
+     "w": 59,
      "h": 18
     },
-    "dmg": 10,
+    "dmg": 12,
     "hitstun": 18,
     "blockstun": 13,
     "kb": 2.6,
@@ -1161,7 +1161,7 @@ BTK.lineageForms = {
     "box": {
      "x": 0,
      "y": -20,
-     "w": 84,
+     "w": 101,
      "h": 20
     },
     "dmg": 14,
@@ -1227,7 +1227,7 @@ BTK.lineageForms = {
     "box": {
      "x": 6,
      "y": -58,
-     "w": 64,
+     "w": 77,
      "h": 48
     },
     "dmg": 16,
@@ -1269,10 +1269,10 @@ BTK.lineageForms = {
   "shadow": 65,
   "bright": 1.3,
   "stats": {
-   "hp": 175,
+   "hp": 166,
    "stamina": 108,
-   "speed": 1.16,
-   "backSpeed": 0.96,
+   "speed": 1.38,
+   "backSpeed": 1.12,
    "jumpV": 6.0,
    "armor": 0.18,
    "jumpCost": 12,
@@ -1402,10 +1402,10 @@ BTK.lineageForms = {
      8
     ],
     "ticks": [
-     3,
-     3,
-     3,
-     3,
+     2,
+     2,
+     2,
+     2,
      2,
      2,
      3,
@@ -1430,7 +1430,7 @@ BTK.lineageForms = {
     "box": {
      "x": 18,
      "y": -60,
-     "w": 59,
+     "w": 70,
      "h": 38
     },
     "dmg": 9,
@@ -1457,13 +1457,13 @@ BTK.lineageForms = {
      7
     ],
     "ticks": [
-     4,
-     4,
-     4,
+     3,
+     3,
      3,
      2,
      2,
-     4,
+     2,
+     3,
      4
     ],
     "active": [
@@ -1483,10 +1483,10 @@ BTK.lineageForms = {
     "box": {
      "x": 15,
      "y": -93,
-     "w": 62,
+     "w": 73,
      "h": 35
     },
-    "dmg": 13,
+    "dmg": 12,
     "hitstun": 20,
     "blockstun": 14,
     "kb": 3.0,
@@ -1510,9 +1510,9 @@ BTK.lineageForms = {
      7
     ],
     "ticks": [
+     2,
      3,
-     3,
-     3,
+     2,
      3,
      2,
      2,
@@ -1536,10 +1536,10 @@ BTK.lineageForms = {
     "box": {
      "x": 18,
      "y": -22,
-     "w": 62,
+     "w": 74,
      "h": 22
     },
-    "dmg": 11,
+    "dmg": 10,
     "hitstun": 18,
     "blockstun": 13,
     "kb": 2.6,
@@ -1601,7 +1601,7 @@ BTK.lineageForms = {
     "box": {
      "x": 9,
      "y": -71,
-     "w": 88,
+     "w": 101,
      "h": 58
     },
     "dmg": 17,
@@ -1672,7 +1672,7 @@ BTK.lineageForms = {
     "box": {
      "x": 9,
      "y": -71,
-     "w": 88,
+     "w": 101,
      "h": 58
     },
     "dmg": 17,
@@ -1714,8 +1714,8 @@ BTK.lineageForms = {
   "shadow": 33,
   "bright": 1.3,
   "stats": {
-   "hp": 68,
-   "stamina": 90,
+   "hp": 74,
+   "stamina": 92,
    "speed": 1.62,
    "backSpeed": 1.32,
    "jumpV": 7.7,
@@ -1866,10 +1866,10 @@ BTK.lineageForms = {
     "box": {
      "x": 9,
      "y": -55,
-     "w": 63,
+     "w": 56,
      "h": 35
     },
-    "dmg": 4,
+    "dmg": 5,
     "hitstun": 13,
     "blockstun": 8,
     "kb": 1.7,
@@ -1916,10 +1916,10 @@ BTK.lineageForms = {
     "box": {
      "x": 7,
      "y": -85,
-     "w": 65,
+     "w": 58,
      "h": 32
     },
-    "dmg": 6,
+    "dmg": 7,
     "hitstun": 17,
     "blockstun": 11,
     "kb": 2.2,
@@ -1966,10 +1966,10 @@ BTK.lineageForms = {
     "box": {
      "x": 9,
      "y": -20,
-     "w": 67,
+     "w": 59,
      "h": 20
     },
-    "dmg": 5,
+    "dmg": 6,
     "hitstun": 15,
     "blockstun": 10,
     "kb": 2.0,
@@ -2025,7 +2025,7 @@ BTK.lineageForms = {
     "box": {
      "x": 5,
      "y": -61,
-     "w": 87,
+     "w": 78,
      "h": 42
     },
     "dmg": 8,
@@ -2067,8 +2067,8 @@ BTK.lineageForms = {
   "shadow": 40,
   "bright": 1.3,
   "stats": {
-   "hp": 80,
-   "stamina": 94,
+   "hp": 100,
+   "stamina": 96,
    "speed": 1.7,
    "backSpeed": 1.38,
    "jumpV": 7.9,
@@ -2225,7 +2225,7 @@ BTK.lineageForms = {
      "w": 73,
      "h": 31
     },
-    "dmg": 5,
+    "dmg": 6,
     "hitstun": 13,
     "blockstun": 8,
     "kb": 1.7,
@@ -2275,7 +2275,7 @@ BTK.lineageForms = {
      "w": 75,
      "h": 28
     },
-    "dmg": 7,
+    "dmg": 9,
     "hitstun": 17,
     "blockstun": 11,
     "kb": 2.2,
@@ -2325,7 +2325,7 @@ BTK.lineageForms = {
      "w": 77,
      "h": 17
     },
-    "dmg": 6,
+    "dmg": 7,
     "hitstun": 15,
     "blockstun": 10,
     "kb": 2.0,
@@ -2494,8 +2494,8 @@ BTK.lineageForms = {
   "shadow": 42,
   "bright": 1.3,
   "stats": {
-   "hp": 90,
-   "stamina": 98,
+   "hp": 120,
+   "stamina": 100,
    "speed": 1.8,
    "backSpeed": 1.45,
    "jumpV": 8.1,
@@ -2652,7 +2652,7 @@ BTK.lineageForms = {
      "w": 69,
      "h": 28
     },
-    "dmg": 6,
+    "dmg": 7,
     "hitstun": 13,
     "blockstun": 8,
     "kb": 1.7,
@@ -2702,7 +2702,7 @@ BTK.lineageForms = {
      "w": 71,
      "h": 25
     },
-    "dmg": 8,
+    "dmg": 10,
     "hitstun": 17,
     "blockstun": 11,
     "kb": 2.2,
@@ -2752,7 +2752,7 @@ BTK.lineageForms = {
      "w": 73,
      "h": 16
     },
-    "dmg": 7,
+    "dmg": 8,
     "hitstun": 15,
     "blockstun": 10,
     "kb": 2.0,
@@ -2925,7 +2925,7 @@ BTK.lineageForms = {
   "shadow": 70,
   "bright": 1.3,
   "stats": {
-   "hp": 100,
+   "hp": 84,
    "stamina": 104,
    "speed": 1.95,
    "backSpeed": 1.6,

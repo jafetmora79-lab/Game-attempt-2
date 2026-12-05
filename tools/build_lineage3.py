@@ -18,14 +18,14 @@ def _n(st, hp, stam, spd, back, jv, jc, bd, dmg, reach, ab, sway=1.2):
                 stats=dict(hp=hp, stamina=stam, speed=spd, backSpeed=back, jumpV=jv, armor=0.0, jumpCost=jc, staminaRegen=0.14 + 0.005 * (st - 3), blockDrain=bd, gravity=0.36),
                 dmg=dmg, reach=reach, tk=(2, 2, 2), hs=(13, 17, 15), kb=(1.7, 2.2, 2.0), stam=(7 + (st - 3) // 2, 10 + (st - 3) // 2, 9 + (st - 3) // 2), abil=ab)
 LIN = {
-    'jug3': _j(3, 100, 96, 1.10, .90, 5.9, .10, 11, .10, (6, 9, 8), .52, ['CARAPACE GUARD'], ''),
-    'jug4': _j(4, 125, 100, 1.12, .92, 5.9, .12, 11, .09, (7, 10, 9), .52, ['CARAPACE GUARD', 'SEISMIC SLAM'], ''),
-    'jug5': _j(5, 150, 104, 1.14, .94, 6.0, .15, 11, .08, (8, 11, 10), .50, ['SEISMIC SLAM', 'BONE BREAKER'], ''),
-    'jug6': _j(6, 175, 108, 1.16, .96, 6.0, .18, 12, .07, (9, 13, 11), .42, ['BONE BREAKER', 'LIVING FORTRESS'], ''),
-    'nm3': _n(3, 68, 90, 1.62, 1.32, 7.7, 7, .17, (4, 6, 5), .78, ['PREDATORY DASH']),
-    'nm4': _n(4, 80, 94, 1.70, 1.38, 7.9, 7, .17, (5, 7, 6), .75, ['PREDATORY DASH', 'AERIAL REND']),
-    'nm5': _n(5, 90, 98, 1.80, 1.45, 8.1, 7, .16, (6, 8, 7), .68, ['AERIAL REND', 'PHANTOM STRIKE']),
-    'nm6': _n(6, 100, 104, 1.95, 1.60, 8.4, 7, .17, (7, 10, 8), .52, ['PHANTOM STRIKE', 'APEX PREDATOR'], 1.6)}
+    'jug3': _j(3, 108, 100, 1.28, 1.03, 5.9, .18, 11, .10, (7, 10, 9), .62, ['CARAPACE GUARD'], ''),
+    'jug4': _j(4, 172, 106, 1.34, 1.09, 5.9, .22, 11, .09, (9, 12, 11), .62, ['CARAPACE GUARD', 'SEISMIC SLAM'], ''),
+    'jug5': _j(5, 172, 110, 1.36, 1.11, 6.0, .18, 11, .08, (10, 13, 12), .60, ['SEISMIC SLAM', 'BONE BREAKER'], ''),
+    'jug6': _j(6, 166, 108, 1.38, 1.12, 6.0, .18, 12, .07, (9, 12, 10), .48, ['BONE BREAKER', 'LIVING FORTRESS'], ''),
+    'nm3': _n(3, 74, 92, 1.62, 1.32, 7.7, 7, .17, (5, 7, 6), .70, ['PREDATORY DASH']),
+    'nm4': _n(4, 100, 96, 1.70, 1.38, 7.9, 7, .17, (6, 9, 7), .75, ['PREDATORY DASH', 'AERIAL REND']),
+    'nm5': _n(5, 120, 100, 1.80, 1.45, 8.1, 7, .16, (7, 10, 8), .68, ['AERIAL REND', 'PHANTOM STRIKE']),
+    'nm6': _n(6, 84, 104, 1.95, 1.60, 8.4, 7, .17, (7, 10, 8), .52, ['PHANTOM STRIKE', 'APEX PREDATOR'], 1.6)}
 def lean(im, dx, rows):
     """whole-pixel horizontal lean of the upper part of the body (feet stay planted); no resampling"""
     a = np.asarray(im).copy(); ys = np.where(a[:, :, 3].any(1))[0]; top, bot = ys.min(), ys.max()
@@ -68,7 +68,7 @@ def build(fid, c):
     mv['low'] = dict(anim='low', level='low', seq=[0, 1, 2, 3, 4, 5], ticks=[tk[2]] * 6, active=[2, 3], vx=[0, 0.4, 0.8, 0.8, 0, 0], box=dict(x=f(0.10 * bw), y=f(-0.26 * bh), w=f(reach * 1.05 - 0.10 * bw), h=f(0.26 * bh)),
                      dmg=dm[2], hitstun=c['hs'][2], blockstun=c['hs'][2] - 5, kb=c['kb'][2], hitstop=5, stamina=c['stam'][2], bio=5, sfx='whip', temp=True)
     if RIGGED:
-        TIM = {'jug3': dict(attack=dict(ticks=[3, 3, 3, 3, 2, 2, 3, 3, 4], active=[5, 6], vx=[0, 0, 0, 0, 0.8, 1.6, 0.8, 0, 0]), high=dict(ticks=[4, 4, 4, 3, 2, 2, 4, 4], active=[4, 5], lift=[0, 1, 3, 5, 5, 2, 0, 0]), low=dict(ticks=[3, 3, 3, 3, 2, 2, 3, 4], active=[4, 5], vx=[0, 0, 0, 0, 0.8, 1.2, 0.6, 0])),
+        TIM = {'jug3': dict(attack=dict(ticks=[2, 2, 2, 2, 2, 2, 3, 3, 4], active=[5, 6], vx=[0, 0, 0, 0, 0.8, 1.6, 0.8, 0, 0]), high=dict(ticks=[3, 3, 3, 2, 2, 2, 3, 4], active=[4, 5], lift=[0, 1, 3, 5, 5, 2, 0, 0]), low=dict(ticks=[2, 3, 2, 3, 2, 2, 3, 4], active=[4, 5], vx=[0, 0, 0, 0, 0.8, 1.2, 0.6, 0])),
                'nm3': dict(attack=dict(ticks=[2, 2, 2, 2, 2, 3, 3], active=[3, 4], vx=[0, 0, 0, 1.6, 2.4, 1.0, 0]), high=dict(ticks=[3, 3, 2, 2, 2, 3, 3], active=[3, 4], lift=[0, 1, 3, 6, 6, 3, 0]), low=dict(ticks=[2, 2, 3, 2, 2, 3, 3], active=[3, 4], vx=[0, 0, 0, 1.2, 1.6, 0.6, 0]))}[c['fam'] + '3']
         for k, v in TIM.items():
             n = len(S[k]); mv[k].update(v, anim=k, seq=list(range(n)), temp=False)

@@ -7,9 +7,43 @@
   const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
   G.beginIntro = function (entry) { this.intro = { entry, t: 0, done: false }; this.state = 'intro'; this.menuSel = 0; B.sound('door'); };
   G.skipIntro = function () { const i = this.intro; if (!i || i.done) return; i.done = true; (this.introSeen = this.introSeen || {})[i.entry.id] = true; this.launchFight(i.entry); };
-  G.stepIntro = function () { const i = this.intro; if (!i || i.done) return; if (++i.t >= TOTAL) this.skipIntro(); };
+  G.stepIntro = function () {
+    const i = this.intro; if (!i || i.done) return; const it = i.entry.intro; if (it.arena) { if (it.kind === 'vesper') { if (i.t === 24) B.sound('pressure'); if (i.t === 100) { B.sound('spasm'); if (B.Arena && B.Arena.ready) B.Arena.event('hit', 3, 600); } if (i.t === 176) B.sound('screech'); } else { if (i.t === 50) B.sound('sacs'); if (i.t === 176) B.sound('screech'); if (i.t === 236) B.sound('sacs'); } }
+    if (++i.t >= TOTAL) this.skipIntro();
+  };
+  /** an introduction staged INSIDE the opponent's arena (data/lab.js intro.arena): the arena lights come up and its tanks are already bubbling, the opponent fades in as an animated idle, swells its sacs,
+      opens its jaw and screams, then the title and text appear. Every frame is a real animation frame of the creature (2x nearest-neighbour, no filtering). */
+  G.drawIntroArena = function (ctx) {
+    const i = this.intro, t = i.t, it = i.entry.intro, def = B.creatures[i.entry.creature], A = B.Arena, T = (s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
+    ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); if (A && A.ready) A.draw(ctx, 360);
+    const lights = ease(t / 70), V = it.kind === 'vesper'; ctx.fillStyle = `rgba(6,2,4,${(0.88 - lights * 0.62).toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H);        // the arena lights activate
+    if (V) { ctx.fillStyle = `rgba(150,12,14,${(lights * (0.12 + 0.05 * Math.sin(t * 0.12) + (t > 100 && t < 130 ? 0.08 : 0))).toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H); }      // red containment lights intensify
+    // the creature: idle until the sacs swell (t 150-176), jaw opens and screams (176-236), then settles
+    const [cw, ch] = def.cell, [ax, ay] = def.anchor, Z = 2, fx = V ? 300 : 288, fy = 254;
+    let sheet = def.sheets.idle, fr = Math.floor(t / 7) % 8;
+    if (V) { if (t < 250) { sheet = def.sheets.intro; fr = t < 60 ? 0 : Math.min(5, Math.floor((t - 60) / 20)); } }      // wings tucked, then unfurled with the blades raised, then idle
+    else if (t >= 150 && t < 250) { sheet = def.sheets.high; fr = t < 176 ? Math.min(3, Math.floor((t - 150) / 9)) : t < 232 ? 3 : t < 240 ? 4 : 5; if (t >= 232) { sheet = def.sheets.idle; fr = Math.floor(t / 7) % 8; } }
+    const appear = ease((t - 56) / 60);
+    if (appear > 0 && sheet) {
+      ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(fx - 100, fy + 1, 200, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = appear;
+      if (t < 116) ctx.filter = `brightness(${(0.35 + appear * 0.65).toFixed(2)})`;
+      ctx.drawImage(sheet, fr * cw, 0, cw, ch, fx - ax * Z, fy - ay * Z, cw * Z, ch * Z); ctx.restore();
+    }
+    // text side: dark band, then typed round / title / subtitle / text / style
+    const band = ctx.createLinearGradient(0, 0, 250, 0); band.addColorStop(0, 'rgba(8,4,6,0.82)'); band.addColorStop(0.8, 'rgba(8,4,6,0.6)'); band.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = band; ctx.fillRect(0, 0, 250, K.H);
+    const type = (s, t0, cps) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps))), x0 = 22;
+    T(type(it.round, 110, 0.9), x0, 40, '#b09a6a', { shadow: false });
+    T(type(it.name, 130, 0.55), x0, 54, '#ffe08a', { font: 'font_big', outline: true });
+    if (t > 130) { ctx.fillStyle = '#f5b53a'; ctx.fillRect(x0, 74, Math.min(190, (t - 130) * 3), 1); }
+    if (it.sub) T(type(it.sub, 160, 0.6), x0, 80, '#d8b414', { shadow: false });
+    const lines = U.wrapLines(it.text, 196), shown = type(it.text, 170, 1.9).length; let used = 0;
+    lines.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, 96 + n * 10, '#ece2c8', { shadow: false }); });
+    if (t > 255) { T('FIGHTING STYLE', x0, 96 + lines.length * 10 + 12, '#b09a6a', { shadow: false }); T(type(it.style, 255, 0.6), x0, 96 + lines.length * 10 + 23, '#f5b53a'); }
+    if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 258, '#8a7660', { align: 'center', shadow: false });
+    if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); } if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
+  };
   G.drawIntro = function (ctx) {
-    const i = this.intro; if (!i) return; const t = i.t, it = i.entry.intro, bg = R.img[it.bg], art = R.img[it.art], T = (s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
+    const i = this.intro; if (!i) return; if (i.entry.intro.arena) return this.drawIntroArena(ctx); const t = i.t, it = i.entry.intro, bg = R.img[it.bg], art = R.img[it.art], T = (s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
     const fade = Math.min(1, t / 30), drift = Math.round(-t * 0.02);          // background parallax: 7 px over the whole sequence
     ctx.globalAlpha = fade; if (bg) { ctx.drawImage(bg, drift, 0); ctx.drawImage(bg, bg.width - 1, 0, 1, bg.height, bg.width + drift, 0, -drift + 1, bg.height); } ctx.globalAlpha = 1;

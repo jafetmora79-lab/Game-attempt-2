@@ -92,7 +92,7 @@
     face(o) { if (o.x !== this.x) this.facing = o.x > this.x ? 1 : -1; }
     setAnim(a) { if (this.anim !== a) { this.anim = a; this.animT = 0; } }
     get moveDef() { return this.moveId ? this.def.moves[this.moveId] : null; }
-    get activeNow() { const m = this.moveDef; return !!m && this.state === 'move' && this.seq >= m.active[0] && this.seq <= m.active[1]; }
+    get activeNow() { const m = this.moveDef; return !!m && this.state === 'move' && ((this.seq >= m.active[0] && this.seq <= m.active[1]) || (!!m.active2 && this.seq >= m.active2[0] && this.seq <= m.active2[1])); }
     /** which frame of the sheet is on screen */
     frame() {
       const d = this.def.anims[this.anim] || this.def.anims.idle, m = this.moveDef;
@@ -169,7 +169,7 @@
         if (Math.abs(this.runV) > 0.04) this.move(this.runV); if (dir || Math.abs(this.runV) > 0.25) { this.state = 'walk'; this.setAnim('walk'); } else { this.state = 'idle'; this.setAnim('idle'); }
         return;
       }
-      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); this.move(this.vx); this.state = 'walk'; this.setAnim('walk'); }
+      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); this.move(this.vx); this.state = 'walk'; this.setAnim(dir !== this.facing && this.def.anims.retreat ? 'retreat' : 'walk'); }
       else { this.state = 'idle'; this.setAnim('idle'); }
     }
     jump(inp) {
@@ -214,6 +214,8 @@
       }
       this.vx = (mv.vx ? mv.vx[Math.min(this.seq, mv.vx.length - 1)] : 0) * this.facing; this.lift = mv.lift ? mv.lift[Math.min(this.seq, mv.lift.length - 1)] : 0;
       this.move(this.vx);
+      if (mv.active2 && this.tick === 0 && this.seq === mv.active2[0]) this.moveHit = false;      // a second, separate strike window (the double slash) can hit again
+      if (mv.spawn && this.tick === 0) mv.spawn.forEach(sp => { if (sp.seq === this.seq) this.m.spawnProj(this, mv, sp); });      // a projectile leaves the mouth on the first tick of its release frame
       if (++this.tick >= mv.ticks[this.seq]) {
         this.tick = 0; this.seq++;
         if (this.seq >= mv.seq.length) {
@@ -249,13 +251,13 @@
     sfx(n, v) { this.emit('sfx', n, v); }
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
-      Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], result: null, koT: 0,
+      Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], projectiles: [], result: null, koT: 0,
         stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
     }
     whiff(side, id) { const w = this.stats[side].whiffs, k = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special'; w[k]++; }
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
     pop(f, text, col) { this.pops.push({ x: f.x, y: f.y - 98 - (this.pops.length % 2) * 9, text, col, life: 48 }); }
-    shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 8; }
+    shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 8; if (B.Arena && B.Arena.ready) { const f = this.fighters; B.Arena.event('hit', a, f && f.length > 1 ? (f[0].x + f[1].x) / 2 : 600); } }   // arenas react to impacts (visual only)
     evaded(def) { if (def.state === 'ko') return; this.stats[def.side].evades++; this.pop(def, 'EVADED', '#d8d0c0'); }
     get timeLeft() { return Math.max(0, Math.ceil(this.cfg.timer - this.fightFrames / 60)); }
     step(inA, inB) {
@@ -275,7 +277,7 @@
       F[0].update(this.phase === 'fight' ? inA : none, F[1]); F[1].update(this.phase === 'fight' ? inB : none, F[0]);
       if (this.phase === 'fight') F.forEach(f => { const t = this.stats[f.side]; if (!t.exhaustT && f.st <= 0.5 && !this.cfg.infiniteSt[f.side]) t.exhaustT = Math.max(1, this.fightFrames); });
       this.separate();
-      if (this.phase === 'fight') { this.resolve(F[0], F[1]); this.resolve(F[1], F[0]); if (this.phase === 'fight' && this.timeLeft <= 0) this.finish(); }
+      if (this.phase === 'fight') { this.stepProj(); this.resolve(F[0], F[1]); this.resolve(F[1], F[0]); if (this.phase === 'fight' && this.timeLeft <= 0) this.finish(); }
       else if (this.phase === 'ko') this.afterKo();
     }
     /** pushbox resolution. Two grounded bodies never overlap; a jumper only collides while the boxes overlap vertically. `order` (+1: fighter 0 is on the left)
@@ -300,24 +302,28 @@
       if (rest > 0.001) { const mm1 = L.move(-rest); if (Math.abs(mm1) < rest - 0.001) Rr.move(rest + mm1); }
     }
     resolve(att, def) {
-      if (!att.activeNow || att.moveHit) return;
+      if (!att.activeNow || att.moveHit || (att.moveDef && att.moveDef.proj)) return;       // a projectile move has no body hitbox: its glob is resolved in stepProj
       const mv = att.moveDef, wb = world(mv.box, att.x, att.y - att.lift, att.facing), hbs = def.hurts.map(h => ({ x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 }));
       if (hbs.some(hb => wb.x < hb.x + hb.w && wb.x + wb.w > hb.x)) att.moveNear = true;
       const hb = hbs.find(h => overlap(wb, h));
       if (def.state === 'ko' || def.invuln > 0 || !hb) return;
+      this.strike(att, def, mv, wb, hb, null);
+    }
+    /** the shared hit resolution (block, carapace, damage, stun, knockback): a melee hitbox or a projectile (proj = {dir, id}) ends up here */
+    strike(att, def, mv, wb, hb, proj) {
       const ph = def.state === 'move' && def.moveDef && def.moveDef.phase;       // PHANTOM STRIKE: out of phase, attacks pass through
       if (ph && def.seq >= ph[0] && def.seq <= ph[1]) return;
-      att.moveHit = true;
-      const cfg = this.cfg, dir = att.facing, id = att.moveId;
+      if (!proj) att.moveHit = true;
+      const cfg = this.cfg, dir = proj ? proj.dir : att.facing, id = proj ? proj.id : att.moveId;
       const blocking = (def.state === 'block' || def.state === 'blockstun') && def.y >= def.ground - 0.01;
-      const blocked = blocking && (mv.level === 'mid' || (mv.level === 'high' && !def.blockLow) || (mv.level === 'low' && def.blockLow));
+      const lvl = (proj && proj.level) || mv.level, blocked = blocking && (lvl === 'mid' || (lvl === 'high' && !def.blockLow) || (lvl === 'low' && def.blockLow));
       const cx = (Math.max(wb.x, hb.x) + Math.min(wb.x + wb.w, hb.x + hb.w)) / 2, cy = (Math.max(wb.y, hb.y) + Math.min(wb.y + wb.h, hb.y + hb.h)) / 2;
       const kind = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special';
       const dmgBase = mv.dmg * cfg.dmgMul * (1 - (def.stats.armor || 0)), S = this.stats;
       if (blocked) {
         const cost = dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
-        def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; att.vx = 0;
-        if (def.x <= this.bounds.l + 20 || def.x >= this.bounds.r - 20) att.move(-dir * 6);     // cornered: the attacker is pushed back instead
+        def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; if (!proj) att.vx = 0;
+        if (!proj && (def.x <= this.bounds.l + 20 || def.x >= this.bounds.r - 20)) att.move(-dir * 6);     // cornered: the attacker is pushed back instead
         def.hp = Math.max(1, def.hp - dmgBase * 0.1); def.st = Math.max(0, def.st - cost); def.bio = Math.min(def.stats.bio, def.bio + 3);
         S[def.side].blocks++; S[att.side].dealt += dmgBase * 0.1; S[def.side].taken += dmgBase * 0.1;
         this.hitstop = Math.round(mv.hitstop * 0.55); this.pop(def, 'BLOCKED', '#8fb4e0'); this.sfx('block'); this.shake(1);
@@ -327,7 +333,7 @@
       }
       const cp = def.state === 'move' && def.moveDef && def.moveDef.carapace;       // CARAPACE GUARD: the shell absorbs hits without flinching
       if (cp && def.seq >= cp[0] && def.seq <= cp[1]) {
-        const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; att.vx = 0; att.move(-dir * 3); S[att.side].dealt += d; S[def.side].taken += d;
+        const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; if (!proj) { att.vx = 0; att.move(-dir * 3); } S[att.side].dealt += d; S[def.side].taken += d;
         this.hitstop = Math.round(mv.hitstop * 0.6); this.pop(def, 'CARAPACE', '#c9b27a'); this.sfx('block'); this.shake(1); this.burst(cx, cy, dir, 6, '#c9b27a', 1); return;
       }
       if (def.airborne) S[def.side].airHit++;
@@ -345,9 +351,32 @@
       this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : 'hit'); this.burst(cx, cy, dir, kind === 'special' ? 16 : 9, '#9c1c1c', 2);
       if (def.hp <= 0) this.ko(def, att);
     }
+    /** PROJECTILES: a separate engine-controlled effect, spawned by a move's `spawn` list on its release frame (never part of the body sprite).
+        sp = {seq, x, y (mouth, from the feet, facing right), vx, vy, g, w, h, level?, life?}. It flies on its own, hits once, is blocked by a guard of the right height and splashes on the floor. */
+    spawnProj(f, mv, sp) {
+      const dir = f.facing, p = { uid: (this.puid = (this.puid || 0) + 1), x: f.x + dir * sp.x, y: f.y - f.lift + sp.y, vx: dir * sp.vx, vy: sp.vy || 0, g: sp.g || 0, w: sp.w || 12, h: sp.h || 10, dir, side: f.side, owner: f, mv, id: f.moveId, level: sp.level || mv.level, age: 0, life: sp.life || 140, kind: mv.projKind || 'acid' };
+      this.projectiles.push(p); this.sfx('spit'); this.burst(p.x, p.y, dir, 8, '#d8b414', 1); this.burst(p.x, p.y, dir, 4, '#ffe85a', 1);
+    }
+    stepProj() {
+      if (!this.projectiles.length) return; const keep = [];
+      for (const p of this.projectiles) {
+        p.age++; p.x += p.vx; p.y += p.vy; p.vy += p.g; let dead = p.age > p.life || p.x < -40 || p.x > K.WW + 40;
+        if (p.age % 3 === 0) this.particles.push({ x: p.x - p.dir * 3, y: p.y + 2, vx: -p.dir * 0.2, vy: 0.3, life: 14, col: p.age % 6 ? '#a88a0c' : '#d8b414', s: 1, acid: 1 });
+        const def = this.fighters[1 - p.side];
+        if (!dead && p.y >= K.GROUND - 1) { dead = true; this.splash(p.x, K.GROUND); }
+        if (!dead && def && def.state !== 'ko' && !(def.invuln > 0)) {
+          const wb = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }, hb = def.hurts.map(h => ({ x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 })).find(h => overlap(wb, h));
+          const ph = def.state === 'move' && def.moveDef && def.moveDef.phase && def.seq >= def.moveDef.phase[0] && def.seq <= def.moveDef.phase[1];
+          if (hb && !ph) { const was = def.state; this.strike(p.owner, def, p.mv, wb, hb, p); this.splash(p.x, p.y, true); dead = true; }
+        }
+        if (!dead) keep.push(p);
+      }
+      this.projectiles = keep;
+    }
+    splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 4, y: K.GROUND + 3, w: 8, life: 600, acid: 1 }); if (this.stains.length > 70) this.stains.shift(); } }
     ko(def, att) {
-      def.state = 'ko'; def.setAnim('ko'); def.animT = 0; def.vx = att.facing * 2.4; att.state = 'win'; att.vx = 0;
-      this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4);
+      def.state = 'ko'; def.setAnim('ko'); def.animT = 0; def.vx = att.facing * 2.4; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
+      this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
     }
     /** best-of-N: after each knockout (or time-out) either the next round starts or the match is decided. cfg.rounds = 1 keeps the old single-round behaviour. */
     afterKo() {
@@ -356,13 +385,13 @@
       const need = Math.floor(N / 2) + 1, done = this.rwin[0] >= need || this.rwin[1] >= need || this.round >= N;
       if (done) { const fw = this.rwin[0] === this.rwin[1] ? -1 : (this.rwin[0] > this.rwin[1] ? 0 : 1); this.result = Object.assign({}, last, { winner: fw, rounds: this.rwin.slice() }); this.phase = 'over'; return; }
       this.round++; this.fighters.forEach((f, i) => { f.reset(); f.hp = f.stats.hp * this.startHp[i]; });
-      Object.assign(this, { phase: 'count', pt: 100, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], koT: 0, result: null }); this.sfx('bell');
+      Object.assign(this, { phase: 'count', pt: 100, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], projectiles: [], koT: 0, result: null }); this.sfx('bell');
     }
     finish() {
       const [a, b] = this.fighters, pa = a.hp / a.stats.hp, pb = b.hp / b.stats.hp;
       const w = Math.abs(pa - pb) < 1e-6 ? -1 : (pa > pb ? 0 : 1);
       this.result = { winner: w, timeout: true }; this.phase = 'ko'; this.koT = 60;
-      if (w >= 0) { this.fighters[w].state = 'win'; this.fighters[w].vx = 0; }
+      if (w >= 0) { this.fighters[w].state = 'win'; this.fighters[w].vx = 0; this.fighters[w].lift = 0; this.fighters[w].moveId = null; }
       this.sfx('bell');
     }
     /** blood thrown off the cleavers (creatures with `drips` + `tips` data): a spray along the swing on the listed frames, a splash where a blade lands, a slow drip at rest */

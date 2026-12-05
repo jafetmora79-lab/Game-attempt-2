@@ -65,6 +65,8 @@
       if (name === 'lab') { osc(55, 'sine', 0.06); osc(110.4, 'sine', 0.025); osc(165.5, 'triangle', 0.008); nz(this.rumbleBuf, 'lowpass', 220, 0.5, 0.5); nz(this.noiseBuf, 'bandpass', 1400, 0.4, 0.012, [0.21, 0.006]); nz(this.noiseBuf, 'bandpass', 700, 1.5, 0.02, [0.9, 0.012]); }   // generator hum, ventilation, bubbling
       else if (name === 'hunt') { osc(48, 'sine', 0.04); nz(this.rumbleBuf, 'lowpass', 160, 0.6, 0.4, [0.07, 0.15]); nz(this.noiseBuf, 'bandpass', 500, 0.5, 0.012, [0.11, 0.008]); }       // distant machinery and vents
       else if (name === 'pit') { osc(50, 'sine', 0.03); nz(this.noiseBuf, 'bandpass', 520, 0.6, 0.03, [0.13, 0.015]); nz(this.noiseBuf, 'bandpass', 1500, 0.9, 0.012, [0.27, 0.008]); nz(this.rumbleBuf, 'lowpass', 200, 0.5, 0.3); }   // crowd murmur + arena machinery
+      else if (name === 'corrosion') { osc(50, 'sine', 0.05); osc(100.6, 'sine', 0.018); osc(150, 'triangle', 0.006); nz(this.rumbleBuf, 'lowpass', 190, 0.5, 0.42); nz(this.noiseBuf, 'bandpass', 900, 1.4, 0.016, [0.8, 0.01]); nz(this.noiseBuf, 'bandpass', 2300, 2.5, 0.004, [0.13, 0.003]); }   // industrial chemical plant: hum, fluid bubbling, pipe hiss
+      else if (name === 'hollow') { osc(36, 'sine', 0.07); osc(36.5, 'sine', 0.05); osc(72.4, 'triangle', 0.012); nz(this.rumbleBuf, 'lowpass', 130, 0.6, 0.5, [0.04, 0.12]); nz(this.noiseBuf, 'bandpass', 480, 0.5, 0.014, [0.09, 0.008]); }   // deep containment hum, distant crowd
       else if (name === 'menu') { osc(41, 'sawtooth', 0.016); osc(41.4, 'sine', 0.05); osc(82.3, 'sine', 0.012); nz(this.rumbleBuf, 'lowpass', 140, 0.5, 0.35, [0.05, 0.12]); nz(this.noiseBuf, 'bandpass', 2400, 3, 0.004, [0.08, 0.003]); }
       else if (name === 'cine') { osc(38, 'sawtooth', 0.012); osc(38.3, 'sine', 0.05); nz(this.rumbleBuf, 'lowpass', 120, 0.5, 0.35, [0.04, 0.1]); }
       return { g, stops };
@@ -83,6 +85,8 @@
       else if (s === 'hunt' && this.sector === 'drain') { const k = R(); if (k < 0.34) this.play('drip'); else if (k < 0.6) this.play('waterLap'); else if (k < 0.8) this.play('pumpThrum'); else if (k < 0.92) this.play('pipeTick'); else this.play('steam'); gap = 2.5 + R() * 5; }
       else if (s === 'hunt') { const k = R(); if (k < 0.25) this.play('creak'); else if (k < 0.5) this.play('drip'); else if (k < 0.75) this.play('distant'); else this.play('clank'); gap = 4 + R() * 8; }
       else if (s === 'pit') { const k = R(); if (k < 0.5) this.swell(1.8 + R(), 0.05, 380, 650, 0, 'amb'); else if (k < 0.8) this.play('clank'); else this.play('steam'); gap = 3 + R() * 6; }
+      else if (s === 'corrosion') { const k = R(); if (k < 0.3) this.play('drip'); else if (k < 0.55) this.play('bubbles'); else if (k < 0.8) this.play('pipeTick'); else this.play('buzz'); gap = 3 + R() * 6; }
+      else if (s === 'hollow') { const k = R(); if (k < 0.3) this.play('chain'); else if (k < 0.5) this.play('pressure'); else if (k < 0.75) this.swell(2.4 + R() * 1.5, 0.05, 350, 600, 0, 'amb'); else this.play('creak'); gap = 4 + R() * 7; }
       else if (s === 'menu') { if (R() < 0.5) this.play('creak'); else this.play('distant'); gap = 7 + R() * 9; }
       else gap = 20;
       this.nextEv = now + gap;
@@ -106,6 +110,9 @@
         case 'hitheavy': this.noise(0.22, 0.9, 500); this.tone(120, 38, 0.25, 'sawtooth', 0.35); this.tone(260, 90, 0.1, 'square', 0.2); if (R() < 0.7) this.crowd('gasp'); break;
         case 'block': this.noise(0.08, 0.5, 2600, 0, 3); this.tone(520, 300, 0.07, 'triangle', 0.25); break;
         case 'swing': this.noise(0.12, 0.25, 1800, 0, 1.4); break;
+        case 'spit': this.noise(0.2, 0.45, 1400, 0, 2.2); this.tone(380, 140, 0.18, 'sawtooth', 0.14); this.tone(90, 60, 0.2, 'square', 0.1); break;
+        case 'sacs': this.noise(0.3, 0.2, 500, 0, 1.2); this.tone(70, 110, 0.35, 'sine', 0.2); break;
+        case 'screech': this.tone(520, 180, 0.5, 'sawtooth', 0.16); this.tone(260, 90, 0.55, 'square', 0.1); this.noise(0.4, 0.2, 2400, 0, 2); break;
         case 'windup': this.tone(90, 160, 0.18, 'sawtooth', 0.12); this.noise(0.16, 0.18, 700); break;
         case 'bite': case 'chomp': break;
         case 'jump': this.tone(160, 420, 0.12, 'triangle', 0.2); break;
@@ -119,6 +126,9 @@
         case 'go': this.tone(660, 880, 0.3, 'square', 0.28); this.noise(0.15, 0.3, 1500); this.crowd('cheer'); break;
         case 'bell': this.tone(880, 860, 0.7, 'sine', 0.3); this.tone(1320, 1300, 0.5, 'sine', 0.15); break;
         case 'ui': this.tone(520, 620, 0.05, 'square', 0.12); break;
+        case 'chain': for (let i = 0; i < 4; i++) { const d = i * (0.05 + R() * 0.06); this.tone(1700 + R() * 900, 900, 0.05, 'triangle', 0.035, d, 'amb'); this.noise(0.03, 0.05, 3400, d, 4, 'amb'); } break;
+        case 'pressure': this.swell(1.1, 0.05, 900, 400, 0, 'amb', 0.15); this.tone(70, 55, 0.5, 'sine', 0.04, 0, 'amb'); break;
+        case 'spasm': this.tone(90, 55, 0.18, 'sine', 0.07, 0, 'amb'); this.swell(0.7, 0.035, 500, 200, 0.05, 'amb', 0.3); break;
         case 'step': this.noise(0.04, 0.12, 380, 0, 1.2); break;
         case 'door': this.noise(0.35, 0.35, 260, 0, 0.7); this.tone(70, 45, 0.4, 'sawtooth', 0.18); this.noise(0.08, 0.3, 2200, 0.32, 3); break;
         case 'vent': this.noise(0.25, 0.3, 700, 0, 2); this.tone(120, 100, 0.2, 'square', 0.08); break;

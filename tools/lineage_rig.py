@@ -1,0 +1,53 @@
+"""Articulated cut-out rig for the lineage forms: parts are cut from the approved exact sprite (no redrawing, no credits) and moved with whole-pixel translation and
+nearest-neighbour rotation about a pivot. Anatomy therefore never changes between frames. Part regions are polygons in the exact sprite's pixel coordinates.
+ python tools/lineage_rig.py   -> docs/jug_attack_rig.png (contact sheet for review)"""
+import math
+import numpy as np
+from PIL import Image, ImageDraw
+PARTS = {
+    'jug3': dict(
+        # name: (polygon, pivot)  pivots sit where the limb joins the body
+        L_BIG=([(0, 28), (28, 28), (28, 49), (19, 49), (19, 73), (0, 73)], (27, 42)),
+        L_LOW=([(19, 48), (32, 48), (32, 73), (19, 73)], (27, 50)),
+        L_TOP=([(15, 4), (31, 4), (31, 24), (23, 34), (15, 34)], (29, 30)),
+        R_BIG=([(70, 18), (97, 18), (97, 74), (80, 74), (80, 45), (70, 45)], (71, 38)),
+        R_LOW=([(55, 48), (71, 48), (71, 74), (55, 74)], (60, 50)))}
+def cut(base, poly):
+    m = Image.new('L', base.size, 0); ImageDraw.Draw(m).polygon(poly, fill=255); a = np.array(base); k = np.array(m) > 0
+    part = a.copy(); part[~k] = 0; rest = a.copy(); rest[k] = 0; return Image.fromarray(part, 'RGBA'), Image.fromarray(rest, 'RGBA')
+def rot(part, deg, pivot):
+    """clockwise (screen) rotation in degrees about pivot, nearest neighbour"""
+    return part.rotate(-deg, resample=Image.NEAREST, center=pivot) if deg else part
+def shift(im, dx, dy):
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0)); out.alpha_composite(im, (dx, dy)); return out
+def squash(im, k, feet):
+    """remove k pixel rows from the upper-middle of the body, feet row stays planted (rowdrop-style)"""
+    if k <= 0: return im
+    a = np.asarray(im); ys = np.where(a[:, :, 3].any(1))[0]; t, b = ys.min(), ys.max(); drop = set(np.linspace(t + (b - t) * .15, b - (b - t) * .2, k).astype(int)); keep = [y for y in range(im.height) if y not in drop]
+    out = Image.new('RGBA', im.size, (0, 0, 0, 0)); out.paste(Image.fromarray(a[keep], 'RGBA'), (0, im.height - len(keep))); return out
+def pose(canvas, off, parts, spec):
+    """spec: dict part -> degrees; 'body' -> (dx, dy, squashRows). Parts are cut from a copy of the sprite placed at `off` inside the canvas."""
+    base = Image.new('RGBA', canvas.size, (0, 0, 0, 0)); base.alpha_composite(canvas)
+    pieces = {}; rest = base
+    for name, (poly, pv) in parts.items():
+        P = [(x + off[0], y + off[1]) for x, y in poly]; part, rest = cut(rest, P); pieces[name] = (part, (pv[0] + off[0], pv[1] + off[1]))
+    dx, dy, sq = spec.get('body', (0, 0, 0)); out = Image.new('RGBA', canvas.size, (0, 0, 0, 0)); out.alpha_composite(rest)
+    for name, (part, pv) in pieces.items(): out.alpha_composite(rot(part, spec.get(name, 0), pv))
+    out = squash(out, sq, 0); return shift(out, dx, dy)
+# attack facing west (native): the near (left) big claw tucks, then swings out and down; the far claw and lower claws counter-balance
+ATTACK = [dict(),
+          dict(body=(1, 0, 1), L_BIG=16, R_BIG=-3),
+          dict(body=(2, 0, 2), L_BIG=40, R_BIG=-6, L_LOW=-6),
+          dict(body=(2, 0, 2), L_BIG=52, R_BIG=-8, L_LOW=-8),
+          dict(body=(-2, 0, 1), L_BIG=14, R_BIG=-4, L_LOW=6),
+          dict(body=(-5, 1, 0), L_BIG=-16, R_BIG=-4, L_LOW=12, R_LOW=-6),
+          dict(body=(-5, 1, 0), L_BIG=-18, R_BIG=-4, L_LOW=12, R_LOW=-6),
+          dict(body=(-3, 0, 1), L_BIG=-6, R_BIG=-2, L_LOW=6),
+          dict(body=(-1, 0, 0), L_BIG=-2)]
+def attack_frames(fid, canvas, off): return [pose(canvas, off, PARTS[fid], s) for s in ATTACK]
+if __name__ == '__main__':
+    base = Image.open('assets/source/lineages/juggernaut_III_exact.png').convert('RGBA'); cw, ch = base.width + 24, base.height + 12
+    cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0)); off = (12, 6); cv.alpha_composite(base, off)
+    fr = attack_frames('jug3', cv, off); s = Image.new('RGBA', (cw * 9, ch), (36, 28, 26, 255))
+    for i, f in enumerate(fr): s.alpha_composite(f, (i * cw, 0))
+    s.resize((s.width * 2, s.height * 2), Image.NEAREST).save('docs/jug_attack_rig.png'); print('ok', s.size)

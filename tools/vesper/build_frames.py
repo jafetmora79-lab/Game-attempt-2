@@ -4,6 +4,7 @@ deliberate placements of the same wing (raised, spread, lowered, tucked behind t
 python tools/vesper/build_frames.py"""
 import os, math, json, numpy as np
 from PIL import Image
+from scipy import ndimage as ndi
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); OUT = ROOT + '/assets/sprites/vesper'; os.makedirs(OUT, exist_ok=True)
 SP = np.asarray(Image.open(ROOT + '/assets/source/vesper/vesper_native_right.png').convert('RGBA')).copy(); H, W = SP.shape[:2]; CW, CH, OX, OY = 190, 146, 12, 12
 yy, xx = np.mgrid[0:H, 0:W]; alpha = SP[:, :, 3] > 0
@@ -16,6 +17,15 @@ part('armF', rect(134, 158, 66, 121)); part('armB', rect(106, 134, 67, 121))
 part('legA', rect(26, 76, 100, 121)); part('legB', rect(76, 120, 98, 121)); part('wing', rect(0, 50, 0, 66) | rect(50, 80, 0, 27))
 part('base', np.ones_like(alpha))
 L = {k: np.where(m[:, :, None], SP, 0).astype(np.uint8) for k, m in M.items()}
+def backfill(part, depth, shade):
+    """REPAINT BEHIND A MOVING PART: part pixels within `depth` px of the body are copied into the body layer from the nearest body pixel (a little darker), so a moved part leaves solid flesh, not a hole."""
+    b = M['base']; base_mask = b; dist = ndi.distance_transform_edt(~b); fill = part & (dist <= depth) & ~b
+    flesh = base_mask & (SP[:, :, 0].astype(int) - SP[:, :, 1].astype(int) > 45) & (SP[:, :, 0] < 200)      # red flesh only: bone and glow never smear into a joint
+    fd, fi = ndi.distance_transform_edt(~flesh, return_indices=True); fill = fill & (fd <= depth + 8)
+    ys, xs = np.where(fill); col = SP[fi[0][ys, xs], fi[1][ys, xs], :3].astype(float) * shade; col = np.where(((xs + ys) % 2 == 0)[:, None], col, col * 0.9)
+    L['base'][ys, xs, :3] = np.clip(col, 0, 255).astype(np.uint8); L['base'][ys, xs, 3] = 255
+backfill(M['head'] & rect(104, 120, 30, 70), 5, 0.85); backfill(M['armB'] & rect(100, 134, 66, 90), 5, 0.85); backfill(M['armF'] & rect(128, 158, 66, 90), 5, 0.85)
+backfill(M['legA'], 6, 0.75); backfill(M['legB'], 6, 0.75); backfill(M['wing'], 7, 0.85)
 def paste(cv, lay, dx, dy):
     ys, xs = np.where(lay[:, :, 3] > 0)
     if not len(ys): return
@@ -33,22 +43,15 @@ def frame(p):
     """p: gx,gy whole offset | bx,by body | wing pose name or (dx,dy) | hx,hy head | aF,aB (dx,dy) front / back scythe arm | lA,lB (dx,dy) legs | t1,t2,t3 tendril (dx,dy)"""
     p = dict(p); bx0 = p.get('bx', 0)
     for k in ('aF', 'aB'):
-        if k in p: p[k] = (min(p[k][0], bx0 + 4), p[k][1])
-    p['hx'] = min(p.get('hx', 0), 2)
+        if k in p: p[k] = (min(p[k][0], bx0 + 8), p[k][1])
+    p['hx'] = min(p.get('hx', 0), 5)
     cv = np.zeros((CH, CW, 4), np.uint8); gx, gy = p.get('gx', 0), p.get('gy', 0); bx, by = p.get('bx', 0) + gx, p.get('by', 0) + gy; g = lambda k: (p.get(k, (0, 0))[0] + gx, p.get(k, (0, 0))[1] + gy)
     w = p.get('wing', 'spread'); wx, wy = WING[w] if isinstance(w, str) else w; wx += bx; wy += by
     paste(cv, L['wing'], wx, wy); paste(cv, L['T1'], g('t1')[0] + (wx - bx) // 2 + bx - gx, g('t1')[1] + (wy - by) // 2 + by - gy); paste(cv, L['T3'], *g('t3'))
     paste(cv, L['base'], bx, by); paste(cv, L['T2'], g('t2')[0], g('t2')[1] + by - gy)
     paste(cv, L['legA'], *g('lA')); paste(cv, L['legB'], *g('lB'))
     hx, hy = p.get('hx', 0) + bx, p.get('hy', 0) + by
-    # shoulders and neck: when a part leaves the body, the body's own edge pixels fill the seam
-    for key, xe, y0, y1 in (('aB', 106, 67, 84), ('aF', 134, 67, 84)):
-        ax, ay = g(key)[0] + (0 if key else 0), g(key)[1]
-        n = max(0, ax - bx)
-        if n: stretch_gap(cv, None, xe - 1, y0, y1, ax - n, ay, n, +1)
     paste(cv, L['armB'], *g('aB')); paste(cv, L['armF'], *g('aF')); paste(cv, L['head'], hx, hy)
-    nh = max(0, hx - bx)
-    if nh: stretch_gap(cv, None, 104, 40, 62, hx - nh, hy, nh, +1)
     return cv
 def gait(f, n, sign=1, amp=10, lift=4):
     out = {}

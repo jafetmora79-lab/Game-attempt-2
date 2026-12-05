@@ -19,6 +19,16 @@ BASE = alpha & ~moving
 def layer(mask):
     a = SP.copy(); a[~mask] = 0; return a
 L = {'base': layer(BASE), 'head': layer(HEAD), 'jaw': layer(JAW)}; [L.__setitem__(k, layer(m)) for k, m in LEGS.items()]
+def backfill(part, depth, shade):
+    """REPAINT BEHIND A MOVING PART: the pixels of the part that lie within `depth` px of the body are copied into the body layer from the nearest body pixel (shaded a little darker, like an underside),
+    so when the part moves away the joint is solid flesh instead of a hole. At rest the part covers them completely."""
+    base_mask = BASE; dist = ndi.distance_transform_edt(~BASE); fill = part & (dist <= depth) & ~BASE
+    flesh = base_mask & (SP[:, :, 0].astype(int) - SP[:, :, 1].astype(int) > 45) & (SP[:, :, 0] < 200)      # red flesh only: bone and glow never smear into a joint
+    fd, fi = ndi.distance_transform_edt(~flesh, return_indices=True); fill = fill & (fd <= depth + 8)
+    ys, xs = np.where(fill); col = SP[fi[0][ys, xs], fi[1][ys, xs], :3].astype(float) * shade; col = np.where(((xs + ys) % 2 == 0)[:, None], col, col * 0.9)      # flat shaded flesh with a light dither
+    L['base'][ys, xs, :3] = np.clip(col, 0, 255).astype(np.uint8); L['base'][ys, xs, 3] = 255
+backfill(HEAD & rect(138, 192, 56, 86), 6, 0.82)
+for k in LEGS: backfill(LEGS[k], 6, 0.72)
 # sacs: yellow pixels of the body (not the acid in the jaw)
 R_, G_, B_ = SP[:, :, 0].astype(int), SP[:, :, 1].astype(int), SP[:, :, 2].astype(int)
 SAC = (R_ > 120) & (G_ > 95) & (B_ < 100) & (G_ > R_ * 0.62) & rect(40, 100, 15, 70) & BASE
@@ -47,13 +57,6 @@ def frame(p):
     lg = lambda k: (p.get(k, (0, 0))[0] + gx, p.get(k, (0, 0))[1] + gy * 0)
     paste(cv, L['B'], *lg('B'))
     base = pulse(L['base'], p.get('sac', 0)); paste(cv, base, bx, by)
-    # neck filler: the base has no pixels where the head left, so the stretch of neck between body and head is painted from the neck's own first column
-    if hx != bx or hy != by:
-        col = SP[62:86, 138]
-        for ddx in range(0, max(0, hx - bx) + 1):
-            for i, c in enumerate(col):
-                ty, tx = 62 + i + OY + by, 138 + OX + bx + ddx
-                if c[3] and 0 <= ty < CH and 0 <= tx < CW and cv[ty, tx, 3] == 0: cv[ty, tx] = c
     for k in 'ACD': paste(cv, L[k], *lg(k))
     hc = np.zeros_like(cv); jc = np.zeros_like(cv); paste(hc, L['head'], hx, hy); paste(jc, L['jaw'], jx, jy)
     for x in range(CW):                                  # mouth cavity: dark fill only between the skull's lower edge and the dropped jaw, column by column

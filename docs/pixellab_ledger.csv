@@ -191,3 +191,5 @@ env/labstage2_A,create-image-pixflux-background,272x268,1,completed,1518.0,1517.
 env/labstage2_B,create-image-pixflux-background,272x268,1,completed,1517.0,1516.0,1.0,"retro pixel art laboratory, steampunk, copper pipes, riveted metal, warm orange lamps, glowing green liquid, wet metal f"
 arena/cc_preview1,generate-image-v2,792x270,1,completed,1516.0,1491.0,25.0,"side-view fighting game arena, a converted industrial chemical processing facility: dark metal back wall, rusted bronze "
 arena/cc_preview2,generate-image-v2,792x270,1,completed,1491.0,1466.0,25.0,"side-view fighting game arena, a converted industrial chemical processing facility: dark metal back wall, rusted bronze "
+arena/cc_extE,generate-image-v2,792x270,1,completed,1466.0,1441.0,25.0,"side-view fighting game arena, a converted industrial chemical processing facility, continuing to the right: after the l"
+arena/cc_extE2,generate-image-v2,792x270,1,completed,1441.0,1416.0,25.0,"side-view fighting game arena, a converted industrial chemical processing facility, continuing to the right: after the l"

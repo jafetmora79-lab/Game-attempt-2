@@ -97,7 +97,7 @@
       const mv = this.def.moves[id], cfg = this.m.cfg;
       this.st = Math.max(0, this.st - mv.stamina * cfg.stMul); this.bio -= mv.bioCost || 0;
       Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0 });
-      this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) this.m.tele(this.side, 'specials');
+      this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) { this.m.tele(this.side, 'specials'); if (this.m.burst) this.m.burst(this.x + this.facing * 18, this.y - 44, 0, 5, '#f5e07a', 1); }       // a special announces itself
       this.m.sfx(mv.sfx === 'chomp' ? 'windup' : 'swing');
     }
     update(inp, opp) {
@@ -177,8 +177,10 @@
         if ((pend || bi >= 0) && this.ground - this.y >= K.AIR_MIN) { if (bi >= 0) this.buffer.splice(bi, 1); this.airQ = null; if (this.startAerial()) return; }
       }
       this.move(this.vx); this.fall();
-      if (this.y >= this.ground - 0.001) { this.state = 'land'; this.stun = this.stats.landLag || K.LAND; this.vx = 0; this.airQ = null; this.m.sfx('land'); }
+      if (this.y >= this.ground - 0.001) { this.state = 'land'; this.stun = this.stats.landLag || K.LAND; this.vx = 0; this.airQ = null; this.landFx(); }
     }
+    /** landing feedback: a small dust puff (more for a hard landing out of an aerial attack) and a heavier thud for the big forms */
+    landFx(hard) { this.m.sfx((this.stats.landLag || 0) >= 5 ? 'landheavy' : 'land'); if (this.m.burst) this.m.burst(this.x, this.ground - 2, 0, hard ? 7 : 4, '#8a7a6a', 1); }
     tired() { this.m.pop(this, 'TIRED', '#f0c030'); this.m.tele(this.side, 'tired'); }
     /** a move that ended without touching anything (telemetry for the post-fight feedback) */
     whiffed(id) { if (this.m.whiff && !this.moveHit && id) this.m.whiff(this.side, id); }
@@ -187,12 +189,12 @@
       const mv = this.def.moves.aerial, cost = mv.stamina * this.m.cfg.stMul; if (this.st < cost) { this.tired(); this.airUsed = true; return false; }
       this.st = Math.max(0, this.st - cost);
       Object.assign(this, { state: 'move', moveId: 'aerial', seq: 0, tick: 0, moveHit: false, moveNear: false, airUsed: true, lift: 0 });
-      this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); this.m.tele(this.side, 'aerials'); this.m.sfx('swing'); return true;
+      this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); this.m.tele(this.side, 'aerials'); this.m.sfx('airswing'); return true;
     }
     /** an aerial attack touched the floor: recovery is long if it missed, short if it connected, and being caught in it is the price of the move */
     landFromMove(mv, opp) {
       if (!this.moveHit && this.moveNear && opp && opp.state !== 'ko') this.m.evaded(opp); this.whiffed('aerial');
-      Object.assign(this, { state: 'land', stun: this.moveHit ? mv.landLagHit : mv.landLag, vx: 0, vy: 0, lift: 0, moveId: null, airQ: null }); this.m.sfx('land');
+      Object.assign(this, { state: 'land', stun: this.moveHit ? mv.landLagHit : mv.landLag, vx: 0, vy: 0, lift: 0, moveId: null, airQ: null }); this.landFx(true);
     }
     runMove(opp) {
       const mv = this.moveDef; if (!mv) { this.state = 'idle'; return; }
@@ -223,7 +225,7 @@
     }
     guardBreak() {
       this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.2; this.st = 0;
-      this.m.tele(1 - this.side, 'guardBreaks'); this.m.pop(this, 'GUARD BREAK', '#ff3a2a'); this.m.sfx('guardbreak'); this.m.shake(3);
+      this.m.tele(1 - this.side, 'guardBreaks'); this.m.pop(this, 'GUARD BREAK', '#ff3a2a'); this.m.sfx('guardbreak'); this.m.shake(3); if (this.m.burst) this.m.burst(this.x, this.y - 40, 0, 14, '#dfe8f2', 2);
     }
   }
 
@@ -324,7 +326,7 @@
       if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); }
       S[att.side].hits[kind]++; S[att.side].dealt += dmg; S[def.side].taken += dmg;
       this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
-      this.sfx(kind === 'special' ? 'hitheavy' : 'hit'); this.burst(cx, cy, dir, kind === 'special' ? 16 : 9, '#9c1c1c', 2);
+      this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : 'hit'); this.burst(cx, cy, dir, kind === 'special' ? 16 : 9, '#9c1c1c', 2);
       if (def.hp <= 0) this.ko(def, att);
     }
     ko(def, att) {

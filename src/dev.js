@@ -16,6 +16,8 @@
     $('reset').onclick = start; addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') start(); });
     document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => setMode(r.value));
     $('diff').onchange = () => { if (g.ai) g.ai.set($('diff').value); };
+    ['p1ctl', 'aprof'].forEach(i => $(i).onchange = start);
+    setInterval(aiPanel, 120);
     $('dmg').oninput = () => { $('dmgv').textContent = $('dmg').value; if (g.match) g.match.cfg.dmgMul = +$('dmg').value; };
     $('stm').oninput = () => { $('stmv').textContent = $('stm').value; if (g.match) g.match.cfg.stMul = +$('stm').value; };
     $('spd').oninput = () => { $('spdv').textContent = $('spd').value; g.speed = +$('spd').value; };
@@ -68,7 +70,10 @@
   function start() {
     if (g.state === 'training') g.state = 'match';
     g.newMatch({ timer: 999, dmgMul: +$('dmg').value, stMul: +$('stm').value }); const m = g.match; $('php').value = g.player.stats.hp; $('ohp').value = g.enemy.stats.hp;
-    g.ai.set($('diff').value); m.phase = 'fight'; m.fighters.forEach(f => { f.state = 'idle'; }); m.fighters[0].x = 540; m.fighters[1].x = 660; cfg(); g.ghost = [1, 1];
+    g.ai.set($('diff').value); g.ai.setProfile($('aprof').value === 'auto' ? null : $('aprof').value);
+    // player side: a human, or the same utility AI the opponents use (watch it fight the opponent AI)
+    const pc = $('p1ctl').value; g.ai0 = pc === 'human' ? null : new B.AI(m, 0, pc.replace('AI ', ''), 'default'); g.hooks.input = g.ai0 ? () => g.ai0.input() : null;
+    m.phase = 'fight'; m.fighters.forEach(f => { f.state = 'idle'; }); m.fighters[0].x = 540; m.fighters[1].x = 660; cfg(); g.ghost = [1, 1];
     $('psp') && (g.match.fighters[0].stats.speed = g.player.stats.speed * +$('psp').value); arenaW(); g.cam.snap(m.fighters);
     let jt = 0;
     g.dummy = (mm) => { const d = $('dummy').value, i = B.emptyInput(); if (d === 'cpu') return g.ai.input();
@@ -79,6 +84,21 @@
     $('pspv').textContent = $('psp').value;
   }
   $('psp') && setTimeout(() => $('psp').oninput = () => { $('pspv').textContent = $('psp').value; if (g.match) g.match.fighters[0].stats.speed = g.player.stats.speed * +$('psp').value; }, 0);
+  /** AI decision visibility: what the opponent AI currently does and WHY, from the data it actually used (its delayed view, never the live opponent) */
+  function aiPanel() {
+    const el = $('aidbg'); if (!el) return; const a = g.ai, m = g.match; if (!a || !m || mode !== 'train') { el.textContent = '-'; return; }
+    const d = a.dbg, f = m.fighters[1], pr = a.profile(f.def), e = a.ev.slice(-8).map(x => x.k).join(' ');
+    el.textContent = 'profile   ' + pr.name + (pr.enabled === false ? ' (design only)' : '') + '  level ' + a.level + '
+action    ' + (a.cur ? a.cur.id : '-') + '  (' + d.why + ')
+scores    ' + d.scores.map(x => x.id + ' ' + x.s).join(' | ') +
+      '
+perceives dist ' + d.obs.dx + '  state ' + d.obs.state + '  move ' + d.obs.move + '  air ' + d.obs.air + '  threat ' + d.obs.threat + '  (view is ' + d.obs.delay + ' ticks old)
+own       hp ' + d.res.hp + '%  stamina ' + d.res.st + '%  bio ' + d.res.bio +
+      '
+learned   ' + Object.keys(a.adapt).map(k => k + ' ' + a.adapt[k].toFixed(2)).join('  ') + '
+last seen ' + (e || '-') + '
+stats P1  jumps ' + m.stats[0].jumps + ' airHit ' + m.stats[0].airHit + ' tired ' + m.stats[0].tired + ' aerials ' + m.stats[0].aerials;
+  }
   function evolveBy(d) { const i = ids.indexOf($('selP').value), j = Math.max(0, Math.min(5, i + d)); if (i > 5) return; $('selP').value = ids[j]; $('selP').onchange(); }
   // ---- collision profile editor
   function colText() { const d = g.player; $('colj').value = JSON.stringify(d.col); $('colmsg').textContent = d.name; }

@@ -22,7 +22,9 @@ table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #2a1f1c
 <fieldset><legend>Fighters</legend>
  <label>player <select id="selP"></select></label><label>opponent <select id="selO"></select></label>
  <label>dummy <select id="dummy"><option>stationary</option><option>crouch</option><option>block high</option><option>block low</option><option>jumper</option><option>cpu</option></select></label>
- <label>AI <select id="diff"><option>easy</option><option selected>normal</option><option>hard</option></select></label></fieldset>
+ <label>AI <select id="diff"><option>easy</option><option selected>normal</option><option>hard</option></select></label>
+ <label>P1 control <select id="p1ctl"><option>human</option><option>AI easy</option><option>AI normal</option><option>AI hard</option></select></label> <label>opponent profile <select id="aprof"><option>auto</option><option>default</option><option>leech</option><option>butcher</option></select></label></fieldset>
+<fieldset><legend>AI decisions (combat lab)</legend><pre id="aidbg" style="margin:0;white-space:pre-wrap;font-size:11px">-</pre></fieldset>
 <fieldset><legend>Rules</legend>
  <label><input type="checkbox" id="ihp1"> infinite HP (P1)</label><label><input type="checkbox" id="ist1"> infinite stamina (P1)</label><br>
  <label><input type="checkbox" id="ihp2"> infinite HP (opp)</label><label><input type="checkbox" id="ist2"> infinite stamina (opp)</label><br>

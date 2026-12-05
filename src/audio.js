@@ -110,6 +110,9 @@
         case 'bite': case 'chomp': break;
         case 'jump': this.tone(160, 420, 0.12, 'triangle', 0.2); break;
         case 'land': this.noise(0.07, 0.3, 300); break;
+        case 'landheavy': this.noise(0.12, 0.45, 220); this.tone(95, 48, 0.14, 'sine', 0.25); break;
+        case 'airswing': this.noise(0.1, 0.22, 2600, 0, 1.8); this.tone(420, 720, 0.08, 'triangle', 0.1); break;
+        case 'airhit': this.noise(0.12, 0.7, 1200); this.tone(320, 110, 0.12, 'square', 0.25); break;
         case 'guardbreak': this.noise(0.3, 0.8, 1200, 0, 0.5); this.tone(300, 60, 0.35, 'sawtooth', 0.3); break;
         case 'ko': this.tone(220, 40, 0.8, 'sawtooth', 0.4); this.noise(0.5, 0.7, 400); this.crowd('roar'); break;
         case 'beep': this.tone(440, 440, 0.12, 'square', 0.2); break;

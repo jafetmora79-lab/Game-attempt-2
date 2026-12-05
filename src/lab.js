@@ -27,7 +27,7 @@
     // ------------------------------------------------------------ telemetry (hunts and championship fights only; every counter is capped per session)
     newTele() { return { block: 0, regular: 0, special: 0, evade: 0, taken: 0 }; },
     commit(T, o) {
-      o = o || {}; const lab = this.lab(), st = this.stage(), out = [];
+      o = o || {}; const lab = this.lab(), st = this.stage(), out = []; if (B.Lineage) B.Lineage.record(T, o);
       C.adapt.forEach(a => {
         if (st < a.minStage) return; let n = a.stat === 'hunt' ? (o.extracted ? 1 : 0) : a.stat === 'survive' ? (o.alive ? T.taken : 0) : (T[a.stat] || 0);
         n = Math.min(n, a.cap); if (n <= 0) return; const before = lab.prog[a.id] || 0, after = Math.min(a.goal, before + n); lab.prog[a.id] = after; if (before < a.goal && after >= a.goal) out.push(a.name);
@@ -43,10 +43,10 @@
     buyPrice(m) { return Math.ceil(B.MATERIALS[m].price * C.buyMul); },
     buy(m) { const p = this.buyPrice(m), d = this.d(); if (d.money < p) return false; d.money -= p; const inv = this.inv(); inv[m] = (inv[m] || 0) + 1; this.save(); return true; },
     // ------------------------------------------------------------ chamber: feeding
-    feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; this.save(); return g; },
+    feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; if (B.Lineage) B.Lineage.fed(); this.save(); return g; },
     // ------------------------------------------------------------ evolution
     evoStatus() {
-      const st = this.stage(), d = this.d(), lab = this.lab(), req = C.evolve[st]; if (!req || !B.STAGES[st + 1]) return { final: true, ok: false, items: [] };
+      const st = this.stage(), d = this.d(), lab = this.lab(), req = C.evolve[st]; if (!req || !B.STAGES[st + 1]) return { final: true, ok: false, items: [], later: !!req };
       const inv = this.inv(), items = [];
       items.push({ label: 'GROWTH', have: Math.floor(lab.growth), need: req.growth, ok: lab.growth >= req.growth });
       Object.keys(req.mats).forEach(k => items.push({ label: B.MATERIALS[k].short, mat: k, have: inv[k] || 0, need: req.mats[k], ok: (inv[k] || 0) >= req.mats[k] }));
@@ -55,7 +55,7 @@
       return { final: false, next: st + 1, req, items, ok: items.every(i => i.ok) };
     },
     evolve() { const s = this.evoStatus(); if (!s.ok) return false; const lab = this.lab(), inv = this.inv(); Object.keys(s.req.mats).forEach(k => { inv[k] -= s.req.mats[k]; }); lab.growth = Math.max(0, Math.round((lab.growth - s.req.growth) * 10) / 10); return true; },
-    applyEvolution(to) { const d = this.d(); d.stage = to; d.evolved = true; if (!d.unlocked.stages.includes(to)) d.unlocked.stages.push(to); this.lab().hp = 1; this.save(); },
+    applyEvolution(to) { const d = this.d(); d.stage = to; d.evolved = true; if (to >= 3 && !d.lineage) d.lineage = 'devourer'; if (!d.unlocked.stages.includes(to)) d.unlocked.stages.push(to); this.lab().hp = 1; this.save(); },
     // ------------------------------------------------------------ adaptations: purchase
     nextCost(a) { const l = this.lvl(a.id); return l >= 2 ? null : a.cost[l]; },
     adaptState(a) {

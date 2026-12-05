@@ -23,6 +23,14 @@
   B.FORM_TRADEOFF = {
     stage3: { stats: { jumpCost: 9, landLag: 5 }, tag: 'STRIKER: first special, but a heavier jump' },
     stage4: { stats: { speed: 1.22, backSpeed: 0.95, jumpV: 6.2, jumpCost: 11, staminaRegen: 0.12, blockDrain: 0.1, armor: 0.08, landLag: 6 }, tag: 'ARMORED: natural armor, cheap guard; slow, heavy, short of breath' },
+    jug3: { stats: { landLag: 6 }, moveStamina: { attack: 1 }, tag: 'JUGGERNAUT: heavy armour and Carapace Guard; slow and short-reaching' },
+    nm3: { stats: { landLag: 3 }, tag: 'NIGHTMARE: fast, aerial and Predatory Dash; fragile' },
+    jug4: { stats: { landLag: 6 }, moveStamina: { attack: 1 }, tag: 'JUGGERNAUT: armoured; Seismic Slam shakes the floor' },
+    jug5: { stats: { landLag: 6 }, moveStamina: { attack: 1, high: 1, low: 1 }, tag: 'JUGGERNAUT: heavier armour; Bone Breaker wrecks guards' },
+    jug6: { stats: { landLag: 7 }, moveStamina: { attack: 2, high: 2, low: 2 }, tag: 'JUGGERNAUT: living fortress; nearly immovable, slow to turn' },
+    nm4: { stats: { landLag: 3 }, tag: 'NIGHTMARE: Aerial Rend leaps over low attacks' },
+    nm5: { stats: { landLag: 3 }, tag: 'NIGHTMARE: Phantom Strike slips through attacks' },
+    nm6: { stats: { landLag: 3 }, tag: 'NIGHTMARE: winged apex; Apex Predator feeds on its prey' },
     stage5: { stats: { staminaRegen: 0.12, jumpCost: 9, landLag: 5 }, moveStamina: { attack: 2, high: 2, low: 2 }, tag: 'APEX: most health and reach; every swing costs more stamina' }
   };
   B.tuneDef = def => {
@@ -242,7 +250,7 @@
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
       Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], result: null, koT: 0,
-        stats: [0, 1].map(() => ({ moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
+        stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0 })) });
     }
     whiff(side, id) { const w = this.stats[side].whiffs, k = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special'; w[k]++; }
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
@@ -297,6 +305,8 @@
       if (hbs.some(hb => wb.x < hb.x + hb.w && wb.x + wb.w > hb.x)) att.moveNear = true;
       const hb = hbs.find(h => overlap(wb, h));
       if (def.state === 'ko' || def.invuln > 0 || !hb) return;
+      const ph = def.state === 'move' && def.moveDef && def.moveDef.phase;       // PHANTOM STRIKE: out of phase, attacks pass through
+      if (ph && def.seq >= ph[0] && def.seq <= ph[1]) return;
       att.moveHit = true;
       const cfg = this.cfg, dir = att.facing, id = att.moveId;
       const blocking = (def.state === 'block' || def.state === 'blockstun') && def.y >= def.ground - 0.01;
@@ -315,7 +325,13 @@
         if (def.st <= 0) def.guardBreak();
         return;
       }
+      const cp = def.state === 'move' && def.moveDef && def.moveDef.carapace;       // CARAPACE GUARD: the shell absorbs hits without flinching
+      if (cp && def.seq >= cp[0] && def.seq <= cp[1]) {
+        const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; att.vx = 0; att.move(-dir * 3); S[att.side].dealt += d; S[def.side].taken += d;
+        this.hitstop = Math.round(mv.hitstop * 0.6); this.pop(def, 'CARAPACE', '#c9b27a'); this.sfx('block'); this.shake(1); this.burst(cx, cy, dir, 6, '#c9b27a', 1); return;
+      }
       if (def.airborne) S[def.side].airHit++;
+      if (!def.activeNow && (def.state === 'land' || (def.state === 'move' && def.moveDef && def.moveDef.active && def.seq > def.moveDef.active[1]))) S[att.side].punishes++;      // hit while the opponent was recovering from its own move
       const scale = [1, 1, 0.85, 0.7, 0.55][Math.min(def.combo, 4)], dmg = Math.min(dmgBase * scale, def.hp);
       def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;
       def.hp = Math.max(cfg.infiniteHp[def.side] ? def.stats.hp : 0, def.hp - dmg);

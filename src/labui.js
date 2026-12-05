@@ -41,12 +41,12 @@
     if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 4, s.y + 4, 4, 4); }
   }
   function chamber(ctx, g, t, evo, def) {
-    const r = tankRect, d = evo ? null : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
+    const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
     ctx.fillStyle = `rgba(4,40,24,${0.22 + 0.04 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(r.x + 20, r.y + r.h - 4, r.w - 40, 2);
     if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
-    else { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, TBASE - ay, cw, ch); }
+    else if (d) { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, TBASE - ay, cw, ch); }
     ctx.fillStyle = 'rgba(40,200,120,0.14)'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
     ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(r.x + 8, r.y + 4, 4, r.h - 12); ctx.fillRect(r.x + 16, r.y + 8, 1, r.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(r.x + r.w - 6, r.y, 6, r.h);
@@ -125,12 +125,12 @@
     if (t % 840 === 0 && t > 0) B.sound('steam'); if (t % 14 === 0 && ui.steam.length < 14) ui.steam.push({ x: 150, y: 58, vx: 0.15, a: 1 }, ...(t % 28 === 0 ? [{ x: 336, y: 100, vx: -0.1, a: 1 }] : []));
     ui.steam = ui.steam.filter(p => { p.y -= 0.35; p.x += p.vx + Math.sin(p.y * 0.2) * 0.1; p.a -= 0.014; if (p.a <= 0) return false; ctx.fillStyle = `rgba(210,220,215,${0.28 * p.a})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.a > 0.5 ? 2 : 1, p.a > 0.5 ? 2 : 1); return true; });
   }
-  L.drawScene = function (ctx, g, evo) {
+  L.drawScene = function (ctx, g, evo, def) {
     const t = g.t; ui.t = t; if (!BG) BG = buildBG(); ctx.drawImage(BG, 0, 0);
     if (Math.random() < (evo ? 0.5 : 0.08) && ui.bub.length < (evo ? 60 : 16)) bubble(); ui.bub = ui.bub.filter(b => (b.y -= b.v * (evo ? 3 : 1)) > tankRect.y + 2);
     if (ui.flash > 0) ui.flash--;
     const lv = L.level(), flick = (t % 400 > 380 && (t >> 1) % 2) ? 0.1 : 1; glow(ctx, 64, 40, 48, '245,181,58', 0.22 * flick); glow(ctx, 380, 40, 48, '245,181,58', 0.22 * (t % 530 > 515 ? 0.1 : 1));
-    equipment(ctx, t, lv); chamber(ctx, g, t, evo); reacts(ctx, t, evo); L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
+    equipment(ctx, t, lv); chamber(ctx, g, t, evo, def); reacts(ctx, t, evo); L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
   };
   // sparse dust drifting through the lamp light (hard pixels, 14 motes); the lamps are at x 64 and x 380
   L.dust = function (ctx, t) {
@@ -227,8 +227,8 @@
     tabs(ctx, [['status', 'STATUS'], ['feed', 'FEED'], ['evolve', 'EVOLVE']], tab, id => { ui.tab.chamber = id; });
     const gn = ev.final ? 1 : C.evolve[s].growth;
     if (tab === 'status') {
-      tankView(ctx, g, d, x0, IN.y, 140, 142); U.inset(ctx, x0, IN.y + 146, 140, 22); T(ctx, B.specName().length <= 3 ? 'SPECIMEN ' + B.specName() : B.specName(), x0 + 6, IN.y + 150, UC.hi, { shadow: false }); T(ctx, 'Stage ' + ROMAN[s] + ' ' + d.title.toLowerCase().replace(/^./, c => c.toUpperCase()), x0 + 6, IN.y + 159, UC.amb, { shadow: false }); U.btn(ctx, x0 + 140 - 48, IN.y + 149, 44, 16, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
-      const rx = x0 + 150, rw = IN.w - 150, st = L.statLines(d), mxs = L.statLines(B.STAGES[6]); let y = IN.y;
+      tankView(ctx, g, d, x0, IN.y, 140, 142); U.inset(ctx, x0, IN.y + 146, 140, 22); T(ctx, B.specName().length <= 3 ? 'SPECIMEN ' + B.specName() : B.specName(), x0 + 6, IN.y + 150, UC.hi, { shadow: false }); T(ctx, 'Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name.toLowerCase().replace(/^./, c => c.toUpperCase()) : d.title.toLowerCase().replace(/^./, c => c.toUpperCase())), x0 + 6, IN.y + 159, UC.amb, { shadow: false }); U.btn(ctx, x0 + 140 - 48, IN.y + 149, 44, 16, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
+      const rx = x0 + 150, rw = IN.w - 150, st = L.statLines(d), mxs = L.statLines((B.STAGES_BASE || B.STAGES)[6]); let y = IN.y;
       U.heading(ctx, 'STATISTICS', rx, y, rw); y += 15;
       [['Health', 'health', st.health / mxs.health, '' + st.health], ['Strength', 'strength', st.strength / Math.max(1, mxs.strength), '' + st.strength], ['Armor', 'armor', st.armor / 12, st.armor + '%'], ['Agility', 'agility', st.agility / mxs.agility, st.agility.toFixed(2)]].forEach(([n, k, f, txt]) => {
         T(ctx, n, rx, y, UC.dim); U.bar(ctx, rx + 54, y + 1, rw - 54 - 40, 6, Math.min(1, f), U.GREEN, { key: 'st' + k }); T(ctx, txt, rx + rw, y, UC.txt, { align: 'right' }); U.tipAt(rx, y - 2, rw, 12, STAT_TIP[k]); y += 13; });
@@ -237,7 +237,7 @@
       C.adapt.forEach(a => { const l = L.lvl(a.id), ax = rx + n * 30; U.socket(ctx, U.adaptIcon(a.id), ax, y, 18, !l); if (l) T(ctx, 'L' + l, ax + 9, y + 20, UC.grn, { align: 'center', shadow: false }); U.tipAt(ax, y, 18, 18, a.name.charAt(0) + a.name.slice(1).toLowerCase() + (l ? ': level ' + l + ', +' + Math.round(a.val[l - 1] * 100) + '% ' + a.fx.toLowerCase() + '.' : ': not installed. See the genetic analyzer.')); n++; }); y += 32;
       // next objective
       U.inset(ctx, rx, y, rw, 40, '#241a10'); T(ctx, 'NEXT FORM', rx + 6, y + 5, UC.dim, { shadow: false });
-      if (ev.final) T(ctx, 'Final form reached.', rx + 6, y + 18, UC.amb); else { T(ctx, 'Stage ' + ROMAN[ev.next] + ' (unknown form)', rx + 6, y + 16, UC.hi); const miss = ev.items.filter(i => !i.ok)[0]; if (ev.ok) U.btn(ctx, rx + rw - 76, y + 22, 70, 14, 'EVOLVE', () => { ui.tab.chamber = 'evolve'; B.sound('ui'); }, { kind: 'primary' }); else { U.wrap(ctx, hintFor(miss), rx + 6, y + 27, rw - 12, UC.mute, 9); } }
+      if (ev.final) T(ctx, ev.later ? 'Next form not available yet.' : 'Final form reached.', rx + 6, y + 18, UC.amb); else { T(ctx, 'Stage ' + ROMAN[ev.next] + ' (unknown form)', rx + 6, y + 16, UC.hi); const miss = ev.items.filter(i => !i.ok)[0]; if (ev.ok) U.btn(ctx, rx + rw - 76, y + 22, 70, 14, 'EVOLVE', () => { ui.tab.chamber = 'evolve'; B.sound('ui'); }, { kind: 'primary' }); else { U.wrap(ctx, hintFor(miss), rx + 6, y + 27, rw - 12, UC.mute, 9); } }
     } else if (tab === 'feed') {
       let y = IN.y; U.heading(ctx, 'FEED MATERIALS TO GROW', x0, y, IN.w); y += 15; let prev = 0;
       B.MAT_ORDER.forEach(m => {
@@ -254,7 +254,7 @@
       U.wrap(ctx, 'What it becomes stays unknown until it evolves.', lx, y + 152, 172, UC.mute, 9);
       const rx = x0 + 182, rw = IN.w - 182; let ry = IN.y; U.heading(ctx, 'REQUIREMENTS', rx, ry, rw); ry += 15;
       ev.items.forEach(it => { ry += U.req(ctx, rx, ry, rw, it.ok, reqLabel(it), it.lab ? undefined : it.have, it.lab ? undefined : it.need, hintFor(it), it.mat); });
-      U.btn(ctx, rx, LIMIT - 24, rw, 22, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.' });
+      U.btn(ctx, rx, LIMIT - 24, rw, 22, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = B.Lineage && B.Lineage.divergenceOpen() ? { title: 'GENETIC ANALYSIS', text: 'The specimen shows several viable mutation pathways. Review them first: nothing is spent until you commit to a lineage.', ok: 'ANALYZE', fn: () => g.beginEvolution() } : { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.' });
     }
     p.done();
   }

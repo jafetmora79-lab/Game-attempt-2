@@ -5,7 +5,7 @@
   const g = window.game = new B.Game($('c'), { scale: 2, startState: 'match', onReady: () => R2().loadOpponent(B.creatures.butcher, B.LAB.champ.find(e => e.id === 'butcher')).then(ready) });
   function R2() { return B.Render; }
   g.boot(); B.Save.save = () => {};   // the developer room never writes the campaign save
-  const ids = B.FORM_ORDER.concat(['leech', 'leechFirst', 'butcher']); let mode = 'train';
+  const ids = B.FORM_ORDER.concat(['leech', 'leechFirst', 'butcher', 'jug3', 'jug4', 'jug5', 'jug6', 'nm3', 'nm4', 'nm5', 'nm6']); let mode = 'train';
   const V = { f: null, playing: true, acc: 0, tick: 0, orig: {} };
   function fill(sel, vals, cur) { sel.innerHTML = ''; vals.forEach(v => { const o = document.createElement('option'); o.textContent = v; o.value = v; if (v === cur) o.selected = true; sel.appendChild(o); }); }
   const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src + '?v=' + B.VERSION; });
@@ -27,6 +27,11 @@
     $('vc').onchange = () => { fillAnims(); initViewer(); }; $('va').onchange = initViewer;
     $('vprev').onclick = () => { V.playing = false; stepViewer(-1); }; $('vnext').onclick = () => { V.playing = false; stepViewer(1); }; $('vplay').onclick = () => { V.playing = !V.playing; };
     [['v1', 1], ['v2', 0.5], ['v4', 0.25]].forEach(([i, v]) => $(i).onclick = () => { $('vs').value = v; });
+    // lineage preview: replays the divergence screen / mutation sequence on top of the room; nothing is ever saved (Save.save is disabled here and the replay path never applies a mutation)
+    const GENE = { none: { fights: 0 }, defensive: { fights: 4, block: 14, guardBreak: 4, heavy: 10 }, agile: { fights: 4, evade: 12, aerial: 6, punish: 6 }, devourer: { fights: 4, feed: 8, varied: 8, extract: 2 } };
+    const lnBack = () => { g.dv = null; g.mu = null; g.state = 'match'; g.paused = false; };
+    $('lnDiv').onclick = () => { B.Lineage.dev = true; B.Lab.lab().gene = Object.assign({}, GENE[$('lnGene').value]); g.devBack = lnBack; B.Lineage.begin(g, true); };
+    $('lnMut').onclick = () => { B.Lineage.dev = true; g.devBack = lnBack; B.Lineage.startMutation(g, $('lnSel').value, true); };
     $('evo').onclick = () => evolveBy(1); $('devo').onclick = () => evolveBy(-1);
     $('aw').oninput = () => { $('awv').textContent = $('aw').value; arenaW(); };
     $('applystats').onclick = () => { applyStats(); start(); };

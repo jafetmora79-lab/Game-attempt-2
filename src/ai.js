@@ -23,6 +23,7 @@
   class AI {
     constructor(match, side, level, profile) {
       this.m = match; this.side = side; this.rng = Math.random; this.hist = []; this.prev = {}; this.held = {}; this.profileId = profile || null; this.set(level); this.reset();
+      const me = match.fighters && match.fighters[side]; if (me) { me.stats.jumpV = me.def.stats.jumpV; me.noRun = true; }      // the player's extra jump height (agility) is not the computer's: its tactics were tuned around the old arc
     }
     /** forget everything learned about the opponent (a new match starts from a clean tactical memory) */
     reset() {

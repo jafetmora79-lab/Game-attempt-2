@@ -16,7 +16,7 @@ const randIn = () => { const a = I(); B.ACTIONS.forEach(k => { if (rnd() < 0.05)
     const m = mk(a, b); m.cfg.infiniteHp = [true, true]; let side = Math.sign(m.fighters[1].x - m.fighters[0].x);
     for (let i = 0; i < 60 * 25; i++) { m.step(randIn(), randIn()); const [f, g] = m.fighters, pa = f.pushRect, pb = g.pushRect; n++;
       const vo = pa.y0 < pb.y1 - 1 && pa.y1 > pb.y0 + 1; const ov = Math.min(pa.x1, pb.x1) - Math.max(pa.x0, pb.x0);
-      if (vo && ov > 0.5 && f.state !== 'air' && g.state !== 'air') worst = Math.max(worst, ov);
+      if (vo && ov > 0.5 && f.y >= f.ground - 1 && g.y >= g.ground - 1) worst = Math.max(worst, ov);
       const grounded = f.y >= K.GROUND - 0.01 && g.y >= K.GROUND - 0.01; const s = Math.sign(g.x - f.x);
       if (grounded && s && s !== side && vo) swaps++; if (s && (!vo || f.airborne || g.airborne)) side = s; else if (s && grounded) side = s; } }      // crossing over while one body is airborne (jump or aerial attack) is legal
   ok(worst < 1, `no body pass-through across ${names.length ** 2} pairings, ${n} ticks (worst residual overlap ${worst.toFixed(2)}px)`); ok(swaps === 0, 'no grounded side swaps (' + swaps + ')'); }

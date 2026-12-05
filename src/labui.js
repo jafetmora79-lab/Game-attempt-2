@@ -113,8 +113,13 @@
       const cyc = Math.floor(t / 6) % 90, rows = [[9, '#3fa070'], [20, '#f5b53a'], [14, '#3fa070']];
       for (let r = 0; r < 3; r++) { const full = rows[r][0] * 2, typed = Math.max(0, Math.min(full, cyc * 1.1 - r * 22)); ctx.fillStyle = '#2a7a52'; ctx.fillRect(mx0 + 3, my0 + 14 + r * 4, 2, 2); ctx.fillStyle = rows[r][1]; let x = mx0 + 7, left = Math.floor(typed / 2); while (left > 0 && x < mx0 + mw - 4) { const w = Math.min(left, 2 + ((r * 5 + x) % 4)); ctx.fillRect(x, my0 + 14 + r * 4, w, 2); x += w + 1; left -= w + 1; } if (r === 2 || typed < full) { if ((t >> 4) % 2 && (typed < full || r === 2)) { ctx.fillStyle = '#d8ffe8'; ctx.fillRect(Math.min(x, mx0 + mw - 5), my0 + 14 + r * 4, 2, 2); } } }
       ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = my0 + 1; y < my0 + mh - 1; y += 2) ctx.fillRect(mx0, y, mw, 1); }
-    // wall unit beside the desk: its painted display shows garbled glyphs, so a tiny clean level meter (x331-341, y139-146) is drawn over it
-    { ctx.fillStyle = '#06140e'; ctx.fillRect(331, 139, 11, 8); for (let i = 0; i < 4; i++) { const lv = 1 + Math.round(2.5 + 2.5 * Math.sin(t * 0.045 + i * 1.7) * Math.sin(t * 0.011 + i)); ctx.fillStyle = lv > 4 ? '#f5b53a' : '#3fa070'; ctx.fillRect(332 + i * 2 + (i > 1 ? 1 : 0), 146 - lv, 2, lv); } ctx.fillStyle = (t >> 5) % 2 ? '#9affc4' : '#16402a'; ctx.fillRect(339, 140, 2, 1); }
+    // wall unit beside the desk: its painted lamp and display carry garbled glyphs, so both are redrawn with complete frames: a bezelled five-segment power gauge (x329-342, y137-147); the tall painted box above it is covered with the wall
+    { const WL = R.img.labbg, pw = Math.max(0, Math.min(1, L.power));   // the tall painted box above the display is removed: the wall beside it is tiled over it; only the low unit with its power gauge remains
+      if (WL) for (let x = 335; x < 346; x += 3) ctx.drawImage(WL, 347, 112, 3, 20, x, 112, 3, 20);
+      ctx.fillStyle = '#dd7722'; ctx.fillRect(336, 133, 7, 1); ctx.fillStyle = '#ee9933'; ctx.fillRect(343, 133, 1, 1); ctx.fillStyle = '#884433'; ctx.fillRect(343, 134, 1, 1);   // top edge continues across to the right wall so the block's corner closes
+      ctx.fillStyle = '#9a6128'; ctx.fillRect(329, 137, 14, 11); ctx.fillStyle = '#1a100c'; ctx.fillRect(330, 138, 12, 9); ctx.fillStyle = '#06140e'; ctx.fillRect(331, 139, 10, 7);
+      const lit = Math.round(pw * 5); for (let i = 0; i < 5; i++) { const on = i < lit && !(i === lit - 1 && lit < 5 && (t >> 3) % 2); ctx.fillStyle = on ? (i < 3 ? '#3fa070' : i < 4 ? '#9affc4' : '#f5b53a') : '#12301f'; ctx.fillRect(331 + i * 2, 141, 2, 3); }
+      ctx.fillStyle = '#1c5a3a'; ctx.fillRect(331, 140, 10, 1); ctx.fillRect(331, 144, 10, 1); }
     if (h > 0.05) glow(ctx, 421, 122, 48, '120,255,170', 0.18 * h);
     // steam from the two overhead pipes
     if (t % 840 === 0 && t > 0) B.sound('steam'); if (t % 14 === 0 && ui.steam.length < 14) ui.steam.push({ x: 150, y: 58, vx: 0.15, a: 1 }, ...(t % 28 === 0 ? [{ x: 336, y: 100, vx: -0.1, a: 1 }] : []));

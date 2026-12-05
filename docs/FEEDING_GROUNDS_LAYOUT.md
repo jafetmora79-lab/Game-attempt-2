@@ -45,3 +45,10 @@ Structural rules used everywhere:
 ## Validation
 
 `node tools/layout_check.js` verifies the attachment rules from the data: floor items rest on the floor, deck items rest on a deck and inside its span, wall items sit inside a wall band, ceiling items start at the ceiling, risers end on a surface, fans sit in walls, every extraction/sample prop is reachable, and no solid wall is placed on the floor path of a doorway.
+
+## Depth (v72-v73)
+Walls cover the far/mid parallax wherever they are solid, so depth comes from openings, not decoration:
+- **Halls** (Feeding Chamber, Research Chamber, Deep Research Annex): double height, wall to y=115, open gallery to a ceiling at y=24. The far and mid halls (large tanks, catwalks) scroll behind the columns.
+- **Enclosed corridors** (Entry, Maintenance): observation windows cut into the wall (`windows` in the level data); the frame is fixed in the wall, only the view beyond scrolls.
+- The breach in the Research wall (x1650-1700) is a third opening.
+Doors, columns, decks and railings never parallax.

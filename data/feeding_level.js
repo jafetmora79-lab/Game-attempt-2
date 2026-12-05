@@ -16,19 +16,21 @@ BTK.feedingLevel = {
   // structural wall band behind the fighters: panels tiled from terrain ids, rows high, a cornice on top and pilasters between bays. style picks the panel set.
   walls: [
     { x0: 0, x1: 420, rows: 3, style: 'clean' }, { x0: 420, x1: 900, rows: 2, style: 'chamber' }, { x0: 900, x1: 1500, rows: 4, style: 'pipes' },
-    { x0: 1500, x1: 1650, rows: 3, style: 'damaged' }, { x0: 1700, x1: 1920, rows: 3, style: 'damaged' }, { x0: 1920, x1: 2880, rows: 3, style: 'deep' }
+    { x0: 1500, x1: 1650, rows: 2, style: 'damaged' }, { x0: 1700, x1: 1920, rows: 2, style: 'damaged' }, { x0: 1920, x1: 2880, rows: 2, style: 'deep' }
   ],
   // ARCHITECTURE (docs/FEEDING_GROUNDS_LAYOUT.md). ceil = underside of the ceiling slab. Hall rooms are double height: wall to y=115, open gallery above to a ceiling at y=24.
   rooms: [
     { id: 'entry', name: 'ENTRY CONTAINMENT', x0: 0, x1: 420, ceil: 68 }, { id: 'feeding', name: 'FEEDING CHAMBER', x0: 420, x1: 900, ceil: 24, hall: true },
-    { id: 'maint', name: 'MAINTENANCE CORRIDOR', x0: 900, x1: 1500, ceil: 21 }, { id: 'research', name: 'RESEARCH CHAMBER', x0: 1500, x1: 1920, ceil: 68 }, { id: 'deep', name: 'DEEP RESEARCH ANNEX', x0: 1920, x1: 2880, ceil: 68 }
+    { id: 'maint', name: 'MAINTENANCE CORRIDOR', x0: 900, x1: 1500, ceil: 21 }, { id: 'research', name: 'RESEARCH CHAMBER', x0: 1500, x1: 1920, ceil: 24, hall: true }, { id: 'deep', name: 'DEEP RESEARCH ANNEX', x0: 1920, x1: 2880, ceil: 24, hall: true }
   ],
+  // observation windows cut into the back walls: the far and mid halls scroll behind them (the only parts of the building that parallax; the frame itself is fixed in the wall)
+  windows: [{ x0: 170, x1: 290, y0: 78, y1: 124 }, { x0: 1040, x1: 1160, y0: 90, y1: 148 }],
   // full-height structural columns: room boundaries and bays inside the hall
-  columns: [420, 590, 790, 900, 1500, 1910, 2400],
+  columns: [420, 590, 790, 900, 1500, 1650, 1700, 1910, 2150, 2400, 2490],
   // doorways cut into the wall at floor level (72 px clear). gantry: a second opening at deck height so the catwalk passes between rooms. damaged: bent door and blood.
   doorways: [{ x: 420 }, { x: 900, gantry: 152 }, { x: 1500, damaged: true }, { x: 2400 }],
   // pipe runs: horizontal p13 tiles between x0 and x1 at y (top); risers p19 stacked from y0 to y1. Every run ends on a column, wall edge, deck or machine.
-  pipes: [{ x0: 0, x1: 420, y: 70 }, { x0: 420, x1: 900, y: 26 }, { x0: 900, x1: 1500, y: 23 }, { x0: 900, x1: 1500, y: 60 }, { x0: 1500, x1: 1650, y: 70 }, { x0: 1700, x1: 1920, y: 70 }, { x0: 1920, x1: 2880, y: 70 }],
+  pipes: [{ x0: 0, x1: 420, y: 70 }, { x0: 420, x1: 900, y: 26 }, { x0: 900, x1: 1500, y: 23 }, { x0: 900, x1: 1500, y: 60 }, { x0: 1500, x1: 1650, y: 26 }, { x0: 1700, x1: 1920, y: 26 }, { x0: 1920, x1: 2880, y: 26 }],
   risers: [{ x: 466, y0: 40, y1: 160 }, { x: 624, y0: 40, y1: 160 }, { x: 960, y0: 46, y1: 62 }, { x: 1180, y0: 46, y1: 62 }, { x: 1400, y0: 46, y1: 62 }, { x: 1000, y0: 80, y1: 152 }, { x: 1262, y0: 80, y1: 152 }],
   // one-way decks: x, sprite (18 long 141w, 19 medium 93w, 20 short 36w), h = deck top above the floor
   platforms: [
@@ -73,12 +75,12 @@ BTK.feedingLevel = {
     { s: 7, x: 1322, y: 108, at: 'wall', layer: 'back' }, { s: 24, x: 1290, y: 21, at: 'ceil', layer: 'back' }, { s: 0, x: 1120, y: 21, at: 'deck:m1', layer: 'back', sample: 'S2' }, { s: 20, x: 1253, y: 104, at: 'pipe', layer: 'back' },
     // RESEARCH CHAMBER: abandoned terminals, emergency light, cables, blood at the damaged door, extraction bay
     { s: 6, x: 1430, y: 161, at: 'deck:p3', layer: 'back', note: 'abandoned terminal' }, { s: 6, x: 1590, y: 161, at: 'deck:p4', layer: 'back', note: 'abandoned terminal' }, { s: 30, x: 1488, at: 'floor', layer: 'back' },
-    { s: 7, x: 1536, y: 104, at: 'wall', layer: 'back' }, { s: 24, x: 1710, y: 68, at: 'ceil', layer: 'back' }, { s: 7, x: 1760, y: 104, at: 'wall', layer: 'back' },
+    { s: 7, x: 1536, y: 118, at: 'wall', layer: 'back' }, { s: 24, x: 1710, y: 24, at: 'ceil', layer: 'back' }, { s: 7, x: 1760, y: 118, at: 'wall', layer: 'back' },
     { s: 2, x: 1790, at: 'floor', layer: 'back', extract: 'X1' }, { s: 12, x: 1803, y: 146, at: 'wall', layer: 'back' },
     // DEEP RESEARCH ANNEX
-    { s: 1, x: 1995, at: 'floor', layer: 'back', sample: 'S3' }, { s: 7, x: 2072, y: 110, at: 'wall', layer: 'back' }, { s: 6, x: 2075, y: 161, at: 'deck:d1', layer: 'back', note: 'abandoned terminal' }, { s: 10, x: 2200, y: 96, at: 'wall', layer: 'back' },
-    { s: 0, x: 2420, y: 69, at: 'deck:d4', layer: 'back', sample: 'S4' }, { s: 24, x: 2100, y: 68, at: 'ceil', layer: 'back' }, { s: 28, x: 2440, at: 'floor', layer: 'back' }, { s: 30, x: 2528, at: 'floor', layer: 'back' },
-    { s: 7, x: 2512, y: 110, at: 'wall', layer: 'back' }, { s: 7, x: 2680, y: 110, at: 'wall', layer: 'back' }, { s: 11, x: 2640, y: 100, at: 'wall', layer: 'back' }, { s: 2, x: 2790, at: 'floor', layer: 'back', extract: 'X2' }, { s: 12, x: 2803, y: 146, at: 'wall', layer: 'back' }
+    { s: 1, x: 1995, at: 'floor', layer: 'back', sample: 'S3' }, { s: 7, x: 2072, y: 118, at: 'wall', layer: 'back' }, { s: 6, x: 2075, y: 161, at: 'deck:d1', layer: 'back', note: 'abandoned terminal' }, { s: 10, x: 2200, y: 118, at: 'wall', layer: 'back' },
+    { s: 0, x: 2420, y: 69, at: 'deck:d4', layer: 'back', sample: 'S4' }, { s: 24, x: 2100, y: 24, at: 'ceil', layer: 'back' }, { s: 28, x: 2440, at: 'floor', layer: 'back' }, { s: 30, x: 2528, at: 'floor', layer: 'back' },
+    { s: 7, x: 2512, y: 118, at: 'wall', layer: 'back' }, { s: 7, x: 2680, y: 118, at: 'wall', layer: 'back' }, { s: 11, x: 2640, y: 118, at: 'wall', layer: 'back' }, { s: 2, x: 2790, at: 'floor', layer: 'back', extract: 'X2' }, { s: 12, x: 2803, y: 146, at: 'wall', layer: 'back' }
   ],
   railings: [{ s: 36, x: 775, y: -107 }, { s: 36, x: 914, y: -107 }, { s: 36, x: 1053, y: -107 }, { s: 36, x: 1192, y: -107 }, { s: 39, x: 1078, y: -155 }, { s: 36, x: 2190, y: -107 }, { s: 36, x: 2339, y: -107 }],
   // encounters: triggered by walking into the section. [entrance, type, delay ticks, variant]. Mixed on purpose: a Stage I hunter is never faced by more than one Skitter at a time early on.

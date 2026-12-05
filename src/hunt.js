@@ -248,7 +248,7 @@
     o = o || {}; const lv = h.lv, cam = h.cam, cx = cam.ix, cy = cam.iy, L = R.hunt.layers, P = lv.parallax;
     ctx.fillStyle = '#0c2619'; ctx.fillRect(0, 0, K.W, K.H);
     if (L[0]) { strip(ctx, R.fFar, P.far, cam, 0); const oy = Math.round(-cam.y * P.far) + R.fFar.height; if (oy < K.H) { ctx.fillStyle = '#0c3326'; ctx.fillRect(0, oy, K.W, K.H - oy); } ctx.fillStyle = 'rgba(10,22,20,0.50)'; ctx.fillRect(0, 0, K.W, K.H); }       // distant hall: darker and greyer
-    if (L[1]) { strip(ctx, R.fMid, P.mid, cam, 0); ctx.fillStyle = 'rgba(8,18,16,0.42)'; ctx.fillRect(0, 0, K.W, K.H); }
+    if (L[1]) { strip(ctx, R.fMid, P.mid, cam, 0); ctx.fillStyle = 'rgba(8,18,16,0.30)'; ctx.fillRect(0, 0, K.W, K.H); }
     // the painted `rear` strip (valves and pipes attached to nothing) is retired: every pipe now lives on the gameplay plane and connects to something
     if (L[3]) {
       ctx.save(); ctx.translate(-cx, -cy); const g = lv.ground, T = lv.tile, i0 = Math.max(0, Math.floor(cx / T) - 1), i1 = Math.ceil((cx + K.W) / T) + 1;
@@ -334,6 +334,7 @@
   const WSET = { clean: [[48, 49, 45, 46], [49, 48, 46, 45]], chamber: [[44, 46, 47, 45], [45, 47, 48, 46]], pipes: [[45, 50, 52, 51], [51, 45, 52, 50], [50, 52, 45, 46]], damaged: [[44, 46, 47, 50], [46, 44, 50, 47]], deep: [[44, 47, 52, 50], [46, 52, 44, 51], [47, 50, 44, 52]] };
   const WTINT = { chamber: 'rgba(10,60,30,0.14)', damaged: 'rgba(170,20,10,0.17)', deep: 'rgba(0,0,0,0.30)' };
   const sprTo = (g, kind, id, x, y) => { const r = B.activeAtlas.rects[kind][id]; g.drawImage(R.fAtlas, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); };
+  const G_GROUND = 236;
   const wallCanvas = seg => {
     if (seg._cv) return seg._cv; const S = WSET[seg.style], H = seg.rows * 47 + 27, W = seg.x1 - seg.x0, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; const T = B.activeAtlas.rects.terrain;
     for (let r = 0; r < seg.rows; r++) { let x = 0, i = 0; const y = H - (r + 1) * 47, row = S[r % S.length]; while (x < W) { const id = row[(i * 3 + r * 2 + (seg.x0 / 20 | 0)) % row.length]; sprTo(g, 'terrain', id, x, y); x += T[id][2] - 1; i++; } }
@@ -341,6 +342,7 @@
     pil(0); pil(W - 22); for (let x = 150; x < W - 60; x += 170 + ((x * 7) % 40)) pil(x);
     let x = 0, i = 0; const cor = [10, 11, 12]; while (x < W) { const id = cor[(i + (seg.x0 / 20 | 0)) % 3]; sprTo(g, 'terrain', id, x, 0); x += T[id][2] - 1; i++; }
     if (WTINT[seg.style]) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = WTINT[seg.style]; g.fillRect(0, 0, W, H); }
+    const T0 = G_GROUND - H; (window.BTK.feedingLevel.windows || []).forEach(w => { if (w.x0 >= seg.x0 && w.x1 <= seg.x1) { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fillRect(w.x0 - seg.x0, w.y0 - T0, w.x1 - w.x0, w.y1 - w.y0); g.globalCompositeOperation = 'source-over'; } });
     return (seg._cv = cv);
   };
   R.walls = function (ctx, lv, cx) { lv.walls.forEach(seg => { if (seg.x1 < cx || seg.x0 > cx + K.W) return; const cv = wallCanvas(seg); ctx.drawImage(cv, seg.x0, lv.ground - cv.height); }); };
@@ -356,6 +358,11 @@
   };
   R.structure = function (ctx, lv, h, cx, t) {
     const g = lv.ground, rm = x => lv.rooms.find(r => x >= r.x0 && x < r.x1) || lv.rooms[lv.rooms.length - 1], cy = Math.round(h.cam.y);
+    // window frames: sill, lintel, mullions every 40 px, a faint glass sheen
+    (lv.windows || []).forEach(w => { if (w.x1 < cx || w.x0 > cx + K.W) return; const ww = w.x1 - w.x0, hh = w.y1 - w.y0;
+      ctx.fillStyle = 'rgba(120,200,170,0.07)'; ctx.fillRect(w.x0, w.y0, ww, hh); ctx.fillStyle = 'rgba(190,240,215,0.07)'; for (let k = 0; k < ww; k += 22) ctx.fillRect(w.x0 + k, w.y0, 4, hh);
+      ctx.fillStyle = '#1a0f0a'; ctx.fillRect(w.x0 - 3, w.y0 - 3, ww + 6, 3); ctx.fillRect(w.x0 - 3, w.y1, ww + 6, 4); ctx.fillRect(w.x0 - 3, w.y0 - 3, 3, hh + 7); ctx.fillRect(w.x1, w.y0 - 3, 3, hh + 7);
+      ctx.fillStyle = '#6a4a2a'; ctx.fillRect(w.x0 - 3, w.y0 - 4, ww + 6, 1); ctx.fillRect(w.x0 - 3, w.y1 + 4, ww + 6, 1); ctx.fillStyle = '#3a2418'; for (let k = 40; k < ww - 8; k += 40) ctx.fillRect(w.x0 + k, w.y0, 3, hh); });
     // pipes: horizontal runs and risers, with joint collars where they meet
     lv.pipes.forEach(q => { if (q.x1 < cx || q.x0 > cx + K.W) return; tileH(ctx, 13, q.x0, q.x1, q.y); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(q.x0, q.y + 23, q.x1 - q.x0, 2); });
     lv.risers.forEach(q => { if (q.x + 19 < cx || q.x > cx + K.W) return; stackV(ctx, 'props', 19, q.x, q.y0, q.y1, 36); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(q.x + 19, q.y0, 2, q.y1 - q.y0); });

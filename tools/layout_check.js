@@ -26,5 +26,7 @@ L.risers.forEach(q => {
 });
 L.doorways.forEach(d => { for (const x of [d.x - 40, d.x + 40]) ok(wallTop(x) != null, `doorway ${d.x} is cut into real wall (x${x})`); });
 L.railings.forEach(r => { const d = L.platforms.find(p => Math.abs(p.x - r.x) <= 2); ok(d && Math.abs(-d.h - B.feedingAtlas.rects.terrain[r.s][3] - r.y) <= 2, `railing ${r.x} sits on its deck`); });
+(L.windows || []).forEach(w => { const t0 = wallTop(w.x0), t1 = wallTop(w.x1 - 1); ok(t0 != null && t1 != null && w.y0 >= Math.max(t0, t1) + 4 && w.y1 < G - 80, `window ${w.x0}-${w.x1} is inside one wall band`); ok(!L.walls.some(q => w.x0 < q.x0 && w.x1 > q.x0), `window ${w.x0} does not straddle a wall seam`);
+  L.props.filter(p => p.at === 'wall').forEach(p => { const r = P[p.s]; ok(!(p.x < w.x1 && p.x + r[2] > w.x0 && p.y < w.y1 && p.y + r[3] > w.y0), `wall prop s${p.s}@${p.x} does not sit in window ${w.x0}-${w.x1}`); }); });
 ok(L.columns.every(x => room(x) || x === L.width), 'every column stands inside a room');
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

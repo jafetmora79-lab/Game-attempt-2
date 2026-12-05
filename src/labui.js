@@ -53,6 +53,38 @@
     ctx.fillStyle = 'rgba(200,255,220,0.14)'; ctx.fillRect(386, 106 + ((t >> 1) % 30), 70, 2);
     if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 4, s.y + 4, 4, 4); }
   }
+  // crisp 3x5 pixel lettering for the painted plaques of the upgraded lab (the generated art cannot hold legible text)
+  const F35 = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101111011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111', 0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110', '-': '000000111000000', '.': '000000000000010', '\'': '010010000000000' };
+  const tiny = (ctx, str, cx, y, col, sh) => { str = String(str).toUpperCase(); const w = str.length * 4 - 1; let x = Math.round(cx - w / 2); for (const ch of str) { const g = F35[ch]; if (g) for (let i = 0; i < 15; i++) if (g[i] === '1') { const px = x + (i % 3), py = y + Math.floor(i / 3); if (sh) { ctx.fillStyle = sh; ctx.fillRect(px, py + 1, 1, 1); } ctx.fillStyle = col; ctx.fillRect(px, py, 1, 1); } x += 4; } };
+  const plaque = (ctx, cx, y, w, text, col) => { const x = Math.round(cx - w / 2); ctx.fillStyle = '#2c1a14'; ctx.fillRect(x, y, w, 9); ctx.fillStyle = '#5a3a2a'; ctx.fillRect(x, y, w, 1); ctx.fillStyle = '#150b08'; ctx.fillRect(x, y + 8, w, 1); tiny(ctx, text, cx, y + 2, col || '#e6c690', '#0e0705'); };
+  /** soft light that fits the glass: an ellipse inscribed in the tank, fading to nothing at its edge, so it never spills over the machinery or shows a corner */
+  const tankGlow = (ctx, a, rgb) => { const r = tankRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2, ry = r.h / 2; ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); };
+  /** what the specimen does between feedings: looks around, paces, and now and then slams the glass. A plan is a list of steps run one after another. */
+  function petPlan(P, lim) {
+    const sd = Math.random() < 0.5 ? 1 : -1, st = [];
+    if (lim > 18 && Math.random() < 0.5) { st.push({ a: 'go', tx: sd * lim, face: sd }, { a: 'wait', n: 16 }); const hits = 1 + (Math.random() < 0.5 ? 1 : 0); for (let i = 0; i < hits; i++) st.push({ a: 'hit', side: sd }, { a: 'wait', n: 24 }); st.push({ a: 'wait', n: 20 }, { a: 'go', tx: 0, face: -sd }, { a: 'turn', face: 1 }); }
+    else if (lim > 8) { const q = Math.min(lim, 26) * 0.6; st.push({ a: 'go', tx: q * sd, face: sd }, { a: 'wait', n: 46 }, { a: 'go', tx: -q * sd, face: -sd }, { a: 'wait', n: 56 }, { a: 'go', tx: 0, face: 1 }); }
+    else st.push({ a: 'turn', face: -1 }, { a: 'wait', n: 70 }, { a: 'turn', face: 1 });
+    P.steps = st; P.i = 0; P.sub = 0;
+  }
+  function petState(d, r) {
+    const P = ui.pet || (ui.pet = { steps: null, i: 0, sub: 0, wait: 240, px: 0, face: 1, imp: [], done: false }), cw = d.cell[0], lim = Math.max(0, r.w / 2 - cw * 0.3 - 8);
+    let anim = 'idle', fi = null;
+    if (!P.steps) { if (--P.wait <= 0) petPlan(P, lim); }
+    else {
+      const st = P.steps[P.i];
+      if (!st) { P.steps = null; P.wait = 360 + Math.random() * 420; P.px = Math.abs(P.px) < 1 ? 0 : P.px; P.face = 1; }
+      else if (st.a === 'go') { P.face = st.face; const dx = st.tx - P.px; if (Math.abs(dx) <= 0.8) { P.px = st.tx; P.i++; } else { P.px += Math.sign(dx) * 0.65; if (d.sheets.walk) anim = 'walk'; } }
+      else if (st.a === 'turn') { P.face = st.face; P.i++; }
+      else if (st.a === 'wait') { if (++P.sub >= st.n) { P.sub = 0; P.i++; } }
+      else if (st.a === 'hit') {
+        const at = d.sheets.attack ? 'attack' : 'idle', n = d.anims[at].frames, tk = 3; anim = at; fi = Math.min(n - 1, Math.floor(P.sub / tk)); P.face = st.side;
+        if (fi === Math.floor(n * 0.5) && !P.done) { P.done = true; const gx = st.side > 0 ? r.x + r.w - 3 : r.x + 3; P.imp.push({ x: gx, y: r.y + r.h * (0.5 + 0.15 * Math.random()), t: 0, side: st.side }); ui.flash = Math.max(ui.flash, 6); for (let b = 0; b < 6; b++) ui.bub.push({ x: gx - st.side * (2 + Math.random() * 10), y: r.y + r.h * 0.5 + (Math.random() - 0.5) * 30, v: 0.4 + Math.random() * 0.6, r: Math.random() < 0.4 ? 2 : 1 }); try { B.sound('hit'); } catch (e) { } }
+        if (++P.sub >= n * tk) { P.sub = 0; P.done = false; P.i++; }
+      }
+    }
+    return { P, anim, fi };
+  }
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
@@ -61,12 +93,16 @@
     const eln = evo && evo.from >= 3 && B.Lineage && B.Lineage.current && B.Lineage.current() !== 'devourer' ? B.Lineage.current() : null;
     if (eln) B.Lineage.evoForms(ctx, evo, eln);
     else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
-    else if (d) { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, TBASE - ay, cw, ch); }
+    else if (d) {
+      const live = !def && SCN === 2, pv = live ? petState(d, r) : null, an = pv ? pv.anim : 'idle', sh = d.sheets[an] || d.sheets.idle, a = d.anims[an] || d.anims.idle, fi = pv && pv.fi !== null ? pv.fi : Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor, px = pv ? Math.round(pv.P.px) : 0, fc = pv ? pv.P.face : 1;
+      if (fc < 0) { ctx.save(); ctx.translate(TCX + px, 0); ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, TBASE - ay, cw, ch); ctx.restore(); } else ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX + px - ax, TBASE - ay, cw, ch);
+      if (pv) pv.P.imp = pv.P.imp.filter(im => { im.t++; const k = im.t / 30; if (k >= 1) return false; ctx.strokeStyle = `rgba(225,255,238,${(0.75 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(im.x, im.y, 2 + k * 7, 3 + k * 22, 0, 0, 7); ctx.stroke(); if (k < 0.5) for (let c = 0; c < 5; c++) { const an2 = (c - 2) * 0.55, l = 6 + (c % 2) * 5; ctx.beginPath(); ctx.moveTo(im.x, im.y + 0.5); ctx.lineTo(Math.round(im.x - im.side * Math.cos(an2) * l), Math.round(im.y + Math.sin(an2) * l * 1.6) + 0.5); ctx.stroke(); } return true; });
+    }
     ctx.fillStyle = 'rgba(40,200,120,0.14)'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
     ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(r.x + 8, r.y + 4, 4, r.h - 12); ctx.fillRect(r.x + 16, r.y + 8, 1, r.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(r.x + r.w - 6, r.y, 6, r.h);
     ctx.restore();
-    glow(ctx, TCX, Math.round(r.y + r.h / 2), Math.max(80, Math.round(r.w * 0.62)), '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
+    if (SCN === 2) tankGlow(ctx, Math.min(0.5, 0.12 + 0.1 * glowK), '63,191,128'); else glow(ctx, TCX, Math.round(r.y + r.h / 2), Math.max(80, Math.round(r.w * 0.62)), '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
   }
   // per-station reactions. heat[id] eases 0..1 while the pointer is over (or the panel is open at) the station; everything is drawn as small pixel marks, never a full-screen layer
   const NC = 18;   // ECG trace columns
@@ -151,19 +187,41 @@
   /** overlays of the upgraded laboratory (scene 2): the painted stations stay as generated; only light and motion are added on top, in the same small-mark style */
   function reacts2(ctx, t, evo) {
     const H = id => ui.heat[id] || 0, pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0; ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
-    // GENETICS: a scan line sweeps the monitor, status lights blink faster when hot
-    let h = H('analyzer'); ctx.fillStyle = 'rgba(190,255,220,0.2)'; ctx.fillRect(32, 150 + ((t >> 1) % 22), 46, 1); if (h > 0.05) glow(ctx, 55, 160, 40, '120,255,190', 0.16 * h);
+    // plaques: the painted lettering is unreadable, so each name plate is redrawn with crisp type
+    plaque(ctx, 56, 139, 36, 'GENETICS'); plaque(ctx, 113, 139, 30, 'MEDICAL'); plaque(ctx, 389, 139, 36, 'UPGRADES'); plaque(ctx, 443, 139, 36, 'TERMINAL');
+    // GENETICS: a horizontal helix turns on the monitor; the code feed on its right scrolls when the pointer is over the station
+    let h = H('analyzer'), hh = Math.min(1, h * 1.7);
+    { const SX = 33, SY = 151, SW = 44, SH = 20, HX = SX + 1, HW = 29, CX = SX + 32, CW = SW - 34, cy = SY + SH / 2;
+      ctx.fillStyle = '#0a2216'; ctx.fillRect(SX, SY, SW, SH); ctx.fillStyle = '#16402a'; ctx.fillRect(SX, SY, SW, 1); ctx.fillRect(SX, SY + SH - 1, SW, 1); ctx.fillStyle = '#0e301f'; ctx.fillRect(SX + 30, SY + 2, 1, SH - 4);
+      ui.hx = (ui.hx || 0) + 0.07 + 0.32 * h;
+      for (let x = HX; x < HX + HW; x++) { const ph2 = x * 0.3 - ui.hx, a2 = Math.sin(ph2) * 6, z = Math.cos(ph2); ctx.fillStyle = z > 0 ? '#9affc4' : '#3fa070'; ctx.fillRect(x, Math.round(cy + a2) - 1, 1, 2); ctx.fillStyle = z > 0 ? '#3fa070' : '#9affc4'; ctx.fillRect(x, Math.round(cy - a2) - 1, 1, 2); if (x % 4 === 0) { ctx.fillStyle = '#2a7a52'; const y1 = Math.round(cy + a2), y2 = Math.round(cy - a2); ctx.fillRect(x, Math.min(y1, y2) + 1, 1, Math.max(0, Math.abs(y1 - y2) - 1)); } }
+      ctx.save(); ctx.beginPath(); ctx.rect(CX, SY + 2, CW, SH - 4); ctx.clip();
+      if (hh > 0.02) { ctx.globalAlpha = hh; const sc = Math.floor(t / 6), off = (t % 6) / 6; for (let r2 = 0; r2 < 7; r2++) { const li = sc + r2, y = SY + 3 + r2 * 3 - Math.round(off * 3), ind = [0, 2, 2, 4, 2, 0, 4, 2][li % 8]; let x = CX + 1 + ind, k = 0; while (x < CX + CW - 1) { const hv = ((li * 2654435761 + k * 40503) >>> 8) % 100, w2 = 2 + hv % 4; if (x + w2 > CX + CW - 1) break; ctx.fillStyle = hv % 11 === 0 ? '#f5b53a' : hv % 4 === 0 ? '#9affc4' : '#3fa070'; ctx.fillRect(x, y, w2, 2); x += w2 + 1; k++; } } ctx.globalAlpha = 1; }
+      if (hh < 0.98) { ctx.globalAlpha = 1 - hh; for (let i = 0; i < 4; i++) { const v = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.03 * (1 + i * 0.4) + i * 1.7)), bh = Math.round(v * (SH - 6)); ctx.fillStyle = i % 2 ? '#2a7a52' : '#3fa070'; ctx.fillRect(CX + 1 + i * 3, SY + SH - 3 - bh, 2, bh); } ctx.globalAlpha = 1; }
+      ctx.restore();
+      for (let i = 0; i < 4; i++) { const on = ((t >> (h > 0.3 ? 3 : 5)) + i * 3) % 7 < 3; ctx.fillStyle = on ? (i % 2 ? '#7affb0' : '#f5b53a') : '#241a14'; ctx.fillRect(40 + i * 6, 176, 3, 2); }
+      if (h > 0.05) glow(ctx, 55, 161, 40, '120,255,190', 0.14 * h); }
     // MEDICAL: the pulse trace on its monitor (same engine as the back-room lab), healing shows a strong green trace
-    medicalTrace(ctx, t, ph, H('medical'), { bx: 114, by: 156, gx: 100, gy: 158 });
+    medicalTrace(ctx, t, ph, H('medical'), { bx: 114, by: 153, gx: 100, gy: 158 });
     // CHAMBER: rim light, side tubes pulse, extra bubbles while feeding or evolving
     h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
-    if (h > 0.02) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); glow(ctx, TCX, 122, 110, '90,255,180', 0.12 * h); }
+    if (h > 0.02) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); tankGlow(ctx, 0.14 * h, '90,255,180'); }
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 40) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 60), Math.round(150 - ((t * 0.8 + i * 20) % 90)), 1, 1); }
-    // UPGRADES: the amber reactor cylinder breathes, brighter when hot
-    h = H('lab'); { const k = 0.5 + 0.5 * Math.sin(t * 0.05); glow(ctx, 388, 189, 24, '245,181,58', 0.1 + 0.08 * k + 0.2 * h); }
-    // TERMINAL: scanline roll over the screen and a blinking cursor
-    h = H('terminal'); ctx.fillStyle = 'rgba(200,255,220,0.14)'; ctx.fillRect(420, 149 + ((t >> 1) % 24), 44, 1); if ((t >> 4) % 2) { ctx.fillStyle = '#baffd8'; ctx.fillRect(421, 168, 3, 2); } if (h > 0.05) glow(ctx, 441, 160, 40, '120,255,170', 0.18 * h);
+    // specimen name plate: SPECIMEN + the name the player gave it (or its registry number)
+    { const d0 = L.d(), nm = d0 && d0.named && d0.name ? String(d0.name) : '007'; ctx.fillStyle = '#26150f'; ctx.fillRect(240, 197, 38, 14); ctx.fillStyle = '#4f3022'; ctx.fillRect(240, 197, 38, 1); ctx.fillStyle = '#120a07'; ctx.fillRect(240, 210, 38, 1); tiny(ctx, 'SPECIMEN', 259, 199, '#caa878', '#0e0705'); tiny(ctx, nm.slice(0, 9), 259, 205, '#f2d9a4', '#0e0705'); }
+    // UPGRADES: the amber reactor cylinder breathes and bubbles; hotter and busier when the pointer is over it
+    h = H('lab'); { const k = 0.5 + 0.5 * Math.sin(t * 0.05); glow(ctx, 388, 181, 24, '245,181,58', 0.1 + 0.08 * k + 0.22 * h);
+      const U = ui.ub = ui.ub || []; if (Math.random() < 0.05 + 0.4 * h && U.length < 18) U.push({ x: 381 + Math.random() * 13, y: 190, v: 0.25 + Math.random() * 0.45 + h * 0.3, r: Math.random() < 0.3 ? 2 : 1, s: Math.random() * 6 });
+      ctx.save(); ctx.beginPath(); ctx.rect(380, 173, 17, 17); ctx.clip(); ui.ub = U.filter(q => { q.y -= q.v; if (q.y < 173) return false; ctx.fillStyle = 'rgba(255,236,170,0.85)'; ctx.fillRect(Math.round(q.x + Math.sin(q.y * 0.4 + q.s)), Math.round(q.y), q.r, q.r); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(Math.round(q.x + Math.sin(q.y * 0.4 + q.s)), Math.round(q.y), 1, 1); return true; }); ctx.restore(); }
+    // TERMINAL: a clean screen over the painted one (title, typed command lines, cursor, scanlines) and a bloom when hovered
+    h = H('terminal');
+    { const mx0 = 419, my0 = 151, mw = 47, mh = 20; ctx.fillStyle = '#082016'; ctx.fillRect(mx0, my0, mw, mh); ctx.fillStyle = '#0e301f'; ctx.fillRect(mx0, my0, mw, 1); ctx.fillRect(mx0, my0 + mh - 1, mw, 1);
+      tiny(ctx, 'TERMINAL', mx0 + 19, my0 + 3, h > 0.3 ? '#d8ffe8' : '#9affc4'); ctx.fillStyle = '#1c5a3a'; ctx.fillRect(mx0 + 3, my0 + 10, mw - 6, 1);
+      const cyc = Math.floor(t / 6) % 90, rows = [[9, '#3fa070'], [14, '#f5b53a']];
+      for (let r2 = 0; r2 < 2; r2++) { const full = rows[r2][0] * 2, typed = Math.max(0, Math.min(full, cyc * 1.1 - r2 * 22)), yy = my0 + 12 + r2 * 4; ctx.fillStyle = '#2a7a52'; ctx.fillRect(mx0 + 3, yy, 2, 2); ctx.fillStyle = rows[r2][1]; let x = mx0 + 7, left = Math.floor(typed / 2); while (left > 0 && x < mx0 + mw - 4) { const w2 = Math.min(left, 2 + ((r2 * 5 + x) % 4)); ctx.fillRect(x, yy, w2, 2); x += w2 + 1; left -= w2 + 1; } if ((t >> 4) % 2 && (typed < full || r2 === 1)) { ctx.fillStyle = '#d8ffe8'; ctx.fillRect(Math.min(x, mx0 + mw - 5), yy, 2, 2); } }
+      ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = my0 + 1; y < my0 + mh - 1; y += 2) ctx.fillRect(mx0, y, mw, 1); ctx.fillStyle = 'rgba(200,255,220,0.12)'; ctx.fillRect(mx0, my0 + 1 + ((t >> 1) % (mh - 2)), mw, 1); }
+    if (h > 0.05) glow(ctx, 442, 161, 40, '120,255,170', 0.18 * h);
     ui.steam = [];
   }
   L.drawScene = function (ctx, g, evo, def) {

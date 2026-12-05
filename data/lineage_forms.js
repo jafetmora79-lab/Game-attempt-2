@@ -96,10 +96,10 @@ BTK.lineageForms = {
     "loop": true
    },
    "attack": {
-    "frames": 7
+    "frames": 9
    },
    "low": {
-    "frames": 6
+    "frames": 8
    },
    "crouch": {
     "frames": 3,
@@ -128,6 +128,9 @@ BTK.lineageForms = {
    "ko": {
     "frames": 6,
     "ticks": 7
+   },
+   "high": {
+    "frames": 8
    }
   },
   "moves": {
@@ -141,26 +144,32 @@ BTK.lineageForms = {
      3,
      4,
      5,
-     6
+     6,
+     7,
+     8
     ],
     "ticks": [
      3,
      3,
      3,
      3,
+     2,
+     2,
      3,
-     3,
-     3
-    ],
-    "active": [
      3,
      4
+    ],
+    "active": [
+     5,
+     6
     ],
     "vx": [
      0,
      0,
-     0.4,
-     1.0,
+     0,
+     0,
+     0.8,
+     1.6,
      0.8,
      0,
      0
@@ -179,10 +188,10 @@ BTK.lineageForms = {
     "stamina": 10,
     "bio": 5,
     "sfx": "bite",
-    "temp": true
+    "temp": false
    },
    "high": {
-    "anim": "attack",
+    "anim": "high",
     "level": "high",
     "seq": [
      0,
@@ -191,29 +200,32 @@ BTK.lineageForms = {
      3,
      4,
      5,
-     6
+     6,
+     7
     ],
     "ticks": [
      4,
      4,
      4,
-     4,
-     4,
+     3,
+     2,
+     2,
      4,
      4
     ],
     "active": [
-     3,
-     4
+     4,
+     5
     ],
     "lift": [
      0,
+     1,
+     3,
+     5,
+     5,
      2,
-     5,
-     8,
-     8,
-     5,
-     2
+     0,
+     0
     ],
     "box": {
      "x": 8,
@@ -229,7 +241,7 @@ BTK.lineageForms = {
     "stamina": 14,
     "bio": 6,
     "sfx": "whip",
-    "temp": true
+    "temp": false
    },
    "low": {
     "anim": "low",
@@ -240,26 +252,32 @@ BTK.lineageForms = {
      2,
      3,
      4,
-     5
+     5,
+     6,
+     7
     ],
     "ticks": [
-     4,
-     4,
-     4,
-     4,
-     4,
+     3,
+     3,
+     3,
+     3,
+     2,
+     2,
+     3,
      4
     ],
     "active": [
-     2,
-     3
+     4,
+     5
     ],
     "vx": [
      0,
-     0.4,
-     0.8,
-     0.8,
      0,
+     0,
+     0,
+     0.8,
+     1.2,
+     0.6,
      0
     ],
     "box": {
@@ -276,14 +294,14 @@ BTK.lineageForms = {
     "stamina": 13,
     "bio": 5,
     "sfx": "whip",
-    "temp": true
+    "temp": false
    }
   },
   "body": {
    "w": 96,
    "h": 73
   },
-  "temp": true
+  "temp": "partial"
  },
  "nm3": {
   "id": "nm3",

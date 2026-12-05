@@ -44,7 +44,22 @@ ATTACK = [dict(),
           dict(body=(-5, 1, 0), L_BIG=-18, R_BIG=-4, L_LOW=12, R_LOW=-6),
           dict(body=(-3, 0, 1), L_BIG=-6, R_BIG=-2, L_LOW=6),
           dict(body=(-1, 0, 0), L_BIG=-2)]
-def attack_frames(fid, canvas, off): return [pose(canvas, off, PARTS[fid], s) for s in ATTACK]
+def despeckle(im, minn=2):
+    """drop opaque pixels with fewer than `minn` opaque 4-neighbours (cut-seam dust); body pixels always have more"""
+    a = np.array(im); o = a[:, :, 3] > 0; n = np.zeros(o.shape, int); n[1:] += o[:-1]; n[:-1] += o[1:]; n[:, 1:] += o[:, :-1]; n[:, :-1] += o[:, 1:]; a[o & (n < minn)] = 0; return Image.fromarray(a, 'RGBA')
+MOVES = {'jug3': {
+    'attack': ATTACK,
+    # both big claws rise over the body, then crash down together
+    'high': [dict(), dict(body=(0, 0, 1), L_BIG=18, R_BIG=-18), dict(body=(1, 0, 2), L_BIG=45, R_BIG=-45, L_TOP=0), dict(body=(1, 0, 3), L_BIG=62, R_BIG=-62), dict(body=(-2, 0, 1), L_BIG=20, R_BIG=-20),
+             dict(body=(-4, 1, 0), L_BIG=-14, R_BIG=14, L_LOW=8, R_LOW=-8), dict(body=(-4, 1, 0), L_BIG=-16, R_BIG=16, L_LOW=8, R_LOW=-8), dict(body=(-2, 0, 1), L_BIG=-6, R_BIG=6)],
+    # the body drops and the near claws sweep out along the floor
+    'low': [dict(), dict(body=(1, 0, 3), L_BIG=-12, L_LOW=-10), dict(body=(2, 1, 6), L_BIG=-24, L_LOW=-18, R_BIG=-6), dict(body=(2, 1, 6), L_BIG=-26, L_LOW=-20, R_BIG=-6), dict(body=(-2, 1, 5), L_BIG=14, L_LOW=22),
+            dict(body=(-4, 1, 4), L_BIG=30, L_LOW=34, R_LOW=-6), dict(body=(-4, 1, 4), L_BIG=32, L_LOW=36, R_LOW=-6), dict(body=(-2, 0, 2), L_BIG=14, L_LOW=14)],
+    'hit': [dict(body=(2, 0, 1), L_BIG=8, R_BIG=-8), dict(body=(4, 0, 2), L_BIG=14, R_BIG=-14, L_LOW=6, R_LOW=-6), dict(body=(3, 0, 1), L_BIG=8, R_BIG=-8), dict()],
+    # both big claws fold in front of the body
+    'block': [dict(body=(0, 0, 1), L_BIG=-16, R_BIG=16), dict(body=(0, 0, 2), L_BIG=-34, R_BIG=34, L_LOW=-6, R_LOW=6), dict(body=(0, 0, 2), L_BIG=-38, R_BIG=38, L_LOW=-6, R_LOW=6)]}}
+def frames(fid, name, canvas, off): return [despeckle(pose(canvas, off, PARTS[fid], s)) for s in MOVES[fid][name]]
+def attack_frames(fid, canvas, off): return frames(fid, 'attack', canvas, off)
 if __name__ == '__main__':
     base = Image.open('assets/source/lineages/juggernaut_III_exact.png').convert('RGBA'); cw, ch = base.width + 24, base.height + 12
     cv = Image.new('RGBA', (cw, ch), (0, 0, 0, 0)); off = (12, 6); cv.alpha_composite(base, off)

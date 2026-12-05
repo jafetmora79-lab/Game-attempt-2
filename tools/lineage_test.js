@@ -24,7 +24,7 @@ for (const id of ['jug3', 'nm3']) { const d = B.creatures[id]; let good = true, 
   for (const [a, e] of Object.entries(d.anims)) { const f = d.dir + a + '.png'; if (!fs.existsSync(f)) { good = false; why = f; break; } const [w, h] = png(f); if (w !== d.cell[0] * e.frames || h !== d.cell[1]) { good = false; why = f + ' ' + w + 'x' + h; } }
   ok(good, id + ': every animation sheet exists with width = cell x frames ' + why);
   ok(['idle', 'walk', 'attack', 'low', 'crouch', 'jump', 'block', 'lowblock', 'hit', 'guardbreak', 'ko', 'victory'].every(a => d.anims[a]) && d.moves.attack && d.moves.high && d.moves.low, id + ': covers the existing gameplay states');
-  ok(d.temp === true && d.moves.attack.temp === true, id + ': non-idle states are flagged temporary until the approved set (Phase D)'); }
+  ok(!!d.temp && d.moves.attack.temp === (id === 'nm3'), id + ': states without final art stay flagged temporary (Juggernaut: attack, high, low are rigged; Nightmare: all temporary)'); }
 // ---------------------------------------------------------------- 3 distinct combat identities (data)
 { const j = B.creatures.jug3.stats, d = B.creatures.stage3.stats, v = B.creatures.nm3.stats;
   ok(j.hp > d.hp && d.hp > v.hp && j.armor > (d.armor || 0) && v.speed > d.speed && d.speed > j.speed && v.jumpV > j.jumpV, 'Juggernaut: most health, armor, slowest, low jump; Nightmare: least health, fastest, highest jump');

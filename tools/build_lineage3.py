@@ -8,6 +8,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import build_sprites as bs
 from build_forms import save_sheet, profile, plant
+import lineage_rig as rig
 LIN = {
     'jug3': dict(src='juggernaut', name='STAGE III - JUGGERNAUT', short='JUG III', amp=0.030, sway=0.4, bob=1,
                  stats=dict(hp=100, stamina=96, speed=1.10, backSpeed=0.90, jumpV=5.9, armor=0.10, jumpCost=11, staminaRegen=0.13, blockDrain=0.10, gravity=0.45),
@@ -39,21 +40,31 @@ def build(fid, c):
     S['hit'] = [lean(rd(cv, .05), -3, 0), lean(rd(cv, .10), -4, 0), lean(rd(cv, .08), -2, 0), cv]
     S['guardbreak'] = [rd(cv, .10), rd(cv, .20), rd(cv, .20), rd(cv, .10)]
     S['ko'] = [rd(cv, .08), rd(cv, .18), rd(cv, .30), rd(cv, .40), rd(cv, .45), rd(cv, .45)]
+    RIGGED = fid in rig.MOVES
+    if RIGGED:
+        off = (ax - bw // 2, ay - bh)
+        for nm in rig.MOVES[fid]: S[nm] = rig.frames(fid, nm, cv, off)
     d = f'assets/sprites/{fid}/'
     for k, fr in S.items(): save_sheet(d + k + '.png', fr, (cw, ch))
     m = dict(bw=bw, bh=bh); f = lambda v: int(round(v)); reach = max(c['reach'] * bw, 22); dm = c['dmg']; tk = c['tk']
     mv = {}
+    N = {k: len(v) for k, v in S.items()}
     mv['attack'] = dict(anim='attack', level='mid', seq=[0, 1, 2, 3, 4, 5, 6], ticks=[tk[0]] * 3 + [tk[0]] * 4, active=[3, 4], vx=[0, 0, 0.4, 1.0, 0.8, 0, 0], box=dict(x=f(0.10 * bw), y=f(-0.72 * bh), w=f(reach - 0.10 * bw), h=f(0.46 * bh)),
                         dmg=dm[0], hitstun=c['hs'][0], blockstun=c['hs'][0] - 5, kb=c['kb'][0], hitstop=4, stamina=c['stam'][0], bio=5, sfx='bite', temp=True)
     mv['high'] = dict(anim='attack', level='high', seq=[0, 1, 2, 3, 4, 5, 6], ticks=[tk[1]] * 7, active=[3, 4], lift=[0, 2, 5, 8, 8, 5, 2], box=dict(x=f(0.08 * bw), y=f(-1.12 * bh), w=f(reach - 0.08 * bw), h=f(0.42 * bh)),
                       dmg=dm[1], hitstun=c['hs'][1], blockstun=c['hs'][1] - 6, kb=c['kb'][1], hitstop=6, stamina=c['stam'][1], bio=6, sfx='whip', temp=True)
     mv['low'] = dict(anim='low', level='low', seq=[0, 1, 2, 3, 4, 5], ticks=[tk[2]] * 6, active=[2, 3], vx=[0, 0.4, 0.8, 0.8, 0, 0], box=dict(x=f(0.10 * bw), y=f(-0.26 * bh), w=f(reach * 1.05 - 0.10 * bw), h=f(0.26 * bh)),
                      dmg=dm[2], hitstun=c['hs'][2], blockstun=c['hs'][2] - 5, kb=c['kb'][2], hitstop=5, stamina=c['stam'][2], bio=5, sfx='whip', temp=True)
+    if RIGGED:
+        mv['attack'].update(seq=list(range(9)), ticks=[3, 3, 3, 3, 2, 2, 3, 3, 4], active=[5, 6], vx=[0, 0, 0, 0, 0.8, 1.6, 0.8, 0, 0], temp=False)
+        mv['high'].update(anim='high', seq=list(range(8)), ticks=[4, 4, 4, 3, 2, 2, 4, 4], active=[4, 5], lift=[0, 1, 3, 5, 5, 2, 0, 0], temp=False)
+        mv['low'].update(anim='low', seq=list(range(8)), ticks=[3, 3, 3, 3, 2, 2, 3, 4], active=[4, 5], vx=[0, 0, 0, 0, 0.8, 1.2, 0.6, 0], temp=False)
+        for k in ('attack', 'high', 'low'): mv[k].pop('lift', None) if k != 'high' else None
     nfr = {k: len(v) for k, v in S.items()}; tkd = {'idle': 4, 'victory': 4, 'walk': 5, 'crouch': 3, 'jump': 5, 'block': 3, 'lowblock': 3, 'hit': 4, 'guardbreak': 8, 'ko': 7}
     anims = {k: dict(frames=v, **({'ticks': tkd[k]} if k in tkd else {}), **({'loop': True} if k in ('idle', 'walk', 'victory') else {})) for k, v in nfr.items()}
     st = dict(c['stats']); st.update(bio=100, bioStart=0)
     return dict(id=fid, stage=3, lineage={'jug3': 'juggernaut', 'nm3': 'nightmare'}[fid], name=c['name'], short=c['short'], dir=d, origDir=d, nativeFacing=-1, cell=[cw, ch], anchor=[ax, ay], portrait=None,
-                shadow=int(max(14, bw * 0.36)), bright=1.3, stats=st, col=profile(m), anims=anims, moves=mv, body=dict(w=bw, h=bh), temp=True)
+                shadow=int(max(14, bw * 0.36)), bright=1.3, stats=st, col=profile(m), anims=anims, moves=mv, body=dict(w=bw, h=bh), temp=not RIGGED or 'partial')
 if __name__ == '__main__':
     out = {k: build(k, v) for k, v in LIN.items()}
     for k, v in out.items(): print(k, 'cell', v['cell'], 'body', v['body'])

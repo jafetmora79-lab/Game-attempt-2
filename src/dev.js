@@ -13,7 +13,7 @@
     fill($('selP'), ids, 'stage2'); fill($('selO'), ids, 'leechFirst'); fill($('vc'), ids, 'stage2');
     g.muteSfx = true; g.player = B.creatures.stage2; g.enemy = B.creatures.leechFirst; start(); fillAnims(); timing(); colText();
     ['selP', 'selO'].forEach(i => $(i).onchange = () => { g.player = B.creatures[$('selP').value]; g.enemy = B.creatures[$('selO').value]; start(); timing(); colText(); });
-    $('selArena') && ($('selArena').onchange = start); $('preVesper') && ($('preVesper').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'vesper'); g.introSeen = {}; B.Arena.use('hollow').then(() => g.beginIntro(e)); }); $('preSpitter') && ($('preSpitter').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'spitter'); g.introSeen = {}; B.Arena.use('corrosion').then(() => g.beginIntro(e)); });
+    $('selArena') && ($('selArena').onchange = start); $('preVesper') && ($('preVesper').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'vesper'); g.introSeen = {}; const d = B.creatures[e.creature]; Promise.all([B.Arena.use('hollow'), B.Render.loadOpponent(d, e)]).then(() => g.beginIntro(e)); }); $('preSpitter') && ($('preSpitter').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'spitter'); g.introSeen = {}; const d = B.creatures[e.creature]; Promise.all([B.Arena.use('corrosion'), B.Render.loadOpponent(d, e)]).then(() => g.beginIntro(e)); });
     $('reset').onclick = start; addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') start(); });
     document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => setMode(r.value));
     $('diff').onchange = () => { if (g.ai) g.ai.set($('diff').value); };

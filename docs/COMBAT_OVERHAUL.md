@@ -1,0 +1,54 @@
+# Championship combat overhaul: delivery notes
+
+Branch `feature/championship-combat-overhaul` (from the v89 Drainage Works head). Baseline: [COMBAT_AUDIT.md](COMBAT_AUDIT.md).
+
+## 1. Audit
+See COMBAT_AUDIT.md: systems, real numbers, 19 confirmed weaknesses, what must not change.
+
+## 2. State machine and aerial attacks (`src/combat.js`)
+* Jump + attack within 3 ticks gives a takeoff and a queued aerial. The aerial starts once height >= 10, once per jump. No hover, no double jump. Gravity, air momentum and landing keep working during the move.
+* Each form has a data-driven `moves.aerial` (high level, stamina cost, startup/active/recovery, `landLag` 10 on whiff, `landLagHit` 5 on hit). It is vulnerable to anti-air.
+* Cancels are explicit: only light attacks cancel (startup <= hitstun-1), only on contact. Heavies, specials and the Butcher never cancel. `COMBO_LIMIT` plus invulnerability prevent stun-locks (regression tested).
+* Aerials are off in hunt and training (`cfg.aerial:false`).
+* Airborne cross-over flips facing correctly.
+
+## 3. AI framework (`src/ai.js`, `data/ai_profiles.js`)
+Utility-based: candidate actions are scored (spacing, whiff punish, anti-air via hitbox prediction, stamina-aware blocking, respect for incoming attacks, engage cycles). The interface `B.AI(match, side, level, profile)` with `.set .setProfile .rng .input .reset .dbg` is unchanged. Perception is a delayed snapshot (`reaction` ticks); inputs are never read.
+
+## 4. Profiles
+* Leech: hit-and-run bursts (`engage`), low aggression, `learn .2`.
+* Butcher: patient, heavy punisher, strong anti-air, `learn .45`, more aggressive when wounded.
+* Vesper, Experiment, Champion: design text only (`enabled:false`). No placeholder monsters.
+
+Habit tracking (jumps, lows, blocking) adapts gradually per opponent and resets between matches.
+
+## 5. Controls (`src/input.js`, `src/main.js`, `src/ui_screens.js`)
+Every action stays bound; conflicts ask swap (Enter) or cancel (Esc); reserved keys are refused; RESET restores defaults; saved in `btk.keys`, separate from the campaign save; focus loss, tab hide and screen changes clear held keys, edges and captures; labels come from `Input.label` everywhere. Reachable from the title and pause menus.
+
+## 6. Evolution balance (`B.FORM_TRADEOFF`)
+| Form | Identity |
+|---|---|
+| II | baseline |
+| III | jump cost 9, landing 5 |
+| IV | speed x1.22, back .95, jumpV 6.2, jump cost 11, stamina regen .12, block drain .1, armor .08, landing 6 |
+| V | regen .12, jump cost 9, landing 5, +2 stamina on attack/high/low |
+
+Telemetry drives adaptations with caps (aerial hits count as regular; a beaten opponent halves rewards). Defeat feedback (`src/coach.js`) only states things the telemetry shows, at most three lines.
+
+## 7. Developer combat lab
+`dev.html` and `combat.html`: P1 human/AI easy/normal/hard, opponent profile select, AI decision panel, hit/hurt overlays, freeze/step.
+
+## 8. Playable preview
+`combat.html` (dummy defaults to cpu). Not published to gh-pages.
+
+## 9. Tests
+`node tools/combat_overhaul_test.js`: 86 checks pass. The existing suites pass (accept, butcher, campaign, lab, sim, rounds, hunt, reach, narrative, vitals, ui_smoke, layout_check, drain_check 409).
+
+Seeded balance (AI as player proxy vs opponent AI, normal, N=40): Stage II vs Leech easy 25% / normal 38% / hard 100%; Stage III vs Butcher normal 43% / hard 63%. Before: Leech 13/66/100, Butcher 32/62.
+
+## 10. Remaining art and limitations
+* No dedicated aerial attack, air-block, landing or counter animations; the aerial reuses the attack sheet.
+* No special-anticipation art beyond sparks.
+* Vesper, Experiment and Champion need art, moves and rosters; Stage VI is not a playable fight.
+* The proxy AI is only a rough skill stand-in for humans; manual QA of feel is still needed.
+* Zero PixelLab credits were spent in this work.

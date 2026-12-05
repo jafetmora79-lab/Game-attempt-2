@@ -110,6 +110,9 @@
         case 'hitheavy': this.noise(0.22, 0.9, 500); this.tone(120, 38, 0.25, 'sawtooth', 0.35); this.tone(260, 90, 0.1, 'square', 0.2); if (R() < 0.7) this.crowd('gasp'); break;
         case 'block': this.noise(0.08, 0.5, 2600, 0, 3); this.tone(520, 300, 0.07, 'triangle', 0.25); break;
         case 'swing': this.noise(0.12, 0.25, 1800, 0, 1.4); break;
+        case 'spit': this.noise(0.2, 0.45, 1400, 0, 2.2); this.tone(380, 140, 0.18, 'sawtooth', 0.14); this.tone(90, 60, 0.2, 'square', 0.1); break;
+        case 'sacs': this.noise(0.3, 0.2, 500, 0, 1.2); this.tone(70, 110, 0.35, 'sine', 0.2); break;
+        case 'screech': this.tone(520, 180, 0.5, 'sawtooth', 0.16); this.tone(260, 90, 0.55, 'square', 0.1); this.noise(0.4, 0.2, 2400, 0, 2); break;
         case 'windup': this.tone(90, 160, 0.18, 'sawtooth', 0.12); this.noise(0.16, 0.18, 700); break;
         case 'bite': case 'chomp': break;
         case 'jump': this.tone(160, 420, 0.12, 'triangle', 0.2); break;

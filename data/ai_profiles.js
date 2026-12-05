@@ -6,7 +6,7 @@
      engage   {on:[min,max] ticks, off:[min,max], burst} short engagements: it fights in bursts, then disengages
      enabled  false = design requirements only: the fight does not exist yet and must not be enabled until the monster is built (no placeholder fights) */
 window.BTK = window.BTK || {};
-BTK.AI_ALIAS = { leechFirst: 'leech', butcher: 'butcher' };
+BTK.AI_ALIAS = { leechFirst: 'leech', butcher: 'butcher', spitter: 'spitter' };
 BTK.AI_PROFILES = Object.assign(BTK.AI_PROFILES || {}, {
   leech: { name: 'THE LEECH', enabled: true, tag: 'opportunistic, hit and run', aggression: 0.25, learn: 0.2, retreatHp: 0.15, range: 0.9, woundedAggro: 0,
     engage: { on: [110, 170], off: [30, 60], burst: 3 },
@@ -15,6 +15,11 @@ BTK.AI_PROFILES = Object.assign(BTK.AI_PROFILES || {}, {
   butcher: { name: 'THE BUTCHER', enabled: true, tag: 'heavy pressure, commits to every swing', aggression: 0, learn: 0.45, retreatHp: 0.05, range: 0.8, woundedAggro: 0.3, patience: 0.7,
     w: { approach: 1.25, hold: 0.5, retreat: 0.15, reg: 0.8, high: 1.0, low: 1.1, antiair: 1.4, aerial: 0.1, special1: 1.1, special2: 0, recover: 0.5, bait: 0.15, punish: 1.0, evade: 0.35 },
     teaches: 'Every swing is slow and leaves a long recovery. Jumping into him is punished with the overhead; stay out of the sweep and hit him while he recovers.' },
+  spitter: { name: 'THE SPITTER', enabled: true, tag: 'ranged pressure, keeps its distance, bites when cornered', aggression: 0, learn: 0.5, retreatHp: 0.1, range: 1.9, woundedAggro: 0.15, patience: 1.1,
+    // zoner: keepAway = it steps back when you are closer than this; bite = point-blank reach; spit/barrage = distance bands; fleeMax/fleeCd = most ticks of backing off, then a pause; cd = projectile cooldown ranges; gap = minimum ticks between two projectile attacks
+    zoner: { keepAway: 120, bite: 78, spit: [95, 330], barrage: [150, 330], fleeMax: 50, fleeCd: 90, cd: { high: [150, 300], special1: [320, 500] }, gap: [70, 140] },
+    w: { approach: 0.9, hold: 1.0, retreat: 1.0, reg: 1, high: 1.0, low: 0, antiair: 0.4, aerial: 0, special1: 1.0, special2: 0, recover: 0.5, bait: 0.4, punish: 1.0, evade: 0.3 },
+    teaches: 'It wants distance: walk it down. Block or jump the spit, back off or jump the barrage, and rush in when it commits - it bites hard when cornered, so do not stop at point-blank.' },
   // ------------------------------------------------------------------ DESIGN REQUIREMENTS ONLY (the monsters are not built; nothing here is playable)
   vesper: { name: 'SISTER VESPER', enabled: false, tag: 'planned: bait and counter, zoning', aggression: 0, learn: 0.55, range: 1.1,
     w: { approach: 0.7, hold: 1.3, retreat: 1.0, reg: 0.8, high: 0.8, low: 0.8, antiair: 1.0, aerial: 0.4, special1: 1.2, special2: 1.2, recover: 1, bait: 1.5, punish: 1.3, evade: 1.0 },

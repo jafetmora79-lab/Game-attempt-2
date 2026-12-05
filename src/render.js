@@ -67,7 +67,7 @@
       if (def.portrait) { const k = def.portrait.split('/').pop().replace('.png', ''); jobs.push(load(def.portrait).then(im => { R.img[k] = im; })); }
       await Promise.all(jobs); R.lift([def]); def._loaded = true; R.defs = (R.defs || []).concat([def]);
     }
-    const it = entry && entry.intro; if (it) { if (!R.img[it.art]) R.img[it.art] = await load(it.art); if (it.bg && !R.img[it.bg]) R.img[it.bg] = await load(it.bg); }
+    const it = entry && entry.intro; if (it) { if (it.art && !R.img[it.art]) R.img[it.art] = await load(it.art); if (it.bg && !R.img[it.bg]) R.img[it.bg] = await load(it.bg); }
   };
   R.arena = function (ctx, camX, from, to) {
     if (B.Arena && B.Arena.ready && B.Arena.def) { if (!from) B.Arena.draw(ctx, camX); return; }      // a championship arena (data/arenas.js) is one living world image: no separate foreground layers
@@ -106,11 +106,21 @@
     }
   };
   R.stains = function (ctx, m) {      // blood that landed: dark pools with a bright wet edge, fading slowly
-    (m.stains || []).forEach(t => { const a = Math.min(1, t.life / 200); ctx.globalAlpha = 0.85 * a; ctx.fillStyle = '#4a0a10'; ctx.fillRect(t.x - 1, t.y, t.w + 2, 2); ctx.fillStyle = '#b01c24'; ctx.fillRect(t.x, t.y, t.w, 1); });
+    (m.stains || []).forEach(t => { const a = Math.min(1, t.life / 200); ctx.globalAlpha = 0.85 * a; ctx.fillStyle = t.acid ? '#3c3a06' : '#4a0a10'; ctx.fillRect(t.x - 1, t.y, t.w + 2, 2); ctx.fillStyle = t.acid ? '#c8ac14' : '#b01c24'; ctx.fillRect(t.x, t.y, t.w, 1); });
     ctx.globalAlpha = 1;
   };
   R.fx = function (ctx, m) {
     m.particles.forEach(p => { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); });
+    (m.projectiles || []).forEach(R.projectile.bind(null, ctx));
+  };
+  /** an acid glob: a pixel blob (outline, body, highlight) with a slow wobble; its box is exactly the hitbox the engine uses */
+  R.projectile = function (ctx, p) {
+    const x = Math.round(p.x), y = Math.round(p.y), w = p.w, h = p.h, hw = w >> 1, hh = h >> 1, wob = (p.age >> 2) & 1;
+    ctx.fillStyle = '#3c3a06'; ctx.fillRect(x - hw + 2, y - hh - 1, w - 4, h + 2); ctx.fillRect(x - hw - 1, y - hh + 2, w + 2, h - 4);
+    ctx.fillStyle = '#a88a0c'; ctx.fillRect(x - hw + 2, y - hh, w - 4, h); ctx.fillRect(x - hw, y - hh + 2, w, h - 4);
+    ctx.fillStyle = '#d8b414'; ctx.fillRect(x - hw + 2, y - hh + 1, w - 5, h - 4 + wob);
+    ctx.fillStyle = '#ffe85a'; ctx.fillRect(x - hw + 3, y - hh + 1, 3, 2); ctx.fillRect(x - hw + 3, y - hh + 3, 1, 1);
+    if (p.vx) { ctx.fillStyle = '#a88a0c'; ctx.fillRect(x - Math.sign(p.vx) * (hw + 2) - 1, y - 1 + wob, 2, 2); }
   };
   R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, p.x, p.y, p.col, { align: 'center', outline: true }); }); };
   R.lamps = function () {};      // the PixelLab arena has its own baked lamps

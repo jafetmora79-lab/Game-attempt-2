@@ -2,10 +2,10 @@
    original-vs-corrected comparison, training chamber, evolution, arena width, stat editing. */
 (function () {
   const B = window.BTK, K = B.K, R = () => B.Render, $ = id => document.getElementById(id);
-  const g = window.game = new B.Game($('c'), { scale: 2, startState: 'match', onReady: () => R2().loadOpponent(B.creatures.butcher, B.LAB.champ.find(e => e.id === 'butcher')).then(ready) });
+  const g = window.game = new B.Game($('c'), { scale: 2, startState: 'match', onReady: () => Promise.all(['butcher', 'spitter'].map(k => R2().loadOpponent(B.creatures[k], B.LAB.champ.find(e => e.id === k)))).then(ready) });
   function R2() { return B.Render; }
   g.boot(); B.Save.save = () => {};   // the developer room never writes the campaign save
-  const ids = B.FORM_ORDER.concat(['leech', 'leechFirst', 'butcher', 'jug3', 'jug4', 'jug5', 'jug6', 'nm3', 'nm4', 'nm5', 'nm6']); let mode = 'train';
+  const ids = B.FORM_ORDER.concat(['leech', 'leechFirst', 'butcher', 'spitter', 'jug3', 'jug4', 'jug5', 'jug6', 'nm3', 'nm4', 'nm5', 'nm6']); let mode = 'train';
   const V = { f: null, playing: true, acc: 0, tick: 0, orig: {} };
   function fill(sel, vals, cur) { sel.innerHTML = ''; vals.forEach(v => { const o = document.createElement('option'); o.textContent = v; o.value = v; if (v === cur) o.selected = true; sel.appendChild(o); }); }
   const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src + '?v=' + B.VERSION; });
@@ -13,6 +13,7 @@
     fill($('selP'), ids, 'stage2'); fill($('selO'), ids, 'leechFirst'); fill($('vc'), ids, 'stage2');
     g.muteSfx = true; g.player = B.creatures.stage2; g.enemy = B.creatures.leechFirst; start(); fillAnims(); timing(); colText();
     ['selP', 'selO'].forEach(i => $(i).onchange = () => { g.player = B.creatures[$('selP').value]; g.enemy = B.creatures[$('selO').value]; start(); timing(); colText(); });
+    $('selArena') && ($('selArena').onchange = start); $('preSpitter') && ($('preSpitter').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'spitter'); g.introSeen = {}; B.Arena.use('corrosion').then(() => g.beginIntro(e)); });
     $('reset').onclick = start; addEventListener('keydown', e => { if (e.code === 'KeyR' && !e.repeat && e.target.tagName !== 'TEXTAREA' && e.target.tagName !== 'INPUT') start(); });
     document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => setMode(r.value));
     $('diff').onchange = () => { if (g.ai) g.ai.set($('diff').value); };
@@ -84,7 +85,9 @@
     g.dummy = (mm) => { const d = $('dummy').value, i = B.emptyInput(); if (d === 'cpu') return g.ai.input();
       if (d === 'crouch') i.crouch = true; if (d === 'block high') i.block = true; if (d === 'block low') { i.block = true; i.crouch = true; }
       if (d === 'jumper') { if (++jt % 90 === 0) { i.jump = i.pressed.jump = true; } }
+      { const k = { 'repeat spit': 'high', 'repeat barrage': 'sp1', 'repeat bite': 'atk' }[d]; if (k && mm.phase === 'fight' && ++jt % 150 === 1) i[k] = i.pressed[k] = true; }
       return i; };
+    if (B.Arena) { const ar = $('selArena') && $('selArena').value; if (ar) B.Arena.use(ar); else B.Arena.stop(); }      // the developer room can host any arena (data/arenas.js); a rematch keeps it
     g.state = 'match'; g.menuSel = 0; if (mode === 'chamber') { g.startTraining(); g.train.on('sfx', () => {}); }
     $('pspv').textContent = $('psp').value;
   }

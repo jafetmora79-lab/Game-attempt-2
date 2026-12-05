@@ -88,9 +88,9 @@
     champ(id) { return C.champ.find(e => e.id === id); },
     beaten(id) { return (this.d().beaten || []).includes(id); },
     /** a fight can start only when the opponent is built, the form is high enough and the previous opponent is down (so the ladder can never be skipped) */
-    canEnter(e) { if (!e.available || this.stage() < e.minStage) return false; const i = C.champ.indexOf(e); return i === 0 || this.beaten(C.champ[i - 1].id); },
+    canEnter(e) { if (!e.available || this.stage() < e.minStage) return false; const i = C.champ.indexOf(e); return i === 0 || this.beaten(C.champ[i - 1].id) || this.beaten(e.id); },       // a fight already won stays open (saves from before a new opponent was added to the ladder)
     /** why a fight is closed, in the player's words (null when open) */
-    why(e) { if (!e.available) return 'Opponent not built yet'; if (this.stage() < e.minStage) return 'Needs Stage ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][e.minStage]; const i = C.champ.indexOf(e); if (i > 0 && !this.beaten(C.champ[i - 1].id)) return 'Defeat ' + C.champ[i - 1].name.toLowerCase().replace(/^the /, 'the ').replace(/(^| )./g, c => c.toUpperCase()) + ' first'; return null; },
+    why(e) { if (!e.available) return 'Opponent not built yet'; if (this.stage() < e.minStage) return 'Needs Stage ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][e.minStage]; const i = C.champ.indexOf(e); if (i > 0 && !this.beaten(C.champ[i - 1].id) && !this.beaten(e.id)) return 'Defeat ' + C.champ[i - 1].name.toLowerCase().replace(/^the /, 'the ').replace(/(^| )./g, c => c.toUpperCase()) + ' first'; return null; },
     prize(e) { return this.beaten(e.id) ? e.prize[1] : e.prize[0]; },
     /** record a fight result. Only the first victory over an opponent is a milestone; rematches pay money and change nothing else. Returns { prize, first } */
     recordWin(e) { const d = this.d(), first = !this.beaten(e.id), prize = this.prize(e); if (first) { d.beaten = (d.beaten || []).concat(e.id); } if (e.id === 'leech') d.firstFight = 'won'; d.wins = (d.wins || 0) + 1; d.money += prize; this.save(); return { prize, first }; },

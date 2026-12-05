@@ -57,8 +57,8 @@
       const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
       this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); });
     }
-    toLab(msg) { this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
-    toTitle() { this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
+    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
+    toTitle() { if (B.Arena) B.Arena.stop(); this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (B.Lineage.divergenceOpen() && L.evoStatus().ok) { L.ui.open = null; B.Lineage.begin(this); return; } if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
       this.ev = L.newEvo(from, from + 1, seen); this.state = 'evolve'; L.ui.open = null; L.save();
@@ -74,13 +74,15 @@
     startFight(entry) {
       const L = B.Lab; entry = entry || B.LAB.champ[0]; if (!L.canEnter(entry) || this.loadingOpp) return; const def = B.creatures[entry.creature];
       if (!def._loaded && def.lazy) { this.loadingOpp = true; B.Lab.say('Loading opponent...'); R.loadOpponent(def, entry).catch(() => {}).then(() => { this.loadingOpp = false; this.startFight(entry); }); return; }
-      if (entry.intro && !(this.introSeen || {})[entry.id]) { this.introSeen = this.introSeen || {}; this.beginIntro(entry); return; }
+      const pre = entry.arena && B.Arena ? B.Arena.use(entry.arena) : Promise.resolve();      // the arena is loaded first: the introduction is staged inside it
+      if (entry.intro && !(this.introSeen || {})[entry.id]) { this.introSeen = this.introSeen || {}; this.loadingOpp = true; pre.then(() => { this.loadingOpp = false; this.beginIntro(entry); }); return; }
       this.launchFight(entry);
     }
     launchFight(entry) {
       const d = this.S(), L = B.Lab; this.fightEntry = entry;
-      this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
-      this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele();
+      const go = () => { this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
+        this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele(); };
+      if (entry.arena && B.Arena) B.Arena.use(entry.arena).then(go); else go();      // an entry with its own arena (data/arenas.js) loads it before the fight starts
     }
     storyEnd() {
       const m = this.match, d = this.S(), L = B.Lab, won = m.result && m.result.winner === 0; if (this.rewarded) return; this.rewarded = true;
@@ -93,7 +95,7 @@
       B.Save.save(); B.sound(won ? 'victory' : 'defeat');
     }
     newMatch(opts) {
-      this.rewarded = false; if (!(opts && opts.story)) this.mode = 'free';
+      this.rewarded = false; if (!(opts && opts.story)) { this.mode = 'free'; if (B.Arena) B.Arena.stop(); }      // only a championship fight with its own arena keeps it
       const m = this.match = new B.Match(this.player, this.enemy, Object.assign({ timer: SETTINGS.timer, rounds: 3 }, opts || {})); this.cam.snap(m.fighters);
       m.on('sfx', n => { if (!this.muteSfx) B.sound(n); });
       this.ai = new B.AI(m, 1, SETTINGS.difficulty); this.ghost = [1, 1]; this.t = 0; this.state = 'match'; this.menuSel = 0;
@@ -139,7 +141,8 @@
     audioTick() {
       const st = this.state, S = { title: 'menu', lab: 'lab', extsum: 'lab', evolve: 'lab', diverge: 'lab', mutate: 'lab', card: 'lab', hunt: 'hunt', training: 'hunt', match: 'pit', end: 'pit', intro: 'pit', cine: 'cine', loading: 'none' };
       const want = st === 'pause' ? (this.back === 'hunt' || this.back === 'training' ? 'hunt' : 'pit') : st === 'controls' ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
-      if (A.want !== want) A.setScene(want); A.duck(st === 'pause'); A.update();
+      const amb = B.Arena && B.Arena.ready && B.Arena.def && B.Arena.def.amb, wantA = want === 'pit' && amb ? amb : want;      // a championship arena has its own ambience scene
+      if (A.want !== wantA) A.setScene(wantA); A.duck(st === 'pause'); A.update();
       if (B.Music) { B.Music.play(this.musicFor(st)); B.Music.update(); }
       if (st === 'match' && this.match) { const m = this.match; if (m.frame < 5) this._lowCrowd = false; if (!this._lowCrowd && m.fighters.some(f => f.hp / f.stats.hp < 0.2 && f.state !== 'ko')) { this._lowCrowd = true; A.crowd('gasp'); } }
     }
@@ -256,6 +259,7 @@
         if (D.hit && f.moveDef) { const r = f.hitRect; rect(r, f.activeNow ? '#ff3a2a' : '#7a3a3a', f.activeNow ? null : [2, 2]); }
         if (D.anchor) { const x = Math.round(f.x), y = Math.round(f.y); ctx.fillStyle = '#ffff00'; ctx.fillRect(x - 3, y, 7, 1); ctx.fillRect(x, y - 3, 1, 7); }
       });
+      if (D.hit && m && m.projectiles) m.projectiles.forEach(p => rect({ x0: p.x - p.w / 2, x1: p.x + p.w / 2, y0: p.y - p.h / 2, y1: p.y + p.h / 2 }, '#ff3a2a'));
       if (D.cam) { ctx.strokeStyle = '#f0c030'; const c = this.cam; ctx.strokeRect(Math.round(c.x) + 0.5, 0.5, K.W - 1, K.H - 1); ctx.strokeStyle = '#a06020'; ctx.strokeRect(K.LEFT + 0.5, 4.5, K.RIGHT - K.LEFT, K.H - 8); if (m && m.bounds) { ctx.strokeStyle = '#ff8040'; ctx.strokeRect(m.bounds.l + 0.5, 8.5, m.bounds.r - m.bounds.l, K.H - 16); } }
     }
     drawHunt(ctx) {

@@ -26,7 +26,7 @@
     }
     /** forget everything learned about the opponent (a new match starts from a clean tactical memory) */
     reset() {
-      Object.assign(this, { cur: null, think: 0, t: 0, cd: {}, ev: [], adapt: { antiAir: 0, crouch: 0, stand: 0, pressure: 0, mixup: 0, bait: 0 }, seen: 0, age: 0, lastMove: null, reacted: null, lastHp: null, myMoveWas: null, dbg: { action: '-', scores: [], obs: {}, res: {}, why: '' } });
+      Object.assign(this, { pj: [], flee: 0, cur: null, think: 0, t: 0, cd: {}, ev: [], adapt: { antiAir: 0, crouch: 0, stand: 0, pressure: 0, mixup: 0, bait: 0 }, seen: 0, age: 0, lastMove: null, reacted: null, lastHp: null, myMoveWas: null, dbg: { action: '-', scores: [], obs: {}, res: {}, why: '' } });
     }
     set(level) { this.level = level; this.p = B.DIFFICULTY[level] || B.DIFFICULTY.normal; }
     setProfile(id) { this.profileId = id; }
@@ -71,6 +71,7 @@
     input() {
       const me = this.m.fighters[this.side], op = this.m.fighters[1 - this.side], def = me.def, A = def.ai || {}, r = this.rng;
       this.hist.push(snap(op)); if (this.hist.length > 80) this.hist.shift();
+      { let np = null; (this.m.projectiles || []).forEach(p => { if (p.side !== this.side && (p.vx * (me.x - p.x) > 0) && (!np || Math.abs(me.x - p.x) < Math.abs(me.x - np.x))) np = p; }); this.pj.push(np ? { uid: np.uid, x: np.x, y: np.y, vx: np.vx, vy: np.vy, g: np.g, level: np.level, h: np.h } : null); if (this.pj.length > 80) this.pj.shift(); }      // visible globs, like the fighters, are only seen through the reaction delay
       const D = this.p, P = this.profile(def), react = D.reaction + (A.think ? 0 : 0), L = this.hist.length;
       const o = Object.assign({ def: op.def }, this.hist[Math.max(0, L - 1 - react)]), prevO = this.hist[Math.max(0, L - 2 - react)];
       if (this.seen !== this.t) { this.track(o, prevO); } this.seen = this.t;      // (one observation per tick)
@@ -88,13 +89,15 @@
       if (!F.free) { const w = {}; if (this.cur && /^block/.test(this.cur.id)) { w.block = true; if (this.cur.id === 'blockLow') w.crouch = true; } if (me.state === 'move' && me.moveHit && this.cur && this.cur.combo) { const c = this.cur.combo; if (c && !this.cur.comboDone && r() < D.combo) { this.cur.comboDone = true; w[c] = true; } } return this.emit(w); }
       // 1. reaction to a visible attack (after the delay), unless committed to one of our own moves
       if (F.threat && this.reacted !== F.threatId && (!this.cur || !this.cur.commit)) { this.reacted = F.threatId; const rc = this.react(F); if (rc) { this.cur = rc; this.think = Math.max(rc.ttl, 6); } }
+      if (F.pthreat && this.reacted !== 'p' + F.pthreat.uid && (!this.cur || !this.cur.commit)) { this.reacted = 'p' + F.pthreat.uid; const rc = this.reactProj(F); if (rc) { this.cur = rc; this.think = Math.max(rc.ttl, 6); } }
       // 2. choose a new action when the current one is over
       if (!this.cur || this.cur.ttl <= 0 || (this.think-- <= 0 && !this.cur.commit)) { this.cur = this.decide(F); this.think = D.think + Math.floor(r() * D.think * 0.6); }
       return this.emit(this.run(F));
     }
     /** derive what is visible about the opponent's attack and recovery from the delayed snapshot */
     perceive(F) {
-      const o = F.o, me = F.me, m = o.move; F.threat = false; F.opRec = 0; F.opMoveAge = 0;
+      const o = F.o, me = F.me, m = o.move; F.threat = false; F.opRec = 0; F.opMoveAge = 0; F.pthreat = null;
+      { const L = this.pj.length, pj = this.pj[Math.max(0, L - 1 - F.D.reaction)]; if (pj) { const tti = Math.abs(me.x - pj.x) / Math.max(0.1, Math.abs(pj.vx)) - F.D.reaction; if (tti >= 3 && tti <= 42 && pj.y > me.y - 130) F.pthreat = Object.assign({ tti }, pj); } }
       if (o.state === 'move' && m) {
         const i = this.info(o.def, o.moveId) || { su: 6, ac: 4 }, ahead = sum(m.ticks, o.seq, m.ticks.length), act1 = sum(m.ticks, 0, m.active[1] + 1), done = sum(m.ticks, 0, o.seq);
         F.opMoveAge = done; F.opToActive = o.seq <= m.active[0] ? sum(m.ticks, o.seq, m.active[0]) : 0; F.opRec = Math.max(0, ahead - Math.max(0, act1 - done));
@@ -116,6 +119,15 @@
       // a mistake: freeze or do nothing (the readable error of a lower difficulty)
       if (r() < D.mistake) return null;
       return this.pick(opts, F, 'react ' + o.moveId);
+    }
+    /** a visible projectile on its way: guard at the right height (a stamina cost), jump it, or step out of its path. Limited by the same reaction delay, and by the mistake rate. */
+    reactProj(F) {
+      const { me, r, D, P, block } = F, pj = F.pthreat, W = P.w, lvl = pj.level || 'mid', canJump = me.st >= me.stats.jumpCost && me.state !== 'air', opts = [];
+      opts.push({ id: lvl === 'low' ? 'blockLow' : 'block', s: block * 0.9, ttl: Math.max(10, Math.round(pj.tti) + 12) });
+      if (canJump && lvl !== 'high') opts.push({ id: 'jumpEvade', s: 0.3 * W.evade * D.anti, ttl: 40 });
+      if (!F.cornered) opts.push({ id: 'retreat', s: 0.15 * W.retreat, ttl: 16 });
+      if (r() < D.mistake) return null;
+      return this.pick(opts, F, 'projectile');
     }
     mySt(me) { return me.st / me.stats.stamina; }
     pick(opts, F, why) {
@@ -162,7 +174,25 @@
       if (F.opAir && o.y < K.GROUND - 14) { ['high', 'attack', 'special1', 'special2'].forEach(id => { const i = inf(id); if (!i || !def.moves[id] || !pay(id) || id === 'low') return; if (this.wouldHit(me, o, id, vx, vy, true)) opts.push({ id: 'atk:' + id, mv: id, s: (0.9 + A.antiAir * 1.3 + (id === 'high' ? 0.15 : 0)) * W.antiair * D.anti, ttl: 50, wait: true }); }); }
       // aerial attack: a jump-in, best against a crouching guard, a retreating or recovering opponent
       if (startAir() && !F.opAir && cd('aerial') && dx > 50 && dx < (inf('attack').far + 70)) opts.push({ id: 'aerial', s: (0.2 + (o.crouch || o.blockLow ? 0.5 : 0) + (F.opRec > 14 ? 0.4 : 0) + A.mixup * 0.3 - A.antiAir * 1.1) * W.aerial * (0.4 + aggr), ttl: 60, commit: false });
+      if (P.zoner) this.zone(F, opts, pay, near, hits);
       return this.pick(opts, F, 'neutral') || { id: 'hold', s: 0, ttl: 10, t: 0, t0: this.t };
+    }
+    /** ZONER personality (The Spitter): it wants distance. It spits from the middle of the arena, barrages a passive opponent, steps back when pressed (never for long) and bites only
+        when the opponent is on top of it or it is cornered. Everything is decided from the delayed, visible snapshot `o` (no raw input, no perfect aim): the glob is only offered when
+        the delayed opponent would meet it, and each projectile has its own randomized cooldown, so it can never spam. */
+    zone(F, opts, pay, near, hits) {
+      const Z = F.P.zoner, { me, o, dx, r, aggr } = F, W = F.P.w, A = this.adapt, cd = k => (this.cd[k] || 0) <= 0, away = F.away;
+      const keep = opts.filter(x => !(x.id.startsWith('atk:') && !x.wait)); opts.length = 0; keep.forEach(x => opts.push(x));
+      opts.forEach(x => { if (x.id === 'approach') x.s *= dx < Z.spit[1] - 30 ? 0.15 : 1; if (x.id === 'hold') x.s *= 0.7; });
+      const closing = F.vxO * F.dir > 0.45;            // the opponent has visibly been walking at it
+      if (dx < Z.keepAway && !F.cornered && cd('flee') && !F.opStun) opts.push({ id: 'retreat', s: (0.5 + (closing ? 0.45 : 0) + (F.threat ? 0.2 : 0)) * W.retreat, ttl: 30 });
+      const bit = this.info(me.def, 'attack');
+      if (bit && pay('attack') && dx <= bit.far - 2 && dx >= bit.near - 18 && (F.cornered || dx < Z.bite)) opts.push({ id: 'atk:attack', mv: 'attack', s: (F.cornered ? 1.5 : 0.7) + (F.opRec > 14 ? 0.5 : 0) + (F.opStun ? 0.4 : 0), ttl: 60 });
+      const exposed = (F.opRec > 10 ? 0.45 : 0) + (F.opStun ? 0.35 : 0) + (F.opBlock ? 0.2 : 0) + (o.state === 'idle' || o.state === 'walk' ? 0.12 : 0) + (o.crouch ? 0.1 : 0);
+      if (cd('z:high') && cd('z:any') && pay('high') && !F.opAir && dx >= Z.spit[0] && dx <= Z.spit[1] && hits('high')) opts.push({ id: 'atk:high', mv: 'high', s: (0.5 + exposed + A.pressure * 0.2 - (closing ? 0.15 : 0)) * W.high * (0.5 + aggr), ttl: 70 });
+      if (cd('z:special1') && cd('z:any') && pay('special1') && !F.opAir && dx >= Z.barrage[0] && dx <= Z.barrage[1]) opts.push({ id: 'atk:special1', mv: 'special1', s: (0.3 + exposed * 0.8 + (F.opBlock ? 0.25 : 0) + A.pressure * 0.3 + A.bait * 0.2) * W.special1 * (0.5 + aggr), ttl: 90 });
+      if (cd('z:repo')) opts.push({ id: 'reposition', s: 0.2 * (dx > Z.spit[0] && dx < Z.spit[1] ? 0.7 : 1.2), ttl: 26 });
+      return opts;
     }
     // ------------------------------------------------------------------ executing the chosen action as an input frame
     run(F) {
@@ -171,7 +201,9 @@
       switch (id) {
         case 'approach': w[toward] = true; if (dx < P.range * (this.info(me.def, 'attack') ? this.info(me.def, 'attack').far : 80)) c.ttl = 0; break;
         case 'hold': { const ideal = P.range * (this.info(me.def, 'attack') ? this.info(me.def, 'attack').far : 80); if (dx < ideal - 14) w[away] = true; else if (dx > ideal + 14) w[toward] = true; break; }
-        case 'retreat': if (F.cornered && dx < 60) { c.ttl = 0; this.cd.corner = 30; w[toward] = false; } else w[away] = true; break;
+        case 'retreat': if (F.cornered && dx < 60) { c.ttl = 0; this.cd.corner = 30; w[toward] = false; } else w[away] = true;
+          break;
+        case 'reposition': if (c.t === 1) { this.cd['z:repo'] = 120 + Math.floor(this.rng() * 120); c.go = F.cornered || dx > P.zoner.spit[1] - 60 ? toward : (dx < P.zoner.keepAway + 40 || this.rng() < 0.5 ? away : toward); } w[c.go] = true; if (F.cornered && c.go === away) c.ttl = 0; break;
         case 'recover': w.crouch = true; if (F.mySt > 0.62 || F.threat) c.ttl = 0; break;
         case 'bait': if (c.t < 10) w[toward] = true; else w[away] = true; if (c.t === 1) this.cd.bait = 150; break;
         case 'block': w.block = true; break;
@@ -186,13 +218,14 @@
               const key = { attack: 'atk', high: 'high', low: 'low', special1: 'sp1', special2: 'sp2' }[c.mv];
               if (!F.free) break;
               if (c.wait && !canH) { if (c.t > 24) c.ttl = 0; break; }
-              if (dx <= i.far - 2 && dx >= Math.max(0, i.near - 18)) { w[key] = true; c.pressed = true; c.commit = true; c.press = this.t; this.cd['atk:' + c.mv] = 10; c.ttl = i.tot + 6; c.combo = this.comboKey(me, c.mv, F);
+              if (dx <= i.far - 2 && dx >= Math.max(0, i.near - 18)) { w[key] = true; c.pressed = true; c.commit = true; c.press = this.t; this.cd['atk:' + c.mv] = 10; c.ttl = i.tot + 6; if (P.zoner) { const z = P.zoner.cd && P.zoner.cd[c.mv]; if (z) this.cd['z:' + c.mv] = z[0] + Math.floor(this.rng() * (z[1] - z[0])); if (c.mv === 'high' || c.mv === 'special1') this.cd['z:any'] = P.zoner.gap[0] + Math.floor(this.rng() * (P.zoner.gap[1] - P.zoner.gap[0])); } c.combo = this.comboKey(me, c.mv, F);
                 this.myMoveWas = c.mv; if (P.engage && this.eng && ++this.eng.n >= (P.engage.burst || 2)) { this.eng.mode = 'off'; this.eng.until = this.t + P.engage.off[0] + Math.floor(this.rng() * (P.engage.off[1] - P.engage.off[0])); } }
               else if (dx > i.far - 2) { w[toward] = true; if (c.t > 40) c.ttl = 0; } else { w[away] = true; if (c.t > 30) c.ttl = 0; }
             } else if (me.state !== 'move' && me.state !== 'air') { c.ttl = Math.min(c.ttl, 1); c.commit = false; }
           }
       }
       if (F.me.state === 'air' || F.me.state === 'move') delete w[away];
+      if (P.zoner) { if (w[away] && F.me.state !== 'move') this.flee++; else if (!w[away]) this.flee = Math.max(0, this.flee - 2); if (this.flee > P.zoner.fleeMax) { this.cd.flee = P.zoner.fleeCd; this.flee = 0; } if ((this.cd.flee || 0) > 0 && w[away] && id !== 'block' && id !== 'blockLow') delete w[away]; }      // never an endless retreat: after a short backward run it must stand and act
       return w;
     }
     /** after a regular attack lands, a short follow-up the move's cancel list allows (the AI may only use what a player could) */

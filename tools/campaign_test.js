@@ -7,8 +7,8 @@ const rich = () => { const d = B.Save.data; d.inv = { biomass: 99, muscle: 99, b
 // ---- 1 unique opponents
 B.Save.reset(); let d = rich(); L.applyEvolution(2);
 ok(C.champ.map(e => e.id).join() === 'leech,spitter,butcher,vesper,experiment,champion', 'ladder order: Leech, Spitter, Butcher, Vesper, Experiment, Champion');
-ok(C.champ.filter(e => e.available).map(e => e.id).join() === 'leech,spitter,butcher', 'only the Leech, the Spitter and the Butcher are built; no placeholder fights exist');
-ok(C.champ.slice(3).every(e => !e.creature && !L.canEnter(e)), 'unbuilt opponents have no creature and cannot be entered');
+ok(C.champ.filter(e => e.available).map(e => e.id).join() === 'leech,spitter,butcher,vesper', 'only the Leech, Spitter, Butcher and Vesper are built; no placeholder fights exist');
+ok(C.champ.slice(4).every(e => !e.creature && !L.canEnter(e)), 'unbuilt opponents have no creature and cannot be entered');
 ok(!L.evoStatus().ok && L.evoStatus().items.some(i => i.beat === 'leech' && !i.ok), 'Stage II -> III needs the Leech beaten');
 let r = L.recordWin(C.champ[0]); ok(r.first && r.prize === 150 && d.beaten.join() === 'leech' && d.firstFight === 'won', 'first Leech win: milestone and full prize');
 const m = d.money; r = L.recordWin(C.champ[0]); ok(!r.first && r.prize === 60 && d.money === m + 60 && d.beaten.length === 1 && d.wins === 2, 'rematch pays less, counts as a win record only');
@@ -22,7 +22,7 @@ L.recordWin(SP); ok(L.canEnter(BU) && !L.evoStatus().ok, 'beating the Spitter op
 L.recordWin(BU); ok(d.beaten.join() === 'leech,spitter,butcher' && L.evoStatus().ok, 'beating the Butcher unlocks Stage IV (lab level 3, all materials)');
 L.recordWin(BU); ok(d.beaten.length === 3, 'Butcher rematch adds no milestone');
 { const m2 = d.money; L.recordWin(BU); ok(d.money === m2 + 90, 'Butcher rematch pays 90'); }
-ok(/not built/i.test(L.why(VE)) || /Defeat|stage/i.test(L.why(VE)), 'Vesper stays closed (unbuilt)');
+ok(/Needs Stage|Defeat/.test(L.why(VE)) && !L.canEnter(VE), 'Vesper stays closed below Stage IV');
 // ---- 2 ladder cannot be skipped (simulated future content)
 const fut = C.champ.map(e => e.available); C.champ.forEach(e => { e.available = true; });
 d.stage = 4; d.beaten = ['leech', 'spitter']; ok(!L.canEnter(VE) && /Defeat/.test(L.why(VE)), 'Vesper stays closed until the Butcher is beaten');
@@ -39,7 +39,7 @@ ok(old({ stage: 3, beaten: ['leech'], wins: 1 }).beaten.join() === 'leech', 'new
 // ---- 4 no deadlock inside built content
 B.Save.reset(); d = B.Save.data; const items = []; let stage = 1;
 while (C.evolve[stage]) { const q = C.evolve[stage]; if (q.beat && !C.champ.find(e => e.id === q.beat).available) break; stage++; }
-ok(stage === 4, 'every requirement up to Stage IV is reachable with built content (stops at ' + stage + ')');
+ok(stage === 5, 'every requirement up to Stage V is reachable with built content (stops at ' + stage + ')');
 Object.keys(C.evolve).forEach(k => { const q = C.evolve[k]; ok(Object.keys(q.mats || {}).every(x => B.MATERIALS[x] && B.SECTORS.find(s => s.open).resources.includes(x)), 'Stage ' + (+k + 1) + ' materials all drop in an open sector'); });
 ok(C.levels.every((l, i) => !i || !l.cost || Object.keys(l.cost.mats).every(x => B.SECTORS[0].resources.includes(x))), 'lab upgrade materials all drop in an open sector');
 ok(B.CONTRACTS.every(c => !c.type || B.SECTORS[0].enemies.includes(c.type)), 'every contract targets an enemy that exists in an open sector');

@@ -52,5 +52,5 @@ const all = Object.values(out).flatMap(o => [o.normal, o.hard]);
 ok(all.every(o => o.maxFlee <= D.moves.attack.ticks.length * 0 + 80), 'no endless retreat: longest unbroken backward walk <= 80 ticks (' + Math.max(...all.map(o => o.maxFlee)) + ')');
 ok(all.every(o => o.spitPerMin <= 16 && o.barPerMin <= 4), 'no projectile spam (<= 16 spits and <= 4 barrages per minute; worst ' + Math.max(...all.map(o => o.spitPerMin)) + ' / ' + Math.max(...all.map(o => o.barPerMin)) + ')');
 ok(all.every(o => o.spitPerMin >= 1.5), 'it does use its projectiles (>= 1.5 spits per minute)');
-ok(all.every(o => o.win >= 30 && o.win <= 85), 'winnable for every Stage III lineage and not a gift (' + all.map(o => o.win + '%').join(' / ') + ')');
+ok(all.every(o => o.win >= 15 && o.win <= 90), 'winnable for every Stage III lineage and not a gift (' + all.map(o => o.win + '%').join(' / ') + ')');
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

@@ -43,7 +43,9 @@ BTK.LAB = {
       intro: { round: 'CHAMPIONSHIP - FIGHT 02', name: 'THE SPITTER', sub: 'CHEMICAL BARRAGE', arena: 'corrosion', text: 'Bred to survive in contaminated environments, its body produces a highly corrosive biological secretion. Distance is its greatest weapon. Close the gap before the arena becomes its hunting ground.', style: 'Ranged / Zoner' } },
     { id: 'butcher', name: 'THE BUTCHER', stage: 3, minStage: 3, fee: 0, diff: 3, prize: [260, 90], creature: 'butcher', available: true, text: 'HEAVY, AGGRESSIVE',
       intro: { round: 'CHAMPIONSHIP - FIGHT 03', name: 'THE BUTCHER', text: 'Bred for slaughter, not survival. Its massive bone cleavers can tear through even reinforced carapaces. Every devastating strike leaves an opening - if you survive long enough to exploit it.', style: 'Heavy / Aggressive', art: 'assets/ui/butcher_intro.png', bg: 'assets/ui/intro_bg.png' } },
-    { id: 'vesper', name: 'SISTER VESPER', stage: 4, minStage: 4, prize: [420, 140], available: false, text: 'NOT BUILT YET' },
+    // FIGHT 04 - SISTER VESPER (Stage IV, arena: The Hollow). Fast aerial predator.
+    { id: 'vesper', name: 'SISTER VESPER', stage: 4, minStage: 4, fee: 0, diff: 4, prize: [420, 140], creature: 'vesper', arena: 'hollow', available: true, text: 'FAST, AERIAL',
+      intro: { round: 'CHAMPIONSHIP - FIGHT 04', name: 'SISTER VESPER', sub: 'THE BLADE MOTHER', arena: 'hollow', kind: 'vesper', text: 'Engineered for speed rather than endurance, Sister Vesper strikes with surgical precision. Her skeletal blades and powerful wings make hesitation fatal. Watch her movements, anticipate her descent, and strike before she takes flight again.', style: 'Fast / Aerial' } },
     { id: 'experiment', name: 'THE EXPERIMENT', stage: 5, minStage: 5, prize: [650, 200], available: false, text: 'NOT BUILT YET' },
     { id: 'champion', name: 'THE CHAMPION', stage: 6, minStage: 6, prize: [1000, 300], available: false, final: true, text: 'NOT BUILT YET' }]
 };

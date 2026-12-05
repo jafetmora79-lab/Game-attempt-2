@@ -92,7 +92,7 @@
     face(o) { if (o.x !== this.x) this.facing = o.x > this.x ? 1 : -1; }
     setAnim(a) { if (this.anim !== a) { this.anim = a; this.animT = 0; } }
     get moveDef() { return this.moveId ? this.def.moves[this.moveId] : null; }
-    get activeNow() { const m = this.moveDef; return !!m && this.state === 'move' && this.seq >= m.active[0] && this.seq <= m.active[1]; }
+    get activeNow() { const m = this.moveDef; return !!m && this.state === 'move' && ((this.seq >= m.active[0] && this.seq <= m.active[1]) || (!!m.active2 && this.seq >= m.active2[0] && this.seq <= m.active2[1])); }
     /** which frame of the sheet is on screen */
     frame() {
       const d = this.def.anims[this.anim] || this.def.anims.idle, m = this.moveDef;
@@ -214,6 +214,7 @@
       }
       this.vx = (mv.vx ? mv.vx[Math.min(this.seq, mv.vx.length - 1)] : 0) * this.facing; this.lift = mv.lift ? mv.lift[Math.min(this.seq, mv.lift.length - 1)] : 0;
       this.move(this.vx);
+      if (mv.active2 && this.tick === 0 && this.seq === mv.active2[0]) this.moveHit = false;      // a second, separate strike window (the double slash) can hit again
       if (mv.spawn && this.tick === 0) mv.spawn.forEach(sp => { if (sp.seq === this.seq) this.m.spawnProj(this, mv, sp); });      // a projectile leaves the mouth on the first tick of its release frame
       if (++this.tick >= mv.ticks[this.seq]) {
         this.tick = 0; this.seq++;

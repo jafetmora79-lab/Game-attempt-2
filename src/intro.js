@@ -8,21 +8,24 @@
   G.beginIntro = function (entry) { this.intro = { entry, t: 0, done: false }; this.state = 'intro'; this.menuSel = 0; B.sound('door'); };
   G.skipIntro = function () { const i = this.intro; if (!i || i.done) return; i.done = true; (this.introSeen = this.introSeen || {})[i.entry.id] = true; this.launchFight(i.entry); };
   G.stepIntro = function () {
-    const i = this.intro; if (!i || i.done) return; if (i.entry.intro.arena) { if (i.t === 50) B.sound('sacs'); if (i.t === 176) B.sound('screech'); if (i.t === 236) B.sound('sacs'); }
+    const i = this.intro; if (!i || i.done) return; const it = i.entry.intro; if (it.arena) { if (it.kind === 'vesper') { if (i.t === 24) B.sound('pressure'); if (i.t === 100) { B.sound('spasm'); if (B.Arena && B.Arena.ready) B.Arena.event('hit', 3, 600); } if (i.t === 176) B.sound('screech'); } else { if (i.t === 50) B.sound('sacs'); if (i.t === 176) B.sound('screech'); if (i.t === 236) B.sound('sacs'); } }
     if (++i.t >= TOTAL) this.skipIntro();
   };
   /** an introduction staged INSIDE the opponent's arena (data/lab.js intro.arena): the arena lights come up and its tanks are already bubbling, the opponent fades in as an animated idle, swells its sacs,
       opens its jaw and screams, then the title and text appear. Every frame is a real animation frame of the creature (2x nearest-neighbour, no filtering). */
   G.drawIntroArena = function (ctx) {
     const i = this.intro, t = i.t, it = i.entry.intro, def = B.creatures[i.entry.creature], A = B.Arena, T = (s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
-    ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); if (A && A.ready) A.draw(ctx, 380);
-    const lights = ease(t / 70); ctx.fillStyle = `rgba(6,2,4,${(0.88 - lights * 0.62).toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H);        // the arena lights activate
+    ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); if (A && A.ready) A.draw(ctx, 360);
+    const lights = ease(t / 70), V = it.kind === 'vesper'; ctx.fillStyle = `rgba(6,2,4,${(0.88 - lights * 0.62).toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H);        // the arena lights activate
+    if (V) { ctx.fillStyle = `rgba(150,12,14,${(lights * (0.12 + 0.05 * Math.sin(t * 0.12) + (t > 100 && t < 130 ? 0.08 : 0))).toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H); }      // red containment lights intensify
     // the creature: idle until the sacs swell (t 150-176), jaw opens and screams (176-236), then settles
-    const [cw, ch] = def.cell, [ax, ay] = def.anchor, Z = 2, fx = 288, fy = 254;
-    let sheet = def.sheets.idle, fr = Math.floor(t / 7) % 8; if (t >= 150 && t < 250) { sheet = def.sheets.high; fr = t < 176 ? Math.min(3, Math.floor((t - 150) / 9)) : t < 232 ? 3 : t < 240 ? 4 : 5; if (t >= 232) { sheet = def.sheets.idle; fr = Math.floor(t / 7) % 8; } }
+    const [cw, ch] = def.cell, [ax, ay] = def.anchor, Z = 2, fx = V ? 300 : 288, fy = 254;
+    let sheet = def.sheets.idle, fr = Math.floor(t / 7) % 8;
+    if (V) { if (t < 250) { sheet = def.sheets.intro; fr = t < 60 ? 0 : Math.min(5, Math.floor((t - 60) / 20)); } }      // wings tucked, then unfurled with the blades raised, then idle
+    else if (t >= 150 && t < 250) { sheet = def.sheets.high; fr = t < 176 ? Math.min(3, Math.floor((t - 150) / 9)) : t < 232 ? 3 : t < 240 ? 4 : 5; if (t >= 232) { sheet = def.sheets.idle; fr = Math.floor(t / 7) % 8; } }
     const appear = ease((t - 56) / 60);
     if (appear > 0 && sheet) {
-      ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(fx - 118, fy + 1, 236, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = appear;
+      ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(fx - 100, fy + 1, 200, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = appear;
       if (t < 116) ctx.filter = `brightness(${(0.35 + appear * 0.65).toFixed(2)})`;
       ctx.drawImage(sheet, fr * cw, 0, cw, ch, fx - ax * Z, fy - ay * Z, cw * Z, ch * Z); ctx.restore();
     }

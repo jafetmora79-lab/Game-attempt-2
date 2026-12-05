@@ -102,7 +102,7 @@
         const i = this.info(o.def, o.moveId) || { su: 6, ac: 4 }, ahead = sum(m.ticks, o.seq, m.ticks.length), act1 = sum(m.ticks, 0, m.active[1] + 1), done = sum(m.ticks, 0, o.seq);
         F.opMoveAge = done; F.opToActive = o.seq <= m.active[0] ? sum(m.ticks, o.seq, m.active[0]) : 0; F.opRec = Math.max(0, ahead - Math.max(0, act1 - done));
         // visible anticipation: the wind-up has to have been on screen for 2 ticks, and the strike must still be ahead of or inside its active frames
-        if (done >= 2 && o.seq <= m.active[1] && F.dx < i.far + 26 + (m.air ? 20 : 0)) { F.threat = true; F.threatId = o.moveId + ':' + (this.t - done); }
+        if (done >= 2 && o.seq <= (m.active2 || m.active)[1] && F.dx < i.far + 26 + (m.air ? 20 : 0)) { F.threat = true; F.threatId = o.moveId + ':' + (this.t - done); }
         F.opActive = o.seq >= m.active[0] && o.seq <= m.active[1]; if (o.seq > m.active[1]) F.opRec = ahead; else F.opRec = 0;
       } else if (o.state === 'land') F.opRec = 6; else if (o.state === 'guardbreak') F.opRec = 30; else if (o.state === 'hit' || o.state === 'blockstun') F.opRec = 0;
       F.opStun = o.state === 'hit' || o.state === 'guardbreak'; F.opBlock = o.state === 'block' || o.state === 'blockstun'; F.opAir = !!o.air;
@@ -174,8 +174,19 @@
       if (F.opAir && o.y < K.GROUND - 14) { ['high', 'attack', 'special1', 'special2'].forEach(id => { const i = inf(id); if (!i || !def.moves[id] || !pay(id) || id === 'low') return; if (this.wouldHit(me, o, id, vx, vy, true)) opts.push({ id: 'atk:' + id, mv: id, s: (0.9 + A.antiAir * 1.3 + (id === 'high' ? 0.15 : 0)) * W.antiair * D.anti, ttl: 50, wait: true }); }); }
       // aerial attack: a jump-in, best against a crouching guard, a retreating or recovering opponent
       if (startAir() && !F.opAir && cd('aerial') && dx > 50 && dx < (inf('attack').far + 70)) opts.push({ id: 'aerial', s: (0.2 + (o.crouch || o.blockLow ? 0.5 : 0) + (F.opRec > 14 ? 0.4 : 0) + A.mixup * 0.3 - A.antiAir * 1.1) * W.aerial * (0.4 + aggr), ttl: 60, commit: false });
-      if (P.zoner) this.zone(F, opts, pay, near, hits);
+      if (P.zoner) this.zone(F, opts, pay, near, hits); if (P.flyer) this.fly(F, opts, pay, near, hits);
       return this.pick(opts, F, 'neutral') || { id: 'hold', s: 0, ttl: 10, t: 0, t0: this.t };
+    }
+    /** FLYER personality (Sister Vesper): grounded blade work at a close, varied tempo; a wing-borne dive and a crossover glide used sparingly (own cooldowns, bio and stamina costs, long landing recovery).
+        She recognises an exposed opponent (recovering from a missed heavy, stunned, blocking) and dives onto it; she crosses over to escape a corner or to re-spawn pressure; she never leaves the fight
+        for long (no flight state outside those two moves) and every aerial move ends in a landing the player can punish. Decided from the delayed, visible snapshot only. */
+    fly(F, opts, pay, near, hits) {
+      const Z = F.P.flyer, { me, o, dx, r, aggr } = F, W = F.P.w, A = this.adapt, cd = k => (this.cd[k] || 0) <= 0;
+      const keep = opts.filter(x => !(x.id === 'atk:special1' || x.id === 'atk:special2')); opts.length = 0; keep.forEach(x => opts.push(x));
+      const exposed = (F.opRec > 12 ? 0.5 : 0) + (F.opStun ? 0.3 : 0) + (F.opBlock ? 0.25 : 0) + (o.crouch ? 0.1 : 0) + (o.state === 'idle' || o.state === 'walk' ? 0.1 : 0);
+      if (cd('z:special1') && cd('z:any') && pay('special1') && !F.opAir && dx >= Z.dive[0] && dx <= Z.dive[1] && me.state !== 'air') opts.push({ id: 'atk:special1', mv: 'special1', s: (0.28 + exposed + A.pressure * 0.2 + A.bait * 0.15) * W.special1 * (0.5 + aggr), ttl: 90 });
+      const crossing = cd('z:special2') && cd('z:any') && pay('special2') && dx >= Z.glide[0] && dx <= Z.glide[1];
+      if (crossing) opts.push({ id: 'atk:special2', mv: 'special2', s: ((F.cornered ? 0.95 : 0.14 + (dx < 70 ? 0.22 : 0)) + (F.opCornered ? 0.05 : 0) + (F.threat ? 0.1 : 0) + A.pressure * 0.2) * W.special2, ttl: 70 });
     }
     /** ZONER personality (The Spitter): it wants distance. It spits from the middle of the arena, barrages a passive opponent, steps back when pressed (never for long) and bites only
         when the opponent is on top of it or it is cornered. Everything is decided from the delayed, visible snapshot `o` (no raw input, no perfect aim): the glob is only offered when
@@ -218,7 +229,7 @@
               const key = { attack: 'atk', high: 'high', low: 'low', special1: 'sp1', special2: 'sp2' }[c.mv];
               if (!F.free) break;
               if (c.wait && !canH) { if (c.t > 24) c.ttl = 0; break; }
-              if (dx <= i.far - 2 && dx >= Math.max(0, i.near - 18)) { w[key] = true; c.pressed = true; c.commit = true; c.press = this.t; this.cd['atk:' + c.mv] = 10; c.ttl = i.tot + 6; if (P.zoner) { const z = P.zoner.cd && P.zoner.cd[c.mv]; if (z) this.cd['z:' + c.mv] = z[0] + Math.floor(this.rng() * (z[1] - z[0])); if (c.mv === 'high' || c.mv === 'special1') this.cd['z:any'] = P.zoner.gap[0] + Math.floor(this.rng() * (P.zoner.gap[1] - P.zoner.gap[0])); } c.combo = this.comboKey(me, c.mv, F);
+              if (dx <= i.far - 2 && dx >= Math.max(0, i.near - 18)) { w[key] = true; c.pressed = true; c.commit = true; c.press = this.t; this.cd['atk:' + c.mv] = 10; c.ttl = i.tot + 6; { const ZZ = P.zoner || P.flyer; if (ZZ) { const z = ZZ.cd && ZZ.cd[c.mv]; if (z) this.cd['z:' + c.mv] = z[0] + Math.floor(this.rng() * (z[1] - z[0])); if (ZZ.gapOn && ZZ.gapOn.includes(c.mv)) this.cd['z:any'] = ZZ.gap[0] + Math.floor(this.rng() * (ZZ.gap[1] - ZZ.gap[0])); } } c.combo = this.comboKey(me, c.mv, F);
                 this.myMoveWas = c.mv; if (P.engage && this.eng && ++this.eng.n >= (P.engage.burst || 2)) { this.eng.mode = 'off'; this.eng.until = this.t + P.engage.off[0] + Math.floor(this.rng() * (P.engage.off[1] - P.engage.off[0])); } }
               else if (dx > i.far - 2) { w[toward] = true; if (c.t > 40) c.ttl = 0; } else { w[away] = true; if (c.t > 30) c.ttl = 0; }
             } else if (me.state !== 'move' && me.state !== 'air') { c.ttl = Math.min(c.ttl, 1); c.commit = false; }

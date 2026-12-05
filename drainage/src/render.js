@@ -1,0 +1,207 @@
+/* Rendering: native 480x270 canvas, integer positions, nearest-neighbour only. Sprites/arena/UI come from PNGs;
+   the engine adds shadows, hit flashes, particles, lamp flicker and screen shake. */
+(function () {
+  const B = window.BTK, K = B.K;
+  const R = B.Render = { img: {}, tints: {}, fx: null };
+  // the world art is 1200 px wide (2.5 screens): layers 1 and 3 scroll slower than the camera (depth), the rest move 1:1 with the fighters
+  const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [1, 1, 1, 1, 1, 1, 1];      // the PixelLab arena is one 1:1 layer, so floor, pillar and fighters never drift apart
+  const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'icon_bite', 'icon_lash', 'icon_lunge', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
+  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src + '?v=' + (B.VERSION || 1); });
+  R.loadAll = async function (defs, onProgress) {
+    const jobs = [];
+    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png']);
+    defs.forEach(d => { d.sheets = {}; Object.keys(d.anims).forEach(a => jobs.push([d, `${d.dir}${a}.png`, a])); });
+    R.defs = defs;
+    let done = 0;
+    await Promise.all(jobs.map(async j => { const im = await load(j[1]); if (typeof j[0] === 'string') R.img[j[0]] = im; else j[0].sheets[j[2]] = im; onProgress && onProgress(++done / jobs.length); }));
+  };
+  R.lift = function (defs) {       // one-time lift of the creature sheets so thin dark tendrils read against the dark arena (pixels are not resampled)
+    defs.forEach(d => { if (!d.bright) return; Object.keys(d.sheets).forEach(a => { const s = d.sheets[a], c = document.createElement('canvas'); c.width = s.width; c.height = s.height;
+      const g = c.getContext('2d'); g.filter = `brightness(${d.bright}) saturate(1.12)`; g.drawImage(s, 0, 0); d.sheets[a] = c; }); });
+  };
+  const FONT = n => B.fontMeta[n];
+  R.tinted = function (font, color) {
+    const k = font + color; if (R.tints[k]) return R.tints[k];
+    const src = R.img[font], c = document.createElement('canvas'); c.width = src.width; c.height = src.height; const g = c.getContext('2d');
+    g.drawImage(src, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height); return (R.tints[k] = c);
+  };
+  R.textW = function (s, font) { const m = FONT(font || 'font_small'); let w = 0; for (const ch of s) { const g = m.glyphs[ch.charCodeAt(0) - 32]; w += g ? g[1] + 1 : 0; } return w; };
+  R.text = function (ctx, s, x, y, color, o) {
+    o = o || {}; const font = o.font || 'font_small', m = FONT(font), w = R.textW(s, font);
+    x = Math.round(o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x); y = Math.round(y);
+    const draw = (col, dx, dy) => { const t = R.tinted(font, col); let cx = x + dx; for (const ch of s) { const g = m.glyphs[ch.charCodeAt(0) - 32]; if (!g) continue; ctx.drawImage(t, g[0], 0, g[1] + 1, m.h, cx, y + dy, g[1] + 1, m.h); cx += g[1] + 1; } };
+    if (o.shadow !== false) { draw('#0a0608', 1, 1); if (o.outline) { draw('#0a0608', -1, 0); draw('#0a0608', 0, -1); draw('#0a0608', 1, 0); draw('#0a0608', 0, 1); } }
+    draw(color, 0, 0); return w;
+  };
+  R.slice = function (ctx, im, x, y, w, h, b) {
+    b = b || 6; const W = im.width, H = im.height, S = (sx, sy, sw, sh, dx, dy, dw, dh) => { if (sw > 0 && sh > 0 && dw > 0 && dh > 0) ctx.drawImage(im, sx, sy, sw, sh, dx, dy, dw, dh); };
+    S(0, 0, b, b, x, y, b, b); S(W - b, 0, b, b, x + w - b, y, b, b); S(0, H - b, b, b, x, y + h - b, b, b); S(W - b, H - b, b, b, x + w - b, y + h - b, b, b);
+    S(b, 0, W - 2 * b, b, x + b, y, w - 2 * b, b); S(b, H - b, W - 2 * b, b, x + b, y + h - b, w - 2 * b, b); S(0, b, b, H - 2 * b, x, y + b, b, h - 2 * b); S(W - b, b, b, H - 2 * b, x + w - b, y + b, b, h - 2 * b);
+    S(b, b, W - 2 * b, H - 2 * b, x + b, y + b, w - 2 * b, h - 2 * b);
+  };
+  R.panel = (ctx, x, y, w, h, sel) => R.slice(ctx, R.img[sel === 'sel' ? 'button_sel' : sel === 'btn' ? 'button' : 'panel'], x, y, w, h);
+
+  // ------------------------------------------------------------------ scene
+  // Cheering crowd: the silhouettes in the arena image are cut into 5 px slices (only slices that really contain crowd, found once from the pixels);
+  // each slice stretches up by 0-2 px on its own phase, with a wave of raised arms rolling across now and then. Pure redraw of the same pixels, no extra art.
+  const CROWD = { y0: 74, y1: 108, w: 5, slices: null };
+  function crowdInit(img) {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = CROWD.y1 - CROWD.y0; const g = c.getContext('2d'); g.drawImage(img, 0, -CROWD.y0); const d = g.getImageData(0, 0, c.width, c.height).data, out = [];
+    for (let x = 0; x + CROWD.w <= c.width; x += CROWD.w) { let dark = 0, n = 0; for (let y = c.height - 20; y < c.height; y++) for (let i = 0; i < CROWD.w; i++) { const k = (y * c.width + x + i) * 4, lum = d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; n++; if (lum < 40) dark++; } if (dark / n > 0.3) out.push(x); }
+    for (let k = 0; k < d.length; k += 4) { const lum = d[k] * 0.3 + d[k + 1] * 0.59 + d[k + 2] * 0.11; if (lum >= 48) d[k + 3] = 0; }      // keep only the dark silhouette pixels, so rising figures never drag the lit wall with them
+    g.putImageData(new ImageData(d, c.width, c.height), 0, 0); CROWD.sil = c; CROWD.slices = out;
+  }
+  R.crowd = function (ctx, camX, t) {
+    const img = R.img.L1; if (!CROWD.slices) crowdInit(img); const h = CROWD.y1 - CROWD.y0, cx = Math.round(camX), wave = t % 420 < 150 ? 1 : 0;
+    CROWD.slices.forEach(x => {
+      if (x + CROWD.w < cx || x > cx + 480) return; const s = x / CROWD.w;
+      let up = Math.sin(t * 0.07 + s * 1.9) > 0.35 ? 1 : 0; if (wave && Math.sin(t * 0.16 - s * 0.22) > 0.55) up += 1; if (!up) return;
+      ctx.drawImage(CROWD.sil, x, 0, CROWD.w, h, x - cx, CROWD.y0 - up, CROWD.w, h);
+    });
+  };
+  /** load one opponent on demand (its animation strips, portrait and intro art); nothing of a future opponent is fetched at startup */
+  R.loadOpponent = async function (def, entry) {
+    if (!def._loaded) {
+      def.sheets = {}; const jobs = Object.keys(def.anims).map(a => load(`${def.dir}${a}.png`).then(im => { def.sheets[a] = im; }));
+      if (def.portrait) { const k = def.portrait.split('/').pop().replace('.png', ''); jobs.push(load(def.portrait).then(im => { R.img[k] = im; })); }
+      await Promise.all(jobs); R.lift([def]); def._loaded = true; R.defs = (R.defs || []).concat([def]);
+    }
+    const it = entry && entry.intro; if (it) { if (!R.img[it.art]) R.img[it.art] = await load(it.art); if (it.bg && !R.img[it.bg]) R.img[it.bg] = await load(it.bg); }
+  };
+  R.arena = function (ctx, camX, from, to) {
+    for (let i = from || 0; i < (to == null ? 5 : to); i++) { ctx.drawImage(R.img['L' + LAYERS[i]], -Math.round(camX * PARALLAX[i]), 0); if (i === 0) R.crowd(ctx, camX * PARALLAX[0], Math.floor(performance.now() / 16.667)); }
+  };
+  R.portrait = function (ctx, d, px, py) {      // 32x32 window on the creature's idle frame (no scaling)
+    const key = d.portrait && d.portrait.split('/').pop().replace('.png', '');
+    if (key && R.img[key]) { ctx.drawImage(R.img[key], px, py); return; }
+    const sh = d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.save(); ctx.beginPath(); ctx.rect(px, py, 32, 32); ctx.clip(); ctx.fillStyle = '#1b0e10'; ctx.fillRect(px, py, 32, 32);
+    const cx = ax + (d.nativeFacing === -1 ? -4 : 4), cy = ay - Math.min(26, ay * 0.55);
+    ctx.drawImage(sh, 0, 0, cw, ch, px + 16 - cx, py + 16 - cy, cw, ch); ctx.restore();
+  };
+  R.flash = document.createElement('canvas');
+  R.fighter = function (ctx, f) {
+    const d = f.def, sheet = d.sheets[f.anim] || d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor;
+    const fi = f.frame(), x = Math.round(f.x), y = Math.round(f.y - f.lift), flip = f.facing !== d.nativeFacing;
+    // contact shadow: stepped, solid, shrinks with height
+    const gy = f.ground, h = Math.max(0, gy - f.y), sc = 1 - Math.min(0.55, h / 150), rx = Math.round(d.shadow * sc);
+    ctx.fillStyle = 'rgba(8,4,6,0.5)'; [[1, 0], [0.88, 1], [0.66, 2]].forEach(([k, r]) => ctx.fillRect(x - Math.round(rx * k), gy + 1 + r - 1, Math.round(rx * k) * 2, 1));
+    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(x - Math.round(rx * 0.55), gy + 1, Math.round(rx * 1.1), 1);
+    const draw = (c, ox, oy) => {
+      c.save(); c.translate(ox, oy);
+      if (flip) { c.scale(-1, 1); c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch); } else c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch);
+      c.restore();
+    };
+    draw(ctx, x, y);
+    if (f.flash > 0) {      // hit flash: white silhouette of the current frame
+      const fc = R.flash; if (fc.width !== cw + 4) { fc.width = cw + 4; fc.height = ch + 4; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, ax + 2, ay + 2);
+      g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fc.width, fc.height);
+      ctx.globalAlpha = 0.75; ctx.drawImage(fc, x - ax - 2, y - ay - 2); ctx.globalAlpha = 1;
+    }
+    const m = f.moveDef;
+    if (m && m.trail && f.activeNow) {      // lash streak: a pixel arc along the strike
+      ctx.fillStyle = 'rgba(216,208,192,0.85)';
+      const bx = m.box; for (let i = 0; i <= 40; i++) { const t = i / 40, px = x + f.facing * (bx.x + t * bx.w), py = y + bx.y + bx.h * 0.5 + Math.sin(t * Math.PI) * -10 + t * 8; ctx.fillRect(Math.round(px), Math.round(py), 2, 1); }      // the streak is exactly the lash's hitbox span
+    }
+  };
+  R.stains = function (ctx, m) {      // blood that landed: dark pools with a bright wet edge, fading slowly
+    (m.stains || []).forEach(t => { const a = Math.min(1, t.life / 200); ctx.globalAlpha = 0.85 * a; ctx.fillStyle = '#4a0a10'; ctx.fillRect(t.x - 1, t.y, t.w + 2, 2); ctx.fillStyle = '#b01c24'; ctx.fillRect(t.x, t.y, t.w, 1); });
+    ctx.globalAlpha = 1;
+  };
+  R.fx = function (ctx, m) {
+    m.particles.forEach(p => { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); });
+  };
+  R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, p.x, p.y, p.col, { align: 'center', outline: true }); }); };
+  R.lamps = function () {};      // the PixelLab arena has its own baked lamps
+
+  // ------------------------------------------------------------------ HUD
+  const ramp = (c, lo, mid, hi) => ({ lo, mid, hi });
+  const COL = { hp: ['#6a1d1f', '#b8402e', '#e0643c'], st: ['#8f6a10', '#f0c030', '#ffe08a'], bio: ['#1f6a46', '#3fbf80', '#9cf0c4'], drain: '#ffe08a' };
+  function bar(ctx, x, y, w, h, frac, cols, rtl, ghost) {
+    frac = Math.max(0, Math.min(1, frac)); const fw = Math.round(w * frac), gw = Math.round(w * Math.max(frac, ghost == null ? frac : ghost));
+    const rect = (px, py, pw, ph, c) => { ctx.fillStyle = c; ctx.fillRect(rtl ? x + w - px - pw : x + px, y + py, pw, ph); };
+    rect(0, 0, w, h, '#1b0e10');
+    if (gw > fw) rect(fw, 0, gw - fw, h, '#e8d8b0');
+    if (fw > 0) { rect(0, 0, fw, h, cols[1]); rect(0, 0, fw, 1, cols[2]); rect(0, h - 2, fw, 2, cols[0]); }
+  }
+  R.hud = function (ctx, g) {
+    const m = g.match, F = m.fighters, t = g.t;
+    g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = f.hp / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
+    [0, 1].forEach(i => {
+      const f = F[i], d = f.def, left = i === 0, bx = left ? 46 : 480 - 46 - 150, px = left ? 4 : 436;
+      R.portrait(ctx, d, px + 4, 8); ctx.drawImage(R.img.portrait_frame, px, 4);
+      if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px + 4, 8, 32, 32); }
+      R.text(ctx, d.name, left ? bx : bx + 150, 3, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right' });
+      bar(ctx, bx + 4, 18, 142, 6, f.hp / f.stats.hp, COL.hp, !left, g.ghost[i]); ctx.drawImage(R.img.bar_hp, bx, 14);
+      const sx = left ? bx : bx + 150 - 110;
+      bar(ctx, sx + 3, 33, 104, 4, f.st / f.stats.stamina, COL.st, !left); ctx.drawImage(R.img.bar_small, sx, 30);
+      bar(ctx, sx + 3, 45, 104, 4, f.bio / f.stats.bio, COL.bio, !left); ctx.drawImage(R.img.bar_small, sx, 42);
+      R.text(ctx, 'STA', left ? bx + 114 : bx + 150 - 114, 29, '#a8905a', { align: left ? 'left' : 'right', shadow: false });
+      R.text(ctx, 'BIO', left ? bx + 114 : bx + 150 - 114, 41, '#3fbf80', { align: left ? 'left' : 'right', shadow: false });
+    });
+    ctx.drawImage(R.img.timer, 217, 4);
+    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 8, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+    // the player's two abilities (drawn by src/ui_screens.js)
+    if (g.match && !g.noHud && R.abilityHud) R.abilityHud(ctx, g, F[0], t);
+  };
+  const Input_label = a => B.Input.label(a);
+  B.Render.bar = bar;
+  /** the small training organism: drawn in code (temporary art - a final sprite is on the remaining-artwork list) */
+  R.organism = function (ctx, o, t) {
+    const x = Math.round(o.x), y = Math.round(o.y), dir = o.dir || -1, w = Math.round(Math.sin(o.wig * 0.3) * 1.2), fl = o.flash > 0;
+    const body = fl ? '#ffffff' : '#4ed08a', dark = fl ? '#ffffff' : '#1f6a46', lite = fl ? '#ffffff' : '#9cf0c4';
+    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(x - 9, K.GROUND, 18, 1);
+    if (o.state === 'dead') { ctx.fillStyle = '#4a0c10'; ctx.fillRect(x - 12, y - 3, 24, 3); ctx.fillStyle = dark; ctx.fillRect(x - 9, y - 6, 18, 3); ctx.fillStyle = '#7a1416'; ctx.fillRect(x - 4, y - 5, 5, 2);
+      if (o.carcass > 0) { ctx.fillStyle = '#1b0e10'; ctx.fillRect(x - 11, y - 12, 22, 3); ctx.fillStyle = '#3fbf80'; ctx.fillRect(x - 11, y - 12, Math.round(22 * o.carcass / B.TRAIN.perKill), 3); } return; }
+    ctx.fillStyle = dark; ctx.fillRect(x - 9, y - 6 + w, 6, 6); ctx.fillRect(x - 3, y - 8 - w, 7, 8); ctx.fillRect(x + 4, y - 6 + w, 5, 6);
+    ctx.fillStyle = body; ctx.fillRect(x - 8, y - 6 + w, 5, 5); ctx.fillRect(x - 3, y - 9 - w, 7, 8); ctx.fillRect(x + 4, y - 7 + w, 4, 5);
+    ctx.fillStyle = lite; ctx.fillRect(x - 2, y - 9 - w, 5, 1);
+    const hx = dir < 0 ? x - 13 : x + 8; ctx.fillStyle = body; ctx.fillRect(hx, y - 8, 5, 6); ctx.fillStyle = '#ff3a2a'; ctx.fillRect(hx + (dir < 0 ? 1 : 3), y - 7, 1, 1);
+    if (o.state === 'fight') { ctx.fillStyle = '#d8d0c0'; ctx.fillRect(hx + (dir < 0 ? -1 : 4), y - 4, 2, 1); }
+  };
+  R.huntHud = function (ctx, g) {
+    const h = g.hunt, f = h.f, d = f.def; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);
+    R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, f.hp / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
+    const canBlock = (B.FORM_ABILITIES[h.stage] || []).includes('block'); bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, canBlock ? 'STA' : 'STA', 160, 29, '#a8905a', { shadow: false });
+    R.text(ctx, h.zoneName, 474, 3, '#a8905a', { align: 'right' });
+    // carried materials (lost partly on a knockout until banked)
+    let x = 474; ctx.fillStyle = 'rgba(10,6,8,0.55)'; ctx.fillRect(344, 12, 134, 13); R.text(ctx, h.heldValue ? '$' + h.heldValue : 'HELD', 347, 15, h.heldValue ? '#f5d060' : '#a8905a', { shadow: false });
+    B.MAT_ORDER.forEach((k, i) => { const px = 378 + i * 20; ctx.drawImage(R.icons[k], px, 14); R.text(ctx, String(h.held[k] || 0), px + 10, 15, h.held[k] ? '#f0e8d0' : '#6a5a4a', { shadow: false }); });
+    if (h.contract) { const c = h.contract; ctx.fillStyle = 'rgba(10,6,8,0.55)'; ctx.fillRect(344, 27, 134, 12); R.text(ctx, h.contractDone ? 'CONTRACT DONE +$' + c.bonus : c.text + ' ' + h.cprog + '/' + c.n, 348, 30, h.contractDone ? '#9cf0c4' : '#e8d8b0', { shadow: false }); }
+    const nx = h.lv.extract.map(e => e.x).filter(x => x > f.x - 20 && (x < 1900 || h.gateOpen)).sort((a, b) => a - b)[0];
+    const ready = h.waveState.some(w => w.cleared); R.text(ctx, h.extractNear ? 'EXTRACTION: HERE' : nx ? 'EXTRACTION: ' + (nx > f.x ? '>>' : '<<') + (ready ? ' READY' : '') : 'EXTRACTION: -', 474, 41, h.extractNear || ready ? '#9cf0c4' : '#a8905a', { align: 'right' });
+    if (h.harvest) { const w = 40; ctx.fillStyle = '#1b0e10'; ctx.fillRect(240 - w / 2, 60, w, 4); ctx.fillStyle = '#9cf0c4'; ctx.fillRect(240 - w / 2, 60, Math.round(w * h.harvest.t / 70), 4); }
+    if (h.prompt) { const w = R.textW(h.prompt); ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(240 - w / 2 - 4, 44, w + 8, 12); R.text(ctx, h.prompt, 240, 46, '#9cf0c4', { align: 'center' }); }
+    if (h.notice.t > 0) { const w = R.textW(h.notice.text); ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(240 - w / 2 - 5, 78, w + 10, 13); R.text(ctx, h.notice.text, 240, 81, '#f5b53a', { align: 'center' }); }
+    if (h.ko) { ctx.fillStyle = `rgba(10,4,6,${Math.min(0.75, h.ko.t / 80)})`; ctx.fillRect(0, 0, K.W, K.H); R.text(ctx, 'KNOCKED OUT', 240, 120, '#ff3a2a', { align: 'center', outline: true }); }
+    if (h.frame < 600 && !h.ko) R.text(ctx, `${B.Input.label('left')}/${B.Input.label('right')} MOVE  ${B.Input.label('jump')} JUMP  ${B.Input.label('crouch')}+${B.Input.label('jump')} DROP  ${B.Input.label('atk')} BITE  ${B.Input.label('feed')} HARVEST`, 240, 256, '#a8905a', { align: 'center' });
+  };
+  /** laboratory exchange: sell surplus or keep materials for development */
+  R.lab = function (ctx, g) {
+    const d = g.S(), inv = d.inv || {}, lab = g.lab, req = B.EVO_REQ[d.stage] || null;
+    ctx.fillStyle = '#0c1612'; ctx.fillRect(0, 0, K.W, K.H); ctx.fillStyle = '#12261c'; for (let y = 0; y < K.H; y += 4) ctx.fillRect(0, y, K.W, 1);
+    R.panel(ctx, 14, 10, 452, 250); R.text(ctx, 'LABORATORY - BIOMATERIAL EXCHANGE', 240, 18, '#f5b53a', { align: 'center' });
+    R.text(ctx, 'MONEY $' + d.money, 454, 18, '#9cf0c4', { align: 'right' });
+    R.text(ctx, 'MATERIAL', 54, 36, '#a8905a', { shadow: false }); R.text(ctx, 'STORED', 200, 36, '#a8905a', { shadow: false }); R.text(ctx, 'PRICE', 250, 36, '#a8905a', { shadow: false }); R.text(ctx, 'SELL', 305, 36, '#a8905a', { shadow: false }); R.text(ctx, req ? 'EVOLVE NEEDS' : '', 410, 36, '#a8905a', { align: 'center', shadow: false });
+    B.MAT_ORDER.forEach((k, i) => { const y = 48 + i * 22, sel = lab.sel === i, n = inv[k] || 0, need = req ? (req[k] || 0) : 0, m = B.MATERIALS[k];
+      if (sel) { ctx.fillStyle = 'rgba(245,181,58,0.14)'; ctx.fillRect(20, y - 4, 440, 20); R.text(ctx, '>', 24, y + 2, '#f5b53a'); }
+      ctx.drawImage(R.icons[k], 36, y); R.text(ctx, m.name, 54, y + 2, sel ? '#f0e8d0' : '#c8b898'); R.text(ctx, String(n), 214, y + 2, n ? '#f0e8d0' : '#6a5a4a', { align: 'right' }); R.text(ctx, '$' + m.price, 262, y + 2, '#d8c070', { align: 'center' });
+      if (n) R.text(ctx, '< ' + Math.min(lab.qty[k] || 1, n) + ' >', 322, y + 2, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); else R.text(ctx, '-', 322, y + 2, '#6a5a4a', { align: 'center' });
+      if (req) R.text(ctx, need ? Math.min(n, need) + '/' + need : '-', 410, y + 2, need ? (n >= need ? '#9cf0c4' : '#ff8a5a') : '#6a5a4a', { align: 'center' }); });
+    const acts = g.labActions(); acts.forEach((a, j) => { const y = 168 + j * 17, sel = lab.sel === 5 + j; R.panel(ctx, 60, y, 360, 14, sel ? 'sel' : 'btn'); R.text(ctx, a.label, 240, y + 4, a.on ? (sel ? '#ffe08a' : '#e8d8b0') : '#6a5a4a', { align: 'center' }); });
+    R.text(ctx, lab.msg || '', 240, 238, '#f5b53a', { align: 'center' });
+    R.text(ctx, 'W/S SELECT   A/D QUANTITY   ENTER CONFIRM   [' + B.Input.label('evolve') + '] EVOLVE', 240, 248, '#a8905a', { align: 'center' });
+  };
+  R.trainHud = function (ctx, g) {
+    const tr = g.train, f = tr.f, d = f.def, T = B.TRAIN; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);
+    R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, f.hp / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
+    bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, 'STA', 160, 29, '#a8905a', { shadow: false });
+    const frac = tr.biomass / T.goal; R.text(ctx, 'BIOMASS  ' + Math.floor(tr.biomass) + ' / ' + T.goal, 330, 3, tr.ready ? '#9cf0c4' : '#3fbf80', { align: 'center' });
+    ctx.fillStyle = '#0a0608'; ctx.fillRect(238, 13, 184, 12); bar(ctx, 241, 16, 178, 6, frac, COL.bio); ctx.strokeStyle = '#524034'; ctx.strokeRect(238.5, 13.5, 183, 11);
+    if (tr.ready && Math.floor(g.t / 20) % 2) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(238, 26, 184, 1); }
+    R.text(ctx, 'KILLS ' + tr.kills, 330, 30, '#a8905a', { align: 'center', shadow: false });
+    if (tr.msgT > 0) { const a = Math.min(1, tr.msgT / 20); ctx.fillStyle = `rgba(10,6,8,${0.6 * a})`; ctx.fillRect(0, 232, 480, 16); ctx.globalAlpha = a; R.text(ctx, tr.msg, 240, 236, '#f5b53a', { align: 'center' }); ctx.globalAlpha = 1; }
+    if (tr.ready) { ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(120, 90, 240, 26); R.text(ctx, '[' + B.Input.label('evolve') + ']  EVOLVE TO STAGE II', 240, 99, Math.floor(g.t / 24) % 2 ? '#9cf0c4' : '#f5b53a', { align: 'center', outline: true }); }
+    if (tr.faint > 0) { ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(0, 0, 480, 270); R.text(ctx, 'EXHAUSTED', 240, 120, '#ff3a2a', { font: 'font_big', align: 'center', outline: true }); }
+    if (tr.frame < 700 && !tr.ready) R.text(ctx, `${B.Input.label('left')}/${B.Input.label('right')} MOVE   ${B.Input.label('atk')} BITE   ${B.Input.label('block')} BLOCK   ${B.Input.label('feed')} FEED`, 240, 256, '#a8905a', { align: 'center' });
+  };
+})();

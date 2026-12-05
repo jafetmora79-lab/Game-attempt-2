@@ -74,12 +74,12 @@
     startFight(entry) {
       const L = B.Lab; entry = entry || B.LAB.champ[0]; if (!L.canEnter(entry) || this.loadingOpp) return; const def = B.creatures[entry.creature];
       if (!def._loaded && def.lazy) { this.loadingOpp = true; B.Lab.say('Loading opponent...'); R.loadOpponent(def, entry).catch(() => {}).then(() => { this.loadingOpp = false; this.startFight(entry); }); return; }
-      const pre = entry.arena && B.Arena ? B.Arena.use(entry.arena) : Promise.resolve();      // the arena is loaded first: the introduction is staged inside it
+      const pre = Promise.all([entry.arena && B.Arena ? B.Arena.use(entry.arena) : null, R.loadIntroArt(entry)]).catch(() => {});      // the arena is loaded first: the introduction is staged inside it
       if (entry.intro && !(this.introSeen || {})[entry.id]) { this.introSeen = this.introSeen || {}; this.loadingOpp = true; pre.then(() => { this.loadingOpp = false; this.beginIntro(entry); }); return; }
       this.launchFight(entry);
     }
     launchFight(entry) {
-      const d = this.S(), L = B.Lab; this.fightEntry = entry;
+      const d = this.S(), L = B.Lab; this.fightEntry = entry; if (entry.id === 'leech' && B.Tutorial) B.Tutorial.mark(d, 'briefed');
       const go = () => { this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
         this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele(); };
       if (entry.arena && B.Arena) B.Arena.use(entry.arena).then(go); else go();      // an entry with its own arena (data/arenas.js) loads it before the fight starts

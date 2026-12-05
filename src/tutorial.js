@@ -4,9 +4,9 @@
    Nothing is granted and no control is ever disabled: the tutorial only shows prompts. State: save.tut = { on, flags:{}, legacy? }. Old saves get { on:false, legacy:1 }. */
 (function () {
   const B = window.BTK, R = B.Render, K = B.K, U = B.UI, In = B.Input, L = B.Lab, T = B.Tutorial = {};
-  const ORDER = ['opened', 'read', 'hunting', 'moved', 'jumped', 'attacked', 'collected', 'extracted', 'fed', 'evolved', 'invited'];
+  const ORDER = ['opened', 'read', 'hunting', 'moved', 'jumped', 'attacked', 'collected', 'extracted', 'treated', 'fed', 'evolved', 'invited', 'briefed'];
   T.ORDER = ORDER;
-  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; return d.tut; };
+  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
   T.begin = d => { d.tut = { on: true, f: {} }; d.msgs = {}; d.anticipated = 0; };
   T.active = d => { const t = T.ensure(d); return t.on; };
   T.skip = d => { const t = T.ensure(d); t.on = false; t.skipped = 1; B.Save.save(); U.notify('Tutorial skipped. Objectives still guide you.', U.C.dim, null); };
@@ -27,9 +27,11 @@
       case 'attacked': return { where: 'hunt', text: 'A creature is near. BITE with ' + T.prompt('atk') + ', LASH ' + T.prompt('high') + ', LUNGE ' + T.prompt('low') + '. Start with the bite.' };
       case 'collected': return { where: 'hunt', text: 'Defeated creatures drop materials. Walk over them to collect.' };
       case 'extracted': return { where: 'hunt', text: 'Reach the glowing EXTRACTION POINT and press ' + T.prompt('evolve') + ' to bank your materials. Nothing is kept if you fall.' };
+      case 'treated': return { where: 'lab', obj: 'Visit the medical station. Basic recovery is free; complete recovery costs funds.', target: 'medical', text: 'The medical station restores health between hunts and fights. Basic recovery is free and brings health to ' + Math.round(B.LAB.medical.basicFloor * 100) + '%. Nothing is charged unless you choose complete recovery.' };
       case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed', text: 'You choose the feed. Nothing is given automatically.' };
       case 'evolved': return { where: 'lab', obj: null };      // the regular objective already says what the next evolution needs
       case 'invited': return { where: 'lab', obj: 'A message is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' };
+      case 'briefed': return { where: 'lab', obj: 'Enter The Pit from the computer terminal.', target: 'terminal', tab: 'champ', text: 'MARA: "Your specimen is registered. The rules are simple: survive, win, get paid." A knockout means medical treatment before the next deployment; nothing else is taken from you.' };
     }
   };
   const TIPS = ['HEALTH: how much punishment he survives.', 'GROWTH: fills as he eats. It brings evolution closer.', 'FEEDING: hunted materials become growth.'];
@@ -40,6 +42,7 @@
     if (g.state === 'lab') {
       L.stepPower();
       const o = L.ui.open; if (o === 'chamber') { t.openT = (t.openT || 0) + 1; T.mark(d, 'opened'); } else if (t.openT) { if (t.f.opened) T.mark(d, 'read'); t.openT = 0; }
+      if (o === 'medical' && T.cur(d) === 'treated') T.mark(d, 'treated');
       if (L.stage() >= 2) T.mark(d, 'evolved');
     } else if (g.state === 'hunt' && g.hunt) {
       const h = g.hunt, f = h.f; if (!t.f.hunting) T.mark(d, 'hunting'); if (t.hx == null) t.hx = f.x;

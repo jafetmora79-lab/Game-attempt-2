@@ -69,6 +69,7 @@
     }
     const it = entry && entry.intro; if (it) { if (it.art && !R.img[it.art]) R.img[it.art] = await load(it.art); if (it.bg && !R.img[it.bg]) R.img[it.bg] = await load(it.bg); }
   };
+  R.loadIntroArt = async function (entry) { const it = entry && entry.intro; if (it) { if (it.art && !R.img[it.art]) R.img[it.art] = await load(it.art); if (it.bg && !R.img[it.bg]) R.img[it.bg] = await load(it.bg); } };
   R.arena = function (ctx, camX, from, to) {
     if (B.Arena && B.Arena.ready && B.Arena.def) { if (!from) B.Arena.draw(ctx, camX); return; }      // a championship arena (data/arenas.js) is one living world image: no separate foreground layers
     for (let i = from || 0; i < (to == null ? 5 : to); i++) { ctx.drawImage(R.img['L' + LAYERS[i]], -Math.round(camX * PARALLAX[i]), 0); if (i === 0) R.crowd(ctx, camX * PARALLAX[0], Math.floor(performance.now() / 16.667)); }

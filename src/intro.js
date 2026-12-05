@@ -65,7 +65,8 @@
     const [cw, ch] = def.cell, [ax, ay] = def.anchor, fx = V ? 372 : 366, fy = V ? 238 : 240, slide = ease((t - 30) / 60);
     let sheet = def.sheets.idle, fr = Math.floor(t / 7) % def.anims.idle.frames;
     if (V && def.sheets.intro && t < 190) { sheet = def.sheets.intro; fr = t < 60 ? 0 : Math.min(def.anims.intro.frames - 1, Math.floor((t - 60) / 22)); }
-    if (slide > 0 && sheet) { ctx.fillStyle = 'rgba(8,4,6,0.55)'; ctx.fillRect(fx - 78, fy + 1, 156, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = slide; ctx.drawImage(sheet, fr * cw, 0, cw, ch, Math.round(fx - ax + (1 - slide) * 40), fy - ay, cw, ch); ctx.restore(); }
+    if (slide > 0 && sheet) { ctx.fillStyle = 'rgba(8,4,6,0.55)'; ctx.fillRect(fx - 78, fy + 1, 156, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = slide; const flip = def.nativeFacing === 1;      // the creature faces the information panel (left)
+      ctx.translate(Math.round(fx + (1 - slide) * 40), fy); if (flip) ctx.scale(-1, 1); ctx.drawImage(sheet, fr * cw, 0, cw, ch, -ax, -ay, cw, ch); ctx.restore(); }
     const type = (s, t0, cps) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps))), x0 = 16, wrap = (s, w, t0, cps, y, col) => { const L = U.wrapLines(s, w), shown = type(s, t0, cps).length; let used = 0; L.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, y + n * 9, col, { shadow: false }); }); return y + L.length * 9; };
     T(type(it.round, 24, 1.0), x0, 12, '#b09a6a', { shadow: false });
     T(type(it.name, 40, 0.6), x0, 23, '#ffe08a', { font: 'font_big', outline: true });

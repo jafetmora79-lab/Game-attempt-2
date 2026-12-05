@@ -37,7 +37,8 @@ BTK.LAB = {
   // championship ladder. Evolving from stage N needs the opponent of stage N beaten ONCE (d.beaten). Rematches pay prize[1] and never count again.
   // available:false = content not built yet: the entry stays locked, there is no placeholder fight, and any requirement that depends on it says so.
   champ: [
-    { id: 'leech', name: 'THE LEECH', stage: 2, minStage: 2, fee: 0, ratings: { str: 2, def: 1, spd: 4, diff: 1 }, prize: [150, 60], creature: 'leechFirst', available: true, text: 'FAST, HEAVY, HUNGRY' },
+    { id: 'leech', name: 'THE LEECH', stage: 2, minStage: 2, fee: 0, ratings: { str: 2, def: 1, spd: 4, diff: 1 }, prize: [150, 60], creature: 'leechFirst', available: true, text: 'FAST, HEAVY, HUNGRY',
+      intro: { round: 'CHAMPIONSHIP - FIGHT 01', name: 'THE LEECH', sub: 'THE QUALIFIER', stage: true, kind: 'leech', bg: 'assets/ui/intro_bg.png', desc: 'A fast, heavy parasite bred to wear opponents down. Nobody expects the unregistered specimen to last a round.', intel: 'Block its lunge and strike back while it recovers. Keep an eye on your stamina.', abilities: ['Bite', 'Lash', 'Lunge', 'Parasitic Lunge'], style: 'Fast / Heavy' } },
     // FIGHT 02 - THE SPITTER (Stage III, arena: The Corrosion Chamber). Ranged pressure; the Butcher is fight 03 and needs it beaten first (saves that already beat the Butcher keep their access).
     { id: 'spitter', name: 'THE SPITTER', stage: 3, minStage: 3, fee: 0, diff: 2, prize: [210, 75], creature: 'spitter', arena: 'corrosion', available: true, text: 'RANGED, CHEMICAL',
       ratings: { str: 2, def: 2, spd: 2, diff: 2 },

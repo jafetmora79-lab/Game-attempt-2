@@ -375,7 +375,7 @@
     }
     splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 4, y: K.GROUND + 3, w: 8, life: 600, acid: 1 }); if (this.stains.length > 70) this.stains.shift(); } }
     ko(def, att) {
-      def.state = 'ko'; def.setAnim('ko'); def.animT = 0; def.vx = att.facing * 2.4; att.state = 'win'; att.vx = 0;
+      def.state = 'ko'; def.setAnim('ko'); def.animT = 0; def.vx = att.facing * 2.4; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
       this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
     }
     /** best-of-N: after each knockout (or time-out) either the next round starts or the match is decided. cfg.rounds = 1 keeps the old single-round behaviour. */
@@ -391,7 +391,7 @@
       const [a, b] = this.fighters, pa = a.hp / a.stats.hp, pb = b.hp / b.stats.hp;
       const w = Math.abs(pa - pb) < 1e-6 ? -1 : (pa > pb ? 0 : 1);
       this.result = { winner: w, timeout: true }; this.phase = 'ko'; this.koT = 60;
-      if (w >= 0) { this.fighters[w].state = 'win'; this.fighters[w].vx = 0; }
+      if (w >= 0) { this.fighters[w].state = 'win'; this.fighters[w].vx = 0; this.fighters[w].lift = 0; this.fighters[w].moveId = null; }
       this.sfx('bell');
     }
     /** blood thrown off the cleavers (creatures with `drips` + `tips` data): a spray along the swing on the listed frames, a splash where a blade lands, a slow drip at rest */

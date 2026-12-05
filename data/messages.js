@@ -2,7 +2,7 @@
    kind: DIAGNOSTIC / RESEARCH / EVOLUTION / INVITATION / RESULT / LABORATORY. `when(d, L)` is evaluated against the live save.
    To add a future event: append an entry here. Nothing else needs to change. */
 (function () {
-  const B = window.BTK;
+  const B = window.BTK, sectorOpen = id => { const x = (B.SECTORS || []).find(s => s.id === id); return !!(x && x.open); };
   B.MESSAGES = [
     { id: 'diag007', kind: 'DIAGNOSTIC', title: 'SPECIMEN 007 REPORT', col: '#9affc4', when: () => true,
       text: 'SPECIMEN 007. Commercial viability: rejected. Biological stability: unconfirmed. Disposal status: pending. Recorded cell activity does not match the original failure report.' },
@@ -15,6 +15,23 @@
     { id: 'invitePit', kind: 'INVITATION', title: 'CHAMPIONSHIP INVITATION', col: '#ff6a5a', when: (d, L) => { const e = B.LAB.champ[0]; return L.canEnter(e) && !L.beaten(e.id); },
       text: 'Your specimen has been registered for preliminary biological combat. Independent breeders are eligible to compete in The Pit. Win your debut match and prove your specimen belongs in the arena.' },
     { id: 'winDebut', kind: 'RESULT', title: 'DEBUT MATCH RECORDED', col: '#9affc4', when: (d, L) => L.beaten(B.LAB.champ[0].id),
-      text: 'Debut match won. The registry now lists Specimen 007 as an active independent entry. Prize money has been credited to your account.' }
+      text: 'MARA: "Well. That\'s embarrassing. I had money on the worm." Debut match recorded. Specimen 007 is now an active independent entry. Prize money has been credited to your account.' },
+    { id: 'spitterWin', kind: 'RESULT', title: 'CONTENDER STATUS', col: '#9affc4', when: (d, L) => L.beaten('spitter'),
+      text: 'MARA: "Two wins. The registry has stopped calling it a stray." The Spitter is down. Specimen 007 is now listed as a contender.' },
+    { id: 'vossData', kind: 'RESEARCH', title: 'REQUEST FROM DR. VOSS', col: '#ff8a6a', when: d => !!d.lineage && (d.stage || 1) >= 3,
+      text: 'VOSS: "That specimen should not be capable of this level of development. Send me your mutation records." Your reply is already written: the records stay in this laboratory.' },
+    { id: 'butcherWin', kind: 'LABORATORY', title: 'CONTAINMENT CAPACITY APPROACHING LIMIT', col: '#f5b53a', when: (d, L) => L.beaten('butcher') && L.level() < 3,
+      text: 'CONTAINMENT CAPACITY APPROACHING LIMIT. Further biological development requires an upgraded containment facility. The Butcher\'s prize money has been credited.' },
+    { id: 'vesperWin', kind: 'RESULT', title: 'UNNATURAL SELECTION', col: '#ff8a6a', when: (d, L) => L.beaten('vesper'),
+      text: 'Sister Vesper was built, not grown. Championship records trace her forced mutation to Dr. Voss. VOSS: "Adaptation is unpredictable. A champion cannot be left to chance." YOU: "That\'s why yours never learned to adapt."' },
+    // optional research logs: each appears only once its sector is open, so they never reveal places the player cannot reach
+    { id: 'logFeeding', kind: 'RESEARCH', title: 'FEEDING GROUNDS - CONTAINMENT REPORT', col: '#f5b53a', when: () => sectorOpen('S01'),
+      text: 'Discarded organisms continue to survive beyond their projected biological lifespan. Recovery operations have been suspended.' },
+    { id: 'logDrain', kind: 'RESEARCH', title: 'DRAINAGE WORKS - INCIDENT REPORT', col: '#f5b53a', when: () => sectorOpen('S02'),
+      text: 'Biological contamination has spread through the wastewater processing system. Personnel access is restricted.' },
+    { id: 'logCold', kind: 'RESEARCH', title: 'COLD STORAGE - RESEARCH RECORD', col: '#f5b53a', when: () => sectorOpen('S03'),
+      text: 'Reduced metabolic activity has allowed several unstable specimens to survive long-term preservation.' },
+    { id: 'logInfest', kind: 'RESEARCH', title: 'INFESTATION - SECURITY REPORT', col: '#f5b53a', when: () => sectorOpen('S04'),
+      text: 'Containment failure confirmed. The remaining organisms have established an uncontrolled biological population.' }
   ];
 })();

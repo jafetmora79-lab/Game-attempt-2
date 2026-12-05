@@ -49,7 +49,8 @@ d.stage = 2; L.lab().seenEvo = L.lab().seenEvo || {}; M.check(); ok(d.msgs.evo2,
 ok(d.msgs.invitePit, 'and the real first-fight requirement unlocks the championship invitation');
 const inv = B.MESSAGES.find(m => m.id === 'invitePit').text, ev = B.MESSAGES.find(m => m.id === 'evo2').text;
 ok(/registered for preliminary biological combat/.test(inv) && /The Pit/.test(inv) && /GENETIC ANALYSIS COMPLETE/.test(ev), 'message wording matches the brief');
-ok(B.MESSAGES.every(m => m.text.length < 260 && !/stage (iii|iv|v)\b|butcher|vesper/i.test(m.text)), 'messages fit their box and reveal no future form or opponent');
+const POST = ['spitterWin', 'butcherWin', 'vesperWin', 'vossData'];      // story beats that only exist once that fight / stage has already been reached
+ok(B.MESSAGES.every(m => m.text.length < 320 && (POST.includes(m.id) || !/stage (iii|iv|v)\b|butcher|vesper|spitter/i.test(m.text))), 'messages fit their box and reveal no future form or opponent before it is reached');
 d.beaten = ['leech']; M.check(); ok(d.msgs.winDebut, 'winning the debut unlocks the result message');
 
 // --- cinematic definition

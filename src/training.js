@@ -5,7 +5,7 @@
   B.TRAIN = { goal: 80, perKill: 10, feedRate: 0.28, respawn: 100 };
   class Training {
     constructor(def, opts) {
-      this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 1, dmgMul: 1, timer: 999 }; this.bounds = { l: 90, r: 1110 }; this.startGap = 0; this.listeners = {};
+      this.cfg = { infiniteHp: [false], infiniteSt: [false], stMul: 1, dmgMul: 1, timer: 999, aerial: false }; this.bounds = { l: 90, r: 1110 }; this.startGap = 0; this.listeners = {};
       Object.assign(this, { def, biomass: (opts && opts.biomass) || 0, kills: 0, frame: 0, particles: [], pops: [], shakeT: 0, shakeAmp: 0, hitstop: 0, phase: 'fight', msg: '', msgT: 0, ready: false, faint: 0, fed: 0 });
       this.f = new B.Fighter(def, 0, this); this.fighters = [this.f]; this.f.x = 600; this.f.state = 'idle'; this.f.facing = 1; this.f.bio = 0;
       this.org = { x: 760, y: K.GROUND, vx: 0, hp: 10, max: 10, state: 'wander', dir: -1, t: 0, flash: 0, cd: 0, stun: 0, carcass: 0, respawn: 0, wig: 0 };

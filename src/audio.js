@@ -134,6 +134,13 @@
         case 'upgrade': for (let i = 0; i < 4; i++) { this.noise(0.04, 0.3, 1800, i * 0.09, 3); this.tone(120 + i * 30, 100 + i * 30, 0.07, 'square', 0.12, i * 0.09); } this.tone(220, 440, 0.6, 'sawtooth', 0.07, 0.35); this.tone(440, 440, 0.7, 'triangle', 0.1, 0.5); break;
         case 'evoReady': this.beat(0.28); setTimeout(() => this.beat(0.28), 700); this.tone(880, 880, 0.12, 'square', 0.08, 0.5); this.tone(880, 880, 0.12, 'square', 0.08, 0.7); break;
         case 'alarm': for (let i = 0; i < 3; i++) { this.tone(740, 740, 0.16, 'square', 0.12, i * 0.3); this.tone(560, 560, 0.14, 'square', 0.12, i * 0.3 + 0.16); } break;
+        case 'cineDrone': this.swell(7, 0.18, 60, 140, 0, 'sfx', 0.5); this.tone(46, 52, 7, 'sine', 0.12); this.tone(92, 88, 7, 'sine', 0.05); break;
+        case 'cineHit': this.tone(100, 26, 1.6, 'sine', 0.65); this.noise(0.5, 0.7, 700, 0, 0.6); this.swell(2.2, 0.2, 2500, 200, 0.03, 'sfx', 0.05); break;
+        case 'cineRise': this.swell(3.2, 0.3, 120, 2600, 0, 'sfx', 0.95); this.tone(60, 480, 3.2, 'sawtooth', 0.07); break;
+        case 'cineFlash': this.noise(0.03, 0.4, 3800, 0, 4); this.tone(2400, 1200, 0.04, 'square', 0.05); break;
+        case 'cineGlitch': this.noise(0.09, 0.4, 1500 + R() * 3000, 0, 2); this.tone(200 + R() * 800, 90, 0.09, 'square', 0.09); break;
+        case 'cineThunder': this.swell(2.6, 0.4, 700, 90, 0, 'sfx', 0.08); this.tone(70, 30, 1.8, 'sine', 0.3, 0.1); break;
+        case 'cineType': this.tone(1400 + R() * 400, 1400, 0.018, 'square', 0.035); break;
         case 'evoCharge': this.swell(1.9, 0.3, 80, 1100, 0, 'sfx', 0.97); this.tone(55, 330, 1.9, 'sawtooth', 0.09); this.tone(110, 660, 1.9, 'triangle', 0.05); this.beat(0.35); break;
         case 'evoCrackle': this.noise(0.05 + R() * 0.05, 0.3 + R() * 0.2, 2200 + R() * 3500, 0, 3); this.tone(1800 + R() * 1500, 300, 0.05, 'square', 0.05); break;
         case 'evoBurst': this.noise(0.6, 0.8, 1400, 0, 0.6); this.tone(130, 32, 1.0, 'sine', 0.55); this.tone(45, 45, 4.4, 'sine', 0.22, 0.1); this.swell(4.4, 0.22, 180, 1500, 0, 'sfx', 0.7); this.tone(220, 440, 4.2, 'sawtooth', 0.04, 0.1); break;

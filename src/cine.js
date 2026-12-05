@@ -33,6 +33,7 @@
     (sc.layers || []).forEach(l => { if (l.from != null && t < l.from) return; if (l.to != null && t > l.to) return; const a = l.a == null ? 1 : rng(l.a, p); if (a <= 0) return; ctx.globalAlpha = a; this.cineLayer(ctx, l, t, p, c); ctx.globalAlpha = 1; });
     ctx.restore();
     if (sc.top) sc.top(ctx, t, p, this);
+    if (c.def.cinema) C.cinema(ctx, c, sc, t);
     // typed text (screen space): wrapped, centered, fades out at t1
     (sc.text || []).forEach(x => {
       if (t < x.t0) return; const cps = x.cps || 0.9, shown = Math.min(x.s.length, Math.floor((t - x.t0) * cps)), out = x.t1 ? Math.max(0, Math.min(1, (x.t1 - t) / 24)) : 1; if (out <= 0) return;
@@ -43,6 +44,14 @@
     const fi = sc.fadeIn == null ? 24 : sc.fadeIn, fo = sc.fadeOut == null ? 24 : sc.fadeOut, k = Math.max(t < fi ? 1 - t / fi : 0, sc.dur - t < fo ? 1 - (sc.dur - t) / fo : 0);
     if (k > 0) { ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, k) + ')'; ctx.fillRect(0, 0, K.W, K.H); }
     if (c.gt > 40) R.text(ctx, 'ANY KEY  SKIP', 474, 258, 'rgba(160,140,110,0.55)', { align: 'right', shadow: false });
+  };
+  /** film finish: letterbox bars slide in, a stepped vignette, grain, and a rare projector flicker */
+  C.cinema = function (ctx, c, sc, t) {
+    const bar = Math.round(20 * Math.min(1, c.gt / 60) * (sc.noBars ? 0 : 1));
+    for (let i = 0; i < 5; i++) { ctx.strokeStyle = 'rgba(0,0,0,' + (0.05 + i * 0.035).toFixed(3) + ')'; ctx.lineWidth = 8; ctx.strokeRect(4 - i * 8 + 4, 4 - i * 8 + 4, K.W - 8 + i * 16 - 8, K.H - 8 + i * 16 - 8); }
+    for (let i = 0; i < 70; i++) { ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,240,210,0.10)' : 'rgba(0,0,0,0.16)'; ctx.fillRect((Math.random() * K.W) | 0, (Math.random() * K.H) | 0, 1, 1); }
+    if (c.gt % 331 > 326) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, 0, K.W, K.H); }
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, K.W, bar); ctx.fillRect(0, K.H - bar, K.W, bar);
   };
   G.cineLayer = function (ctx, l, t, p, c) {
     if (l.kind === 'img') { const im = C.img(l.src); if (im) ctx.drawImage(im, Math.round(rng(l.x, p)), Math.round(rng(l.y, p)), l.w || im.width, l.h || im.height); }

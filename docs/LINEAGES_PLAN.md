@@ -31,3 +31,5 @@ Cost basis from the ledger: skeleton-v3 custom-rig job 4-13 credits (256x156), t
 | Total if every move is generated | ~1,050 |
 | With mirrored/procedural idle, walk, crouch, block, landing, victory | **~600 to 700** |
 Not affordable alongside Drainage and later stages: generating everything. Recommended: generate only attack, high, low, special, hit and KO per form (about 12 jobs x 8 forms), keep idle, walk, jump, block procedural.
+
+Juggernaut idle retry (2 credits, balance 1,520): the smoke is gone and the anatomy matches, but the whole body rises about 11 px mid-cycle (a float, feet leave the ground), so it is still not usable as an idle. Frames: docs/lineage_jug_idle_try2.png. Total PixelLab spend this feature: 6 credits.

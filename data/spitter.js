@@ -4,7 +4,7 @@
    Projectiles are separate engine effects (src/combat.js spawnProj): `spawn` lists the release frame (seq), the mouth point and the flight of every glob. */
 window.BTK = window.BTK || {};
 BTK.creatures.spitter = {
-  name: 'THE SPITTER', short: 'SPITTER', dir: 'assets/sprites/spitter/', nativeFacing: 1, cell: [220, 132], anchor: [100, 118], lazy: true,
+  name: 'THE SPITTER', short: 'SPITTER', dir: 'assets/sprites/spitter/', nativeFacing: 1, cell: [220, 152], anchor: [100, 118], lazy: true,
   portrait: 'assets/ui/portrait_spitter.png', shadow: 62, bright: 1.08, arena: 'corrosion',
   ai: { aggression: 0, block: 0.1, think: 6 },
   stats: { hp: 88, stamina: 100, bio: 100, bioStart: 45, speed: 1.0, backSpeed: 1.0, jumpV: 5.0, gravity: 0.4, jumpCost: 999, staminaRegen: 0.15, blockDrain: 0.09 },

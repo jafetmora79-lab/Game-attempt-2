@@ -1,6 +1,6 @@
 import sys
 from PIL import Image
-d='assets/sprites/spitter/'; CW,CH=220,132
+d='assets/sprites/spitter/'; CW,CH=220,152
 def sheet(name,frames,out,cols=4,z=1):
     s=Image.open(d+name+'.png'); rows=(len(frames)+cols-1)//cols; W=Image.new('RGBA',(cols*CW,rows*CH),(34,30,34,255))
     for i,f in enumerate(frames):

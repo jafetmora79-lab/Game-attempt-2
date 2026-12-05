@@ -16,6 +16,7 @@ part('head', rect(104, 158, 28, 66) | rect(118, 140, 66, 75))
 part('armF', rect(134, 158, 66, 121)); part('armB', rect(106, 134, 67, 121))
 part('legA', rect(26, 76, 100, 121)); part('legB', rect(76, 120, 98, 121)); part('wing', rect(0, 50, 0, 66) | rect(50, 80, 0, 27))
 part('base', np.ones_like(alpha))
+fl = alpha & (SP[:, :, 0].astype(int) - SP[:, :, 1].astype(int) > 45) & (SP[:, :, 0] < 200); lum = SP[:, :, :3].sum(2); SHADOW = np.median(SP[fl & (lum <= np.percentile(lum[fl], 30))][:, :3], axis=0)   # the sprite's own deep-flesh shadow tone
 L = {k: np.where(m[:, :, None], SP, 0).astype(np.uint8) for k, m in M.items()}
 def backfill(part, depth, shade):
     """REPAINT BEHIND A MOVING PART: part pixels within `depth` px of the body are copied into the body layer from the nearest body pixel (a little darker), so a moved part leaves solid flesh, not a hole."""
@@ -24,8 +25,28 @@ def backfill(part, depth, shade):
     fd, fi = ndi.distance_transform_edt(~flesh, return_indices=True); fill = fill & (fd <= depth + 8)
     ys, xs = np.where(fill); col = SP[fi[0][ys, xs], fi[1][ys, xs], :3].astype(float) * shade; col = np.where(((xs + ys) % 2 == 0)[:, None], col, col * 0.9)
     L['base'][ys, xs, :3] = np.clip(col, 0, 255).astype(np.uint8); L['base'][ys, xs, 3] = 255
-backfill(M['head'] & rect(104, 120, 30, 70), 5, 0.85); backfill(M['armB'] & rect(100, 134, 66, 90), 5, 0.85); backfill(M['armF'] & rect(128, 158, 66, 90), 5, 0.85)
-backfill(M['legA'], 6, 0.75); backfill(M['legB'], 6, 0.75); backfill(M['wing'], 7, 0.85)
+def inpaint(cv, bx, by, K=8, shade=0.8):
+    """REPAINT THE VACATED SPOTS: a pixel inside the resting silhouette that this frame left empty, with drawn body on opposite sides of it (left+right or above+below), is flesh, not air: fill it from the nearest flesh pixel (a little darker)."""
+    occ = cv[:, :, 3] > 0; rest = np.zeros_like(occ); ys, xs = np.where(alpha); ty, tx = ys + OY + by, xs + OX + bx; ok = (ty >= 0) & (ty < CH) & (tx >= 0) & (tx < CW); rest[ty[ok], tx[ok]] = True
+    rest = ndi.binary_closing(rest, np.ones((3, 3)), iterations=2)
+    flesh = occ & (cv[:, :, 0].astype(int) - cv[:, :, 1].astype(int) > 45) & (cv[:, :, 0] < 200)
+    if not flesh.any(): return
+    for _ in range(3):
+        def side(dy, dx):
+            h = np.zeros_like(occ)
+            for k in range(1, K + 1):
+                sh = np.roll(np.roll(occ, k * dy, 0), k * dx, 1)
+                if dy > 0: sh[:k * dy] = False
+                if dy < 0: sh[k * dy:] = False
+                if dx > 0: sh[:, :k * dx] = False
+                if dx < 0: sh[:, k * dx:] = False
+                h |= sh
+            return h
+        L_, R_, U_, D_ = side(0, 1), side(0, -1), side(1, 0), side(-1, 0); hole = rest & ~occ & ((L_ & R_) | (U_ & D_) | (L_.astype(int) + R_ + U_ + D_ >= 3))
+        if not hole.any(): break
+        fd, fi = ndi.distance_transform_edt(~flesh, return_indices=True); hole &= fd <= K + 2
+        ys, xs = np.where(hole); col = cv[fi[0][ys, xs], fi[1][ys, xs], :3].astype(float) * shade
+        cv[ys, xs, :3] = np.clip(col, 0, 255).astype(np.uint8); cv[ys, xs, 3] = 255; occ = cv[:, :, 3] > 0
 def paste(cv, lay, dx, dy):
     ys, xs = np.where(lay[:, :, 3] > 0)
     if not len(ys): return
@@ -52,6 +73,7 @@ def frame(p):
     paste(cv, L['legA'], *g('lA')); paste(cv, L['legB'], *g('lB'))
     hx, hy = p.get('hx', 0) + bx, p.get('hy', 0) + by
     paste(cv, L['armB'], *g('aB')); paste(cv, L['armF'], *g('aF')); paste(cv, L['head'], hx, hy)
+    inpaint(cv, bx, by)
     return cv
 def gait(f, n, sign=1, amp=10, lift=4):
     out = {}

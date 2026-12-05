@@ -5,7 +5,7 @@ import os, json, math, numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); OUT = ROOT + '/assets/sprites/spitter'; os.makedirs(OUT, exist_ok=True)
-SP = np.asarray(Image.open(ROOT + '/assets/source/spitter/spitter_native.png').convert('RGBA')).copy(); H, W = SP.shape[:2]; CW, CH, OX, OY = 220, 132, 8, 6
+SP = np.asarray(Image.open(ROOT + '/assets/source/spitter/spitter_native.png').convert('RGBA')).copy(); H, W = SP.shape[:2]; CW, CH, OX, OY = 220, 152, 8, 6
 yy, xx = np.mgrid[0:H, 0:W]
 def rect(x0, x1, y0, y1): return (xx >= x0) & (xx < x1) & (yy >= y0) & (yy < y1)
 alpha = SP[:, :, 3] > 0
@@ -27,8 +27,6 @@ def backfill(part, depth, shade):
     fd, fi = ndi.distance_transform_edt(~flesh, return_indices=True); fill = fill & (fd <= depth + 8)
     ys, xs = np.where(fill); col = SP[fi[0][ys, xs], fi[1][ys, xs], :3].astype(float) * shade; col = np.where(((xs + ys) % 2 == 0)[:, None], col, col * 0.9)      # flat shaded flesh with a light dither
     L['base'][ys, xs, :3] = np.clip(col, 0, 255).astype(np.uint8); L['base'][ys, xs, 3] = 255
-backfill(HEAD & rect(138, 192, 56, 86), 6, 0.82)
-for k in LEGS: backfill(LEGS[k], 6, 0.72)
 # sacs: yellow pixels of the body (not the acid in the jaw)
 R_, G_, B_ = SP[:, :, 0].astype(int), SP[:, :, 1].astype(int), SP[:, :, 2].astype(int)
 SAC = (R_ > 120) & (G_ > 95) & (B_ < 100) & (G_ > R_ * 0.62) & rect(40, 100, 15, 70) & BASE
@@ -44,6 +42,28 @@ def pulse(a, n):
     elif n < 0:
         rim = SAC & ~ndi.binary_erosion(SAC, structure=np.ones((3, 3), bool)); a[rim] = DARK
     return a
+def inpaint(cv, bx, by, K=8, shade=0.8):
+    """REPAINT THE VACATED SPOTS: a pixel inside the resting silhouette that this frame left empty, with drawn body on opposite sides of it (left+right or above+below), is flesh, not air: fill it from the nearest flesh pixel (a little darker)."""
+    occ = cv[:, :, 3] > 0; rest = np.zeros_like(occ); ys, xs = np.where(alpha); ty, tx = ys + OY + by, xs + OX + bx; ok = (ty >= 0) & (ty < CH) & (tx >= 0) & (tx < CW); rest[ty[ok], tx[ok]] = True
+    rest = ndi.binary_closing(rest, np.ones((3, 3)), iterations=2)
+    flesh = occ & (cv[:, :, 0].astype(int) - cv[:, :, 1].astype(int) > 45) & (cv[:, :, 0] < 200)
+    if not flesh.any(): return
+    for _ in range(3):
+        def side(dy, dx):
+            h = np.zeros_like(occ)
+            for k in range(1, K + 1):
+                sh = np.roll(np.roll(occ, k * dy, 0), k * dx, 1)
+                if dy > 0: sh[:k * dy] = False
+                if dy < 0: sh[k * dy:] = False
+                if dx > 0: sh[:, :k * dx] = False
+                if dx < 0: sh[:, k * dx:] = False
+                h |= sh
+            return h
+        L_, R_, U_, D_ = side(0, 1), side(0, -1), side(1, 0), side(-1, 0); hole = rest & ~occ & ((L_ & R_) | (U_ & D_) | (L_.astype(int) + R_ + U_ + D_ >= 3))
+        if not hole.any(): break
+        fd, fi = ndi.distance_transform_edt(~flesh, return_indices=True); hole &= fd <= K + 2
+        ys, xs = np.where(hole); col = cv[fi[0][ys, xs], fi[1][ys, xs], :3].astype(float) * shade
+        cv[ys, xs, :3] = np.clip(col, 0, 255).astype(np.uint8); cv[ys, xs, 3] = 255; occ = cv[:, :, 3] > 0
 # ---- compose ------------------------------------------------------------------------------------------------------------------------------------
 def paste(cv, lay, dx, dy):
     ys, xs = np.where(lay[:, :, 3] > 0)
@@ -66,6 +86,7 @@ def frame(p):
             if 1 < jt - hb <= 14 and 156 <= x - OX - hx + 0 <= 178:
                 for y in range(hb + 1, jt): cv[y, x] = (150, 34, 40, 255) if y == jt - 1 else (62, 10, 16, 255)
     for lay in (hc, jc): m = lay[:, :, 3] > 0; cv[m] = lay[m]
+    inpaint(cv, bx, by)
     return cv
 # ---- animation tables --------------------------------------------------------------------------------------------------------------------------------
 def gait(f, n, sign=1, amp=8, lift=4):

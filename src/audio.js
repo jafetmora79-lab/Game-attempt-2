@@ -96,7 +96,7 @@
         case 'murmur': this.swell(3, 0.08, 400, 700, 0, 'amb', 0.5); break;
       }
     },
-    play(n) {
+    play(n, a) {
       if (!this.ctx) return; const now = performance.now(); if (now - (this.lastPlay[n] || 0) < 28 && n !== 'step') return; this.lastPlay[n] = now;     // never stack the same sound within one frame
       const R = Math.random;
       switch (n) {
@@ -134,6 +134,13 @@
         case 'upgrade': for (let i = 0; i < 4; i++) { this.noise(0.04, 0.3, 1800, i * 0.09, 3); this.tone(120 + i * 30, 100 + i * 30, 0.07, 'square', 0.12, i * 0.09); } this.tone(220, 440, 0.6, 'sawtooth', 0.07, 0.35); this.tone(440, 440, 0.7, 'triangle', 0.1, 0.5); break;
         case 'evoReady': this.beat(0.28); setTimeout(() => this.beat(0.28), 700); this.tone(880, 880, 0.12, 'square', 0.08, 0.5); this.tone(880, 880, 0.12, 'square', 0.08, 0.7); break;
         case 'alarm': for (let i = 0; i < 3; i++) { this.tone(740, 740, 0.16, 'square', 0.12, i * 0.3); this.tone(560, 560, 0.14, 'square', 0.12, i * 0.3 + 0.16); } break;
+        case 'evoCharge': this.swell(1.9, 0.3, 80, 1100, 0, 'sfx', 0.97); this.tone(55, 330, 1.9, 'sawtooth', 0.09); this.tone(110, 660, 1.9, 'triangle', 0.05); this.beat(0.35); break;
+        case 'evoCrackle': this.noise(0.05 + R() * 0.05, 0.3 + R() * 0.2, 2200 + R() * 3500, 0, 3); this.tone(1800 + R() * 1500, 300, 0.05, 'square', 0.05); break;
+        case 'evoBurst': this.noise(0.6, 0.8, 1400, 0, 0.6); this.tone(130, 32, 1.0, 'sine', 0.55); this.tone(45, 45, 4.4, 'sine', 0.22, 0.1); this.swell(4.4, 0.22, 180, 1500, 0, 'sfx', 0.7); this.tone(220, 440, 4.2, 'sawtooth', 0.04, 0.1); break;
+        case 'evoCrunch': { const k = a || 0; this.noise(0.1, 0.5, 280 + R() * 500, 0, 1.4); this.tone(150, 55, 0.12, 'square', 0.13); this.tone(180 + k * 500, 90 + k * 300, 0.18, 'triangle', 0.08, 0.02); break; }
+        case 'evoClimax': this.tone(95, 24, 1.8, 'sine', 0.7); this.noise(0.8, 0.9, 500, 0, 0.5); this.swell(1.4, 0.35, 4200, 250, 0, 'sfx', 0.08); this.tone(880, 1760, 0.6, 'sine', 0.1, 0.04); break;
+        case 'evoReveal': [220, 277, 330, 440, 554, 659].forEach((f, i) => { this.tone(f, f, 3.4 - i * 0.25, i % 2 ? 'sine' : 'triangle', 0.1, i * 0.16); }); this.tone(55, 55, 3.4, 'sine', 0.2); this.swell(2.2, 0.16, 6000, 1500, 0.1, 'sfx', 0.2); break;
+        case 'evoSparkle': this.tone(1800 + R() * 2400, 2600 + R() * 1600, 0.22, 'sine', 0.045); break;
         case 'evoStart': this.beat(0.35); this.swell(2.4, 0.3, 90, 600, 0, 'sfx', 0.9); this.tone(60, 160, 2.2, 'sawtooth', 0.12); break;
         case 'evolve': this.noise(0.5, 0.8, 600, 0, 0.5); this.tone(50, 30, 1.4, 'sine', 0.5); this.tone(110, 110, 2.4, 'sawtooth', 0.08, 0.1); this.tone(165, 165, 2.4, 'triangle', 0.1, 0.1); this.tone(220, 220, 2.6, 'triangle', 0.11, 0.1); this.tone(330, 330, 2.8, 'sine', 0.1, 0.35); this.tone(495, 495, 3, 'sine', 0.08, 0.6); this.swell(1.6, 0.25, 4000, 600, 0.05, 'sfx', 0.15); break;
         case 'msg': this.tone(1040, 1040, 0.05, 'square', 0.1); this.tone(1560, 1560, 0.07, 'square', 0.08, 0.07); break;
@@ -157,5 +164,5 @@
       }
     }
   };
-  B.sound = n => A.play(n);
+  B.sound = (n, a) => A.play(n, a);
 })();

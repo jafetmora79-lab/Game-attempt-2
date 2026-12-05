@@ -45,7 +45,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
     ctx.fillStyle = `rgba(4,40,24,${0.22 + 0.04 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(r.x + 20, r.y + r.h - 4, r.w - 40, 2);
-    if (evo) { const fr = Math.min(12, Math.floor(evo.t / C.evolveTicks)), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
+    if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
     else { const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, TBASE - ay, cw, ch); }
     ctx.fillStyle = 'rgba(40,200,120,0.14)'; ctx.fillRect(r.x, r.y, r.w, r.h);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
@@ -354,12 +354,54 @@
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx);
   };
+  // ---- EVOLUTION: charge (arcs, heartbeat), morph (helix, light column, a shock ring and a crunch on every frame change, climax flash), reveal (sparkles, chord, title)
+  const EV_PRE = 110, EV_POST = 110;
+  L.newEvo = (from, to, skippable) => ({ t: 0, from, to, pre: EV_PRE, morph: 13 * C.evolveTicks, post: EV_POST, dur: EV_PRE + 13 * C.evolveTicks + EV_POST, skippable });
+  const hash = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+  L.evoStep = function (e) {
+    const t = e.t, m = t - e.pre, TK = C.evolveTicks, R = Math.random;
+    if (t === 0) B.sound('evoCharge');
+    if (t < e.pre) { if (t % Math.max(9, Math.round(40 - t * 0.28)) === 0) B.sound('heartbeat'); if (R() < 0.05 + t / e.pre * 0.22) B.sound('evoCrackle'); }
+    if (t === e.pre) B.sound('evoBurst');
+    if (m >= 0 && m < e.morph && m % TK === 0) B.sound('evoCrunch', m / e.morph);
+    if (m === 7 * TK) B.sound('evoClimax');
+    if (m === e.morph) B.sound('evoReveal');
+    if (m > e.morph && t % 9 === 0 && R() < 0.6) B.sound('evoSparkle');
+  };
+  function evoArc(ctx, x0, y0, x1, y1, seed, a) {
+    ctx.strokeStyle = 'rgba(190,255,235,' + a.toFixed(2) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 0.5, y0 + 0.5);
+    for (let i = 1; i < 8; i++) { const u = i / 8, o = (hash(seed + i) - 0.5) * 18 * Math.sin(u * Math.PI); ctx.lineTo(Math.round(x0 + (x1 - x0) * u + o) + 0.5, Math.round(y0 + (y1 - y0) * u + o * 0.6) + 0.5); }
+    ctx.lineTo(x1 + 0.5, y1 + 0.5); ctx.stroke();
+  }
   L.drawEvolve = function (ctx, g) {
-    const e = g.ev; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); L.drawScene(ctx, g, e); const ph = e.t / e.dur, pulse = Math.sin(ph * Math.PI);
-    ctx.fillStyle = `rgba(10,6,8,${0.35 * (1 - pulse)})`; ctx.fillRect(0, 0, K.W, K.H); glow(ctx, TCX, 120, 120, '156,240,196', 0.25 + 0.35 * pulse); if (ph > 0.55 && ph < 0.62) { ctx.fillStyle = 'rgba(220,255,235,0.35)'; ctx.fillRect(0, 0, K.W, K.H); }
+    const e = g.ev, t = e.t, m = t - e.pre, TK = C.evolveTicks, charge = Math.min(1, t / e.pre), mph = Math.max(0, Math.min(1, m / e.morph)), after = Math.max(0, m - e.morph), climaxAt = 7 * TK;
+    let shake = t < e.pre ? charge * 1.2 : m < e.morph ? 1 + Math.sin(mph * Math.PI) * 1.5 : Math.max(0, 1 - after / 20);
+    if (m >= climaxAt && m < climaxAt + 26) shake += 4 * (1 - (m - climaxAt) / 26);
+    ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); ctx.save(); if (shake > 0.2) ctx.translate(Math.round((hash(t) - 0.5) * 2 * shake), Math.round((hash(t + 99) - 0.5) * 2 * shake));
+    L.drawScene(ctx, g, e);
+    // the room dims toward the tank, then brightens with the transformation
+    const dim = t < e.pre ? 0.15 + 0.3 * charge : Math.max(0, 0.45 - mph * 0.5); ctx.fillStyle = `rgba(6,4,10,${dim.toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H);
+    // CHARGE: arcs jump from the stations into the tank; the glass rim pulses with the heartbeat
+    if (t < e.pre + 20) { const n = Math.floor(1 + charge * 4); ['lab', 'terminal', 'analyzer', 'medical'].forEach((id, i) => { if (i >= n) return; if ((t + i * 5) % 6 > 3) return; const s = ST[id]; evoArc(ctx, Math.round(s.x + s.w / 2), Math.round(s.y + s.h / 2), TCX + Math.round((hash(t + i) - 0.5) * 50), 100 + Math.round(hash(t * 2 + i) * 50), (t >> 1) * 7 + i * 31, 0.35 + 0.5 * charge); }); }
+    glow(ctx, TCX, 120, 70 + 50 * charge, '156,240,196', 0.08 + 0.3 * charge * (0.6 + 0.4 * Math.sin(t * (0.2 + charge * 0.5))));
+    // MORPH: light column, DNA helix orbiting the tank, a ring of light on every frame change
+    if (m >= 0 && m < e.morph + 30) { const col = m < e.morph ? Math.min(1, m / 20) : Math.max(0, 1 - (m - e.morph) / 30), w = 14 + Math.round(8 * Math.sin(t * 0.3));
+      ctx.fillStyle = `rgba(200,255,235,${(0.06 + 0.1 * col).toFixed(3)})`; ctx.fillRect(TCX - w, 10, w * 2, TBASE - 10); ctx.fillStyle = `rgba(220,255,240,${(0.12 * col).toFixed(3)})`; ctx.fillRect(TCX - (w >> 1), 10, w, TBASE - 10);
+      for (let i = 0; i < 26; i++) { const a = t * 0.07 + i * 0.52, rad = 46 + 6 * Math.sin(t * 0.05 + i), x = TCX + Math.cos(a) * rad, y = TBASE - ((t * 1.1 + i * 8) % 150), z = Math.sin(a), strand = i % 2; ctx.fillStyle = strand ? `rgba(120,255,200,${0.5 + 0.4 * z})` : `rgba(255,210,120,${0.5 + 0.4 * z})`; const sz = z > 0 ? 2 : 1; ctx.fillRect(Math.round(x), Math.round(y), sz, sz); if (i % 4 === 0 && z > 0) { ctx.fillStyle = 'rgba(190,255,225,0.25)'; ctx.fillRect(Math.round(TCX - Math.cos(a) * rad), Math.round(y), Math.round(Math.cos(a) * rad * 2), 1); } }
+      const k = (m % TK) / TK; if (m < e.morph) { const rr = 24 + k * 100; ctx.strokeStyle = `rgba(170,255,215,${(0.55 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(TCX, 128, rr, rr * 0.55, 0, 0, 7); ctx.stroke(); } }
+    // CLIMAX: white flash that burns off, rays, a ring that races to the edges
+    if (m >= climaxAt && m < climaxAt + 50) { const u = (m - climaxAt) / 50, f = Math.pow(1 - u, 1.6); ctx.fillStyle = `rgba(235,255,245,${(0.85 * f).toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H);
+      ctx.strokeStyle = `rgba(230,255,240,${(0.6 * (1 - u)).toFixed(2)})`; ctx.lineWidth = 1; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832 + 0.2 * Math.sin(t * 0.02), r0 = 20 + u * 40, r1 = 60 + u * 260; ctx.beginPath(); ctx.moveTo(TCX + Math.cos(a) * r0, 120 + Math.sin(a) * r0 * 0.7); ctx.lineTo(TCX + Math.cos(a) * r1, 120 + Math.sin(a) * r1 * 0.7); ctx.stroke(); }
+      ctx.beginPath(); ctx.ellipse(TCX, 128, 10 + u * 300, 6 + u * 170, 0, 0, 7); ctx.stroke(); }
+    // REVEAL: warm afterglow and sparkles rising from the new body
+    if (m >= e.morph) { const u = Math.min(1, after / 60); glow(ctx, TCX, 120, 110, '255,225,150', 0.16 * (1 - u * 0.4)); for (let i = 0; i < 22; i++) { const px = TCX + (hash(i * 3) - 0.5) * 120, py = TBASE - ((after * (0.5 + hash(i) * 0.9) + i * 17) % 160); if ((after + i * 5) % 18 < 11) { ctx.fillStyle = i % 3 ? 'rgba(255,240,180,0.85)' : 'rgba(170,255,215,0.85)'; ctx.fillRect(Math.round(px), Math.round(py), 1 + (i % 3 === 0 ? 1 : 0), 1 + (i % 3 === 0 ? 1 : 0)); } } }
+    ctx.restore();
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 18); ctx.fillRect(0, 252, K.W, 18);
-    T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to] + '   ' + B.STAGES[e.to].title, 240, 258, TXT, { align: 'center' });
-    T(ctx, ph < 0.35 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : ph < 0.75 ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.', 240, 238, DIM, { align: 'center' }); if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
+    T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true });
+    const line = t < e.pre ? 'THE BODY CHARGES. THE LAB STRAINS TO HOLD IT...' : m < e.morph * 0.4 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : m < e.morph ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.';
+    if (m >= e.morph) { const u = Math.min(1, after / 24); ctx.globalAlpha = u; T(ctx, B.STAGES[e.to].title, 240, 222 - Math.round((1 - u) * 6), TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, 238, AMB, { align: 'center' }); ctx.globalAlpha = 1; }
+    else { T(ctx, line, 240, 238, DIM, { align: 'center' }); }
+    if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
   };
   L.click = function (g, x, y) {
     ui.mx = x; ui.my = y; for (let i = ui.btns.length - 1; i >= 0; i--) { const b = ui.btns[i]; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { if (b.on) b.fn(); else B.sound('ui'); return; } }

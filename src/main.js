@@ -61,14 +61,14 @@
     toTitle() { this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
-      this.ev = { t: 0, from, to: from + 1, dur: 13 * B.LAB.evolveTicks, skippable: seen }; this.state = 'evolve'; L.ui.open = null; B.sound('evoStart'); L.save();
+      this.ev = L.newEvo(from, from + 1, seen); this.state = 'evolve'; L.ui.open = null; L.save();
     }
     finishEvolve() {
-      const L = B.Lab, e = this.ev; L.lab().seenEvo[e.from] = true; L.applyEvolution(e.to); B.sound('evolve'); if (e.from === 1 && B.Tutorial) B.Tutorial.afterEvolve(this);
+      const L = B.Lab, e = this.ev; L.lab().seenEvo[e.from] = true; L.applyEvolution(e.to); if (e.t < e.pre + e.morph) B.sound('evolve'); if (e.from === 1 && B.Tutorial) B.Tutorial.afterEvolve(this);
       const gain = e.to === 2 ? 'NEW: LEAP, CROUCH, HIGH/LOW STRIKES, BLOCK. THE LEECH WAITS AT THE TERMINAL.' : 'EVOLVED TO STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][e.to];
       this.toLab(gain); L.ui.open = 'chamber'; L.ui.tab.chamber = 'status';
     }
-    startEvolve() { this.ev = { t: 0, from: 1, to: 2, dur: 13 * B.LAB.evolveTicks, skippable: true }; this.state = 'evolve'; B.sound('guardbreak'); }   // developer room training chamber only
+    startEvolve() { this.ev = B.Lab.newEvo(1, 2, true); this.state = 'evolve'; }   // developer room training chamber only
     heroDef(stage) { return B.Lab.bred(B.STAGES[Math.max(1, stage)]); }
     /** championship fight: load the opponent on demand, play its introduction once per visit to the lab, then launch */
     startFight(entry) {
@@ -119,7 +119,7 @@
       } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp); if (B.Tutorial) { B.Tutorial.tick(this); B.Tutorial.input(this, inp); }
       } else if (this.state === 'lab') { In.poll(); const Tu = B.Tutorial; if (Tu) { Tu.tick(this); Tu.anticipate(this); Tu.stepAnt(); } B.Lab.stepPower(); if (this.t % 30 === 0 && B.Msgs && !B.Lab.ui.ant) B.Msgs.check();
       } else if (this.state === 'extsum') { In.poll(); this.sum.t++;
-      } else if (this.state === 'evolve') { In.poll(); if (++this.ev.t >= this.ev.dur) this.finishEvolve();
+      } else if (this.state === 'evolve') { In.poll(); B.Lab.evoStep(this.ev); if (++this.ev.t >= this.ev.dur) this.finishEvolve();
       } else if (this.state === 'intro') { In.poll(); this.stepIntro();
       } else if (this.state === 'cine') { In.poll(); this.stepCine(); }
       else if (this.state === 'match') {

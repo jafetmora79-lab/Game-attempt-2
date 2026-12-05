@@ -247,14 +247,15 @@
   R.huntScene = function (ctx, h, t, o) {
     o = o || {}; const lv = h.lv, cam = h.cam, cx = cam.ix, cy = cam.iy, L = R.hunt.layers, P = lv.parallax;
     ctx.fillStyle = '#0c2619'; ctx.fillRect(0, 0, K.W, K.H);
-    if (L[0]) { strip(ctx, R.fFar, P.far, cam, 0); const oy = Math.round(-cam.y * P.far) + R.fFar.height; if (oy < K.H) { ctx.fillStyle = '#0c3326'; ctx.fillRect(0, oy, K.W, K.H - oy); } }
-    if (L[1]) strip(ctx, R.fMid, P.mid, cam, 0);
-    if (L[2]) strip(ctx, R.fRear, P.rear, cam, 0);
+    if (L[0]) { strip(ctx, R.fFar, P.far, cam, 0); const oy = Math.round(-cam.y * P.far) + R.fFar.height; if (oy < K.H) { ctx.fillStyle = '#0c3326'; ctx.fillRect(0, oy, K.W, K.H - oy); } ctx.fillStyle = 'rgba(10,22,20,0.50)'; ctx.fillRect(0, 0, K.W, K.H); }       // distant hall: darker and greyer
+    if (L[1]) { strip(ctx, R.fMid, P.mid, cam, 0); ctx.fillStyle = 'rgba(8,18,16,0.42)'; ctx.fillRect(0, 0, K.W, K.H); }
+    // the painted `rear` strip (valves and pipes attached to nothing) is retired: every pipe now lives on the gameplay plane and connects to something
     if (L[3]) {
       ctx.save(); ctx.translate(-cx, -cy); const g = lv.ground, T = lv.tile, i0 = Math.max(0, Math.floor(cx / T) - 1), i1 = Math.ceil((cx + K.W) / T) + 1;
       // back props + platforms with their supports
-      R.walls(ctx, lv, cx);
+      R.ceilings(ctx, lv, cx); R.walls(ctx, lv, cx);
       lv.walls.forEach(w => { if (w.x1 < cx || w.x0 > cx + K.W) return; const hh = w.rows * 47 + 27; ctx.fillStyle = 'rgba(4,10,8,0.34)'; ctx.fillRect(w.x0, g - hh, w.x1 - w.x0, hh); });   // push the wall back: the plane you walk on reads brighter than the wall behind it
+      R.structure(ctx, lv, h, cx, t);
       Object.keys(lv.entrances || {}).forEach(id => { const en = lv.entrances[id]; if (en.x + 70 < cx || en.x > cx + K.W) return; R.entrance(ctx, lv, en, h.ent[id], t); });
       lv.props.forEach(p => { if (p.layer !== 'back' || p.sample) return; const r = B.activeAtlas.rects.props[p.s]; if (p.x + r[2] < cx - 4 || p.x > cx + K.W + 4) return; spr(ctx, 'props', p.s, p.x, p.y != null ? p.y : g - r[3]); });
       h.brk.forEach(b => { const r = B.activeAtlas.rects.props[b.s]; if (b.x + r[2] < cx - 4 || b.x > cx + K.W + 4) return;
@@ -277,7 +278,9 @@
         spr(ctx, 'props', p.s, p.x, py);
         if (done) { ctx.fillStyle = 'rgba(6,14,10,0.62)'; ctx.fillRect(p.x + 3, py + 8, r[2] - 6, r[3] - 14); }
         else { const mx = Math.round(p.x + r[2] / 2), my = py - 14 + Math.round(Math.sin(t * 0.1 + p.x) * 2); ctx.fillStyle = '#0c0608'; ctx.fillRect(mx - 8, my - 1, 16, 12); ctx.fillStyle = '#9cf0c4'; ctx.fillRect(mx - 7, my, 14, 10); R.text(ctx, 'F', mx, my + 1, '#0c0608', { align: 'center' }); ctx.fillStyle = '#9cf0c4'; ctx.fillRect(mx - 1, my + 11, 2, 2); } });
+      R.exits(ctx, lv, h, cx, t);
       if (!h.gateOpen) { for (let y = 0; y < 80; y += 20) spr(ctx, 'terrain', 16, lv.solids[0].x - 8, g - 27 - y); }
+      R.gate(ctx, lv, h, t);
       (o.world || []).forEach(fn => fn(ctx));
       lv.props.forEach(p => { if (p.layer === 'front') { const r = B.activeAtlas.rects.props[p.s]; spr(ctx, 'props', p.s, p.x, p.y); } });
       ctx.restore();
@@ -323,7 +326,7 @@
   R.huntAtmos = function (ctx, h, t) {
     const lv = h.lv;
     lv.props.forEach((p, i) => {
-      if (p.s === 8 || p.s === 9 || p.s === 10) { const r = B.activeAtlas.rects.props[p.s], cx = p.x + r[2] / 2, cy = (p.y != null ? p.y : lv.ground - r[3]) + r[3] / 2; const fl = 0.07 + 0.04 * Math.sin(t * 0.09 + i * 2) + (((t + i * 53) % 233) < 4 ? -0.06 : 0);
+      if (p.s === 7 || p.s === 8) { const r = B.activeAtlas.rects.props[p.s], cx = p.x + r[2] / 2, cy = (p.y != null ? p.y : lv.ground - r[3]) + r[3] / 2; const fl = 0.07 + 0.04 * Math.sin(t * 0.09 + i * 2) + (((t + i * 53) % 233) < 4 ? -0.06 : 0);
         ctx.fillStyle = `rgba(255,70,40,${Math.max(0, fl)})`; ctx.fillRect(cx - 12, cy - 10, 24, 20); ctx.fillRect(cx - 20, cy - 14, 40, 28); }
     });
   };
@@ -341,6 +344,45 @@
     return (seg._cv = cv);
   };
   R.walls = function (ctx, lv, cx) { lv.walls.forEach(seg => { if (seg.x1 < cx || seg.x0 > cx + K.W) return; const cv = wallCanvas(seg); ctx.drawImage(cv, seg.x0, lv.ground - cv.height); }); };
+  // ---------------------------------------------------------------- architecture: ceilings, columns, doorways, pipes, exits
+  const stackV = (ctx, kind, id, x, y0, y1, step) => { const r = B.activeAtlas.rects[kind][id]; ctx.save(); ctx.beginPath(); ctx.rect(x - 1, y0, r[2] + 2, y1 - y0); ctx.clip(); for (let y = y1 - r[3]; y > y0 - r[3]; y -= (step || r[3] - 2)) spr(ctx, kind, id, x, y); ctx.restore(); };
+  const tileH = (ctx, id, x0, x1, y) => { const r = B.activeAtlas.rects.props[id]; ctx.save(); ctx.beginPath(); ctx.rect(x0, y - 1, x1 - x0, r[3] + 2); ctx.clip(); for (let x = x0; x < x1; x += r[2] - 6) spr(ctx, 'props', id, x, y); ctx.restore(); };
+  R.ceilings = function (ctx, lv, cx) {
+    lv.rooms.forEach(r => { if (r.x1 < cx || r.x0 > cx + K.W) return; const w = r.x1 - r.x0, y0 = -140;
+      ctx.fillStyle = '#0b0807'; ctx.fillRect(r.x0, y0, w, r.ceil - y0);
+      for (let x = r.x0 + 10; x < r.x1; x += 64) { ctx.fillStyle = '#17100c'; ctx.fillRect(x, y0, 7, r.ceil - y0); ctx.fillStyle = '#26180f'; ctx.fillRect(x, y0, 1, r.ceil - y0); }
+      ctx.fillStyle = '#2a190f'; ctx.fillRect(r.x0, r.ceil - 5, w, 3); ctx.fillStyle = '#5a3a1e'; ctx.fillRect(r.x0, r.ceil - 6, w, 1); ctx.fillStyle = '#0a0605'; ctx.fillRect(r.x0, r.ceil - 2, w, 2);       // girder lip
+      for (let x = r.x0 + 12; x < r.x1; x += 24) { ctx.fillStyle = '#6a4a2a'; ctx.fillRect(x, r.ceil - 4, 1, 1); } });
+  };
+  R.structure = function (ctx, lv, h, cx, t) {
+    const g = lv.ground, rm = x => lv.rooms.find(r => x >= r.x0 && x < r.x1) || lv.rooms[lv.rooms.length - 1], cy = Math.round(h.cam.y);
+    // pipes: horizontal runs and risers, with joint collars where they meet
+    lv.pipes.forEach(q => { if (q.x1 < cx || q.x0 > cx + K.W) return; tileH(ctx, 13, q.x0, q.x1, q.y); ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.fillRect(q.x0, q.y + 23, q.x1 - q.x0, 2); });
+    lv.risers.forEach(q => { if (q.x + 19 < cx || q.x > cx + K.W) return; stackV(ctx, 'props', 19, q.x, q.y0, q.y1, 36); ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(q.x + 19, q.y0, 2, q.y1 - q.y0); });
+    // columns: braced full-height supports from the floor to the ceiling of the room they stand in
+    lv.columns.forEach(x => { if (x + 20 < cx || x - 20 > cx + K.W) return; const top = Math.min(rm(x - 2).ceil, rm(x + 2).ceil); stackV(ctx, 'terrain', 26, x - 16, top, g, 41); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x + 17, top, 3, g - top); });
+    // doorways: a real opening in the wall: dark room beyond, posts, hazard lintel, the door leaf retracted into the lintel, emergency lamps beside it
+    lv.doorways.forEach(d => { if (d.x + 60 < cx || d.x - 60 > cx + K.W) return; const x = d.x, ow = 52, top = g - 72;
+      ctx.fillStyle = '#050d09'; ctx.fillRect(x - ow / 2, top, ow, 72); ctx.fillStyle = 'rgba(156,240,196,0.05)'; ctx.fillRect(x - ow / 2, top, ow, 72); ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - ow / 2, g - 3, ow, 3);
+      ctx.save(); ctx.beginPath(); ctx.rect(x - ow / 2, top, ow, 72); ctx.clip(); spr(ctx, 'props', 3, x - 25, top - (d.damaged ? 46 : 52)); ctx.restore();
+      stackV(ctx, 'terrain', 24, x - ow / 2 - 20, top, g, 40); stackV(ctx, 'terrain', 24, x + ow / 2, top, g, 40);
+      spr(ctx, 'props', 12, x - 30, top - 19); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(x - 30, top, 61, 2);
+      const blink = Math.floor(t / 14) % 2; ctx.fillStyle = d.damaged ? (blink ? '#ff3a2a' : '#5a1410') : '#f5b53a'; ctx.fillRect(x - 3, top - 24, 6, 3);
+      if (d.damaged) { spr(ctx, 'props', 29, x - 18, g - 16); spr(ctx, 'props', 31, x + 6, top - 12); }
+      if (d.gantry) { const gt = g - 84, gt0 = gt - 66; ctx.fillStyle = '#050d09'; ctx.fillRect(x - ow / 2, gt0, ow, 66); ctx.fillStyle = 'rgba(156,240,196,0.05)'; ctx.fillRect(x - ow / 2, gt0, ow, 66); spr(ctx, 'props', 12, x - 30, gt0 - 19); stackV(ctx, 'terrain', 24, x - ow / 2 - 20, gt0, gt - 2, 40); stackV(ctx, 'terrain', 24, x + ow / 2, gt0, gt - 2, 40); } });
+  };
+  /** the blast gate between the research chamber and the deep annex: frame, lintel, a light that is red while it is locked and green once open */
+  R.gate = function (ctx, lv, h, t) {
+    const g = lv.ground, x = lv.solids[0].x + 7, top = g - 84; stackV(ctx, 'terrain', 24, x - 30, top, g, 40); stackV(ctx, 'terrain', 24, x + 10, top, g, 40); spr(ctx, 'props', 12, x - 30, top - 19);
+    ctx.fillStyle = h.gateOpen ? '#7affb0' : (Math.floor(t / 20) % 2 ? '#ff3a2a' : '#6a1410'); ctx.fillRect(x - 4, top - 6, 8, 3); if (h.gateOpen) { ctx.fillStyle = 'rgba(122,255,176,0.10)'; ctx.fillRect(x - 12, top, 24, g - top); }
+  };
+  /** extraction bays: a lit doorway with an EXIT sign and green chevrons on the floor that lead toward it */
+  R.exits = function (ctx, lv, h, cx, t) {
+    const g = lv.ground; lv.props.forEach(p => { if (!p.extract) return; const r = B.activeAtlas.rects.props[p.s], mx = p.x + r[2] / 2; if (mx + 90 < cx || mx - 90 > cx + K.W) return; const pul = 0.5 + 0.5 * Math.sin(t * 0.08);
+      ctx.fillStyle = 'rgba(122,255,176,' + (0.05 + 0.05 * pul).toFixed(3) + ')'; ctx.fillRect(p.x - 6, g - r[3] - 4, r[2] + 12, r[3] + 4);
+      ctx.fillStyle = '#0c0608'; ctx.fillRect(mx - 20, g - r[3] - 34, 40, 11); ctx.fillStyle = 'rgba(122,255,176,' + (0.7 + 0.3 * pul).toFixed(2) + ')'; ctx.fillRect(mx - 19, g - r[3] - 33, 38, 9); R.text(ctx, 'EXIT', mx, g - r[3] - 32, '#0c2a18', { align: 'center', shadow: false });
+      for (let k = 0; k < 4; k++) for (const side of [-1, 1]) { const dx = side * (28 + k * 12), on = ((Math.floor(t / 8) + k) % 4) === 0, a = on ? 0.95 : 0.35, x = mx + dx; ctx.fillStyle = 'rgba(122,255,176,' + a + ')'; ctx.fillRect(x - side * 1, g + 6, 2, 1); ctx.fillRect(x, g + 5, 2, 1); ctx.fillRect(x + side * 1, g + 4, 2, 1); ctx.fillRect(x, g + 3, 2, 1); ctx.fillRect(x - side * 1, g + 2, 2, 1); } });
+  };
   /** doors slide up, vents rattle then drop their grate, nests swell and burst, tanks glow, crack and shatter */
   R.entrance = function (ctx, lv, en, E, t) {
     const g = lv.ground, warn = E.state === 'warn', k = E.t, P = (kind, id) => B.activeAtlas.rects[kind][id];

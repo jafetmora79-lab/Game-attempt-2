@@ -11,18 +11,30 @@ BTK.feedingLevel = {
   art: { dir: 'assets/feeding', atlas: 'feedingAtlas', layers: ['layer1_far', 'layer2_mid', 'layer3_rear', 'layer5_fg'] }, hazards: [], contracts: ['popctl', 'armor', 'predator', 'breach'],
   // scroll factors; world (everything you can stand on, every door, wall, ladder) is always 1.0
   parallax: { far: 0.15, mid: 0.35, rear: 0.65, world: 1.0, fg: 1.10 },
-  zones: [{ name: 'ENTRY CONTAINMENT', x0: 0, x1: 420, safe: true }, { name: 'FEEDING CHAMBER', x0: 420, x1: 900 }, { name: 'MAINTENANCE CORRIDORS', x0: 900, x1: 1500 }, { name: 'BREACHED CONTAINMENT', x0: 1500, x1: 1920 }, { name: 'DEEP CONTAINMENT', x0: 1920, x1: 2880, deep: true }],
+  zones: [{ name: 'ENTRY CONTAINMENT', x0: 0, x1: 420, safe: true }, { name: 'FEEDING CHAMBER', x0: 420, x1: 900 }, { name: 'MAINTENANCE CORRIDORS', x0: 900, x1: 1500 }, { name: 'RESEARCH CHAMBER', x0: 1500, x1: 1920 }, { name: 'DEEP RESEARCH ANNEX', x0: 1920, x1: 2880, deep: true }],
   floorVariants: { 6: 4, 15: 2, 16: 3, 21: 5, 22: 6, 27: 4, 33: 3, 40: 7, 41: 8, 47: 2, 52: 4, 56: 3, 60: 5, 63: 6, 70: 4, 76: 2, 77: 3, 85: 7, 90: 4 },
   // structural wall band behind the fighters: panels tiled from terrain ids, rows high, a cornice on top and pilasters between bays. style picks the panel set.
   walls: [
-    { x0: 0, x1: 420, rows: 2, style: 'clean' }, { x0: 420, x1: 900, rows: 2, style: 'chamber' }, { x0: 900, x1: 1500, rows: 3, style: 'pipes' },
-    { x0: 1500, x1: 1650, rows: 2, style: 'damaged' }, { x0: 1700, x1: 1900, rows: 2, style: 'damaged' }, { x0: 1920, x1: 2880, rows: 3, style: 'deep' }
+    { x0: 0, x1: 420, rows: 3, style: 'clean' }, { x0: 420, x1: 900, rows: 2, style: 'chamber' }, { x0: 900, x1: 1500, rows: 4, style: 'pipes' },
+    { x0: 1500, x1: 1650, rows: 3, style: 'damaged' }, { x0: 1700, x1: 1920, rows: 3, style: 'damaged' }, { x0: 1920, x1: 2880, rows: 3, style: 'deep' }
   ],
+  // ARCHITECTURE (docs/FEEDING_GROUNDS_LAYOUT.md). ceil = underside of the ceiling slab. Hall rooms are double height: wall to y=115, open gallery above to a ceiling at y=24.
+  rooms: [
+    { id: 'entry', name: 'ENTRY CONTAINMENT', x0: 0, x1: 420, ceil: 68 }, { id: 'feeding', name: 'FEEDING CHAMBER', x0: 420, x1: 900, ceil: 24, hall: true },
+    { id: 'maint', name: 'MAINTENANCE CORRIDOR', x0: 900, x1: 1500, ceil: 21 }, { id: 'research', name: 'RESEARCH CHAMBER', x0: 1500, x1: 1920, ceil: 68 }, { id: 'deep', name: 'DEEP RESEARCH ANNEX', x0: 1920, x1: 2880, ceil: 68 }
+  ],
+  // full-height structural columns: room boundaries and bays inside the hall
+  columns: [420, 590, 790, 900, 1500, 1910, 2400],
+  // doorways cut into the wall at floor level (72 px clear). gantry: a second opening at deck height so the catwalk passes between rooms. damaged: bent door and blood.
+  doorways: [{ x: 420 }, { x: 900, gantry: 152 }, { x: 1500, damaged: true }, { x: 2400 }],
+  // pipe runs: horizontal p13 tiles between x0 and x1 at y (top); risers p19 stacked from y0 to y1. Every run ends on a column, wall edge, deck or machine.
+  pipes: [{ x0: 0, x1: 420, y: 70 }, { x0: 420, x1: 900, y: 26 }, { x0: 900, x1: 1500, y: 23 }, { x0: 900, x1: 1500, y: 60 }, { x0: 1500, x1: 1650, y: 70 }, { x0: 1700, x1: 1920, y: 70 }, { x0: 1920, x1: 2880, y: 70 }],
+  risers: [{ x: 466, y0: 40, y1: 160 }, { x: 624, y0: 40, y1: 160 }, { x: 960, y0: 46, y1: 62 }, { x: 1180, y0: 46, y1: 62 }, { x: 1400, y0: 46, y1: 62 }, { x: 1000, y0: 80, y1: 152 }, { x: 1262, y0: 80, y1: 152 }],
   // one-way decks: x, sprite (18 long 141w, 19 medium 93w, 20 short 36w), h = deck top above the floor
   platforms: [
     { id: 'p1', x: 640, sprite: 19, h: 28 }, { id: 'p2', x: 731, sprite: 20, h: 56 },
     { id: 'c1', x: 775, sprite: 18, h: 84 }, { id: 'c2', x: 914, sprite: 18, h: 84 }, { id: 'c3', x: 1053, sprite: 18, h: 84 }, { id: 'c4', x: 1192, sprite: 18, h: 84 },
-    { id: 'm1', x: 1078, sprite: 19, h: 140, base: 'c3' },                       // mezzanine: ladder only
+    { id: 'm1', x: 1078, sprite: 19, h: 132, base: 'c3' },                       // mezzanine: ladder only
     { id: 'p3', x: 1420, sprite: 19, h: 28 }, { id: 'p4', x: 1560, sprite: 19, h: 28 }, { id: 'p5', x: 1651, sprite: 20, h: 56 },
     // deep containment
     { id: 'd1', x: 2050, sprite: 19, h: 28 }, { id: 'd2', x: 2141, sprite: 20, h: 56 }, { id: 'd3', x: 2190, sprite: 18, h: 84 }, { id: 'd4', x: 2339, sprite: 18, h: 84 },
@@ -41,24 +53,34 @@ BTK.feedingLevel = {
   },
   // things the player can smash for a little material: x, s = prop sprite, loot = [[kind, chance]], hp = bites
   breakables: [
-    { id: 'b1', s: 4, x: 910, hp: 2, loot: [['biomass', 1], ['bone', 0.4]], name: 'WASTE CONTAINER' }, { id: 'b2', s: 5, x: 585, hp: 2, loot: [['biomass', 1]], name: 'CRATE' },
+    { id: 'b1', s: 4, x: 930, hp: 2, loot: [['biomass', 1], ['bone', 0.4]], name: 'WASTE CONTAINER' }, { id: 'b2', s: 5, x: 585, hp: 2, loot: [['biomass', 1]], name: 'CRATE' },
     { id: 'b3', s: 5, x: 1380, hp: 2, loot: [['biomass', 1], ['muscle', 0.35]], name: 'CRATE' }, { id: 'b4', s: 1, x: 1507, hp: 3, loot: [['muscle', 1], ['neural', 0.5]], name: 'BROKEN TANK' },
     { id: 'b5', s: 5, x: 2488, hp: 2, loot: [['bone', 1], ['neural', 0.4]], name: 'CRATE' }
   ],
   // art-only props (never block). layer 'back' sits behind the fighters, 'front' in front. y omitted = standing on the floor
   props: [
-    // A: entry containment
-    { s: 2, x: 20, layer: 'back', note: 'laboratory door' }, { s: 6, x: 175, layer: 'back', extract: 'X0' }, { s: 11, x: 105, y: 150, layer: 'back' }, { s: 8, x: 262, y: 134, layer: 'back' }, { s: 13, x: 310, y: 146, layer: 'back' }, { s: 12, x: 350, y: 132, layer: 'back' },
-    // B: feeding chamber
-    { s: 0, x: 430, layer: 'back', sample: 'S1' }, { s: 7, x: 600, y: 128, layer: 'back' }, { s: 12, x: 700, y: 128, layer: 'back' }, { s: 10, x: 780, y: 100, layer: 'back' }, { s: 9, x: 560, y: 140, layer: 'back' },
-    // C: maintenance corridors
-    { s: 13, x: 920, y: 98, layer: 'back' }, { s: 18, x: 1010, y: 100, layer: 'back' }, { s: 10, x: 1260, y: 100, layer: 'back' }, { s: 0, x: 1120, y: 13, layer: 'back', sample: 'S2' }, { s: 8, x: 1040, y: 100, layer: 'back' }, { s: 8, x: 1370, y: 134, layer: 'back' }, { s: 16, x: 1430, y: 110, layer: 'back' },
-    // D: breached containment
-    { s: 7, x: 1520, y: 128, layer: 'back' }, { s: 7, x: 1690, y: 120, layer: 'back' }, { s: 29, x: 1520, y: 224, layer: 'back' }, { s: 30, x: 1625, y: 224, layer: 'back' }, { s: 2, x: 1790, layer: 'back', extract: 'X1' },
-    // E: deep containment
-    { s: 1, x: 1995, layer: 'back', sample: 'S3' }, { s: 7, x: 2000, y: 120, layer: 'back' }, { s: 0, x: 2420, y: 69, layer: 'back', sample: 'S4' }, { s: 7, x: 2230, y: 100, layer: 'back' }, { s: 7, x: 2600, y: 120, layer: 'back' }, { s: 31, x: 2400, layer: 'back' }, { s: 2, x: 2790, layer: 'back', extract: 'X2' }
+    // ENTRY CONTAINMENT: security airlock, signage, access terminal, exfil airlock. at: floor | wall | ceil | deck:ID | chain
+    { s: 2, x: 20, at: 'floor', layer: 'back', note: 'laboratory airlock' }, { s: 12, x: 33, y: 146, at: 'wall', layer: 'back', note: 'hazard lintel' },
+    { s: 11, x: 116, y: 108, at: 'wall', layer: 'back' }, { s: 2, x: 156, at: 'floor', layer: 'back', extract: 'X0' }, { s: 12, x: 169, y: 146, at: 'wall', layer: 'back' },
+    { s: 6, x: 262, at: 'floor', layer: 'back', note: 'access terminal' }, { s: 11, x: 340, y: 108, at: 'wall', layer: 'back' },
+    { s: 25, x: 104, y: 68, at: 'ceil', layer: 'back' }, { s: 8, x: 97, y: 126, at: 'chain', layer: 'back' }, { s: 25, x: 300, y: 68, at: 'ceil', layer: 'back' }, { s: 8, x: 293, y: 126, at: 'chain', layer: 'back' },
+    { s: 7, x: 384, y: 118, at: 'wall', layer: 'back' }, { s: 21, x: 230, y: 71, at: 'pipe', layer: 'back' },
+    // FEEDING CHAMBER: tanks fed by pipes from the ceiling, crane rail, pens, a fan in the wall
+    { s: 27, x: 480, y: 24, at: 'ceil', layer: 'back', note: 'feed crane rail' }, { s: 0, x: 452, at: 'floor', layer: 'back', sample: 'S1' }, { s: 0, x: 608, at: 'floor', layer: 'back' },
+    { s: 7, x: 500, y: 122, at: 'wall', layer: 'back' }, { s: 10, x: 722, y: 118, at: 'wall', layer: 'back' }, { s: 28, x: 835, at: 'floor', layer: 'back', note: 'blood at the pen door' }, { s: 31, x: 828, y: 118, at: 'wall', layer: 'back' },
+    // MAINTENANCE CORRIDOR: vents, fan, valves on the risers, cables, mezzanine sample tank
+    { s: 8, x: 925, y: 112, at: 'wall', layer: 'back' }, { s: 20, x: 991, y: 104, at: 'pipe', layer: 'back' }, { s: 9, x: 1380, y: 96, at: 'wall', layer: 'back' }, { s: 10, x: 1215, y: 96, at: 'wall', layer: 'back' },
+    { s: 7, x: 1322, y: 108, at: 'wall', layer: 'back' }, { s: 24, x: 1290, y: 21, at: 'ceil', layer: 'back' }, { s: 0, x: 1120, y: 21, at: 'deck:m1', layer: 'back', sample: 'S2' }, { s: 20, x: 1253, y: 104, at: 'pipe', layer: 'back' },
+    // RESEARCH CHAMBER: abandoned terminals, emergency light, cables, blood at the damaged door, extraction bay
+    { s: 6, x: 1430, y: 161, at: 'deck:p3', layer: 'back', note: 'abandoned terminal' }, { s: 6, x: 1590, y: 161, at: 'deck:p4', layer: 'back', note: 'abandoned terminal' }, { s: 30, x: 1488, at: 'floor', layer: 'back' },
+    { s: 7, x: 1536, y: 104, at: 'wall', layer: 'back' }, { s: 24, x: 1710, y: 68, at: 'ceil', layer: 'back' }, { s: 7, x: 1760, y: 104, at: 'wall', layer: 'back' },
+    { s: 2, x: 1790, at: 'floor', layer: 'back', extract: 'X1' }, { s: 12, x: 1803, y: 146, at: 'wall', layer: 'back' },
+    // DEEP RESEARCH ANNEX
+    { s: 1, x: 1995, at: 'floor', layer: 'back', sample: 'S3' }, { s: 7, x: 2072, y: 110, at: 'wall', layer: 'back' }, { s: 6, x: 2075, y: 161, at: 'deck:d1', layer: 'back', note: 'abandoned terminal' }, { s: 10, x: 2200, y: 96, at: 'wall', layer: 'back' },
+    { s: 0, x: 2420, y: 69, at: 'deck:d4', layer: 'back', sample: 'S4' }, { s: 24, x: 2100, y: 68, at: 'ceil', layer: 'back' }, { s: 28, x: 2440, at: 'floor', layer: 'back' }, { s: 30, x: 2528, at: 'floor', layer: 'back' },
+    { s: 7, x: 2512, y: 110, at: 'wall', layer: 'back' }, { s: 7, x: 2680, y: 110, at: 'wall', layer: 'back' }, { s: 11, x: 2640, y: 100, at: 'wall', layer: 'back' }, { s: 2, x: 2790, at: 'floor', layer: 'back', extract: 'X2' }, { s: 12, x: 2803, y: 146, at: 'wall', layer: 'back' }
   ],
-  railings: [],
+  railings: [{ s: 36, x: 775, y: -107 }, { s: 36, x: 914, y: -107 }, { s: 36, x: 1053, y: -107 }, { s: 36, x: 1192, y: -107 }, { s: 39, x: 1078, y: -155 }, { s: 36, x: 2190, y: -107 }, { s: 36, x: 2339, y: -107 }],
   // encounters: triggered by walking into the section. [entrance, type, delay ticks, variant]. Mixed on purpose: a Stage I hunter is never faced by more than one Skitter at a time early on.
   waves: [
     { id: 1, name: 'FEEDING CHAMBER - PREY', x: 450, spawns: [['A1', 'crawler', 0], ['A1', 'crawler', 70], ['V1', 'skitter', 170], ['A2', 'crawler', 210], ['A2', 'crawler', 290]] },
@@ -69,7 +91,7 @@ BTK.feedingLevel = {
   gateAfter: 2,                                   // clearing this encounter (index) opens the deep gate
   // optional harvest sites: hold the feed key beside a tank; each gives one sample per hunt
   samples: { S1: 'muscle', S2: 'neural', S3: 'muscle', S4: 'rare' },
-  steam: [{ x: 410, y: 130 }, { x: 905, y: 98 }, { x: 1335, y: 90 }, { x: 1712, y: 140 }, { x: 2398, y: 100 }],
+  steam: [{ x: 230, y: 94 }, { x: 1000, y: 84 }, { x: 1262, y: 84 }, { x: 1648, y: 94 }, { x: 2398, y: 134 }],
   start: { x: 120 }, extract: [{ id: 'X0', x: 200 }, { id: 'X1', x: 1834 }, { id: 'X2', x: 2834 }],
   // sector registry fields (see data/sectors.js)
   sector: { n: 1, minStage: 1, difficulty: 1, enemies: ['crawler', 'shellback', 'skitter'], resources: ['biomass', 'muscle', 'bone', 'neural', 'rare'] }

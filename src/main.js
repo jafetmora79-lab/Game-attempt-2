@@ -92,6 +92,8 @@
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
+      this.newRecord = false; if (st.combo >= 2 && st.combo > (d.bestCombo || 0)) { d.bestCombo = st.combo; this.newRecord = true; }      // personal record kept in the save (default 0 for old saves)
+      d.bestHit = Math.max(d.bestHit || 0, Math.round(st.comboDmg || 0));
       B.Save.save(); B.sound(won ? 'victory' : 'defeat');
     }
     newMatch(opts) {

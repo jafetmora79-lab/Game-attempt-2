@@ -453,15 +453,18 @@
       U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Sectors 02-04: sealed', x0 + 24, y + 5, UC.mute); T(ctx, 'Drainage, Cold Storage, Infestation.', x0 + 24, y + 17, UC.mute, { shadow: false });
       if (hp < 0.5) { ctx.drawImage(U.icon('heart'), x0 + w - 110, y + 5); T(ctx, 'Wounded: heal first', x0 + w - 96, y + 7, UC.red, { shadow: false }); }
     } else if (tab === 'champ') {
-      L.champEntries().forEach(e => {
-        const ok = L.canEnter(e), won = L.beaten(e.id), nm = e.name.split(' ').map(cap1).join(' ').replace('The ', 'The '), why = L.why(e);
-        if (!e.available || (!ok && !won)) { U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, nm, x0 + 28, y + 3, UC.mute); T(ctx, e.available ? why + '.' : 'Not built yet. Stage ' + ROMAN[e.stage] + ' milestone.', x0 + 28, y + 14, UC.mute, { shadow: false }); y += 27; return; }
+      const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
+      slots.merged = 0; slots.forEach((e, idx) => {
+        const ok = !e.future && L.canEnter(e), won = !e.future && L.beaten(e.id), num = 'FIGHT 0' + (idx + 1), cls = e.future || !e.available || (!won && !ok && idx > nextIdx), nm = cls ? 'CLASSIFIED' : e.name.split(' ').map(cap1).join(' '), why = cls ? '' : L.why(e);
+        if (won && idx < nextIdx) { U.inset(ctx, x0, y, w, 22, '#1a1412'); ctx.drawImage(U.icon('check'), x0 + 8, y + 7); T(ctx, num + '  ' + nm, x0 + 24, y + 3, UC.txt); T(ctx, 'Defeated' + '  ' + (e.ratings ? '' : ''), x0 + 24, y + 12, UC.grn, { shadow: false }); U.btn(ctx, x0 + w - 70, y + 2, 64, 18, 'REMATCH', () => g.startFight(e)); y += 24; return; }
+        if (cls && idx > nextIdx && slots.slice(idx).every(q => q.future || !q.available || !L.beaten(q.id))) { if (!slots.merged) { slots.merged = 1; U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, 'FIGHT 0' + (idx + 1) + ' - 0' + slots.length + '  CLASSIFIED', x0 + 28, y + 3, UC.mute); T(ctx, 'OPPONENT DATA CLASSIFIED', x0 + 28, y + 14, UC.mute, { shadow: false }); y += 27; } return; }
+        if (cls || (!ok && !won)) { U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, num + '  ' + nm, x0 + 28, y + 3, UC.mute); T(ctx, cls ? 'OPPONENT DATA CLASSIFIED' : why + '.', x0 + 28, y + 14, UC.mute, { shadow: false }); y += 27; return; }
         U.inset(ctx, x0, y, w, 52, '#201614'); const pk = 'portrait_' + (e.creature === 'leechFirst' ? 'leech' : e.id), pi = R.img[pk]; if (!pi && !R.img['_ld' + pk]) { R.img['_ld' + pk] = 1; const im = new Image(); im.onload = () => { R.img[pk] = im; }; im.src = 'assets/ui/' + pk + '.png?v=' + B.VERSION; } ctx.fillStyle = UC.ink; ctx.fillRect(x0 + 4, y + 4, 44, 44); if (pi) ctx.drawImage(pi, 0, 0, 32, 32, x0 + 10, y + 10, 32, 32);
-        T(ctx, nm, x0 + 56, y + 5, UC.txt); T(ctx, 'Difficulty', x0 + 56, y + 17, UC.mute, { shadow: false }); U.pips(ctx, x0 + 112, y + 18, 2, 5, UC.red); T(ctx, 'Entry $' + e.fee, x0 + 160, y + 17, UC.dim, { shadow: false });
+        T(ctx, num + '  ' + nm, x0 + 56, y + 5, UC.txt); T(ctx, 'Difficulty', x0 + 56, y + 17, UC.mute, { shadow: false }); U.pips(ctx, x0 + 112, y + 18, (e.ratings || {}).diff || 2, 5, UC.red); T(ctx, 'Entry $' + e.fee, x0 + 160, y + 17, UC.dim, { shadow: false });
         T(ctx, 'Prize $' + L.prize(e) + (won ? ' (rematch)' : ' on first win'), x0 + 56, y + 30, UC.amb, { shadow: false }); if (won) { ctx.drawImage(U.icon('check'), x0 + 56, y + 40); T(ctx, 'Defeated: counts once', x0 + 70, y + 41, UC.grn, { shadow: false }); }
         U.btn(ctx, x0 + w - 70, y + 16, 64, 20, won ? 'REMATCH' : 'FIGHT', () => g.startFight(e), { kind: 'primary' });
         y += 55; });
-      T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + L.champEntries().length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, y + 2, UC.dim);
+      T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, y + 2, UC.dim);
     } else if (tab === 'msgs') {
       const list = B.Msgs.list(d).slice(0, 5); if (!list.length) T(ctx, 'No messages.', x0, y + 4, UC.mute);
       if (!ui.msgSel || !list.some(m => m.id === ui.msgSel)) { const u = list.find(m => !d.msgs[m.id].r); ui.msgSel = (u || list[0] || {}).id; }

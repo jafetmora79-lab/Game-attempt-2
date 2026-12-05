@@ -49,6 +49,12 @@ BTK.LAB = {
     { id: 'vesper', name: 'SISTER VESPER', stage: 4, minStage: 4, fee: 0, diff: 4, prize: [420, 140], creature: 'vesper', arena: 'hollow', available: true, text: 'FAST, AERIAL',
       ratings: { str: 3, def: 2, spd: 5, diff: 4 },
       intro: { round: 'CHAMPIONSHIP - FIGHT 04', name: 'SISTER VESPER', sub: 'THE BLADE MOTHER', stage: true, kind: 'vesper', bg: 'assets/ui/intro_vesper_bg.png', desc: 'A perfected hunter engineered for speed and precision. Her skeletal blades and powerful wings allow her to strike from above and punish exposed opponents.', intel: 'Anticipate her descent. Her greatest vulnerability comes after a committed aerial attack.', abilities: ['Blade Slash', 'Double Slash', 'Diving Strike', 'Wing Glide'], style: 'Fast / Aerial' } },
+    // (positions 5 and 6 of the eight-fight ladder are shown as classified slots: see B.LAB.future below. They are data hooks, never fights.)
     { id: 'experiment', name: 'THE EXPERIMENT', stage: 5, minStage: 5, prize: [650, 200], available: false, text: 'NOT BUILT YET' },
     { id: 'champion', name: 'THE CHAMPION', stage: 6, minStage: 6, prize: [1000, 300], available: false, final: true, text: 'NOT BUILT YET' }]
 };
+/* Positions 5 and 6 of the eight-fight championship: narrative hooks only (no art, no names, never playable). The ladder shows them as classified slots; a future fight only needs
+   an entry in BTK.LAB.champ (creature, intro, ratings) to replace its slot. */
+BTK.LAB.future = [
+  { future: true, id: 'future5', purpose: 'Challenge the chosen build', lesson: 'Breaking defense' },
+  { future: true, id: 'future6', purpose: 'Challenge predictable strategies', lesson: 'Adaptability' }];

@@ -26,3 +26,9 @@ The repository already had a cinematic sequencer, a terminal message system, a f
 
 ## Needs manual QA
 Opening cinematic pacing and text; combo counter placement with the ability HUD at small window sizes; callout readability during fast exchanges; tutorial medical step on a fresh campaign and on an old save; ladder panel at each progression state; the three presentation rooms.
+
+## Playtest follow-up (v97 candidate)
+- **Agility**: the player's jump now clears every opponent (apex ~90-100 px, ~45 ticks in the air, a longer forward arc). Computer opponents keep their old arc so their tuning is unchanged. `tools/jump_test.js` checks every playable form against every opponent.
+- **Fight run**: double-tap a direction (within 14 ticks) and keep it held to run (1.9x speed, forwards or backwards). Costs stamina each tick, ends on release or when stamina is nearly spent. Uses the player's own bound direction keys. Computer opponents never run. `tools/run_test.js`.
+- **Music**: fight themes are now dark metal-flavoured chiptune (distorted guitar chugs, double kick, crashes, a slow minor solo) with their own track per opponent (Leech, Butcher, Spitter, Vesper). The result screen plays a slow minor victory theme or a dirge on defeat, and the win sting is a low chord instead of a bright arpeggio. Fixed a DC offset in the guitar distortion curve (odd-length curve).
+- **KO and guard break**: a finishing blow now throws the body back in the upright recoil pose, bounces once and only then slumps into the knock-out frames, so it no longer flattens in place. Guard break adds a stumble hop. No new art, no credits spent.

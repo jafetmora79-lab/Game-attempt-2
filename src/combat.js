@@ -120,7 +120,15 @@
       switch (this.state) {
         case 'intro': this.setAnim('idle'); this.face(opp); break;
         case 'win': this.setAnim('victory'); break;
-        case 'ko': this.vx *= 0.88; this.slide(null); if (this.y < this.ground) this.fall(); break;
+        case 'ko':
+          if (this.koFly) {      // the finishing blow throws the body: it flies back in the upright recoil pose, bounces once, then slumps into the knock-out frames where it lands (no flattening in place)
+            this.setAnim('hit'); this.animT = 6; this.vx *= 0.985; this.slide(null); this.fall();
+            if (this.y >= this.ground && this.vy === 0) {
+              if (this.koBounce++ < 1) { this.vy = -2.6; this.vx *= 0.55; this.m.sfx('landheavy'); this.m.shake(2); if (this.m.burst) this.m.burst(this.x, this.ground - 2, 0, 9, '#8a7a6a', 1); }
+              else { this.koFly = false; this.setAnim('ko'); this.animT = 0; this.m.sfx('land'); if (this.m.burst) this.m.burst(this.x, this.ground - 2, 0, 6, '#8a7a6a', 1); }
+            }
+          } else { this.vx *= 0.88; this.slide(null); if (this.y < this.ground) this.fall(); }
+          break;
         case 'hit': case 'blockstun': case 'guardbreak':
           this.vx *= 0.86; this.slide(opp); if (this.y < this.ground) this.fall();
           if (--this.stun <= 0 && this.y >= this.ground - 0.01) this.endStun(inp);
@@ -240,7 +248,7 @@
       return null;
     }
     guardBreak() {
-      this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.2; this.st = 0;
+      this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.6; if (this.y >= this.ground - 0.5) this.vy = -3; this.st = 0;
       this.m.tele(1 - this.side, 'guardBreaks'); this.m.pop(this, 'GUARD BREAK', '#ff3a2a'); this.m.callout('GUARD BREAK', '#ff6a50', 3); this.m.sfx('guardbreak'); this.m.shake(3); if (this.m.burst) this.m.burst(this.x, this.y - 40, 0, 14, '#dfe8f2', 2);
     }
   }
@@ -404,7 +412,7 @@
     }
     splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 4, y: K.GROUND + 3, w: 8, life: 600, acid: 1 }); if (this.stains.length > 70) this.stains.shift(); } }
     ko(def, att) {
-      def.state = 'ko'; def.setAnim('ko'); def.animT = 0; def.vx = att.facing * 2.4; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
+      def.state = 'ko'; def.setAnim('hit'); def.animT = 6; def.vx = att.facing * 3.3; def.vy = -4.4; def.koFly = true; def.koBounce = 0; def.lift = 0; def.moveId = null; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
       this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
     }
     /** best-of-N: after each knockout (or time-out) either the next round starts or the match is decided. cfg.rounds = 1 keeps the old single-round behaviour. */

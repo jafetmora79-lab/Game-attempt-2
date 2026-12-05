@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>BRED TO KILL - Stage III lineage preview</title>
+<style>body{background:#14100f;color:#d9a441;font:13px monospace;margin:16px}h2{font-size:14px;margin:18px 0 6px}#A,#B,#C{display:flex;flex-wrap:wrap;gap:6px}canvas{image-rendering:pixelated;background:#241c1a;border:1px solid #4a3a2a;margin-right:8px}p{max-width:900px;color:#b89a6a}</style></head><body>
+<h1 style="font-size:16px">STAGE III LINEAGE PREVIEW (Phase B, not in the game yet)</h1>
+<p>Left to right: Juggernaut III, Devourer III (the shipped game sprite, unchanged), Nightmare III. Drawn at the real in-game pixel size (480x270 game, no scaling) and at 3x.</p>
+<h2>A. Procedural breathing built from the approved reference (the method the shipped forms use)</h2><div id="A"></div>
+<h2>B. PixelLab animate-with-text-v3 trial, reference sent as first and last frame (as generated, unedited)</h2><div id="B"></div>
+<h2>Scale check: 1x in-game size</h2><div id="C"></div>
+<script>
+const M={jugA:['assets/lineage_preview/juggernaut_proc.png',132,104,16],dev:['assets/lineage_preview/devourer.png',106,132,15],nmA:['assets/lineage_preview/nightmare_proc.png',128,108,16],jugB:['assets/lineage_preview/juggernaut_pl.png',132,104,16],nmB:['assets/lineage_preview/nightmare_pl.png',128,108,16]};
+const img={};let left=Object.keys(M).length;
+for(const k in M){const i=new Image();i.onload=()=>{if(!--left)go()};i.src=M[k][0];img[k]=i}
+function mk(id,keys,sc){const box=document.getElementById(id),cs=keys.map(k=>{const c=document.createElement('canvas');c.width=150;c.height=140;c.style.width=150*sc+'px';c.style.height=140*sc+'px';box.appendChild(c);return c});return cs.map((c,i)=>({c:c.getContext('2d'),k:keys[i]}))}
+function go(){const rows=[mk('A',['jugA','dev','nmA'],3),mk('B',['jugB','dev','nmB'],3),mk('C',['jugA','dev','nmA'],1)];let t=0;
+setInterval(()=>{t++;for(const r of rows)for(const o of r){const[,w,h,n]=M[o.k];const f=Math.floor(t/(o.k=='dev'?5:5))%n;o.c.clearRect(0,0,150,140);o.c.drawImage(img[o.k],f*w,0,w,h,(150-w)/2|0,140-h-4,w,h)}},1000/12)}
+</script></body></html>

@@ -183,3 +183,5 @@ form6s/low,animate-with-skeleton-v3,256x156,8,completed,1572.0,1560.0,12.0,low s
 form6s/special2,animate-with-skeleton-v3,256x156,9,completed,1566.0,1560.0,6.0,tentacle lash
 form6s/special1,animate-with-skeleton-v3,256x156,10,completed,1566.0,1554.0,12.0,pounce bite
 butcher/high,animate-with-text-v3,256x138,9,completed,1554.0,1549.0,5.0,raises both bone cleaver arms overhead then slams them down
+lineage/juggernaut_III/idle,animate-with-text-v3,132x104,9,completed,1526.0,1524.0,2.0,"idle breathing, the body slowly swells and settles, bone plates and claws stay rigid, the eye stays centered, heavy and deliberate, feet stay planted"
+lineage/nightmare_III/idle,animate-with-text-v3,128x108,9,completed,1524.0,1522.0,2.0,"idle breathing, the body slowly swells and settles, long blade limbs sway slightly, the eye stays centered, light and predatory, feet stay planted"

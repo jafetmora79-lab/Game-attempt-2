@@ -19,6 +19,7 @@
     const live = h.enemies.some(e => !e.dead), drops = h.loot.some(l => l.rest), ready = h.waveState.some(w => w.cleared), started = h.waveState.some(w => w.started);
     if (h.extractNear) return { text: h.heldCount ? 'Press E to extract with ' + h.heldCount + ' items' : 'Extract (nothing carried)', col: C.grn, key: 'E' };
     if (h.contractDone) return { text: 'Contract done. Extract to bank it', col: C.grn };
+    if (h.lv.quiet) return { text: h.f.x > 3320 ? 'Exit is ahead' : 'Find the extraction', col: C.amb };
     if (!started) return { text: 'Move right to find prey', col: C.amb };
     if (live) return { text: 'Defeat the prey' + (h.stat.kills ? ' (' + h.stat.kills + ' down)' : ''), col: C.amb };
     if (drops) return { text: 'Collect the dropped materials', col: C.amb };

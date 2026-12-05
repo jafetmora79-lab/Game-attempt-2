@@ -71,6 +71,8 @@
     upgradeLab() { const n = C.levels[this.level() + 1]; if (!n || !this.afford(n.cost)) return false; this.pay(n.cost); this.lab().level++; this.save(); return true; },
     // ------------------------------------------------------------ medical: health persists between hunts and fights
     hp() { return Math.max(0.05, Math.min(1, this.lab().hp)); },
+    /** the pulse line shown at the medical station, from the specimen's health fraction: healthier = slow, strong and regular; hurt = fast, shallow and ragged */
+    vitals(f) { f = Math.max(0.05, Math.min(1, f)); return { bpm: Math.round(58 + (1 - f) * 72), amp: Math.round((2 + 4 * f) * 10) / 10, ragged: f < 0.4 ? Math.round((0.4 - f) / 0.35 * 100) / 100 : 0, skip: f < 0.25 ? 0.18 : 0, tier: f > 0.6 ? 'good' : f > 0.3 ? 'warn' : 'crit' }; },
     setHp(f) { this.lab().hp = Math.max(0.05, Math.min(1, f)); },
     basicHeal() { const lab = this.lab(); if (lab.hp >= C.medical.basicFloor) return false; lab.hp = C.medical.basicFloor; this.save(); return true; },
     completeCost() { return C.medical.completeCostPerStage * this.stage(); },

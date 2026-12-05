@@ -37,13 +37,14 @@
     g.hooks.tick = () => { if (mode === 'viewer' || mode === 'compare') { tickViewer(); return true; } return false; };
     fill($('hForm'), B.FORM_ORDER.slice(0, 5), B.FORM_ORDER[0]);
     const hs = () => { const f = B.STAGES[B.FORM_ORDER.indexOf($('hForm').value) + 1] || B.STAGES[1]; return f; };
-    const hunt = () => { g.muteSfx = true; g.startHunt(hs()); g.hunt.on('sfx', () => {}); hcfg(); };
+    const hunt = async () => { g.muteSfx = true; const sec = $('hSector').value; if (sec === 'S02') await R().loadDrain(); g.startHunt(hs(), { sector: sec, preview: sec === 'S02' }); g.hunt.on('sfx', () => {}); hcfg(); };
     function hcfg() { const h = g.hunt; if (!h) return; h.cam.k = +$('hk').value; h.cam.dead = +$('hdz').value; h.cam.lookDist = +$('hla').value; const P = h.lv.parallax; document.querySelectorAll('.hp').forEach(e => { P[e.dataset.k] = +e.value; e.nextElementSibling.textContent = e.value; }); $('hkv').textContent = $('hk').value; $('hdzv').textContent = $('hdz').value; $('hlav').textContent = $('hla').value; }
     document.querySelectorAll('.hp,#hk,#hdz,#hla').forEach(e => e.oninput = hcfg);
     document.querySelectorAll('.hl').forEach(e => e.onchange = () => { R().hunt.layers[+e.dataset.i] = e.checked; });
     $('hRestart').onclick = () => { mode = 'hunt'; document.querySelector('input[value=hunt]').checked = true; hunt(); }; $('hForm').onchange = () => { if (mode === 'hunt') hunt(); };
     $('hGate').onclick = () => { if (g.hunt) g.hunt.openGate(!g.hunt.gateOpen); };
-    $('hExtract').onclick = () => { if (g.hunt) { g.hunt.f.x = 1800; g.hunt.cam.snap(g.hunt.f); g.hunt.emit('extract', {}); g.hunt.flash = 'EXTRACTED'; } };
+    $('hSector').onchange = () => { if (mode === 'hunt') hunt(); };
+    $('hExtract').onclick = () => { if (g.hunt) { g.hunt.f.x = g.hunt.lv.id === 'S02' ? 3660 : 1800; g.hunt.cam.snap(g.hunt.f); g.hunt.emit('extract', {}); g.hunt.flash = 'EXTRACTED'; } };
     $('oTerr').onchange = ovl; const H = () => g.hunt;
     $('eSpawn').onclick = () => { const h = H(); if (!h) return; const e = new B.Enemy($('eType').value, h.f.x + 90 * h.f.facing, h, { dir: -h.f.facing, hpMul: h.diff }); e.state = 'idle'; h.enemies.push(e); };
     $('eClear').onclick = () => { const h = H(); if (h) { h.enemies = []; h.pending = []; } };

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>BRED TO KILL - Drainage Works (Phase 6A preview)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+html,body{margin:0;height:100%;background:#050304;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0608}
+</style></head>
+<body><canvas id="c" width="480" height="270"></canvas>
+<script src="data/creatures.js?v=82"></script><script src="data/forms.js?v=82"></script><script src="data/roster.js?v=82"></script><script src="data/butcher.js?v=82"></script><script src="data/butcher_fx.js?v=82"></script><script src="data/feeding_atlas.js?v=82"></script><script src="data/feeding_level.js?v=82"></script><script src="data/sectors.js?v=82"></script><script src="data/enemies_atlas.js?v=82"></script><script src="data/contracts.js?v=82"></script><script src="data/ui_meta.js?v=82"></script>
+<script src="src/combat.js?v=82"></script><script src="src/ai.js?v=82"></script><script src="src/input.js?v=82"></script><script src="src/audio.js?v=82"></script><script src="data/music.js?v=82"></script><script src="src/music.js?v=82"></script>
+<script src="src/camera.js?v=82"></script><script src="src/training.js?v=82"></script><script src="src/save.js?v=82"></script><script src="data/lab.js?v=82"></script><script src="src/enemy.js?v=82"></script><script src="src/render.js?v=82"></script><script src="src/lab.js?v=82"></script><script src="src/ui.js?v=82"></script><script src="src/labui.js?v=82"></script><script src="src/hunt.js?v=82"></script><script src="data/drain_atlas.js?v=82"></script><script src="data/drain_level.js?v=82"></script><script src="src/drain.js?v=82"></script><script src="src/main.js?v=82"></script><script src="src/ui_screens.js?v=82"></script><script src="src/intro.js?v=82"></script><script src="src/cine.js?v=82"></script><script src="data/cinematics.js?v=82"></script><script src="data/messages.js?v=82"></script><script src="src/msgs.js?v=82"></script><script src="src/tutorial.js?v=82"></script><script src="src/touch.js?v=82"></script>
+<div id="ov" style="display:none;position:fixed;left:0;right:0;top:38%;text-align:center;font:bold 18px monospace;color:#8cffb4;text-shadow:0 0 6px #000;pointer-events:none">EXTRACTION REACHED<br><span style="font-size:12px;color:#cfd">Drainage Works preview complete. Press R to start again.</span></div>
+<script>
+/* Drainage Works preview (Phase 6A). Environment only: no monsters, nothing is saved, extraction just ends the preview. Not part of the campaign.
+   ?stage=1..5 picks the form, ?scale=N sets the pixel scale, ?x=NUMBER starts at that world x. Keys are the game's usual hunt keys; R restarts. */
+(function () {
+  const B = BTK, q = new URLSearchParams(location.search), ov = document.getElementById('ov');
+  const g = new BTK.Game(document.getElementById('c'), { scale: +q.get('scale') || 0, onReady: async g => {
+    B.Save.save = () => {}; if (B.Tutorial) { B.Tutorial.tick = B.Tutorial.input = B.Tutorial.draw = () => {}; }
+    await B.Render.loadDrain();
+    g.extract = function () { this.paused = true; ov.style.display = 'block'; B.sound('ok'); };
+    const go = () => { ov.style.display = 'none'; g.paused = false; g.startHunt(B.STAGES[Math.max(1, Math.min(B.STAGES.length - 1, +(q.get('stage') || 2)))], { sector: 'S02', preview: true }); const x = +q.get('x'); if (x) { g.hunt.f.x = x; g.hunt.cam.snap(g.hunt.f); } };
+    window.drainRestart = go; go();
+  } });
+  g.boot(); window.game = g; window.addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') { if (window.drainRestart && game.state === 'hunt') window.drainRestart(); } });
+})();
+</script>
+</body></html>

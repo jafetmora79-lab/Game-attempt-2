@@ -7,11 +7,12 @@ window.BTK = window.BTK || {};
    enemies/resources it will use, contracts (ids from data/contracts.js a sector can host), needs (content that must be built before it can open), note. */
 BTK.SECTORS = [
   { id: 'S01', name: 'FEEDING GROUNDS', level: 'feedingLevel', open: true, status: 'built', minStage: 1, difficulty: 1, enemies: ['crawler', 'shellback', 'skitter'], resources: ['biomass', 'muscle', 'bone', 'neural', 'rare'], contracts: ['popctl', 'armor', 'predator', 'breach'], needs: [], note: 'Handcrafted. Five sections A-E.' },
-  { id: 'S02', name: 'DRAINAGE WORKS', level: null, open: false, status: 'planned', minStage: 2, difficulty: 2, enemies: ['crawler', 'skitter', 'spitter'], resources: ['biomass', 'bone', 'rare'], contracts: [], needs: ['spitter', 'drainage art set'], note: 'Planned. Flooded channels, pipes, vents.' },
+  { id: 'S02', name: 'DRAINAGE WORKS', level: 'drainLevel', open: false, preview: true, status: 'planned', minStage: 2, difficulty: 2, enemies: ['crawler', 'skitter', 'spitter'], resources: ['biomass', 'bone', 'rare'], contracts: [], needs: ['spitter', 'drainage art set'], note: 'Planned. Environment built in Phase 6A (preview only, no monsters, not in the campaign). Flooded channels, pipes, vents.' },
   { id: 'S03', name: 'COLD STORAGE', level: null, open: false, status: 'planned', minStage: 3, difficulty: 3, enemies: ['shellback', 'burrower'], resources: ['muscle', 'neural', 'rare'], contracts: [], needs: ['burrower', 'cold storage art set'], note: 'Planned. Frozen racks, long sightlines.' },
   { id: 'S04', name: 'INFESTATION', level: null, open: false, status: 'planned', minStage: 4, difficulty: 4, enemies: ['skitter', 'broodmother', 'mimic'], resources: ['neural', 'rare'], contracts: [], needs: ['broodmother', 'mimic', 'infestation art set'], note: 'Planned. Organic walls, nest hub.' }
 ];
-BTK.sectorLevel = id => { const s = BTK.SECTORS.find(x => x.id === id && x.open); return s ? BTK[s.level] : null; };
+/** `preview` lets the dev room and drain.html load a sector whose environment is built but which is not part of the campaign yet (open:false) */
+BTK.sectorLevel = (id, preview) => { const s = BTK.SECTORS.find(x => x.id === id && (x.open || (preview && x.preview))); return s ? BTK[s.level] : null; };
 /** what a level module must define so the unchanged Hunt engine can run it. Returns a list of problems (empty = valid). Used by tools/campaign_test.js. */
 BTK.validateSector = function (lv) {
   const bad = [], need = ['id', 'name', 'ground', 'tile', 'main', 'width', 'parallax', 'zones', 'walls', 'platforms', 'ladders', 'solids', 'bounds', 'entrances', 'breakables', 'props', 'waves', 'samples', 'start', 'extract', 'sector', 'art', 'hazards', 'contracts'];

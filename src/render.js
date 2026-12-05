@@ -27,6 +27,7 @@
   };
   R.textW = function (s, font) { const m = FONT(font || 'font_small'); let w = 0; for (const ch of s) { const g = m.glyphs[ch.charCodeAt(0) - 32]; w += g ? g[1] + 1 : 0; } return w; };
   R.text = function (ctx, s, x, y, color, o) {
+    if (B.nameSub && s.indexOf('007') >= 0) s = B.nameSub(s);
     o = o || {}; const font = o.font || 'font_small', m = FONT(font), w = R.textW(s, font);
     x = Math.round(o.align === 'center' ? x - w / 2 : o.align === 'right' ? x - w : x); y = Math.round(y);
     const draw = (col, dx, dy) => { const t = R.tinted(font, col); let cx = x + dx; for (const ch of s) { const g = m.glyphs[ch.charCodeAt(0) - 32]; if (!g) continue; ctx.drawImage(t, g[0], 0, g[1] + 1, m.h, cx, y + dy, g[1] + 1, m.h); cx += g[1] + 1; } };

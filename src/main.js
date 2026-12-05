@@ -37,7 +37,7 @@
       this.cam.snap([tr.f]); this.state = 'training'; this.menuSel = 0; this.t = 0; this.back = 'training';
     }
     startHunt(def, o) {
-      o = o || {}; const d = this.S(), lv = B.sectorLevel(o.sector || 'S01'), L = B.Lab; const stage = Math.max(1, def ? B.STAGES.indexOf(def) : d.stage); def = L.bred(B.STAGES[stage]); this.mode = 'hunt';
+      o = o || {}; const d = this.S(), lv = B.sectorLevel(o.sector || 'S01', o.preview), L = B.Lab; const stage = Math.max(1, def ? B.STAGES.indexOf(def) : d.stage); def = L.bred(B.STAGES[stage]); this.mode = 'hunt';
       const h = this.hunt = new B.Hunt(def, lv, { stage, contract: L.activeContract(), lootMul: Math.max(0.35, 1 - 0.3 * (d.hunts || 0)) * L.lootBonus(), diff: o.diff || 1 });
       h.f.hp = h.f.stats.hp * L.hp(); h.tl = L.newTele();
       h.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); h.on('extract', () => this.extract()); h.on('contract', c => { (d.contractsDone = d.contractsDone || []).push(c.id); (d.claim = d.claim || []).push(c.id); d.contract = null; B.Save.save(); });
@@ -55,7 +55,7 @@
     /** new campaign: the skippable cinematic, then the (still dim) laboratory and the first tutorial step. Continuing a save never plays it. */
     newCampaign() {
       const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
-      this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); });
+      this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); });
     }
     toLab(msg) { this.match = null; this.train = null; this.hunt = null; B.Lab.enter(this, msg); }
     toTitle() { this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }

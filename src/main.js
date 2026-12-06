@@ -60,7 +60,8 @@
     toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; this.dummy = null; this.practice = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => this.toLab()); } }      // the campaign ending plays once, on the way back to the lab after the final victory
     toTitle() { if (B.Arena) B.Arena.stop(); this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
-      const L = B.Lab, from = L.stage(); if (B.Lineage.pending() && L.evoStatus().ok) { const lin = B.Lineage.resolve(); if (!B.Lineage.confirm(lin)) return; L.ui.open = null; B.Lineage.startMutation(this, lin); return; }      // the lineage is resolved from the purchased attributes, never chosen if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
+      const L = B.Lab, from = L.stage(); if (B.Lineage.pending() && L.evoStatus().ok) { const lin = B.Lineage.resolve(); if (!B.Lineage.confirm(lin)) return; L.ui.open = null; B.Lineage.startMutation(this, lin); return; }      // the lineage is resolved from the purchased attributes, never chosen
+      if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
       this.ev = L.newEvo(from, from + 1, seen); this.state = 'evolve'; L.ui.open = null; L.save();
     }
     finishEvolve() {

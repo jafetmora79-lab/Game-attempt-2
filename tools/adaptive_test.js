@@ -51,4 +51,7 @@ ok(pick({}) === 'devourer', 'no investment at all resolves to the Devourer (docu
 { const ui = fs.readFileSync('src/labui.js', 'utf8') + fs.readFileSync('src/lineage.js', 'utf8'); ok(!/CHOOSE ITS NATURE|drawCard|manual lineage|divergence screen/i.test(ui), 'no lineage selection or preview screens remain in the code');
   stage2(); set({ carapace: 3, regen: 3, reflex: 1 }); const obs = Ln.observations(); ok(obs.length > 0 && obs.every(t => !/juggernaut|devourer|nightmare|lineage|stage/i.test(t)), 'the laboratory observations never name a lineage or form: ' + obs.join(' | '));
   ok(!/Ln\.form\(\s*[3-6]/.test(fs.readFileSync('src/labui.js', 'utf8')), 'the lab UI never draws a future form'); }
+// regression: a trailing // comment once swallowed the Stage I->II branch of beginEvolution, so the EVOLVE button did nothing
+{ const src = require('fs').readFileSync(__dirname + '/../src/main.js', 'utf8'), i = src.indexOf('beginEvolution() {'), body = src.slice(i, src.indexOf('finishEvolve()', i)), live = body.split('\n').map(l => l.replace(/\s\/\/.*$/, '')).join('\n');
+  ok(/if \(!L\.evolve\(\)\) return;/.test(live) && /this\.state = 'evolve'/.test(live), 'beginEvolution: the plain (non-lineage) evolution path is live code, not inside a comment'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

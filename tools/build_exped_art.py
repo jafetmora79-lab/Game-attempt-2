@@ -60,7 +60,8 @@ b = items['biomass']; d = ImageEnhance.Color(ImageEnhance.Brightness(b).enhance(
 p2 = L('props_c2.png')
 for k, (c, r) in {'pCrateDmg': (0, 0), 'pTank': (1, 0), 'pTankDmg': (2, 0), 'pWork': (3, 0), 'pVent': (0, 1), 'pDebris': (1, 1), 'pPipes': (2, 1), 'pDrum': (3, 1)}.items(): items[k] = trim(half(cell(p2, c, r)))
 wp = L('wallprops_c2.png')
-for k, (c, r) in {'wCabinet': (0, 0), 'wManifold': (1, 0), 'wGrille': (2, 0), 'wMonitor': (3, 0), 'wHole': (0, 1), 'wCables': (1, 1), 'wLamp': (2, 1), 'wHatch': (3, 1)}.items(): items[k] = trim(half(cell(wp, c, r)))
+WFIT = {'wCabinet': 0.72, 'wManifold': 0.75, 'wGrille': 0.75, 'wMonitor': 0.66, 'wHole': 0.7, 'wCables': 0.72, 'wLamp': 0.8, 'wHatch': 0.7}   # fixtures must fit the 25 px wall panel (mounted on it, not standing over it)
+for k, (c, r) in {'wCabinet': (0, 0), 'wManifold': (1, 0), 'wGrille': (2, 0), 'wMonitor': (3, 0), 'wHole': (0, 1), 'wCables': (1, 1), 'wLamp': (2, 1), 'wHatch': (3, 1)}.items(): items[k] = trim(scale(trim(half(cell(wp, c, r))), WFIT[k]))
 # ---------------------------------------------------------------- organic pieces
 def clean(im):
     im = im.copy(); px = im.load()
@@ -80,6 +81,11 @@ nd = L('nodes_c2.png')
 for k, (c, r) in {'nGen': (0, 0), 'nGen2': (1, 0), 'nGenDep': (2, 0), 'nGenDep2': (3, 0), 'nScrap': (0, 1), 'nScrap2': (1, 1), 'nScrapDep': (2, 1), 'nScrapDep2': (3, 1)}.items(): items[k] = trim(half(cell(nd, c, r)))
 pd = L('pads_c2.png'); pc = lambda c, r: pd.crop((c * 128, r * 64, c * 128 + 128, r * 64 + 64))
 items['padOn'] = scale(trim(pc(0, 0)), 0.75); items['padLit'] = scale(trim(pc(1, 0)), 0.75); items['deploy'] = scale(trim(pc(0, 1)), 0.5); items['hatch'] = scale(trim(pc(1, 1)), 0.5)
+FIT = {'pBarrel': 0.65, 'nScrapS': 0.5, 'nScrapS2': 0.5, 'biomassS': 0.75, 'nGenS': 0.65, 'pCrateS': 0.6, 'pWorkL': 0.85, 'pCase': 0.65}   # final height as a fraction of the half-scale art, chosen against the robot (47-55 px)
+# ---------------------------------------------------------------- scale pass (props_d1..d3): sized against the robot (~50 px tall); 128 px cells halved to the atlas scale
+for sh, m in (('props_d1.png', {'pCrateL': (0, 0), 'pBarrel': (0, 1), 'pWorkL': (1, 1)}), ('props_d2.png', {'pTankL': (0, 0), 'pTankLDmg': (1, 0), 'nGenS': (0, 1), 'biomassS': (1, 1)}), ('props_d3.png', {'nScrapS': (0, 0), 'pCrateS': (1, 0), 'pCase': (0, 1), 'nScrapS2': (1, 1)})):
+    d = L(sh)
+    for k, (c, r) in m.items(): items[k] = trim(half(cell(d, c, r, 128))) if k not in FIT else trim(scale(trim(half(cell(d, c, r, 128))), FIT[k]))
 # ---------------------------------------------------------------- pack
 order = list(items); x = y = rowh = 0; W = 512; rects = {}
 for k in order:

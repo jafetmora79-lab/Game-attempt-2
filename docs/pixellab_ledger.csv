@@ -213,3 +213,6 @@ exped/wallprops_c2,generate-image-v2,256x128,1,completed,1103.0,1093.0,10.0,"she
 exped/organic_c2,generate-image-v2,256x128,1,completed,1093.0,1083.0,10.0,"sheet of 8 separate organic infestation pieces on a transparent background in a 4x2 grid of 64x64 cells, matching the st"
 exped/nodes_c2,generate-image-v2,256x128,1,completed,1083.0,1073.0,10.0,"sheet of 8 separate objects on a transparent background in a 4x2 grid of 64x64 cells, elevated three-quarter top-down vi"
 exped/pads_c2,generate-image-v2,256x128,1,completed,1073.0,1063.0,10.0,"sheet of 4 separate pieces of industrial equipment on a transparent background in a 2x2 grid of 128x64 cells, elevated t"
+exped/props_d1,generate-image-v2,256x256,1,completed,1063.0,1053.0,10.0,"sheet of 4 separate objects on a transparent background in a 2x2 grid of 128x128 cells, elevated three-quarter top-down "
+exped/props_d2,generate-image-v2,256x256,1,completed,1053.0,1043.0,10.0,"sheet of 4 separate objects on a transparent background in a 2x2 grid of 128x128 cells, elevated three-quarter top-down "
+exped/props_d3,generate-image-v2,256x256,1,completed,1043.0,1033.0,10.0,"sheet of 4 separate small objects on a transparent background in a 2x2 grid of 128x128 cells, elevated three-quarter top"

@@ -19,7 +19,7 @@
     const put = (x, y, r, g, b, a) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; if (a >= 1) { data[i] = r; data[i + 1] = g; data[i + 2] = b; data[i + 3] = 255; } else { data[i] = data[i] * (1 - a) + r * a; data[i + 1] = data[i + 1] * (1 - a) + g * a; data[i + 2] = data[i + 2] * (1 - a) + b * a; data[i + 3] = 255; } };
     const shade = (x, y, f, tint) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const i = (y * W + x) * 4; if (f < 1) { data[i] *= f; data[i + 1] *= f; data[i + 2] *= f; } else { const k = f - 1; data[i] = Math.min(255, data[i] + (tint ? tint[0] : 255) * k); data[i + 1] = Math.min(255, data[i + 1] + (tint ? tint[1] : 255) * k); data[i + 2] = Math.min(255, data[i + 2] + (tint ? tint[2] : 255) * k); } };
     /** alpha-over blit of atlas item n with its top-left at (dx, dy); o: flipX, alpha, clip [x0,y0,x1,y1] */
-    function blit(n, dx, dy, o) { const r = R[n]; if (!r) return; o = o || {}; const al = o.alpha == null ? 1 : o.alpha; for (let v = 0; v < r[3]; v++) for (let u = 0; u < r[2]; u++) { const i = px(n, o.flip ? r[2] - 1 - u : u, v), a = A.data[i + 3]; if (!a) continue; const x = dx + u, y = dy + v; if (o.clip && (x < o.clip[0] || y < o.clip[1] || x >= o.clip[2] || y >= o.clip[3])) continue; put(x, y, A.data[i], A.data[i + 1], A.data[i + 2], al * a / 255); } }
+    function blit(n, dx, dy, o) { const r = R[n]; if (!r) return; o = o || {}; const al = o.alpha == null ? 1 : o.alpha; for (let v = 0; v < r[3]; v++) for (let u = 0; u < r[2]; u++) { const i = px(n, o.flip ? r[2] - 1 - u : u, o.flipY ? r[3] - 1 - v : v), a = A.data[i + 3]; if (!a) continue; const x = dx + u, y = dy + v; if (o.clip && (x < o.clip[0] || y < o.clip[1] || x >= o.clip[2] || y >= o.clip[3])) continue; put(x, y, A.data[i], A.data[i + 1], A.data[i + 2], al * a / 255); } }
     const mir = (v, p) => { const m = ((v % (2 * p)) + 2 * p) % (2 * p); return m < p ? m : 2 * p - 1 - m; };
     /** a plain material swatch sampled in world pixel space, mirror-tiled so it is seamless in both directions (period 48 from the 24 px interior) */
     const tex = (n, X0, Y0) => { const i = px(n, 4 + mir(X0, 24), 4 + mir(Y0, 24)); return [A.data[i], A.data[i + 1], A.data[i + 2]]; };
@@ -30,13 +30,54 @@
     for (let ty = 0; ty < rows; ty++) for (let tx = 0; tx < cols; tx++) {
       if (isWall(tx, ty)) continue; const x0 = tx * TP, y0 = ty * TP, kind = D.floorKind(tx, ty, seed, world);
       blit(kind, x0, y0); for (let v = 0; v < TP; v++) for (let u = 0; u < TP; u++) reg[(y0 + v) * W + x0 + u] = 0;
-      const ov = D.floorOverlay(tx, ty, seed, world); if (ov) { const flip = hash(tx, ty, seed + 9) < 0.5; blit(ov.k, x0 + ov.dx, y0 + ov.dy, { flip, alpha: ov.a, clip: [x0 + 3, y0 + 3, x0 + TP - 3, y0 + TP - 3] }); }
+      const ov = D.floorOverlay(tx, ty, seed, world); if (ov) { const flip = hash(tx, ty, seed + 9) < 0.5; blit(ov.k, x0 + ov.dx, y0 + ov.dy, { flip, flipY: ov.fy, alpha: ov.a, clip: [x0 + 3, y0 + 3, x0 + TP - 3, y0 + TP - 3] }); }
     }
     // pad / deployment pad base (floor level, static); the lit overlay is dynamic
     // ------------------------------------------------------------ 2. wall structure
     const faceT = (x, y) => struct(x, y) && !isWall(x, y + 1);
-    const pipeSeg = (tx, ty, seg) => hash(tx >> 3, ty, seed + seg) < 0.42;
     const occ = new Uint8Array(cols * rows);
+    // ------------------------------------------------------------ pipe network: conduits follow the rim of the wall structure, so they turn at corners (elbows), end in caps, carry couplings, brackets, valves, T-stubs and leaks
+    const PE = 1, PS = 2, PW = 4, PN = 8, DX = { 1: 1, 2: 0, 4: -1, 8: 0 }, DY = { 1: 0, 2: 1, 4: 0, 8: -1 }, OPP = { 1: 4, 2: 8, 4: 1, 8: 2 };
+    const pipeAt = new Int32Array(cols * rows).fill(-1), pipes = [];        // pipes[i] = { m: arm mask, end: true if a cap, valve, leak, tee }
+    {
+      const rim = new Uint8Array(cols * rows); for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (struct(x, y)) { let f = 0; for (let j = -1; j <= 1 && !f; j++) for (let i = -1; i <= 1; i++) { const X1 = x + i, Y1 = y + j; if (X1 >= 0 && Y1 >= 0 && X1 < cols && Y1 < rows && !isWall(X1, Y1)) { f = 1; break; } } rim[y * cols + x] = f; }
+      const nbr = (x, y) => [[1, 0], [0, 1], [-1, 0], [0, -1]].map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && rim[b * cols + a]);
+      const seen = new Uint8Array(cols * rows), chains = [];
+      const walk = (sx, sy) => { const ch = [[sx, sy]]; seen[sy * cols + sx] = 1; let [cx, cy] = [sx, sy]; for (;;) { const nx = nbr(cx, cy).filter(([a, b]) => !seen[b * cols + a]); if (!nx.length) break; let pick = nx[0]; if (nx.length > 1 && ch.length > 1) { const [px, py] = ch[ch.length - 2], dx = cx - px, dy = cy - py, st = nx.find(([a, b]) => a - cx === dx && b - cy === dy); if (st) pick = st; } cx = pick[0]; cy = pick[1]; seen[cy * cols + cx] = 1; ch.push([cx, cy]); } return ch; };
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (rim[y * cols + x] && !seen[y * cols + x] && nbr(x, y).length === 1) chains.push(walk(x, y));
+      for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (rim[y * cols + x] && !seen[y * cols + x]) chains.push(walk(x, y));
+      const dirOf = (a, b) => b[0] > a[0] ? PE : b[0] < a[0] ? PW : b[1] > a[1] ? PS : PN;
+      chains.forEach(ch => {
+        if (ch.length < 6) return; const cov = new Uint8Array(ch.length), h0 = (k, n) => hash(ch[0][0] * 7 + k, ch[0][1] + n, seed + 50);
+        // runs that wrap a corner (the pipe turns with the wall: an elbow), plus a few straight runs
+        for (let i = 1; i < ch.length - 1; i++) { const d1 = dirOf(ch[i - 1], ch[i]), d2 = dirOf(ch[i], ch[i + 1]); if (d1 !== d2 && hash(ch[i][0], ch[i][1], seed + 54) < 0.45) { const a = 3 + Math.floor(hash(ch[i][1], ch[i][0], seed + 55) * 6), b = 3 + Math.floor(hash(ch[i][0], ch[i][1], seed + 56) * 6); for (let j = Math.max(0, i - a); j <= Math.min(ch.length - 1, i + b); j++) cov[j] = 1; } }
+        for (let i = 0; i + 6 < ch.length; i += 9) if (hash(ch[i][0], ch[i][1], seed + 57) < 0.16) { const l = 5 + Math.floor(hash(ch[i][1], ch[i][0], seed + 58) * 8); for (let j = i; j < Math.min(ch.length, i + l); j++) cov[j] = 1; }
+        for (let s = 0; s < ch.length; s++) { if (!cov[s]) continue; let e = s; while (e + 1 < ch.length && cov[e + 1]) e++; if (e - s >= 4) {
+            for (let i = s; i <= e; i++) { let m = 0; if (i > s) m |= dirOf(ch[i], ch[i - 1]); if (i < e) m |= dirOf(ch[i], ch[i + 1]); const idx = ch[i][1] * cols + ch[i][0]; pipeAt[idx] = pipes.length; pipes.push({ m, end: i === s || i === e, first: i === s, tx: ch[i][0], ty: ch[i][1], n: i - s, valve: false, leak: false }); }
+            for (let i = s + 2; i <= e - 2; i++) { const p = pipes[pipeAt[ch[i][1] * cols + ch[i][0]]], straight = p.m === (PE | PW) || p.m === (PN | PS); if (!straight) continue; const h = hash(ch[i][0], ch[i][1], seed + 53); if (h < 0.08 && i % 3 === 0) p.valve = true; else if (h > 0.96) p.leak = true; } }
+          s = e; }
+      });
+    }
+    const PCOL = [[14, 11, 12], [60, 40, 28], [96, 66, 40], [128, 92, 56], [158, 118, 72], [182, 140, 88]];
+    /** the colour of the pipe at pixel (u,v) of tile (tx,ty), or null: radius 4 around a polyline (arms to the edge midpoints), light from the top-left, 1 px near-black outline */
+    function pipePix(p, u, v, X0, Y0, face) {
+      const cx = 15.5, cy = face ? 16.5 : 15.5; let best = 1e9, bx = 0, by = 0, cap = false;
+      const arms = []; for (const d of [PE, PS, PW, PN]) if (p.m & d) arms.push(d);
+      const seg = (x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, l2 = dx * dx + dy * dy || 1; let t = ((u - x0) * dx + (v - y0) * dy) / l2; t = Math.max(0, Math.min(1, t)); const px = x0 + dx * t, py = y0 + dy * t, d = Math.hypot(u - px, v - py); if (d < best) { best = d; bx = px; by = py; } };
+      arms.forEach(d => { const ex = d === PE ? 32 : d === PW ? 0 : cx, ey = d === PS ? 32 : d === PN ? 0 : cy; seg(cx, cy, ex, ey); });
+      let endX = 0, endY = 0; if (arms.length === 1) { const o = OPP[arms[0]]; endX = cx + DX[o] * 9; endY = cy + DY[o] * 9; seg(cx, cy, endX, endY); }
+      if (best > 5.6) return null;
+      let R4 = 4.1; const horiz = (p.m & (PE | PW)) && !(p.m & (PN | PS)), vert = (p.m & (PN | PS)) && !(p.m & (PE | PW)), ax = horiz ? X0 : Y0;
+      const cpl = (horiz || vert) && ((ax % 96) >= 44 && (ax % 96) < 49), brk = (horiz || vert) && ((ax % 48) >= 10 && (ax % 48) < 12);   // coupling flange / mounting bracket
+      if (arms.length === 1 && Math.hypot(u - endX, v - endY) < 6.2 && Math.hypot(u - endX, v - endY) > -1) { const q = Math.hypot(u - endX, v - endY); if (q <= 5.2) { const d2 = q; return d2 > 4.4 ? PCOL[0] : d2 > 3.2 ? [58, 52, 52] : (u + v) % 6 < 2 ? [118, 108, 100] : [92, 84, 80]; } }   // end cap: a steel flange
+      if (cpl) R4 = 5.2; else if (brk) R4 = 5.6;
+      if (best > R4) return null; const ox = u - bx, oy = v - by, d = best;
+      if (d > R4 - 0.9) return PCOL[0];
+      if (cpl) return d > R4 - 1.8 ? [40, 34, 34] : (ox + oy < 0 ? [138, 128, 116] : [92, 84, 78]);
+      if (brk) return d > R4 - 1.8 ? [30, 24, 24] : [58, 48, 44];
+      const lt = (-ox - oy) / (1.414 * Math.max(d, 0.5)), s = Math.max(0, Math.min(5, Math.round((d < 1 ? 0.5 : 0.5 + 0.5 * lt * Math.min(1, d / 3)) * 5)));
+      return PCOL[s];
+    }
     for (let ty = 0; ty < rows; ty++) for (let tx = 0; tx < cols; tx++) {
       if (!struct(tx, ty)) continue; const x0 = tx * TP, y0 = ty * TP, face = faceT(tx, ty), eW = struct(tx + 1, ty), wW = struct(tx - 1, ty), nS = struct(tx, ty - 1), sS = struct(tx, ty + 1);
       const modF = Math.floor(hash(tx >> 1, ty, seed + 1) * 100), swF = modF < 55 ? 0 : modF < 72 ? 1 : modF < 80 ? 2 : 3, modT = Math.floor(hash(tx >> 1, ty >> 1, seed + 2) * 100), swT = modT < 55 ? 0 : modT < 72 ? 1 : modT < 82 ? 2 : 3;
@@ -47,11 +88,10 @@
           const mu = X0 % 64, mv = Y0 % 64; if (u === 0 && !wW) f = 0.8; else if (u === 0) f = 0.9; if (v === 0) f = Math.min(f, 0.9); if (u === 1 || v === 1) f = Math.max(f, 1.04); if (mu === 0 || mv === 0) f = Math.min(f, 0.68); else if (mu === 1 || mv === 1) f = Math.max(f, 1.16); else if (mu === 63 || mv === 63) f = Math.min(f, 0.86);
           let r = c[0] * f, g = c[1] * f, b = c[2] * f; if ((mu === 5 || mu === 58) && (mv === 5 || mv === 58) && eW && wW | nS | sS) { r = 150; g = 120; b = 88; } else if ((mu === 6 || mu === 59) && (mv === 6 || mv === 59)) { r *= 0.7; g *= 0.7; b *= 0.7; }
           const horiz = eW && wW && !(nS && sS), vert = nS && sS && !(eW && wW);
-          if (horiz && hash(tx >> 3, ty, seed + 5) < 0.4 && v >= 11 && v <= 19) { const q = v - 11, pc = [[14, 11, 12], [150, 112, 70], [118, 84, 52], [96, 66, 40], [74, 50, 32], [56, 38, 26], [44, 30, 22], [14, 11, 12], [14, 11, 12]][q]; r = pc[0]; g = pc[1]; b = pc[2]; if ((tx * TP + u) % 96 > 44 && (tx * TP + u) % 96 < 50 && q > 0 && q < 7) { r *= 1.25; g *= 1.25; b *= 1.2; } }
-          if (vert && hash(tx, ty >> 3, seed + 6) < 0.4 && u >= 11 && u <= 19) { const q = u - 11, pc = [[14, 11, 12], [150, 112, 70], [118, 84, 52], [96, 66, 40], [74, 50, 32], [56, 38, 26], [44, 30, 22], [14, 11, 12], [14, 11, 12]][q]; r = pc[0]; g = pc[1]; b = pc[2]; if ((ty * TP + v) % 96 > 44 && (ty * TP + v) % 96 < 50 && q > 0 && q < 7) { r *= 1.25; g *= 1.25; b *= 1.2; } }
           { const mh = hash(Math.floor(X0 / 64), Math.floor(Y0 / 64), seed + 40), tn = 0.93 + mh * 0.14; r *= tn; g *= tn; b *= tn;   // each 2x2-tile module is a slightly different plate; some carry an inset service hatch
             if (mh > 0.74 && !(horiz || vert) && mu >= 14 && mu < 50 && mv >= 14 && mv < 50) { const e = mu === 14 || mu === 49 || mv === 14 || mv === 49, i1 = mu === 15 || mv === 15; if (e) { r *= 0.5; g *= 0.5; b *= 0.5; } else if (i1) { r *= 1.22; g *= 1.2; b *= 1.18; } else if (mu === 48 || mv === 48) { r *= 0.8; g *= 0.8; b *= 0.8; } else if ((mu + mv) % 8 < 2) { r *= 0.84; g *= 0.84; b *= 0.84; } if (((mu === 18 || mu === 45) && (mv === 18 || mv === 45))) { r = 150; g = 120; b = 88; } }
             const nz = hash(X0, Y0, seed + 41); if (nz < 0.05) { r *= 0.88; g *= 0.88; b *= 0.88; } else if (nz > 0.975) { r *= 1.12; g *= 1.1; b *= 1.08; } }
+          { const pi = pipeAt[ty * cols + tx]; if (pi >= 0) { const q = pipePix(pipes[pi], u, v, X0, Y0, false); if (q) { r = q[0]; g = q[1]; b = q[2]; } } }
           put(X0, Y0, r, g, b, 1);
         } else {   // ---- vertical face: lip, recessed panel with module seams, skirting, continuous pipe run
           let c = tex('texF' + swF, X0, Y0 - 2), f = 1, r, g, b;
@@ -61,29 +101,34 @@
           const mx = X0 % 64;
           if (v >= 7 && v < 28) { if (mx === 0) { r *= 0.5; g *= 0.5; b *= 0.5; } else if (mx === 1) { r = r * 1.18; g = g * 1.18; b = b * 1.18; } }
           if (v >= 7 && v < 28 && (mx === 5 || mx === 6 || mx === 58 || mx === 59) && (v === 11 || v === 12 || v === 22 || v === 23)) { r = 150; g = 118; b = 86; if (mx > 40 ? mx === 59 : mx === 6) { r *= 0.7; g *= 0.7; b *= 0.7; } }       // rivets
-          // continuous conduit at a fixed height, with clamps and clean end caps
-          if (pipeSeg(tx, ty, 7) && v >= 13 && v <= 20) {
-            const q = v - 13, pc = [[14, 11, 12], [158, 118, 72], [126, 90, 56], [104, 72, 44], [80, 54, 34], [58, 40, 28], [44, 30, 22], [14, 11, 12]][q];
-            const hasL = faceT(tx - 1, ty) && pipeSeg(tx - 1, ty, 7), hasR = faceT(tx + 1, ty) && pipeSeg(tx + 1, ty, 7); let pr = pc[0], pg = pc[1], pb = pc[2];
-            if ((!hasL && u < 4) || (!hasR && u >= TP - 4)) { pr = 38; pg = 30; pb = 30; if (q === 0 || q === 7) { pr = 12; pg = 10; pb = 12; } }
-            if (X0 % 64 >= 30 && X0 % 64 <= 33 && q > 0 && q < 7) { pr = pc[0] * 1.3 + 14; pg = pc[1] * 1.25 + 10; pb = pc[2] * 1.2 + 8; }
-            r = pr; g = pg; b = pb;
-          }
           // doorway pillars: a lighter structural jamb where the wall ends beside an opening
-          const pilL = !wW && !(struct(tx - 1, ty - 1) && false), pilR = !eW;
-          if (v >= 7 && ((pilL && u < 7) || (pilR && u >= TP - 7))) { const e = pilL ? u : TP - 1 - u; const pc = e < 1 ? 0.35 : e < 2 ? 1.35 : e < 5 ? 1.0 : 0.65; const base = [86, 72, 64]; r = base[0] * pc + (v % 8 === 3 && e > 1 && e < 5 ? 40 : 0); g = base[1] * pc + (v % 8 === 3 && e > 1 && e < 5 ? 34 : 0); b = base[2] * pc + (v % 8 === 3 && e > 1 && e < 5 ? 30 : 0); }
+          const pilL = !faceT(tx - 1, ty), pilR = !faceT(tx + 1, ty);   // a structural post wherever a face ends: beside a doorway, or where it meets the side wall (the architectural joint)
+          const slabL = pilL && struct(tx - 1, ty), slabR = pilR && struct(tx + 1, ty);   // joint with a side wall: the post runs the full height of the tile so face and wall read as one structure
+          if ((v >= (slabL ? 0 : 7) && pilL && u < 7) || (v >= (slabR ? 0 : 7) && pilR && u >= TP - 7)) { const e = pilL ? u : TP - 1 - u; const pc = e < 1 ? 0.35 : e < 2 ? 1.35 : e < 5 ? 1.0 : 0.65; const base = [86, 72, 64]; r = base[0] * pc + (v % 8 === 3 && e > 1 && e < 5 ? 40 : 0); g = base[1] * pc + (v % 8 === 3 && e > 1 && e < 5 ? 34 : 0); b = base[2] * pc + (v % 8 === 3 && e > 1 && e < 5 ? 30 : 0); }
+          { const pi = pipeAt[ty * cols + tx]; if (pi >= 0) { const q = pipePix(pipes[pi], u, v, X0, Y0, true); if (q) { r = q[0]; g = q[1]; b = q[2]; } } }
           put(X0, Y0, r, g, b, 1);
         }
       }
     }
-    // wall-mounted props, lamps and damage on the faces (never beside a doorway pillar, never two neighbours in a row)
+    // wall-mounted fixtures: bolted to the panel on a mounting plate with a drop shadow, fed by a short conduit from the cap lip, sized to the 25 px panel; never on a tile that carries a pipe or beside a post
+    const mount = (x, y, w, h, plate) => {
+      if (plate) { for (let j = -1; j <= h; j++) for (let i = -1; i <= w; i++) if (i < 0 || j < 0 || i >= w || j >= h) put(x + i, y + j, 22, 17, 19, 1); put(x - 1, y - 1, 150, 118, 86, 1); put(x + w, y - 1, 150, 118, 86, 1); put(x - 1, y + h, 150, 118, 86, 1); put(x + w, y + h, 150, 118, 86, 1); }
+      for (let j = 2; j <= h + 1; j++) for (let i = w + (plate ? 1 : 0); i <= w + (plate ? 2 : 1); i++) shade(x + i, y + j, 0.62); for (let i = 2; i <= w + 1; i++) for (let j = h + (plate ? 1 : 0); j <= h + (plate ? 2 : 1); j++) shade(x + i, y + j, 0.7);
+    };
+    const conduit = (cx, y0, y1) => { for (let y = y0; y < y1; y++) { put(cx - 2, y, 14, 11, 12, 1); put(cx - 1, y, 158, 118, 72, 1); put(cx, y, 112, 78, 48, 1); put(cx + 1, y, 62, 42, 30, 1); put(cx + 2, y, 14, 11, 12, 1); } };
     for (let ty = 0; ty < rows; ty++) for (let tx = 0; tx < cols; tx++) {
-      if (!faceT(tx, ty) || !struct(tx - 1, ty) || !struct(tx + 1, ty) || occ[ty * cols + tx - 1]) continue; const h = hash(tx, ty, seed + 11), x0 = tx * TP, y0 = ty * TP, pipe = pipeSeg(tx, ty, 7);
-      let k = null; const fv = D.faceVariant(tx, ty, seed); if (fv === 2) k = 'wLamp'; else if (h < 0.05) k = 'wCabinet'; else if (h < 0.09 && !pipe) k = 'wManifold'; else if (h < 0.13) k = 'wGrille'; else if (h < 0.155) k = 'wMonitor'; else if (h < 0.19) k = 'wHole'; else if (h < 0.215) k = 'wCables'; else if (h < 0.23) k = 'wHatch';
-      if (!k) { if (pipe && dens(tx, ty) > 0.3 && hash(tx, ty, seed + 12) < dens(tx, ty) * 0.5) blit('oPipeWrap', x0 + (TP - R.oPipeWrap[2]) / 2 | 0, y0 + 9); continue; } const r = R[k]; occ[ty * cols + tx] = 1; if (k === 'wLamp') { blit(k, x0 + (TP - r[2]) / 2 | 0, y0 + 7); lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 3, kind: 'amber' }); } else { blit(k, x0 + (TP - r[2]) / 2 | 0, y0 + Math.max(6, 28 - r[3])); if (k === 'wMonitor') lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 2, kind: 'cyan' }); }
+      if (!faceT(tx, ty) || !faceT(tx - 1, ty) || !faceT(tx + 1, ty) || occ[ty * cols + tx - 1] || pipeAt[ty * cols + tx] >= 0) continue; const h = hash(tx, ty, seed + 11), x0 = tx * TP, y0 = ty * TP;
+      let k = null; const fv = D.faceVariant(tx, ty, seed); if (fv === 2) k = 'wLamp'; else if (h < 0.08) k = 'wCabinet'; else if (h < 0.13) k = 'wManifold'; else if (h < 0.17) k = 'wGrille'; else if (h < 0.2) k = 'wMonitor'; else if (h < 0.24) k = 'wHole'; else if (h < 0.27) k = 'wCables'; else if (h < 0.3) k = 'wHatch';
+      if (!k) continue; const r = R[k]; occ[ty * cols + tx] = 1; const bx = x0 + ((TP - r[2]) >> 1), by = y0 + 28 - r[3];       // bottom on the skirting line: sits ON the panel
+      if (k === 'wLamp') { for (let i = -5; i <= 5; i++) { put(bx + 5 + i, y0 + 8, i === -5 || i === 5 ? 14 : 70, i === -5 || i === 5 ? 11 : 58, i === -5 || i === 5 ? 12 : 52, 1); put(bx + 5 + i, y0 + 9, 14, 11, 12, 1); } blit(k, bx, y0 + 10); lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 3, kind: 'amber' }); }
+      else { if (k !== 'wHole' && k !== 'wCables') { mount(bx, by, r[2], r[3], k !== 'wHatch' && k !== 'wGrille'); if (by > 10 && k !== 'wMonitor') conduit(x0 + (TP >> 1), y0 + 7, by - 1); } blit(k, bx, by); if (k === 'wMonitor') lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 2, kind: 'cyan' }); }
       if (k === 'wHole' && dens(tx, ty) > 0.15) blit('oCrackGrowth', x0 + (TP - R.oCrackGrowth[2]) / 2 | 0, y0 + 2);
       else if (dens(tx, ty) > 0.3 && h > 0.82) blit('oMembrane', x0 + (TP - R.oMembrane[2]) / 2 | 0, y0 + 2);
     }
+    // pipe fittings that sit on top of the conduit: valves (wheel on a stem), leaks (streak + puddle) and the infestation that grows from a leaking joint
+    pipes.forEach(p => { const x0 = p.tx * TP, y0 = p.ty * TP, face = faceT(p.tx, p.ty);
+      if (p.valve) { const wy = face ? y0 + 9 : y0 + 5; for (let j = wy; j < (face ? y0 + 12 : y0 + 11); j++) { put(x0 + 15, j, 70, 62, 58, 1); put(x0 + 16, j, 110, 100, 92, 1); } for (let i = -5; i <= 5; i++) { const e = Math.abs(i) === 5; put(x0 + 16 + i, wy - 1, e ? 14 : 190, e ? 11 : 66, e ? 12 : 44, 1); put(x0 + 16 + i, wy, e ? 14 : 150, e ? 11 : 48, e ? 12 : 34, 1); put(x0 + 16 + i, wy + 1, 14, 11, 12, 1); } }
+      if (p.leak && face) { for (let v = 20; v < 31; v++) put(x0 + 15 + (v % 3 === 0 ? 1 : 0), y0 + v, 120, 170, 40, 0.75 - (v - 20) * 0.04); blit('ovResidue', x0 + 2, y0 + TP + 1, { alpha: 0.7 }); if (dens(p.tx, p.ty) > 0.15) blit('oPipeWrap', x0 + (TP - R.oPipeWrap[2]) / 2 | 0, y0 + 9); } });
     // ------------------------------------------------------------ 3. ONE continuous outline around the whole structure (3 px, darkest on the edge) + rim highlight
     const dil = (src, rad) => { const t = new Uint8Array(W * H), o = new Uint8Array(W * H); for (let y = 0; y < H; y++) { let last = -1e9; for (let x = 0; x < W; x++) { if (src[y * W + x]) last = x; if (x - last <= rad) t[y * W + x] = 1; } last = 1e9; for (let x = W - 1; x >= 0; x--) { if (src[y * W + x]) last = x; if (last - x <= rad) t[y * W + x] = 1; } }
       for (let x = 0; x < W; x++) { let last = -1e9; for (let y = 0; y < H; y++) { if (t[y * W + x]) last = y; if (y - last <= rad) o[y * W + x] = 1; } last = 1e9; for (let y = H - 1; y >= 0; y--) { if (t[y * W + x]) last = y; if (last - y <= rad) o[y * W + x] = 1; } } return o; };
@@ -118,7 +163,7 @@
     // ------------------------------------------------------------ 6. infestation decals (floor level) and the pad bases
     (D.build(world, seed).decals || []).forEach(d => { const r = R[d.k]; if (!r) return; const fl = d.flip; blit(d.k, Math.round(d.x * K) + (d.ox || 0), Math.round(d.y * K) + (d.oy || 0), { flip: fl, alpha: d.a == null ? 1 : d.a }); });
     const pad = world.pad, sp = world.spawn; const rp = R.padOn, rd = R.deploy; blit('deploy', Math.round(sp.x * K - rd[2] / 2), Math.round(sp.y * K - rd[3] / 2)); blit('padOn', Math.round(pad.x * K - rp[2] / 2), Math.round(pad.y * K - rp[3] / 2));
-    return { w: W, h: H, data, lamps, pools, poolMask: poolM, reg, poolAt: (lx, ly) => { const x = Math.round(lx * K), y = Math.round(ly * K); return x >= 0 && y >= 0 && x < W && y < H && poolM[y * W + x] === 1; } };
+    return { w: W, h: H, data, lamps, pools, poolMask: poolM, reg, pipes, pipeAt, poolAt: (lx, ly) => { const x = Math.round(lx * K), y = Math.round(ly * K); return x >= 0 && y >= 0 && x < W && y < H && poolM[y * W + x] === 1; } };
   }
   B.ExpeditionWorldArt = { build, hash };
 })();

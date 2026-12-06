@@ -93,14 +93,14 @@
   function glow(ctx, x, y, r, rgb, a) { if (x < -r || y < -r || x > VW + r || y > VH + r) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(' + rgb + ',' + (a / 4) + ')'; ctx.beginPath(); ctx.arc(x, y, r * (1 - i * 0.22), 0, 6.2832); ctx.fill(); } ctx.restore(); }
   /** contact shadow: two flat ellipses under an object's feet (never baked into sprites) */
   function shadow(ctx, x, y, rx, ry) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, rx * 0.65, ry * 0.6, 0, 0, 6.2832); ctx.fill(); }
-  const NODEART = { genetic: [['nGen', 'nGen2'], ['nGenDep', 'nGenDep2']], scrap: [['nScrap', 'nScrap2'], ['nScrapDep', 'nScrapDep2']] };
+  const NODEART = { genetic: [['nGenS', 'nGenS'], ['nGenDep', 'nGenDep2']], scrap: [['nScrapS', 'nScrapS2'], ['nScrapDep', 'nScrapDep2']] };
   function drawNode(ctx, n, ox, oy, t, near) {
     const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col; if (!ART.ok) return;
     if (n.depleted) { shadow(ctx, n.x - ox, n.y - oy + 6, 6, 2.5); if (n.kind === 'biomass') spr(ctx, 'biomass_dep', n.x - ox, n.y - oy + 7); else spr(ctx, NODEART[n.kind][1][n.id & 1], n.x - ox, n.y - oy + 7); return; }
-    const bob = Math.round(Math.sin(t / 20 + n.id) * 1) * 0.5; shadow(ctx, n.x - ox, n.y - oy + 6, 8, 3);
-    if (n.kind === 'biomass') spr(ctx, 'biomass', n.x - ox, n.y - oy + 7 + bob); else { spr(ctx, NODEART[n.kind][0][n.id & 1], n.x - ox, n.y - oy + 7 + bob); if (n.kind === 'genetic') glow(ctx, n.x - ox, n.y - oy - 3, 10, '190,110,255', 0.08 + 0.03 * Math.sin(t / 15 + n.id)); }
-    if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 9, y - 14, col, { shadow: true });
-    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 11.5, y - 14.5, 23, 23); }
+    const bob = Math.round(Math.sin(t / 20 + n.id) * 1) * 0.5; shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5);
+    if (n.kind === 'biomass') spr(ctx, 'biomassS', n.x - ox, n.y - oy + 5 + bob); else { spr(ctx, NODEART[n.kind][0][n.id & 1], n.x - ox, n.y - oy + 5 + bob); if (n.kind === 'genetic') glow(ctx, n.x - ox, n.y - oy - 6, 9, '190,110,255', 0.08 + 0.03 * Math.sin(t / 15 + n.id)); }
+    if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true });
+    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 12.5, 21, 21); }
   }
   function drawEnemy(ctx, e, ox, oy, t, near) {
     const x = Math.round(e.x - ox), y = Math.round(e.y - oy), st = e.stun > 0; rect(ctx, 'rgba(0,0,0,0.4)', x - 6, y + 4, 12, 3);
@@ -129,9 +129,6 @@
     if (run.pulseFx <= 0) return; const f = 1 - run.pulseFx / 22, rad = run.S.pulseRadius * f, x = run.robot.x - ox, y = run.robot.y - oy; ctx.strokeStyle = 'rgba(111,224,224,' + (0.9 * (1 - f)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.stroke();
     ctx.strokeStyle = 'rgba(200,255,255,' + (0.6 * (1 - f)) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, rad * 0.75, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 1;
   }
-  const PROPS = [['crate', 0.34], ['pCrateDmg', 0.5], ['barrel', 0.62], ['terminal', 0.69], ['pTank', 0.75], ['pTankDmg', 0.79], ['pWork', 0.85], ['pVent', 0.9], ['pPipes', 0.95], ['pDrum', 1]];
-  /** the stand-up prop for a BLOCK tile: a deterministic mix of the prop library (all share one camera, one light direction, one outline weight) */
-  const propKind = (tx, ty, seed) => { const h = hash(tx, ty, seed + 7); for (const p of PROPS) if (h < p[1]) return p[0]; return 'crate'; };
   G.drawExpWorld = function (ctx) {
     const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round((c.x + sh[0]) * ZOOM) / ZOOM, oy = Math.round((c.y + sh[1]) * ZOOM) / ZOOM;
     G.expBotNow = this.expBot; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H);
@@ -144,7 +141,7 @@
     if (pr && p.x > ox - 40 && p.x < ox + VW + 40 && p.y > oy - 30 && p.y < oy + VH + 30) { const pulse = 0.5 + 0.5 * Math.sin(t / 14), on = run.onPad(); ctx.globalAlpha = Math.min(1, 0.32 + 0.3 * pulse + (on ? 0.3 : 0) + run.extract * 0.4); spr(ctx, 'padLit', p.x - ox - pr[2] / ZOOM / 2, p.y - oy - pr[3] / ZOOM / 2, { tl: true }); ctx.globalAlpha = 1; glow(ctx, p.x - ox, p.y - oy, 20, '90,230,230', 0.05 + 0.05 * pulse + run.extract * 0.1); if (run.extract > 0.01) bar(ctx, p.x - ox - 14, p.y - oy - 22, 28, 3, run.extract, C.ok); }
     /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): props, nodes, creatures and the robot */
     const list = [], x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T + 1));
-    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.BLOCK) { const k = propKind(tx, ty, run.seed); list.push({ y: (ty + 1) * T - 1, f: () => { shadow(ctx, tx * T + T / 2 - ox, (ty + 1) * T - oy, 9, 4); spr(ctx, k, tx * T + T / 2 - ox, (ty + 1) * T - oy + 3); } }); }
+    dc.props.forEach(q => { if (q.x < ox - 40 || q.x > ox + VW + 40 || q.y < oy - 20 || q.y > oy + VH + 70) return; list.push({ y: q.y, f: () => { shadow(ctx, q.x - ox, q.y - oy - 1, q.sh[0], q.sh[1]); spr(ctx, q.k, q.x - ox, q.y - oy + 1); } }); });
     run.nodes.forEach(n => { if (n.x > ox - 24 && n.x < ox + VW + 24 && n.y > oy - 24 && n.y < oy + VH + 24) list.push({ y: n.depleted ? n.y - 40 : n.y, f: () => drawNode(ctx, n, ox, oy, t, tg && tg.ref === n) }); });
     run.enemies.forEach(e => { if (!e.dead && e.x > ox - 24 && e.x < ox + VW + 24 && e.y > oy - 28 && e.y < oy + VH + 24) list.push({ y: e.y, f: () => drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e) }); });
     list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());

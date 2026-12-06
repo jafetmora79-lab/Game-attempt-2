@@ -1,32 +1,38 @@
-"""Import the user's Leech concept sheets (4x2 grids, 8 frames) as ko (9 frames: last held) and victory (16 frames: each doubled). Cell 200x104, ink matched to the IN-GAME idle sheet's scale and ground line (KO frame 1 is the standing pose; it must be as wide as idle)."""
+"""Import the user's Leech sheet (assets/source/leech_sheet_v2.webp: transparent background, rows = idle / ko / victory, 4 frames each).
+One scale for every frame (the first idle frame becomes IDLE_W px wide, the size the other animations are drawn at), the artist's alignment inside each column is kept, each row stands on the ground line.
+idle: each frame x4 (16), ko: 4 frames spread over 9 (last one held), victory: each frame x4 (16). Run tools/sprite_scale_check.py afterwards."""
 import numpy as np
 from PIL import Image
 from scipy import ndimage as ndi
-CW, CH = 200, 104
-def cells(path):
-    a = np.array(Image.open(path).convert('RGBA')); m = a[:, :, 3] > 24
-    if m.mean() > 0.9: m = a[:, :, :3].min(2) < 238
-    H, W = m.shape; p = m.sum(1); ys_ = int(np.argmin(p[H // 2 - 60:H // 2 + 60]) + H // 2 - 60); out = []
-    for y0, y1 in [(0, ys_), (ys_, H)]:
-        pc = m[y0:y1].sum(0); cu = [0] + [int(np.argmin(pc[k * W // 4 - 40:k * W // 4 + 40]) + k * W // 4 - 40) for k in (1, 2, 3)] + [W]
-        for c in range(4):
-            mm = m[y0:y1, cu[c]:cu[c + 1]]
-            lab, n = ndi.label(ndi.binary_dilation(mm, iterations=3)); sz = ndi.sum(mm, lab, range(1, n + 1)); mm = mm & (lab == 1 + int(np.argmax(sz)))
-            ys, xs = np.where(mm); sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
-            out.append((a[y0:y1, cu[c]:cu[c + 1]][sl], mm[sl]))
-    return out
-def build(path, order, name, sc, cx, base):
-    cs = cells(path); sheet = Image.new('RGBA', (CW * len(order), CH), (0, 0, 0, 0))
-    for i, k in enumerate(order):
-        f, mm = cs[k]; img = Image.fromarray(np.dstack([f[:, :, :3], np.where(mm, 255, 0).astype(np.uint8)]))
-        w, h = max(1, round(img.width * sc)), max(1, round(img.height * sc)); img = img.resize((w, h), Image.BOX)
-        ar = np.array(img); ar[:, :, 3] = np.where(ar[:, :, 3] > 110, 255, 0); img = Image.fromarray(ar)
-        x = max(0, min(CW - w, int(cx - w / 2))); sheet.alpha_composite(img, (i * CW + x, max(0, base - h)))
-    q = sheet.convert('RGB').quantize(48, dither=Image.NONE).convert('RGB'); ar = np.dstack([np.array(q), np.array(sheet)[:, :, 3]])
-    Image.fromarray(ar).save(f'assets/sprites/leech/{name}.png'); bg = Image.new('RGBA', sheet.size, (40, 40, 50, 255)); bg.alpha_composite(Image.fromarray(ar)); bg.save(f'docs/leech_{name}.png')
-if __name__ == '__main__':
-    idle = np.array(Image.open('assets/sprites/leech/idle.png').convert('RGBA'))[:, :CW, 3] > 0
-    ys, xs = np.where(idle); iw = xs.max() - xs.min() + 1; cx = (xs.min() + xs.max()) / 2; base = ys.max() + 1
-    ko0 = cells('assets/source/leech_ko_concept.webp')[0]; sc = iw / ko0[0].shape[1]; print('idle w', iw, 'cx', cx, 'base', base, 'scale', sc)
-    build('assets/source/leech_ko_concept.webp', [0, 1, 2, 3, 4, 5, 6, 7, 7], 'ko', sc, cx, base)
-    build('assets/source/leech_victory_concept.webp', [k for k in range(8) for _ in (0, 1)], 'victory', sc, cx, base)
+CW, CH, CX, BASE, IDLE_W = 200, 104, 82, 96, 121
+def frames():
+    src = np.array(Image.open('assets/source/leech_sheet_v2.webp').convert('RGBA')).astype(int)
+    rgb = src[:, :, :3]; bg = src[:, :, 3] <= 128                                                                   # the sheet has a real transparent background
+    ink, k = ndi.label(~bg); area = ndi.sum(~bg, ink, range(1, k + 1)); boxes = ndi.find_objects(ink)
+    big = sorted([i for i in range(k) if area[i] > 5000], key=lambda i: (boxes[i][0].stop // 200, boxes[i][1].start))
+    assert len(big) == 12, 'expected 12 creatures, found %d' % len(big)
+    out = []
+    for i in big:
+        sl = boxes[i]; a = np.dstack([rgb[sl], np.where(ink[sl] == i + 1, 255, 0)]).astype(np.uint8); out.append((a, sl[1].start, sl[0].stop))
+    return [sorted(out[r * 4:r * 4 + 4], key=lambda f: f[1]) for r in range(3)]
+def shrink(a, sc):
+    w, h = max(1, round(a.shape[1] * sc)), max(1, round(a.shape[0] * sc))
+    pm = a.astype(float); pm[:, :, :3] *= pm[:, :, 3:] / 255                                                       # premultiplied, so transparent pixels never bleed into the edge
+    s = np.array([np.array(Image.fromarray(pm[:, :, c].astype(np.float32), 'F').resize((w, h), Image.BOX)) for c in range(4)]).transpose(1, 2, 0)
+    al = s[:, :, 3]; col = np.clip(s[:, :, :3] / np.maximum(al, 1)[:, :, None] * 255, 0, 255)
+    return Image.fromarray(np.dstack([col, np.where(al > 110, 255, 0)]).astype(np.uint8), 'RGBA')
+def main():
+    rows = frames(); sc = IDLE_W / rows[0][0][0].shape[1]
+    pitch = np.mean([(rows[0][c][1] - rows[0][0][1]) / c for c in (1, 2, 3)])
+    x0 = rows[0][0][1]; left = CX - IDLE_W / 2
+    for name, row, order in (('idle', 0, [k for k in range(4) for _ in range(4)]), ('ko', 1, [0, 0, 1, 1, 2, 2, 3, 3, 3]), ('victory', 2, [k for k in range(4) for _ in range(4)])):
+        base = max(f[2] for f in rows[row]); sheet = Image.new('RGBA', (CW * len(order), CH), (0, 0, 0, 0))
+        for i, k in enumerate(order):
+            a, x, bottom = rows[row][k]; img = shrink(a, sc)
+            px = int(round(left + (x - x0 - k * pitch) * sc)); py = int(round(BASE - (base - bottom) * sc)) - img.height
+            assert px >= 0 and py >= 0 and px + img.width <= CW, (name, k, px, py, img.size)
+            sheet.alpha_composite(img, (i * CW + px, py))
+        out = sheet                                                                                                 # no palette reduction: it dulled the small bright eyes
+        out.save('assets/sprites/leech/%s.png' % name); bgim = Image.new('RGBA', out.size, (40, 40, 50, 255)); bgim.alpha_composite(out); bgim.save('docs/leech_%s.png' % name)
+    print('scale', round(sc, 3), 'pitch', round(float(pitch), 1))
+if __name__ == '__main__': main()

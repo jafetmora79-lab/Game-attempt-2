@@ -1,5 +1,5 @@
 // The whole expedition progression: unlock order, where each lab material comes from, and level 3's rules.
-global.window = global; ['data/expedition.js', 'data/lab.js', 'src/expedition.js'].forEach(f => require('../' + f));
+global.window = global; ['data/expedition.js', 'data/lab.js', 'data/expedition_art.js', 'data/expedition_art_l3.js', 'src/expedition.js'].forEach(f => require('../' + f));
 const B = window.BTK, E = B.Expedition, X = B.EXPEDITION, T = X.tile;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const levels = X.levels.slice(1);
@@ -13,4 +13,5 @@ levels.forEach(l => { ok(!l.needs || (d.expedition.cleared || {})[l.needs], 'lev
 ok(!clear(3).first, 'the vault reward is paid once');
 { const a = new E({ seed: 4, level: 1 }), c = new E({ seed: 4, level: 3 }); [a, c].forEach(r => { r.enemies = []; for (let i = 0; i < 600; i++) r.step({}); });
   ok(Math.abs((100 - c.robot.battery) / (100 - a.robot.battery) - 1.5) < 0.01, 'the vault drains the battery 1.5 times as fast'); ok(c.P.chaseSpeed > a.P.chaseSpeed && c.P.detect > a.P.detect && c.P.chaseSpeed < X.robot.speed, 'vault hunters are sharper but still slower than the drone'); }
+{ const a = B.EXPEDITION_ART, c = B.EXPEDITION_ART_L3; ok(Object.keys(a).every(k => c[k] && c[k].join() === a[k].join()) && c.nRare && c.nRareDep, 'the vault atlas keeps every level 1 rectangle and adds the rare sample'); }
 if (fails) { console.log(fails + ' FAILED'); process.exit(1); } console.log('ALL PASSED');

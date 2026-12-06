@@ -178,7 +178,7 @@
       if (P.zoner) this.zone(F, opts, pay, near, hits); if (P.flyer) this.fly(F, opts, pay, near, hits);
       return this.pick(opts, F, 'neutral') || { id: 'hold', s: 0, ttl: 10, t: 0, t0: this.t };
     }
-    /** FLYER personality (Sister Vesper): grounded blade work at a close, varied tempo; a wing-borne dive and a crossover glide used sparingly (own cooldowns, bio and stamina costs, long landing recovery).
+    /** FLYER personality (Vesper): grounded blade work at a close, varied tempo; a wing-borne dive and a crossover glide used sparingly (own cooldowns, bio and stamina costs, long landing recovery).
         She recognises an exposed opponent (recovering from a missed heavy, stunned, blocking) and dives onto it; she crosses over to escape a corner or to re-spawn pressure; she never leaves the fight
         for long (no flight state outside those two moves) and every aerial move ends in a landing the player can punish. Decided from the delayed, visible snapshot only. */
     fly(F, opts, pay, near, hits) {

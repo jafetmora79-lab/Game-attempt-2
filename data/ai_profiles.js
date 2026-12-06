@@ -21,7 +21,7 @@ BTK.AI_PROFILES = Object.assign(BTK.AI_PROFILES || {}, {
     w: { approach: 0.9, hold: 1.0, retreat: 1.0, reg: 1, high: 1.0, low: 0, antiair: 0.4, aerial: 0, special1: 1.0, special2: 0, recover: 0.5, bait: 0.4, punish: 1.0, evade: 0.3 },
     teaches: 'It wants distance: walk it down. Block or jump the spit, back off or jump the barrage, and rush in when it commits - it bites hard when cornered, so do not stop at point-blank.' },
   // ------------------------------------------------------------------ DESIGN REQUIREMENTS ONLY (the monsters are not built; nothing here is playable)
-  vesper: { name: 'SISTER VESPER', enabled: true, tag: 'fast blades, bursts, dives from above, crossovers', aggression: 0.1, learn: 0.55, retreatHp: 0.1, range: 1.0, woundedAggro: 0.25, patience: 0.9,
+  vesper: { name: 'VESPER', enabled: true, tag: 'fast blades, bursts, dives from above, crossovers', aggression: 0.1, learn: 0.55, retreatHp: 0.1, range: 1.0, woundedAggro: 0.25, patience: 0.9,
     engage: { on: [90, 150], off: [40, 80], burst: 3 },
     // flyer: dive/glide = the distance bands each aerial move is offered in; cd = its own randomized cooldown (ticks); gap = minimum ticks between two aerial moves. Dive costs 35 bio and glide 12 stamina, so there is no aerial chain.
     flyer: { dive: [90, 230], glide: [30, 150], cd: { special1: [380, 600], special2: [220, 360] }, gap: [90, 160], gapOn: ['special1', 'special2'] },

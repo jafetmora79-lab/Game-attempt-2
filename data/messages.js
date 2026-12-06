@@ -27,7 +27,7 @@
     { id: 'butcherWin', kind: 'LABORATORY', title: 'CONTAINMENT CAPACITY APPROACHING LIMIT', col: '#f5b53a', when: (d, L) => L.beaten('butcher') && L.level() < 3,
       text: 'CONTAINMENT CAPACITY APPROACHING LIMIT. Further biological development requires an upgraded containment facility. The Butcher\'s prize money has been credited.' },
     { id: 'vesperWin', kind: 'RESULT', title: 'UNNATURAL SELECTION', col: '#ff8a6a', when: (d, L) => L.beaten('vesper'),
-      text: 'Sister Vesper was built, not grown. Championship records trace her forced mutation to Dr. Voss. VOSS: "Adaptation is unpredictable. A champion cannot be left to chance." YOU: "That\'s why yours never learned to adapt."' },
+      text: 'Vesper was built, not grown. Championship records trace her forced mutation to Dr. Voss. VOSS: "Adaptation is unpredictable. A champion cannot be left to chance." YOU: "That\'s why yours never learned to adapt."' },
     // optional research logs: each appears only once its sector is open, so they never reveal places the player cannot reach
     { id: 'logFeeding', kind: 'RESEARCH', title: 'FEEDING GROUNDS - CONTAINMENT REPORT', col: '#f5b53a', when: () => sectorOpen('S01'),
       text: 'Discarded organisms continue to survive beyond their projected biological lifespan. Recovery operations have been suspended.' },

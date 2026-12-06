@@ -11,15 +11,25 @@ def cells(path, cols, strict=False, strict_frames=(), cut_frames={}):
     rows = [(0, H)] if W / H > 2.5 else [(0, ys_), (ys_, H)]      # single-strip sheets (6 x 1) or two-row grids
     d = W // cols // 3
     for y0, y1 in rows:
-        pc = m[y0:y1].sum(0); cu = [0] + [int(np.argmin(pc[k * W // cols - d:k * W // cols + d]) + k * W // cols - d) for k in range(1, cols)] + [W]
+        ms = m[y0:y1]; pc = ms.sum(0); cu = [0] + [int(np.argmin(pc[k * W // cols - d:k * W // cols + d]) + k * W // cols - d) for k in range(1, cols)] + [W]
+        lab, n = ndi.label(ndi.binary_dilation(ms, iterations=2)); owner = np.full(ms.shape, -1)
+        cell = lambda x: max(0, min(cols - 1, int(np.searchsorted(cu, x, side='right') - 1)))
+        for i, sl in enumerate(ndi.find_objects(lab), 1):
+            comp = (lab[sl] == i) & ms[sl]; xs = np.where(comp.any(0))[0] + sl[1].start
+            if len(xs) == 0: continue
+            if xs.max() - xs.min() > 1.3 * W / cols:      # two frames touch: fall back to the column cut for this piece
+                ys_, xs_ = np.where(comp); owner[ys_ + sl[0].start, xs_ + sl[1].start] = [cell(x + sl[1].start) for x in xs_]
+            else:
+                ys_, xs_ = np.where(comp); owner[ys_ + sl[0].start, xs_ + sl[1].start] = cell(float((comp.sum(0) * (np.arange(comp.shape[1]) + sl[1].start)).sum() / comp.sum()))   # the whole piece goes to the frame its centre is in
         for c in range(cols):
-            mm = m[y0:y1, cu[c]:cu[c + 1]]
-            lab, n = ndi.label(ndi.binary_dilation(mm, iterations=2)); sz = ndi.sum(mm, lab, range(1, n + 1)); big = 1 + int(np.argmax(sz)); edge = set(np.unique(lab[:, [0, -1]])) - {0}
-            keep = [big] if (strict or len(out) in strict_frames) else [i + 1 for i, s in enumerate(sz) if i + 1 == big or (s > 0.004 * sz.max() and (i + 1) not in edge)]   # FX pieces are kept unless they touch the cut edge (those are neighbour slivers)   # strict: only the body (drops slivers of the neighbouring frame)
-            mm = mm & np.isin(lab, keep)
-            if len(out) in cut_frames: xs0 = np.where(mm.any(0))[0]; mm[:, xs0.min() + int(cut_frames[len(out)] * (xs0.max() - xs0.min() + 1)):] = False
+            mm = (owner == c) & ms
+            lab2, n2 = ndi.label(ndi.binary_dilation(mm, iterations=2)); sz = ndi.sum(mm, lab2, range(1, n2 + 1)); big = 1 + int(np.argmax(sz))
+            keep = [big] if (strict or len(out) in strict_frames) else [i + 1 for i, s_ in enumerate(sz) if i + 1 == big or s_ > 0.004 * sz.max()]
+            mm = mm & np.isin(lab2, keep)
+            if len(out) in cut_frames:      # drop everything right of the last gold (hand/claw) pixel: removes the detached comet that touches the hand
+                px = a[y0:y1]; gold = mm & (px[:, :, 0] > 190) & (px[:, :, 1] > 130) & (px[:, :, 2] < 175); mm[:, np.where(gold.any(0))[0].max() + 2:] = False
             ys, xs = np.where(mm); sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
-            out.append((a[y0:y1, cu[c]:cu[c + 1]][sl], mm[sl]))
+            out.append((a[y0:y1][sl], mm[sl]))
     return out
 def build(path, cols, order, name, strict=False, strict_frames=(), cut_frames={}):
     cs = cells(path, cols, strict, strict_frames, cut_frames); sc = TARGET_H / cs[0][0].shape[0]; sheet = Image.new('RGBA', (CW * len(order), CH), (0, 0, 0, 0)); widest = 0
@@ -39,9 +49,9 @@ if __name__ == '__main__':
     build(S + 'idle_concept.webp', 3, list(range(6)), 'idle', True)
     build(S + 'attack_concept.webp', 3, list(range(6)), 'attack')
     build(S + 'tentacle_concept.webp', 3, list(range(6)), 'impale')
-    build(S + 'discharge_concept.webp', 6, list(range(6)), 'special2', False, (), {4: 0.66})   # frame 4 drops the detached orb: the projectile is spawned by the engine
-    build(S + 'phase_concept.webp', 6, list(range(6)), 'phase')
-    build(S + 'extinction_concept.webp', 6, list(range(6)), 'special1')
+    build(S + 'discharge_concept.webp', 6, list(range(6)), 'special2', False, (4,), {4: 0.74})   # frame 4 drops the detached orb: the projectile is spawned by the engine
+    build(S + 'phase_concept.webp', 6, list(range(6)), 'phase', False, (3,))
+    build(S + 'extinction_concept.webp', 6, list(range(6)), 'special1', False, (3,))
     build(S + 'leap_concept.webp', 6, list(range(12)), 'leap', True)
     build(S + 'walk_concept.webp', 6, list(range(12)), 'walk', True)
     build(S + 'walk_concept.webp', 6, list(range(11, -1, -1)), 'retreat', True)

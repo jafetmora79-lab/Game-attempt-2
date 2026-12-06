@@ -5,7 +5,7 @@ BTK.LAB = {
   levels: [null,
     { name: 'BACK-ROOM LAB', maxStage: 3, adaptMax: 1, text: 'BASIC FEEDING AND GENETIC WORK', chamber: 'tank1' },
     { name: 'FIELD LABORATORY', maxStage: 5, adaptMax: 2, text: 'BETTER EQUIPMENT. LEVEL 2 ADAPTATIONS. SUPPORTS STAGES IV-V.', cost: { money: 300, mats: { bone: 6, neural: 4 } }, chamber: 'tank2' },
-    { name: 'ADVANCED LABORATORY', maxStage: 6, adaptMax: 2, text: 'ADVANCED EQUIPMENT. SUPPORTS THE FINAL FORM', cost: { money: 900, mats: { neural: 10, rare: 5 } }, chamber: 'tank3' }],
+    { name: 'ADVANCED LABORATORY', maxStage: 6, adaptMax: 3, text: 'ADVANCED EQUIPMENT. SUPPORTS THE FINAL FORM', cost: { money: 900, mats: { neural: 10, rare: 5 } }, chamber: 'tank3' }],
   // PHYSICAL CONTAINMENT CHAMBERS. The specimen is never scaled to fit: a chamber is chosen by laboratory level because the creature outgrows the previous one.
   // interior = free glass space in native px (w x h). art = painted tank asset id; null means 'reuse the current painted tank until new art is approved'.
   // Every module keeps the shared animated parts (liquid, bubbles, glow, lights); only the frame and interior size change.
@@ -19,21 +19,23 @@ BTK.LAB = {
   buyMul: 2.2,                                                                // market buy price = sell price x this (so buying to resell never pays)
   // evolution from stage N to N+1: growth consumed, catalyst materials consumed, the unique championship opponent that must have been beaten (rematches never count)
   evolve: {
-    1: { growth: 7, mats: { bone: 2 } },
-    2: { growth: 22, mats: { muscle: 3, neural: 2 }, beat: 'leech' },
-    3: { growth: 38, mats: { bone: 6, neural: 3 }, beat: 'butcher' },
-    4: { growth: 58, mats: { neural: 5, rare: 1 }, beat: 'vesper' },
-    5: { growth: 85, mats: { neural: 6, rare: 4 }, beat: 'experiment' } },
+    1: { growth: 7, mats: { bone: 2 }, invest: 1 },
+    2: { growth: 22, mats: { muscle: 3, neural: 2 }, beat: 'leech', invest: 2 },
+    3: { growth: 38, mats: { bone: 6, neural: 3 }, beat: 'butcher', invest: 3 },
+    4: { growth: 58, mats: { neural: 5, rare: 1 }, beat: 'vesper', invest: 3 },
+    5: { growth: 85, mats: { neural: 6, rare: 4 }, beat: 'experiment', invest: 4 } },
   evolveTicks: 20,                                                           // per frame of the 13-frame transformation (13 x 20 = ~4.3 s)
   medical: { basicFloor: 0.6, completeCostPerStage: 12 },                    // basic recovery is free and raises health to this share; complete recovery costs this x stage
-  // adaptations: stat = telemetry counter that unlocks it; goal = count needed; cap = most that can be counted from ONE hunt or fight (anti-exploit)
+  // GENETIC ATTRIBUTES (the six permanent upgrades bought at the genetic analysis station with harvested materials and money). Each has three levels; val = effect per level, cost = price of each level.
+  // Every purchase counts as one point of GENETIC DEVELOPMENT for the stage the specimen is in (lab.invest[stage]); evolve[stage].invest points of the CURRENT stage are required to evolve, so early purchases never satisfy a later evolution.
+  // The purchased levels (normalised by their level cap) are what picks the Stage III lineage (src/lineage.js). id 'tendril' is kept for saves: it is now ENDURANCE. stat/goal/cap are the old telemetry unlock, no longer a gate (kept for old saves).
   adapt: [
-    { id: 'carapace', name: 'REINFORCED CARAPACE', stat: 'block', goal: 12, cap: 8, hint: 'BLOCK ENEMY ATTACKS', minStage: 2, fx: 'ARMOR', val: [0.06, 0.12], cost: [{ money: 60, mats: { bone: 3 } }, { money: 140, mats: { bone: 6, neural: 1 } }] },
-    { id: 'muscle', name: 'DEVELOPED MUSCULATURE', stat: 'regular', goal: 25, cap: 15, hint: 'LAND REGULAR ATTACKS', minStage: 1, fx: 'STRIKE DAMAGE', val: [0.10, 0.20], cost: [{ money: 60, mats: { muscle: 2 } }, { money: 140, mats: { muscle: 4, bone: 2 } }] },
-    { id: 'reflex', name: 'ENHANCED REFLEXES', stat: 'evade', goal: 10, cap: 6, hint: 'DODGE ENEMY ATTACKS', minStage: 1, fx: 'SPEED', val: [0.05, 0.10], cost: [{ money: 70, mats: { neural: 2 } }, { money: 150, mats: { neural: 4 } }] },
-    { id: 'tendril', name: 'TENDRIL DEVELOPMENT', stat: 'special', goal: 8, cap: 6, hint: 'LAND SPECIAL / APPENDAGE ATTACKS', minStage: 3, fx: 'SPECIAL DAMAGE', val: [0.20, 0.40], cost: [{ money: 90, mats: { neural: 2, muscle: 2 } }, { money: 180, mats: { neural: 4, rare: 1 } }] },
-    { id: 'regen', name: 'REGENERATIVE TISSUE', stat: 'survive', goal: 80, cap: 60, hint: 'TAKE DAMAGE AND LIVE (HP)', minStage: 1, fx: 'MAX HEALTH', val: [0.08, 0.16], cost: [{ money: 80, mats: { muscle: 3 } }, { money: 160, mats: { muscle: 5, rare: 1 } }] },
-    { id: 'metab', name: 'IMPROVED METABOLISM', stat: 'hunt', goal: 3, cap: 1, hint: 'COMPLETE HUNTS (EXTRACT)', minStage: 1, fx: 'LOOT AND GROWTH', val: [0.10, 0.20], cost: [{ money: 50, mats: { biomass: 6 } }, { money: 120, mats: { biomass: 10, bone: 2 } }] }],
+    { id: 'regen', name: 'VITALITY', stat: 'survive', goal: 80, cap: 60, hint: 'TAKE DAMAGE AND LIVE (HP)', minStage: 1, fx: 'MAX HEALTH', val: [0.08, 0.16, 0.24], cost: [{ money: 80, mats: { muscle: 3 } }, { money: 160, mats: { muscle: 5, rare: 1 } }, { money: 280, mats: { muscle: 7, rare: 2 } }] },
+    { id: 'muscle', name: 'STRENGTH', stat: 'regular', goal: 25, cap: 15, hint: 'LAND REGULAR ATTACKS', minStage: 1, fx: 'STRIKE DAMAGE', val: [0.10, 0.20, 0.30], cost: [{ money: 60, mats: { muscle: 2 } }, { money: 140, mats: { muscle: 4, bone: 2 } }, { money: 260, mats: { muscle: 6, bone: 4 } }] },
+    { id: 'carapace', name: 'ARMOR', stat: 'block', goal: 12, cap: 8, hint: 'BLOCK ENEMY ATTACKS', minStage: 2, fx: 'DAMAGE REDUCTION', val: [0.06, 0.12, 0.18], cost: [{ money: 60, mats: { bone: 3 } }, { money: 140, mats: { bone: 6, neural: 1 } }, { money: 270, mats: { bone: 9, neural: 2 } }] },
+    { id: 'reflex', name: 'AGILITY', stat: 'evade', goal: 10, cap: 6, hint: 'DODGE ENEMY ATTACKS', minStage: 1, fx: 'SPEED', val: [0.05, 0.10, 0.15], cost: [{ money: 70, mats: { neural: 2 } }, { money: 150, mats: { neural: 4 } }, { money: 270, mats: { neural: 6, rare: 1 } }] },
+    { id: 'tendril', name: 'ENDURANCE', stat: 'special', goal: 8, cap: 6, hint: 'LAND SPECIAL ATTACKS', minStage: 3, fx: 'STAMINA', val: [0.10, 0.20, 0.30], cost: [{ money: 90, mats: { neural: 2, muscle: 2 } }, { money: 180, mats: { neural: 4, rare: 1 } }, { money: 300, mats: { neural: 6, rare: 2 } }] },
+    { id: 'metab', name: 'METABOLISM', stat: 'hunt', goal: 3, cap: 1, hint: 'COMPLETE HUNTS (EXTRACT)', minStage: 1, fx: 'LOOT AND GROWTH', val: [0.10, 0.20, 0.30], cost: [{ money: 50, mats: { biomass: 6 } }, { money: 120, mats: { biomass: 10, bone: 2 } }, { money: 220, mats: { biomass: 14, bone: 4 } }] }],
   // championship ladder. Evolving from stage N needs the opponent of stage N beaten ONCE (d.beaten). Rematches pay prize[1] and never count again.
   // available:false = content not built yet: the entry stays locked, there is no placeholder fight, and any requirement that depends on it says so.
   champ: [

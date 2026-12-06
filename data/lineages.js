@@ -14,18 +14,18 @@ BTK.LINEAGES = {
     strong: ['HIGH AGILITY', 'LONG BLADE REACH', 'AERIAL COMBAT'], weak: ['LOW HEALTH', 'NO NATURAL ARMOR', 'HEAVY HITS PUNISH IT'],
     ability: { name: 'PREDATORY DASH', text: 'A FAST CONTROLLED BURST. NOT INVULNERABLE.' }, style: 'STRIKE, EVADE AND NEVER STAND STILL.' }
 };
-/* Genetic compatibility. Counters live in save.lab.gene and are only ever raised by successful events: every counter is capped per fight (cap) and per lifetime (goal),
-   rematches count half, and nothing rewards idle input, damage taken or repeating a trivial action. A lineage's score is the weighted share of its goals reached (0..100). */
+/* Hidden genetic compatibility. The lineage is decided ONLY by the permanent attribute levels the player bought (normalised: level / level cap, so caps and prices cannot tilt it): weights[lineage][attribute id].
+   Ids: regen = VITALITY, muscle = STRENGTH, carapace = ARMOR, reflex = AGILITY, tendril = ENDURANCE, metab = METABOLISM. Devourer also earns `balance` x (mean investment x how even it is).
+   Tie rule: scores within `tie` of the best go to the first of `order` (Devourer, Juggernaut, Nightmare), so identical and evenly balanced investments always give Devourer. Base stats, temporary effects, growth and combat telemetry are never read.
+   notes = the laboratory's vague remarks (never a lineage, form or number). */
 BTK.GENE = {
-  counters: {                      // cap = most one fight or hunt can add, goal = value at which the signal is full
-    block: { cap: 8, goal: 24 }, guardBreak: { cap: 3, goal: 6 }, heavy: { cap: 6, goal: 16 },
-    feed: { cap: 2, goal: 12 }, varied: { cap: 4, goal: 12 }, extract: { cap: 1, goal: 3 },
-    evade: { cap: 6, goal: 18 }, aerial: { cap: 5, goal: 10 }, punish: { cap: 4, goal: 10 } },
-  adapt: { juggernaut: ['carapace', 'regen'], devourer: ['muscle', 'metab'], nightmare: ['reflex'] },     // adaptation levels (0-2 each) add to the lineage score
   weights: {
-    juggernaut: { block: 3, guardBreak: 2, heavy: 2, adapt: 2 },
-    devourer: { feed: 3, varied: 2, extract: 1, adapt: 2 },
-    nightmare: { evade: 3, aerial: 2, punish: 2, adapt: 2 } },
-  minFights: 2,                    // fewer recorded fights or hunts than this: the three paths are shown neutrally
-  margin: 8, floor: 20             // a lineage is recommended only if it leads by this many points and reaches this score
+    juggernaut: { carapace: 3, regen: 3, tendril: 1.5 },
+    devourer: { muscle: 3, metab: 3 },
+    nightmare: { reflex: 3, tendril: 1.5, muscle: 0.75 } },
+  balance: 2, tie: 0.015, order: ['devourer', 'juggernaut', 'nightmare'],
+  notes: {
+    carapace: 'Accelerated skeletal mineralization detected.', regen: 'Cellular regeneration is outpacing tissue damage.', muscle: 'Muscular tissue density is increasing.',
+    reflex: 'Unusual neural response activity detected.', tendril: 'Respiratory and stamina reserves exceed projections.', metab: 'Metabolic efficiency has exceeded previous projections.',
+    balanced: 'Development is proceeding evenly across all tissue systems.' }
 };

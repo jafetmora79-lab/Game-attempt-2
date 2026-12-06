@@ -13,7 +13,7 @@ ok(!L.evoStatus().ok && L.evoStatus().items.some(i => i.beat === 'leech' && !i.o
 let r = L.recordWin(C.champ[0]); ok(r.first && r.prize === 150 && d.beaten.join() === 'leech' && d.firstFight === 'won', 'first Leech win: milestone and full prize');
 const m = d.money; r = L.recordWin(C.champ[0]); ok(!r.first && r.prize === 60 && d.money === m + 60 && d.beaten.length === 1 && d.wins === 2, 'rematch pays less, counts as a win record only');
 for (let i = 0; i < 20; i++) L.recordWin(C.champ[0]); ok(d.beaten.length === 1, 'twenty more Leech rematches add no milestones');
-ok(L.evoStatus().ok, 'Stage III available after the Leech'); L.evolve(); L.applyEvolution(3); rich(); d.lab.level = 3;
+L.lab().invest = { 1: 9, 2: 9, 3: 9, 4: 9, 5: 9 }; ok(L.evoStatus().ok, 'Stage III available after the Leech'); L.evolve(); L.applyEvolution(3); rich(); d.lab.level = 3;
 const BU = C.champ.find(e => e.id === 'butcher'), SP = C.champ.find(e => e.id === 'spitter'), VE = C.champ.find(e => e.id === 'vesper');
 const ev = L.evoStatus(); const bt = ev.items.find(i => i.beat === 'butcher');
 ok(!ev.ok && bt && !bt.unavailable && !bt.ok, 'Stage III -> IV needs the Butcher (built, not yet beaten) even with every resource');
@@ -27,7 +27,7 @@ ok(/Needs Stage|Defeat/.test(L.why(VE)) && !L.canEnter(VE), 'Vesper stays closed
 const fut = C.champ.map(e => e.available); C.champ.forEach(e => { e.available = true; });
 d.stage = 4; d.beaten = ['leech', 'spitter']; ok(!L.canEnter(VE) && /Defeat/.test(L.why(VE)), 'Vesper stays closed until the Butcher is beaten');
 d.stage = 3; d.beaten = ['leech', 'spitter']; ok(L.canEnter(BU), 'Butcher opens at Stage III after the Spitter'); d.beaten = ['leech', 'butcher']; ok(L.canEnter(BU) && L.canEnter(SP), 'a save that already beat the Butcher keeps its access');
-d.beaten = ['leech', 'spitter', 'butcher']; L.applyEvolution(3); ok(L.evoStatus().ok, 'with the Butcher built and beaten, Stage IV is available at lab level 3');
+d.beaten = ['leech', 'spitter', 'butcher']; L.lab().invest = { 1: 9, 2: 9, 3: 9, 4: 9, 5: 9 }; L.applyEvolution(3); ok(L.evoStatus().ok, 'with the Butcher built and beaten, Stage IV is available at lab level 3');
 C.champ.forEach((e, i) => { e.available = fut[i]; });
 // ---- 3 migration
 const old = o => { localStorage.setItem('btk.save.v1', JSON.stringify(o)); B.Save.load(); return B.Save.data; };

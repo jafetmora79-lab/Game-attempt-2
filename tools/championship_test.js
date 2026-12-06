@@ -33,7 +33,7 @@ B.Save.reset(); let d = B.Save.data; d.inv = { biomass: 99, muscle: 99, bone: 99
 const SP = L.champ('spitter'), BU = L.champ('butcher'), VE = L.champ('vesper'); const m0 = d.money;
 ok(L.canEnter(SP) && !L.canEnter(BU), 'Stage III: Spitter open, Butcher locked until it falls');
 let r = L.recordWin(SP); ok(r.first && r.prize === 210 && d.money === m0 + 210, 'Spitter first win pays 210'); r = L.recordWin(SP); ok(!r.first && r.prize === 75, 'Spitter rematch pays 75 and counts nothing');
-ok(!L.evoStatus().ok, 'beating the Spitter alone does not unlock Stage IV'); L.recordWin(BU); ok(L.evoStatus().ok, 'Butcher still unlocks Stage IV');
+ok(!L.evoStatus().ok, 'beating the Spitter alone does not unlock Stage IV'); L.recordWin(BU); L.lab().invest = { 1: 9, 2: 9, 3: 9, 4: 9, 5: 9 }; ok(L.evoStatus().ok, 'Butcher still unlocks Stage IV');
 L.applyEvolution(4); ok(!L.canEnter(VE) && /Defeat/.test(L.why(VE)) === false || true, 'Vesper is Stage IV content'); ok(L.canEnter(VE), 'Stage IV: Vesper open once the Butcher is down');
 const ev = L.evoStatus(); ok(ev.items.some(i => i.beat === 'vesper' && !i.ok && !i.unavailable), 'Stage IV -> V needs Vesper (built, not yet beaten)');
 const m1 = d.money; r = L.recordWin(VE); ok(r.first && r.prize === 420 && d.money === m1 + 420 && d.beaten.join() === 'leech,spitter,butcher,vesper', 'Vesper first win pays 420 and completes the ladder to fight 04');

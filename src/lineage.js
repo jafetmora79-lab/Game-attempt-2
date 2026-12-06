@@ -1,4 +1,4 @@
-/* Evolutionary lineages: form resolution, genetic compatibility, the divergence screen and the mutation sequence.
+/* Evolutionary lineages: form resolution, hidden genetic compatibility (from the PURCHASED attribute levels only), and the mutation sequence. The lineage is never chosen by the player: it is resolved when the Stage III procedure starts.
    Data: data/lineages.js (lineages + gene config), data/lineage_forms.js (generated Stage III forms of the two new lineages).
    Resolution: B.STAGES[n] is remapped in place to the chosen lineage by Lineage.apply(), so every existing system that asks for "the form of stage n" (fights, hunts, training,
    chamber, portraits, dev tools) gets the right form without a second code path. A stage with no built form for the lineage resolves to null: it never falls back to Devourer art.
@@ -18,33 +18,38 @@
   Ln.readyList = () => B.LINEAGE_ORDER.filter(Ln.ready);
   /** point B.STAGES at one lineage (default: the saved one; before the choice, the Devourer table) */
   Ln.apply = lin => { lin = lin || Ln.current() || 'devourer'; for (let n = 3; n <= 6; n++) B.STAGES[n] = Ln.form(n, lin); Ln.cur = lin; return lin; };
-  /** the divergence event happens once, when Stage II is ready to become Stage III and at least two lineages can actually be played */
-  Ln.divergenceOpen = () => { const d = B.Save.data; return (d.stage || 1) === 2 && !d.lineage && !d.mutation && Ln.readyList().length >= 2; };
+  /** the lineage is still undetermined: Stage II, nothing resolved yet. It is resolved (never chosen) when the Stage III procedure starts. */
+  Ln.pending = () => { const d = B.Save.data; return (d.stage || 1) === 2 && !d.lineage && !d.mutation; };
   // ------------------------------------------------------------------ genetic compatibility
   Ln.gene = () => { const lab = B.Lab.lab(); return lab.gene || (lab.gene = { fights: 0 }); };
-  /** add the successful events of one fight or hunt: every counter is capped per event (cap) and keeps growing only toward its lifetime goal */
-  Ln.record = (T, o) => {
-    const g = Ln.gene(); o = o || {}; g.fights = (g.fights || 0) + 1;
-    Object.keys(GE.counters).forEach(k => { const c = GE.counters[k], v = k === 'extract' ? (o.extracted ? 1 : 0) : (T && T[k]) || 0; if (v > 0) g[k] = Math.min(c.goal * 2, (g[k] || 0) + Math.min(c.cap, v)); });
+  /** combat telemetry is only counted (narrative use); it never influences the lineage */
+  Ln.record = () => { const g = Ln.gene(); g.fights = (g.fights || 0) + 1; };
+  Ln.fed = () => {};
+  /** normalised investment per attribute (0..1): purchased levels / the level cap of that attribute. Base stats, temporary bonuses, growth and combat telemetry are never read. */
+  Ln.invested = () => { const o = {}; B.LAB.adapt.forEach(a => { o[a.id] = Math.min(1, B.Lab.lvl(a.id) / a.val.length); }); return o; };
+  /** hidden compatibility of each lineage, 0..1, from the normalised investments (see data/lineages.js GENE.weights); Devourer also rewards balanced development */
+  Ln.scores = f => {
+    f = f || Ln.invested(); const vals = Object.keys(f).map(k => f[k]), mean = vals.reduce((a, b) => a + b, 0) / vals.length, bal = mean * (1 - (Math.max(...vals) - Math.min(...vals))), out = {};
+    B.LINEAGE_ORDER.forEach(id => { const w = GE.weights[id]; let sum = 0, tot = 0; Object.keys(w).forEach(k => { sum += w[k] * (f[k] || 0); tot += w[k]; }); if (id === 'devourer') { sum += GE.balance * bal; tot += GE.balance; } out[id] = sum / tot; });
+    return out;
   };
-  Ln.fed = () => { const g = Ln.gene(); g.feed = Math.min(GE.counters.feed.goal * 2, (g.feed || 0) + 1); };
-  /** per-lineage compatibility 0..100 and the recommendation (null while there is too little evidence or no clear lead) */
-  Ln.compat = () => {
-    const g = Ln.gene(), scores = {}, L = B.Lab;
-    B.LINEAGE_ORDER.forEach(id => {
-      const w = GE.weights[id]; let sum = 0, tot = 0;
-      Object.keys(w).forEach(k => { tot += w[k]; if (k === 'adapt') { const a = GE.adapt[id]; sum += w[k] * Math.min(1, a.reduce((s, x) => s + L.lvl(x), 0) / (2 * a.length)); } else sum += w[k] * Math.min(1, (g[k] || 0) / GE.counters[k].goal); });
-      scores[id] = Math.round(sum / tot * 100);
-    });
-    const neutral = (g.fights || 0) < GE.minFights, ord = B.LINEAGE_ORDER.slice().sort((a, b) => scores[b] - scores[a]);
-    const rec = !neutral && scores[ord[0]] >= GE.floor && scores[ord[0]] - scores[ord[1]] >= GE.margin ? ord[0] : null;
-    return { scores, neutral, rec, fights: g.fights || 0 };
+  /** the lineage the investments favour. Only playable lineages compete. Ties (within GE.tie) go to the first of GE.order: Devourer, Juggernaut, Nightmare. */
+  Ln.resolve = f => {
+    const sc = Ln.scores(f), pool = GE.order.filter(id => Ln.ready(id)); if (!pool.length) return 'devourer'; const best = Math.max(...pool.map(id => sc[id]));
+    return pool.find(id => sc[id] >= best - GE.tie);
+  };
+  /** the laboratory's vague remarks about what the investments are doing (never a lineage, a form or a score) */
+  Ln.observations = () => {
+    const f = Ln.invested(), ord = B.LAB.adapt.map((a, i) => ({ id: a.id, v: f[a.id], i })).filter(x => x.v > 0).sort((a, b) => b.v - a.v || a.i - b.i), out = [];
+    ord.slice(0, 2).forEach(x => out.push(GE.notes[x.id]));
+    if (ord.length >= 4 && ord[ord.length - 1].v >= 0.34) out.push(GE.notes.balanced);
+    return out;
   };
   // ------------------------------------------------------------------ the transaction
   /** consume the evolution cost and record the pending mutation in one save. Returns false (and changes nothing) unless every requirement is met. */
   Ln.confirm = lin => {
-    const L = B.Lab, d = B.Save.data; if (!Ln.divergenceOpen() || !Ln.ready(lin) || !L.evoStatus().ok || !L.evolve()) return false;
-    d.lineage = lin; d.divergence = 'done'; d.mutation = { to: 3, lineage: lin }; B.Save.save(); return true;
+    const L = B.Lab, d = B.Save.data; if (!Ln.pending() || !Ln.ready(lin) || !L.evoStatus().ok || !L.evolve()) return false;
+    d.lineage = lin; d.divergence = 'done'; d.mutation = { to: 3, lineage: lin, first: true }; B.Save.save(); return true;
   };
   /** apply the recorded mutation exactly once (sequence end, skip, or a reload in the middle of it) */
   Ln.finish = () => {
@@ -70,8 +75,6 @@
   const hash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const vignette = (ctx, a) => { ctx.fillStyle = `rgba(6,2,4,${a})`; ctx.fillRect(0, 0, K.W, K.H); };
   // ------------------------------------------------------------------ states: g.dv (divergence) and g.mu (mutation)
-  Ln.begin = (g, dev) => { g.dv = { t: 0, step: 'event', sel: 1, dev: !!dev, focus: 0, seen: {}, msg: '' }; g.state = 'diverge'; Ln.ui.btns = []; B.sound('evoCharge'); };
-  Ln.leave = g => { const dev = g.dv && g.dv.dev; g.dv = null; if (dev && g.devBack) g.devBack(); else { g.toLab(); } };
   Ln.startMutation = (g, lin, dev) => { g.dv = null; g.mu = { t: 0, dur: 720, lin, dev: !!dev, from: Math.max(1, B.Lab.stage()) }; g.state = 'mutate'; Ln.ui.btns = []; B.sound('evoCharge'); };
   /** the same completion path for the end of the sequence and for skipping it */
   Ln.endMutation = g => {
@@ -80,11 +83,7 @@
     else { g.mu = null; if (g.devBack) g.devBack(); else g.toLab(); }
   };
   Ln.tick = g => {
-    if (g.state === 'diverge') {
-      const dv = g.dv; if (!dv) return; dv.t++;
-      if (dv.step === 'event') { if (dv.t % 50 === 0) B.sound('heartbeat'); if (dv.t % 37 === 0) B.sound('evoCrackle'); }
-      else if (dv.t % 90 === 0) B.sound('heartbeat');
-    } else if (g.state === 'mutate') {
+    if (g.state === 'mutate') {
       const mu = g.mu; if (!mu) return; const t = ++mu.t, R0 = Math.random;
       if (t < 240) { if (t % Math.max(14, Math.round(52 - t * 0.16)) === 0) B.sound('heartbeat'); }
       else if (t < 420) { if (t % 22 === 0) B.sound('heartbeat'); if (t % 9 === 0 && R0() < 0.7) B.sound('evoCrunch', (t - 240) / 180); }
@@ -94,70 +93,11 @@
   };
   Ln.key = (g, k) => {
     if (g.state === 'mutate') { if (k === 'ok' || k === 'back') Ln.endMutation(g); return; }
-    const dv = g.dv; if (!dv) return;
-    if (dv.step === 'event') { if (dv.t > 90 && k === 'ok') { dv.step = 'choose'; dv.t = 0; B.sound('ui'); } else if (k === 'back' && dv.t > 20) Ln.leave(g); return; }
-    if (dv.step === 'confirm') {
-      if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { dv.focus = 1 - dv.focus; B.sound('ui'); }
-      else if (k === 'back') { dv.step = 'choose'; B.sound('ui'); }
-      else if (k === 'ok' && dv.t > 30) { if (dv.focus === 1) Ln.initiate(g); else { dv.step = 'choose'; B.sound('ui'); } }
-      return;
-    }
-    if (k === 'left' || k === 'right') { dv.sel = (dv.sel + (k === 'left' ? 2 : 1)) % 3; dv.seen[dv.sel] = 1; B.sound('ui'); }
-    else if (k === 'ok') Ln.openConfirm(g); else if (k === 'back') Ln.leave(g);
-  };
-  Ln.openConfirm = g => { const dv = g.dv, id = B.LINEAGE_ORDER[dv.sel]; if (!Ln.ready(id)) { B.sound('ui'); return; } dv.step = 'confirm'; dv.focus = 0; dv.t = 0; B.sound('ui'); };
-  Ln.initiate = g => {
-    const dv = g.dv, id = B.LINEAGE_ORDER[dv.sel]; if (!Ln.ready(id)) return;
-    if (!dv.dev && !Ln.confirm(id)) { dv.step = 'choose'; dv.msg = 'REQUIREMENTS NO LONGER MET'; return; }
-    Ln.startMutation(g, id, dv.dev);
   };
   Ln.move = (x, y) => { Ln.ui.mx = x; Ln.ui.my = y; };
   Ln.click = (g, x, y) => {
     Ln.move(x, y); const b = Ln.ui.btns; for (let i = b.length - 1; i >= 0; i--) { const q = b[i]; if (x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) { if (q.on) q.fn(); else B.sound('ui'); return; } }
     if (g.state === 'mutate') Ln.endMutation(g);
-  };
-  // ------------------------------------------------------------------ the divergence screens
-  const bg = (ctx, g, dim) => { B.Lab.drawScene(ctx, g, null, false); vignette(ctx, dim); };
-  const warnStrip = (ctx, t, y) => { for (let x = -16 + (t >> 1) % 16; x < K.W; x += 16) { ctx.fillStyle = (x / 16 | 0) % 2 ? '#2a1a14' : '#c8861a'; ctx.fillRect(x, y, 8, 4); } };
-  const drawEvent = (ctx, g, dv) => {
-    const t = dv.t, ui = Ln.ui; bg(ctx, g, 0.5 + 0.08 * Math.sin(t * 0.08));
-    const fl = (t % 60) < 30; ctx.fillStyle = `rgba(200,40,30,${fl ? 0.1 : 0.03})`; ctx.fillRect(0, 0, K.W, K.H); warnStrip(ctx, t, 22); warnStrip(ctx, t, 244);
-    geo(); const d = Ln.form(2, null) || B.STAGES_BASE[2]; drawForm(ctx, d, t, TCX, TBASE, { alpha: 0.9 });
-    const show = n => Math.min(1, Math.max(0, (t - n) / 24)); let a = show(10);
-    ctx.globalAlpha = a; R.panel(ctx, 40, 40, 400, 38); T(ctx, 'GENETIC DIVERGENCE DETECTED', 240, 52, fl ? UC.red : '#ffb0a0', { font: 'font_big', align: 'center', outline: true }); ctx.globalAlpha = 1;
-    const lines = [B.nameSub('SPECIMEN 007 HAS REACHED A CRITICAL DEVELOPMENTAL THRESHOLD.'), 'THREE VIABLE MUTATION PATHWAYS HAVE EMERGED FROM ITS ACCUMULATED', 'COMBAT AND BIOLOGICAL DATA.', 'THE NEXT MUTATION WILL PERMANENTLY DETERMINE ITS EVOLUTIONARY LINEAGE.'];
-    const ys = [186, 198, 208, 222]; lines.forEach((s, i) => { ctx.globalAlpha = show(50 + i * 34); R.panel(ctx, 20, ys[i] - 3, 440, 11); T(ctx, s, 240, ys[i], i === 3 ? UC.hi : UC.txt, { align: 'center' }); }); ctx.globalAlpha = 1;
-    if (t > 90) U.btn(ctx, 190, 230, 100, 14, 'CONTINUE', () => { dv.step = 'choose'; dv.t = 0; B.sound('ui'); }, { kind: 'primary' });
-  };
-  const bar = (ctx, x, y, w, frac, col, key) => U.bar(ctx, x, y, w, 5, frac, col, { key });
-  const drawCard = (ctx, g, dv, i, x, y, w, h, C) => {
-    const id = B.LINEAGE_ORDER[i], l = B.LINEAGES[id], sel = dv.sel === i, rdy = Ln.ready(id), t = dv.t, hov = U.hover(x, y, w, h), rec = C.rec === id;
-    ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = sel ? '#3a2418' : '#221614'; ctx.fillRect(x, y, w, h); ctx.fillStyle = sel ? l.col : hov ? '#6a4a30' : '#4a3326'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
-    U.inset(ctx, x + 4, y + 4, w - 8, 66, '#14100e'); ctx.fillStyle = 'rgba(40,200,120,0.12)'; ctx.fillRect(x + 5, y + 5, w - 10, 64); ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(x + w / 2 - 26, y + 66, 52, 2);
-    const d = Ln.form(3, id); ctx.save(); ctx.beginPath(); ctx.rect(x + 5, y + 5, w - 10, 64); ctx.clip();
-    if (d && d.sheets) { if (rdy) drawForm(ctx, d, t, x + w / 2, y + 67); else drawSil(ctx, d, t, x + w / 2, y + 67, '#050304', 0.85); } ctx.restore();
-    if (!rdy) { T(ctx, 'LOCKED', x + w / 2, y + 28, UC.mute, { align: 'center' }); T(ctx, l.needs, x + w / 2, y + 38, UC.mute, { align: 'center' }); }
-    T(ctx, l.name, x + w / 2, y + 74, sel ? UC.hi : l.col, { font: 'font_big', align: 'center' }); T(ctx, l.kind, x + w / 2, y + 90, UC.dim, { align: 'center' });
-    const sc = C.neutral ? null : C.scores[id]; T(ctx, 'COMPATIBILITY', x + 6, y + 102, UC.dim); T(ctx, sc === null ? 'UNKNOWN' : sc + '%', x + w - 6, y + 102, rec ? UC.grn : UC.txt, { align: 'right' });
-    bar(ctx, x + 6, y + 111, w - 12, sc === null ? 0 : sc / 100, rec ? U.GREEN : U.AMBER, 'cmp' + i); if (rec) T(ctx, 'RECOMMENDED', x + w / 2, y + 119, UC.grn, { align: 'center' });
-    let yy = y + 129; T(ctx, 'STRONG', x + 6, yy, UC.grn); yy += 9; l.strong.slice(0, 2).forEach(s => { T(ctx, s, x + 6, yy, UC.txt); yy += 9; }); yy += 1; T(ctx, 'WEAK', x + 6, yy, UC.red); yy += 9; l.weak.slice(0, 2).forEach(s => { T(ctx, s, x + 6, yy, UC.dim); yy += 9; });
-    U.tipAt(x, y, w, h, l.style); Ln.ui.btns.push({ x, y, w, h, on: true, fn: () => { dv.sel = i; dv.seen[i] = 1; B.sound('ui'); } });
-  };
-  const drawChoose = (ctx, g, dv) => {
-    const ui = Ln.ui; bg(ctx, g, 0.62); warnStrip(ctx, dv.t, 3); T(ctx, 'CHOOSE ITS NATURE', 240, 8, UC.amb, { font: 'font_big', align: 'center', outline: true });
-    const C = Ln.compat(); const w = 148, gap = 8, x0 = Math.round((K.W - (w * 3 + gap * 2)) / 2); for (let i = 0; i < 3; i++) drawCard(ctx, g, dv, i, x0 + i * (w + gap), 22, w, 185, C);
-    const id = B.LINEAGE_ORDER[dv.sel], l = B.LINEAGES[id], rdy = Ln.ready(id), y = 210;
-    R.panel(ctx, 6, y, 468, 56); T(ctx, l.name + ' - ' + l.motto, 14, y + 5, l.col); T(ctx, 'NEW BIOLOGICAL ABILITY: ' + l.ability.name, 14, y + 14, UC.hi); T(ctx, l.ability.text, 14, y + 23, UC.txt); T(ctx, 'STYLE: ' + l.style, 14, y + 32, UC.dim);
-    T(ctx, dv.msg || 'THE CHOICE IS PERMANENT FOR THIS CAMPAIGN.', 14, y + 43, dv.msg ? UC.red : UC.amb);
-    T(ctx, C.neutral ? 'NOT ENOUGH DATA: ALL PATHS ARE VIABLE' : 'COMPATIBILITY IS ADVICE: THE CHOICE IS YOURS', 466, y + 5, UC.mute, { align: 'right' });
-    U.btn(ctx, 326, y + 16, 140, 18, 'INITIATE MUTATION', () => Ln.openConfirm(g), { kind: 'primary', on: rdy, why: 'This lineage is not available yet.' }); U.btn(ctx, 326, y + 38, 140, 13, 'BACK TO THE LAB', () => Ln.leave(g));
-  };
-  const drawConfirm = (ctx, g, dv) => {
-    drawChoose(ctx, g, dv); Ln.ui.btns.length = 0; ctx.fillStyle = 'rgba(6,3,4,0.7)'; ctx.fillRect(0, 0, K.W, K.H);
-    const id = B.LINEAGE_ORDER[dv.sel], l = B.LINEAGES[id], x = 90, y = 78, w = 300, h = 110; R.panel(ctx, x, y, w, h);
-    T(ctx, 'COMMIT TO THE ' + l.name + ' LINEAGE?', 240, y + 10, l.col, { font: 'font_big', align: 'center' });
-    U.wrap(ctx, 'THIS CHOICE IS PERMANENT FOR THE CURRENT CAMPAIGN. THE GROWTH AND MATERIALS LISTED FOR EVOLUTION ARE CONSUMED. THE OTHER LINEAGES WILL NOT DEVELOP.', x + 16, y + 30, w - 32, UC.txt, 10);
-    const f = dv.focus; U.btn(ctx, x + 16, y + h - 26, 120, 16, 'CANCEL', () => { dv.step = 'choose'; B.sound('ui'); }, { kind: f === 0 ? 'primary' : 'secondary' }); U.btn(ctx, x + w - 136, y + h - 26, 120, 16, 'INITIATE MUTATION', () => Ln.initiate(g), { kind: f === 1 ? 'primary' : 'secondary' });
   };
   const hexRGB = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
   let scr = null, sg = null, NZ = null;
@@ -218,14 +158,10 @@
     ctx.restore();
     // 10-12 s: classification card
     const ca = ease(seg(t, 600, 636)); if (ca > 0) {
-      ctx.globalAlpha = ca; R.panel(ctx, 100, 188, 280, 76); T(ctx, B.nameSub('SPECIMEN 007'), 240, 195, UC.dim, { align: 'center' }); T(ctx, 'STAGE III', 240, 205, UC.hi, { align: 'center' }); T(ctx, l.name + ' LINEAGE', 240, 217, l.col, { font: 'font_big', align: 'center', outline: true });
-      T(ctx, 'NEW BIOLOGICAL ABILITY ACQUIRED', 240, 238, UC.amb, { align: 'center' }); T(ctx, l.ability.name, 240, 249, UC.hi, { align: 'center' }); ctx.globalAlpha = 1;
+      ctx.globalAlpha = ca; R.panel(ctx, 80, 184, 320, 82); T(ctx, 'NEW BIOLOGICAL LINEAGE DISCOVERED', 240, 190, UC.amb, { align: 'center' }); T(ctx, l.name, 240, 201, l.col, { font: 'font_big', align: 'center', outline: true }); T(ctx, l.kind + '  -  STAGE III', 240, 218, UC.dim, { align: 'center' });
+      T(ctx, 'NEW ABILITY: ' + l.ability.name, 240, 229, UC.hi, { align: 'center' }); T(ctx, l.strong[0] + '  /  ' + l.strong[1], 240, 240, UC.grn, { align: 'center' }); T(ctx, l.weak[0], 240, 251, UC.red, { align: 'center' }); ctx.globalAlpha = 1;
     }
     T(ctx, 'SKIP: ENTER / ESC / CLICK', 474, 4, UC.mute, { align: 'right' });
   };
-  Ln.draw = (ctx, g) => {
-    const ui = Ln.ui; ui.btns = []; ui.t = g.t; U.begin(ui);
-    if (g.state === 'mutate') return drawMutate(ctx, g, g.mu);
-    const dv = g.dv; if (dv.step === 'event') drawEvent(ctx, g, dv); else if (dv.step === 'confirm') drawConfirm(ctx, g, dv); else drawChoose(ctx, g, dv); U.drawTips(ctx);
-  };
+  Ln.draw = (ctx, g) => { const ui = Ln.ui; ui.btns = []; ui.t = g.t; U.begin(ui); if (g.state === 'mutate') drawMutate(ctx, g, g.mu); };
 })();

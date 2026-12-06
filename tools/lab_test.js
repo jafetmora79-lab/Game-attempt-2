@@ -9,26 +9,26 @@ ok(d.stage === 1 && d.money === 0 && L.level() === 1 && L.hp() === 1, 'new game:
 d.inv = { biomass: 7, bone: 2 }; ok(!L.evoStatus().ok, 'cannot evolve before feeding growth');
 ok(L.feed('biomass') === 1 && d.inv.biomass === 6, 'feeding consumes one material and adds its growth'); while ((d.inv.biomass || 0) > 0) L.feed('biomass');
 ok(L.lab().growth === 7 && L.evoStatus().items.find(i => i.label === 'GROWTH').need === 7, 'growth tracked toward the requirement');
-ok(L.evoStatus().ok, 'the introductory hunt yield (7 biomass + 2 bone) is exactly enough for the first evolution');
+ok(L.evoStatus().items.filter(i => !i.ok).map(i => i.label).join() === 'GENETIC DEVELOPMENT', 'the introductory hunt yield (7 biomass + 2 bone) covers growth and catalyst; the first evolution also needs one genetic upgrade'); L.lab().invest = { 1: 1 };
 L.feed('bone'); ok(!L.evoStatus().ok, 'feeding a catalyst material can leave the evolution short (the panel shows have/need)');
 d.inv.bone = 2; ok(L.evoStatus().ok, 'evolution available with growth and catalyst');
 ok(L.evolve() && L.lab().growth >= 0, 'evolve consumes growth and materials'); L.applyEvolution(2); ok(d.stage === 2 && B.STAGES[d.stage].stageNo === 2, 'stage updated to II');
 // sequential gating: cannot skip forms, championship wins and lab level required
 L.lab().growth = 500; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; d.beaten = []; ok(!L.evoStatus().ok, 'Stage III needs the Leech beaten');
-d.beaten = ['leech']; ok(L.evoStatus().ok, 'Stage III available after beating the Leech'); L.evolve(); L.applyEvolution(3); d.beaten = ['leech', 'butcher', 'vesper', 'experiment']; L.lab().growth = 500; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 };
+L.lab().invest[2] = 1; ok(!L.evoStatus().ok && L.evoStatus().items.some(i => i.gene && !i.ok), 'one upgrade is not enough for Stage III'); L.lab().invest[2] = 2; d.beaten = ['leech']; ok(L.evoStatus().ok, 'Stage III available after beating the Leech'); L.evolve(); L.applyEvolution(3); L.lab().invest[3] = 3; d.beaten = ['leech', 'butcher', 'vesper', 'experiment']; L.lab().growth = 500; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 };
 ok(!L.evoStatus().ok && L.evoStatus().items.some(i => i.lab && !i.ok), 'Stage IV blocked by laboratory level 1'); ok(L.upgradeLab() === false || d.money >= 0, 'lab upgrade needs money'); d.money = 5000; ok(L.upgradeLab() && L.level() === 2, 'lab upgrade to level 2 pays money + materials');
-ok(L.evoStatus().ok, 'Stage IV supported at level 2'); L.evolve(); L.applyEvolution(4); L.lab().growth = 999; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; L.evolve(); L.applyEvolution(5);
+ok(L.evoStatus().ok, 'Stage IV supported at level 2'); L.evolve(); L.applyEvolution(4); L.lab().invest[4] = 3; L.lab().growth = 999; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; L.evolve(); L.applyEvolution(5); L.lab().invest[5] = 4;
 L.lab().growth = 999; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; ok(!L.evoStatus().ok, 'final form needs laboratory level 3'); L.upgradeLab(); ok(L.level() === 3 && L.evoStatus().ok, 'level 3 supports Stage VI'); L.evolve(); L.applyEvolution(6); ok(L.stage() === 6 && L.evoStatus().final, 'Stage VI is final');
 // telemetry caps (anti-exploit) and unlock progress
 B.Save.reset(); d = B.Save.data; d.stage = 2; const T = { block: 500, regular: 500, special: 0, evade: 500, taken: 9999 }; L.commit(T, { alive: true });
 const pr = L.lab().prog; ok(pr.carapace === 8 && pr.muscle === 15 && pr.reflex === 6 && pr.regen === 60, 'per-session caps stop repeated actions from unlocking instantly');
-ok(!L.unlocked(C.adapt[0]), 'carapace still locked after one capped session'); L.commit(T, { alive: true }); ok(L.unlocked(C.adapt[0]), 'carapace unlocks after a second real session');
+ok(L.unlocked(C.adapt[0]) && !L.unlocked(C.adapt[4]), 'attributes open by form, not by combat telemetry'); L.commit(T, { alive: true });
 const tmp = L.lab().prog.regen; L.commit({ block: 0, regular: 0, special: 0, evade: 0, taken: 50 }, { alive: false }); ok(L.lab().prog.regen === tmp, 'damage only counts when the creature survives');
 // adaptations: purchase, level gate, stats applied to the bred creature
 d.money = 1000; d.inv = { bone: 20, muscle: 20, neural: 20, biomass: 20, rare: 5 }; const base = B.STAGES[2], hp0 = base.stats.hp;
-ok(L.adaptState(C.adapt[0]).s === 'buy' && L.buyAdapt('carapace') && L.lvl('carapace') === 1, 'buy adaptation level 1'); ok(L.adaptState(C.adapt[0]).s === 'lab', 'level 2 adaptation needs laboratory level 2');
+const car = C.adapt.find(a => a.id === 'carapace'); ok(L.adaptState(car).s === 'buy' && L.buyAdapt('carapace') && L.lvl('carapace') === 1 && L.stageInvest(2) === 1, 'buy attribute level 1 (counts as one point of development for this stage)'); ok(L.adaptState(car).s === 'lab', 'level 2 adaptation needs laboratory level 2');
 ok(L.bred(base).stats.armor === 0.06 && base.stats.armor === undefined, 'bred creature gets armor; shared stage data is not mutated'); L.lab().prog.regen = 80; L.buyAdapt('regen'); ok(L.bred(base).stats.hp > hp0, 'regenerative tissue raises max health');
-ok(!L.buyAdapt('tendril'), 'locked adaptation cannot be bought'); ok(L.adaptState(C.adapt[3]).s === 'form', 'tendril development needs a later form');
+ok(!L.buyAdapt('tendril'), 'locked adaptation cannot be bought'); ok(L.adaptState(C.adapt.find(a => a.id === 'tendril')).s === 'form', 'tendril development needs a later form');
 // medical never softlocks
 L.setHp(0.1); d.money = 0; ok(L.basicHeal() && L.hp() === C.medical.basicFloor, 'free basic recovery always works'); ok(!L.completeHeal(), 'complete recovery needs money'); d.money = 500; ok(L.completeHeal() && L.hp() === 1, 'paid complete recovery restores full health');
 // market: selling never loses to buying

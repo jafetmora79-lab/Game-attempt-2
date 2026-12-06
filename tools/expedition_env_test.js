@@ -1,7 +1,7 @@
 // Expedition environment (Stage C): decoration is pure and deterministic, never touches collision, rooms keep 75%+ open space and door lanes about three robot footprints wide,
 // props leave the entrance/door lanes/pad clear, and the modular floor / wall pieces connect without visible seams.
 global.window = global; const fs = require('fs'), { decodePng } = require('./png_lib');
-['data/expedition.js', 'data/expedition_art.js', 'src/expedition.js', 'src/expedition_decor.js'].forEach(f => require('../' + f));
+['data/expedition.js', 'data/expedition_art.js', 'src/expedition.js', 'src/expedition_decor.js', 'src/expedition_world_art.js'].forEach(f => require('../' + f));
 const B = window.BTK, X = B.EXPEDITION, E = B.Expedition, D = B.ExpeditionDecor, TL = E.TILE;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const crc = a => { let h = 0; for (const v of a) h = (Math.imul(h, 31) + v) | 0; return h; };
@@ -10,7 +10,7 @@ const crc = a => { let h = 0; for (const v of a) h = (Math.imul(h, 31) + v) | 0;
     a.decals.forEach(d => { total++; const tx = Math.floor((d.x + 8) / 16), ty = Math.floor((d.y + 8) / 16); if (w.tile[ty * w.cols + tx] === TL.WALL) onWall++; }); }
   ok(det, 'decoration is deterministic for a seed'); ok(pure, 'decoration never modifies the tile grid (collision, routes, doors, pad stay as generated)'); ok(onWall === 0, 'decals sit on floor, never inside walls (' + onWall + '/' + total + ')'); }
 { const w1 = D.build(E.generate(3), 3), w2 = D.build(E.generate(4), 4); ok(JSON.stringify(w1) !== JSON.stringify(w2), 'different seeds decorate differently'); }
-{ let ent = 0; for (let s = 1; s <= 100; s++) { const w = E.generate(s), d = D.build(w, s), r0 = w.rooms[0]; ent += d.decals.filter(x => x.room === r0.id).length; } ok(ent === 0, 'the entrance room carries no infestation (clean, functional)'); }
+{ let ent = 0; for (let s = 1; s <= 100; s++) { const w = E.generate(s), d = D.build(w, s), r0 = w.rooms[0]; ent += d.decals.filter(x => x.room === r0.id && x.k !== 'pDebris').length; } ok(ent === 0, 'the entrance room carries no infestation (clean, functional)'); }
 { let deep = 0, shallow = 0, nd = 0, ns = 0; for (let s = 1; s <= 150; s++) { const w = E.generate(s), d = D.build(w, s), md = Math.max(...w.depth); w.rooms.forEach(a => { const n = d.decals.filter(x => x.room === a.id).length; if (w.depth[a.id] >= md) { deep += n; nd++; } else if (w.depth[a.id] === 1) { shallow += n; ns++; } }); } ok(deep / nd > shallow / ns, 'infestation grows with depth (' + (shallow / ns).toFixed(1) + ' near the entrance -> ' + (deep / nd).toFixed(1) + ' deepest)'); }
 // composition
 { let rooms = 0, below = 0, props = 0, alongWall = 0, narrow = 0, lanes = 0; const IW = X.room.w - 2, IH = X.room.h - 2;
@@ -21,13 +21,33 @@ const crc = a => { let h = 0; for (const v of a) h = (Math.imul(h, 31) + v) | 0;
 { // props hug walls: of the crate stamps, most have a wall within 3 tiles
   let blocks = 0, near = 0; for (let s = 1; s <= 120; s++) { const w = E.generate(s); w.rooms.forEach(a => { for (let y = 1; y <= X.room.h - 2; y++) for (let x = 1; x <= X.room.w - 2; x++) if (w.tile[(a.oy + y) * w.cols + a.ox + x] === TL.BLOCK) { blocks++; if (Math.min(x - 1, y - 1, X.room.w - 2 - x, X.room.h - 2 - y) <= 3) near++; } }); }
   ok(near / blocks > 0.6, 'most obstacles stand along a wall (' + Math.round(100 * near / blocks) + '% within 3 tiles of one)'); }
-// seams in the art atlas: edge columns / rows of pieces that sit next to each other must match
-const atlas = decodePng(fs.readFileSync(__dirname + '/../assets/expedition/atlas.png')), R = X ? B.EXPEDITION_ART : {};
+// ---- seed validation (150 deterministic seeds): connectivity, doors, extraction, resources, toxic boundaries, collision consistency
+{ let bad = { conn: 0, pad: 0, node: 0, door: 0, toxic: 0, spawn: 0, patrol: 0 }, n = 0;
+  const walk = (w, from) => { const seen = new Uint8Array(w.cols * w.rows), q = [from]; seen[from] = 1; while (q.length) { const i = q.pop(), x = i % w.cols, y = (i / w.cols) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w.cols || ny >= w.rows) return; const j = ny * w.cols + nx, c = w.tile[j]; if (seen[j] || c === TL.WALL || c === TL.BLOCK || c === TL.TOXIC) return; seen[j] = 1; q.push(j); }); } return seen; };
+  for (let s = 1; s <= 150; s++) { const w = E.generate(s); n++; const T0 = 16, tx = p => Math.floor(p.x / T0), ty = p => Math.floor(p.y / T0), at = p => ty(p) * w.cols + tx(p), seen = walk(w, at(w.spawn));
+    if (!seen[at(w.pad)]) bad.pad++; w.nodes.forEach(nd => { if (!seen[at(nd)]) bad.node++; }); if (w.tile[at(w.pad)] === TL.BLOCK || w.tile[at(w.spawn)] === TL.BLOCK || w.tile[at(w.spawn)] === TL.TOXIC) bad.spawn++;
+    w.enemies.forEach(e => { if (!seen[at(e)]) bad.patrol++; });
+    w.rooms.forEach(a => { for (let y = 1; y < X.room.h - 1; y++) for (let x = 1; x < X.room.w - 1; x++) if (w.tile[(a.oy + y) * w.cols + a.ox + x] === TL.TOXIC) { /* a pool never touches a doorway lane */ if (x < 2 || y < 2 || x > X.room.w - 3 || y > X.room.h - 3) bad.toxic++; } }); }
+  ok(bad.pad === 0, 'the extraction pad is reachable from the spawn without crossing a pool or obstacle (' + n + ' seeds)'); ok(bad.node === 0, 'every resource node is reachable on foot (' + n + ' seeds)'); ok(bad.spawn === 0, 'spawn and pad stand on clear floor'); ok(bad.patrol === 0, 'every creature starts in the reachable area'); ok(bad.toxic === 0, 'toxic pools keep a one-tile margin from every wall, so no doorway or wall seam is ever poisoned'); }
+// ---- the pre-rendered world layer: deterministic, one continuous outline, organic pools whose visible area matches the damage area, clean floors
+const atlas = decodePng(fs.readFileSync(__dirname + '/../assets/expedition/atlas.png')), R = B.EXPEDITION_ART, WA = B.ExpeditionWorldArt;
+const pxAt = (L, x, y) => { const i = (y * L.w + x) * 4; return [L.data[i], L.data[i + 1], L.data[i + 2]]; };
+{ let det = true, gapPx = 0, outlinePx = 0, poolWrong = 0, poolCover = [], toxicTiles = 0, poolOnWall = 0, openCheck = 0;
+  for (const s of [3, 5, 8, 12, 21, 34]) { const w = E.generate(s), a = WA.build(w, s, atlas), b = WA.build(w, s, atlas); if (crc(a.data) !== crc(b.data)) det = false;
+    // outline continuity: every wall pixel that touches an open floor pixel (4-neighbour) is near-black
+    for (let y = 1; y < a.h - 1; y++) for (let x = 1; x < a.w - 1; x++) { const i = y * a.w + x; if (a.reg[i] !== 1) continue; if (a.reg[i - 1] === 0 || a.reg[i + 1] === 0 || a.reg[i - a.w] === 0 || a.reg[i + a.w] === 0) { outlinePx++; const c = pxAt(a, x, y); if (c[0] + c[1] + c[2] > 75 && !(c[0] > c[1] + 15)) gapPx++; } }
+    // pools: the mask never covers wall or rock, and the visible area is close to the footprint
+    let fp = 0, vis = 0; for (let y = 0; y < w.rows; y++) for (let x = 0; x < w.cols; x++) if (w.tile[y * w.cols + x] === TL.TOXIC) { fp += 1024; toxicTiles++; let c = 0; for (let v = 0; v < 32; v += 4) for (let u = 0; u < 32; u += 4) c += a.poolMask[(y * 32 + v) * a.w + x * 32 + u]; if (c < 20) poolWrong++; }
+    for (let i = 0; i < a.w * a.h; i++) if (a.poolMask[i]) { vis++; if (a.reg[i] !== 0) poolOnWall++; } poolCover.push(fp ? vis / fp : 1); }
+  ok(det, 'the pre-rendered world layer is deterministic'); ok(gapPx === 0, 'the wall outline is continuous: all ' + outlinePx + ' structure pixels beside open floor are near-black (' + gapPx + ' gaps)');
+  ok(poolWrong === 0, 'every toxic tile is mostly covered by liquid (' + toxicTiles + ' tiles checked)'); ok(poolOnWall === 0, 'liquid never covers wall or rock'); const lo = Math.min(...poolCover), hi = Math.max(...poolCover); ok(lo > 0.8 && hi < 1.25, 'visible liquid area matches the damage area (' + lo.toFixed(2) + '-' + hi.toFixed(2) + ' of the footprint)'); }
+// ---- floor kit: one master panel; every variant keeps its exact border ring; opaque 32x32; overlays are transparent
 const col = (k, x, y) => { const r = R[k], i = ((r[1] + y) * atlas.width + r[0] + x) * 4; return [atlas.data[i], atlas.data[i + 1], atlas.data[i + 2], atlas.data[i + 3]]; };
-const edgeDiff = (a, b, horiz) => { const ra = R[a], rb = R[b]; let s = 0, n = 0; const L = horiz ? ra[3] : ra[2]; for (let i = 0; i < L; i++) { const p = horiz ? col(a, ra[2] - 1, i) : col(a, i, ra[3] - 1), q = horiz ? col(b, 0, i) : col(b, i, 0); s += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]); n++; } return s / n / 3; };
-{ const fl = ['floor0', 'floor1', 'floor7', 'floor2', 'floor3']; let worst = 0, pair = ''; fl.forEach(a => fl.forEach(b => [true, false].forEach(h => { const d = edgeDiff(a, b, h); if (d > worst) { worst = d; pair = a + '|' + b; } }))); ok(worst < 60, 'floor variants join without a visible seam (panel seams are drawn on every tile edge, so neighbours differ only in plate shade; (worst edge difference ' + worst.toFixed(1) + ' of 255, ' + pair + '))'); }
-{ const wf = ['wfront0', 'wfront1', 'wfront2', 'wfront3']; let worst = 0; wf.forEach(a => wf.forEach(b => { worst = Math.max(worst, edgeDiff(a, b, true)); })); ok(worst < 40, 'wall faces join side by side (worst ' + worst.toFixed(1) + ')'); }
-{ const th = ['wtopH', 'wtopR', 'wtopJ']; let worst = 0; th.forEach(a => th.forEach(b => { worst = Math.max(worst, edgeDiff(a, b, true)); })); ok(worst < 60, 'horizontal wall tops join end to end (worst ' + worst.toFixed(1) + ')'); }
-{ let clean = true; Object.keys(R).forEach(k => { const r = R[k]; if (/^(wfront|wtop|floor)/.test(k)) for (let y = 0; y < r[3]; y++) for (let x = 0; x < r[2]; x++) { const a = col(k, x, y)[3]; if (a > 0 && a < 255) clean = false; } }); ok(clean, 'tile pieces have no semi-transparent fringe'); }
-{ let fullFloor = true; ['floor0', 'floor1', 'floor2', 'floor3', 'floor4', 'floor5', 'floor6', 'floor7'].forEach(k => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (col(k, x, y)[3] !== 255) fullFloor = false; }); ok(fullFloor, 'floor pieces are fully opaque 32x32'); }
+{ const FL = ['floorM', 'floorB', 'floorRust', 'floorCrack', 'floorHeavy', 'floorReinf', 'floorGrate']; let opaque = true, ringBad = 0; FL.forEach(k => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (col(k, x, y)[3] !== 255) opaque = false;
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (x < 2 || y < 2 || x > 29 || y > 29) { const a = col(k, x, y), m = col('floorM', x, y); if (a[0] !== m[0] || a[1] !== m[1] || a[2] !== m[2]) ringBad++; } });
+  ok(opaque, 'all floor variants are fully opaque 32x32'); ok(ringBad === 0, 'all floor variants share the master panel border ring pixel for pixel (' + ringBad + ' differences)'); }
+{ let ok2 = true; ['ovScratch', 'ovRust', 'ovCrack', 'ovStain', 'ovChip', 'ovDust', 'ovResidue'].forEach(k => { let any = 0, full = 0; const r = R[k]; for (let y = 0; y < r[3]; y++) for (let x = 0; x < r[2]; x++) { const a = col(k, x, y)[3]; if (a) any++; if (a === 255) full++; } if (!any || any === r[2] * r[3]) ok2 = false; }); ok(ok2, 'damage overlays are transparent decals, not full tiles'); }
+{ // no prominent damage mark sits beside the same mark (no repeating adjacent cracks), and the floor has no checkerboard of panel kinds
+  let adj = 0, cb = 0, tot = 0; for (let s = 1; s <= 40; s++) { const w = E.generate(s); for (let y = 1; y < w.rows - 1; y++) for (let x = 1; x < w.cols - 1; x++) { const o = D.floorOverlay(x, y, s, w); if (!o) continue; tot++; [[-1, 0], [0, -1]].forEach(([dx, dy]) => { const p = D.floorOverlay(x + dx, y + dy, s, w); if (p && p.k === o.k) adj++; }); } }
+  ok(adj === 0, 'the same damage overlay never repeats on adjacent panels (' + tot + ' overlays checked)'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

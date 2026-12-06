@@ -63,65 +63,44 @@
     if (snap) { c.x = tx; c.y = ty; } else { c.x += (tx - c.x) * 0.1; c.y += (ty - c.y) * 0.1; }
   };
 
-  // ------------------------------------------------------------------ the world
-  const wallAt = (w, tx, ty) => tx < 0 || ty < 0 || tx >= w.cols || ty >= w.rows || w.tile[ty * w.cols + tx] === TL.WALL;
-  function drawTiles(ctx, run, ox, oy, t) {
-    const w = run.world, x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T));
-    const faces = [];
-    for (let ty = y0; ty <= y1 + 1; ty++) for (let tx = x0; tx <= x1; tx++) {
-      if (ty >= w.rows) continue; const c = w.tile[ty * w.cols + tx], px = tx * T - ox, py = ty * T - oy;
-      if (ART.ok && c !== TL.TOXIC && c !== TL.PAD) {
-        const hh = hash(tx, ty, run.seed);
-        if (c === TL.WALL) {
-          let near = false; for (let j = -2; j <= 2 && !near; j++) for (let i = -2; i <= 2; i++) if (!wallAt(w, tx + i, ty + j)) { near = true; break; }
-          if (!near) { rect(ctx, '#09080b', px, py, T, T); continue; }                                  // solid rock between rooms: only the first two layers beside open floor are drawn as wall
-          if (!wallAt(w, tx, ty + 1)) { faces.push([tx, ty, px, py]); spr(ctx, 'wtopS', px, py, { tl: true }); continue; }   // the face is drawn in a second pass so its cap overlaps the surface above
-          const nW = wallAt(w, tx, ty - 1), eW = wallAt(w, tx + 1, ty), wW = wallAt(w, tx - 1, ty), vert = nW && wallAt(w, tx, ty + 1) && !(eW && wW), horiz = eW && wW && !(nW && wallAt(w, tx, ty + 1));
-          spr(ctx, vert ? 'wtopV' : horiz ? (hh < 0.12 ? 'wtopR' : hh < 0.2 ? 'wtopJ' : 'wtopH') : (hh < 0.2 ? 'wtopR' : hh < 0.24 ? 'wtopX' : 'wtopS'), px, py, { tl: true }); continue; continue;
-        }
-        const door = (tx % RW === 0 || ty % RH === 0);
-        spr(ctx, door ? 'floor6' : hh < 0.36 ? 'floor0' : hh < 0.68 ? 'floor1' : hh < 0.82 ? 'floor7' : hh < 0.9 ? 'floor2' : hh < 0.96 ? 'floor3' : hh < 0.985 ? 'floor4' : 'floor5', px, py, { tl: true });
-        if (wallAt(w, tx, ty - 1)) { rect(ctx, 'rgba(0,0,0,0.34)', px, py, T, 4); rect(ctx, 'rgba(0,0,0,0.16)', px, py + 4, T, 3); }
-        if (wallAt(w, tx - 1, ty)) rect(ctx, 'rgba(0,0,0,0.24)', px, py, 3, T); if (wallAt(w, tx + 1, ty)) rect(ctx, 'rgba(0,0,0,0.24)', px + T - 3, py, 3, T);
-        continue;
-      }
-      if (c === TL.WALL) {
-        const below = !wallAt(w, tx, ty + 1); rect(ctx, '#272a31', px, py, T, T); if (!wallAt(w, tx, ty - 1) || below) { /* edge pieces below */ }
-        if (below) { rect(ctx, '#4a505c', px, py + T - 5, T, 5); rect(ctx, '#2e323a', px, py, T, T - 5); rect(ctx, '#5a6170', px, py + T - 5, T, 1); } else rect(ctx, '#30343c', px, py, T, T);
-        if (!wallAt(w, tx, ty - 1)) rect(ctx, '#3a3f49', px, py, T, 1);
-        continue;
-      }
-      const gx = Math.floor(tx / RW), gy = Math.floor(ty / RH), room = w.rooms.find(r => r.gx === gx && r.gy === gy), tint = FLOOR_TINT[room ? room.type : 'standard'];
-      rect(ctx, tint[(tx + ty) & 1], px, py, T, T);
-      if (wallAt(w, tx, ty - 1)) rect(ctx, 'rgba(0,0,0,0.38)', px, py, T, 4);
-      if (c === TL.BLOCK) { if (ART.ok) continue; rect(ctx, '#2d2416', px, py, T, T); rect(ctx, '#6b5a3a', px + 1, py + 1, T - 2, T - 4); rect(ctx, '#82704a', px + 1, py + 1, T - 2, 2); rect(ctx, '#4a3c24', px + 3, py + 6, T - 6, 1); rect(ctx, '#3b2f1c', px + 1, py + T - 3, T - 2, 2); }
-      else if (c === TL.TOXIC) {
-        rect(ctx, '#173d20', px, py, T, T); rect(ctx, '#1f5a2d', px + 1, py + 1, T - 2, T - 2); const k = (tx * 7 + ty * 13) % 5, b = (t / 18 + k) % 5; rect(ctx, '#46c060', px + 3 + k * 2, py + 12 - Math.floor(b * 2.6), 2, 2); rect(ctx, '#2f8a44', px + 10 - k, py + 5 + ((t >> 4) + k) % 4, 2, 1);
-        if (!w.tile[ty * w.cols + tx - 1] || w.tile[ty * w.cols + tx - 1] !== TL.TOXIC) rect(ctx, '#6ee080', px, py, 1, T); if (w.tile[(ty - 1) * w.cols + tx] !== TL.TOXIC) rect(ctx, '#6ee080', px, py, T, 1);
-      } else if (c === TL.PAD) { rect(ctx, '#3a3320', px, py, T, T); rect(ctx, '#4a4128', px + 1, py + 1, T - 2, T - 2); }
+  // ------------------------------------------------------------------ the world: ONE pre-rendered static layer (floors, walls, wall props, shadows, pools, infestation, pads) + a thin dynamic layer on top
+  const WL = { key: null, v: null };
+  /** build (once per seed) the static world layer from the atlas pixels: an RGBA array for the whole map at 32 px per tile */
+  function worldLayer(run) {
+    if (run.layer) return run.layer; if (!ART.ok || !B.ExpeditionWorldArt) return null;
+    const key = run.seed + ':' + (B.VERSION || 0); if (WL.key === key && WL.v) return run.layer = WL.v;
+    const im = ART.im; let atlas;
+    if (im.data) atlas = im; else { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height); atlas = { width: im.width, height: im.height, data: d.data }; }
+    const L = B.ExpeditionWorldArt.build(run.world, run.seed, atlas);
+    if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !im.data) { const cv = document.createElement('canvas'); cv.width = L.w; cv.height = L.h; cv.getContext('2d').putImageData(new ImageData(L.data, L.w, L.h), 0, 0); L.img = cv; } else L.img = { data: L.data, width: L.w, height: L.h };
+    WL.key = key; WL.v = L; run.layer = L; return L;
+  }
+  const LK = 32 / T;   // layer pixels per logical pixel
+  /** toxic pools: the liquid itself is in the static layer; here only the life in it moves (bubbles that grow and burst, a drifting reflection, a faint emissive glow) */
+  function drawPoolLife(ctx, L, ox, oy, t) {
+    let glows = 0;
+    for (let i = 0; i < L.pools.length; i++) {
+      const s = L.pools[i], x = s.x - ox, y = s.y - oy; if (x < -6 || x > VW + 6 || y < -6 || y > VH + 6) continue;
+      const per = 70 + (i * 37 % 60), p = ((t + i * 53) % per) / per;
+      if (p > 0.35 && p < 0.6) rect(ctx, '#7fb83c', x, y, 1, 1);
+      else if (p >= 0.6 && p < 0.82) { rect(ctx, '#9ed050', x, y, 2, 1); rect(ctx, '#d8f080', x, y - 1, 1, 1); }
+      else if (p >= 0.82 && p < 0.92) { rect(ctx, '#d8f080', x - 1, y - 2, 1, 1); rect(ctx, '#d8f080', x + 2, y - 1, 1, 1); rect(ctx, '#d8f080', x - 2, y + 1, 1, 1); }
+      if (i % 5 === 0) { const q = ((t * 0.6 + i * 17) % 90) / 90, hx = x - 3 + q * 6; if (L.poolAt && L.poolAt(s.x - 3 + q * 6, s.y)) rect(ctx, 'rgba(190,240,110,0.45)', hx, y - 2, 3, 1); }
+      if (i % 9 === 0 && glows < 6) { glows++; glow(ctx, x, y, 12, '90,200,60', 0.07); }
     }
-    if (ART.ok) faces.forEach(([tx, ty, px, py]) => { const k = 'wfront' + D.faceVariant(tx, ty, run.seed), r = ART.r[k]; if (r) spr(ctx, k, px, py + T - r[3] / ZOOM + (r[3] / ZOOM - r[3] / ZOOM), { tl: true }); });
-    const p = w.pad, glow = 0.5 + 0.5 * Math.sin(t / 14); rect(ctx, 'rgba(255,208,64,' + (0.1 + 0.12 * glow) + ')', p.x - 24 - ox, p.y - 24 - oy, 48, 48);
-    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sy]) => { rect(ctx, glow > 0.5 ? '#ffd040' : '#a88a20', p.x + sx * 21 - ox - 2, p.y + sy * 21 - oy - 2, 4, 4); });
-    rect(ctx, '#ffd040', p.x - 24 - ox, p.y - 24 - oy, 48, 1); rect(ctx, '#ffd040', p.x - 24 - ox, p.y + 23 - oy, 48, 1); rect(ctx, '#ffd040', p.x - 24 - ox, p.y - 24 - oy, 1, 48); rect(ctx, '#ffd040', p.x + 23 - ox, p.y - 24 - oy, 1, 48);
-    R.text(ctx, 'EXTRACT', Math.round(p.x - ox), Math.round(p.y - oy - 4), '#ffd040', { align: 'center', shadow: false });
-    const e0 = w.spawn; rect(ctx, '#2f4a5a', e0.x - 9 - ox, e0.y - 9 - oy, 18, 18); rect(ctx, '#4a7a90', e0.x - 8 - ox, e0.y - 8 - oy, 16, 1); rect(ctx, '#4a7a90', e0.x - 8 - ox, e0.y + 7 - oy, 16, 1); R.text(ctx, 'IN', Math.round(e0.x - ox), Math.round(e0.y - oy - 3), '#8ac0d8', { align: 'center', shadow: false });
   }
   /** soft light pool: a few stacked translucent discs (cheap, works on any canvas; no gradients, no full-screen overlay) */
   function glow(ctx, x, y, r, rgb, a) { if (x < -r || y < -r || x > VW + r || y > VH + r) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(' + rgb + ',' + (a / 4) + ')'; ctx.beginPath(); ctx.arc(x, y, r * (1 - i * 0.22), 0, 6.2832); ctx.fill(); } ctx.restore(); }
   /** contact shadow: two flat ellipses under an object's feet (never baked into sprites) */
   function shadow(ctx, x, y, rx, ry) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, rx * 0.65, ry * 0.6, 0, 0, 6.2832); ctx.fill(); }
+  const NODEART = { genetic: [['nGen', 'nGen2'], ['nGenDep', 'nGenDep2']], scrap: [['nScrap', 'nScrap2'], ['nScrapDep', 'nScrapDep2']] };
   function drawNode(ctx, n, ox, oy, t, near) {
-    const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col;
-    if (n.depleted && ART.ok && n.kind === 'biomass') { spr(ctx, 'biomass_dep', n.x - ox, n.y - oy + 7); return; }
-    if (n.depleted) { rect(ctx, '#1a1a1a', x - 4, y + 2, 8, 3); rect(ctx, '#2a2a2a', x - 3, y + 1, 6, 2); return; }
-    const bob = Math.round(Math.sin(t / 20 + n.id) * 1); rect(ctx, 'rgba(0,0,0,0.35)', x - 5, y + 4, 10, 3);
-    if (ART.ok && n.kind === 'biomass') { spr(ctx, 'biomass', n.x - ox, n.y - oy + 7 + bob * 0.5); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 9, y - 14, col, { shadow: true }); if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 11.5, y - 14.5, 23, 23); } return; }
-    if (n.kind === 'biomass') { rect(ctx, '#5a1a14', x - 6, y - 4 + bob, 12, 9); rect(ctx, '#a8402e', x - 5, y - 5 + bob, 10, 9); rect(ctx, '#d8644a', x - 3, y - 4 + bob, 4, 3); rect(ctx, '#e8806a', x - 3, y - 4 + bob, 2, 1); }
-    else if (n.kind === 'genetic') { rect(ctx, '#2a1440', x - 4, y - 7 + bob, 8, 14); rect(ctx, '#7a40a8', x - 3, y - 6 + bob, 6, 12); for (let i = 0; i < 5; i++) { const o = Math.round(Math.sin(t / 9 + i * 1.3) * 2); rect(ctx, i % 2 ? '#e0a0ff' : '#b070d0', x - 2 + o, y - 5 + i * 2 + bob, 3, 1); } }
-    else { rect(ctx, '#2a2e36', x - 6, y - 4, 12, 9); rect(ctx, '#7a8494', x - 5, y - 5, 10, 8); rect(ctx, '#aab4c4', x - 5, y - 5, 10, 2); rect(ctx, '#4a5262', x - 2, y - 1, 4, 3); rect(ctx, '#c8d0dc', x + 2, y - 3, 2, 2); }
-    if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 7, y - 8, col, { shadow: true });
-    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 9.5, y - 10.5, 19, 19); }
+    const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col; if (!ART.ok) return;
+    if (n.depleted) { shadow(ctx, n.x - ox, n.y - oy + 6, 6, 2.5); if (n.kind === 'biomass') spr(ctx, 'biomass_dep', n.x - ox, n.y - oy + 7); else spr(ctx, NODEART[n.kind][1][n.id & 1], n.x - ox, n.y - oy + 7); return; }
+    const bob = Math.round(Math.sin(t / 20 + n.id) * 1) * 0.5; shadow(ctx, n.x - ox, n.y - oy + 6, 8, 3);
+    if (n.kind === 'biomass') spr(ctx, 'biomass', n.x - ox, n.y - oy + 7 + bob); else { spr(ctx, NODEART[n.kind][0][n.id & 1], n.x - ox, n.y - oy + 7 + bob); if (n.kind === 'genetic') glow(ctx, n.x - ox, n.y - oy - 3, 10, '190,110,255', 0.08 + 0.03 * Math.sin(t / 15 + n.id)); }
+    if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 9, y - 14, col, { shadow: true });
+    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 11.5, y - 14.5, 23, 23); }
   }
   function drawEnemy(ctx, e, ox, oy, t, near) {
     const x = Math.round(e.x - ox), y = Math.round(e.y - oy), st = e.stun > 0; rect(ctx, 'rgba(0,0,0,0.4)', x - 6, y + 4, 12, 3);
@@ -150,58 +129,78 @@
     if (run.pulseFx <= 0) return; const f = 1 - run.pulseFx / 22, rad = run.S.pulseRadius * f, x = run.robot.x - ox, y = run.robot.y - oy; ctx.strokeStyle = 'rgba(111,224,224,' + (0.9 * (1 - f)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.stroke();
     ctx.strokeStyle = 'rgba(200,255,255,' + (0.6 * (1 - f)) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, rad * 0.75, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 1;
   }
+  const PROPS = [['crate', 0.34], ['pCrateDmg', 0.5], ['barrel', 0.62], ['terminal', 0.69], ['pTank', 0.75], ['pTankDmg', 0.79], ['pWork', 0.85], ['pVent', 0.9], ['pPipes', 0.95], ['pDrum', 1]];
+  /** the stand-up prop for a BLOCK tile: a deterministic mix of the prop library (all share one camera, one light direction, one outline weight) */
+  const propKind = (tx, ty, seed) => { const h = hash(tx, ty, seed + 7); for (const p of PROPS) if (h < p[1]) return p[0]; return 'crate'; };
   G.drawExpWorld = function (ctx) {
     const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round((c.x + sh[0]) * ZOOM) / ZOOM, oy = Math.round((c.y + sh[1]) * ZOOM) / ZOOM;
-    G.expBotNow = this.expBot; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false; drawTiles(ctx, run, ox, oy, t); const tg = run.findTarget(); const dc = ART.ok && D ? (run.decor || (run.decor = D.build(run.world, run.seed))) : null;
-    if (dc) dc.decals.forEach(d => { if (d.x > ox - 34 && d.x < ox + VW + 34 && d.y > oy - 34 && d.y < oy + VH + 34) spr(ctx, d.k, d.x - ox, d.y - oy, { tl: true }); });
-    /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): nodes, crates, creatures and the robot */
-    const list = [], w = run.world, T0 = T;
-    if (ART.ok) { const x0 = Math.max(0, Math.floor(ox / T0)), y0 = Math.max(0, Math.floor(oy / T0)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T0)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T0 + 1)); for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.BLOCK) { const hh = hash(tx, ty, run.seed + 7), k = hh < 0.78 ? 'crate' : hh < 0.9 ? 'barrel' : 'terminal'; list.push({ y: (ty + 1) * T0 - 1, f: () => { shadow(ctx, tx * T0 + T0 / 2 - ox, (ty + 1) * T0 - oy, 9, 4); spr(ctx, k, tx * T0 + T0 / 2 - ox, (ty + 1) * T0 - oy + 3); } }); } }
+    G.expBotNow = this.expBot; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H);
+    const L = worldLayer(run); if (!L) { R.text(ctx, 'LOADING', W / 2, H / 2, C.dim, { align: 'center', shadow: false }); return; }
+    ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(L.img, Math.round(ox * LK), Math.round(oy * LK), Math.round(VW * LK), Math.round(VH * LK), 0, 0, VW, VH);
+    const tg = run.findTarget(), w = run.world, dc = run.decor || (run.decor = D.build(w, run.seed)), p = w.pad, pr = ART.r.padLit;
+    drawPoolLife(ctx, L, ox, oy, t);
+    // the extraction pad: the lit ring + chevrons pulse; brighter while extracting
+    if (pr && p.x > ox - 40 && p.x < ox + VW + 40 && p.y > oy - 30 && p.y < oy + VH + 30) { const pulse = 0.5 + 0.5 * Math.sin(t / 14), on = run.onPad(); ctx.globalAlpha = Math.min(1, 0.32 + 0.3 * pulse + (on ? 0.3 : 0) + run.extract * 0.4); spr(ctx, 'padLit', p.x - ox - pr[2] / ZOOM / 2, p.y - oy - pr[3] / ZOOM / 2, { tl: true }); ctx.globalAlpha = 1; glow(ctx, p.x - ox, p.y - oy, 20, '90,230,230', 0.05 + 0.05 * pulse + run.extract * 0.1); if (run.extract > 0.01) bar(ctx, p.x - ox - 14, p.y - oy - 22, 28, 3, run.extract, C.ok); }
+    /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): props, nodes, creatures and the robot */
+    const list = [], x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T + 1));
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.BLOCK) { const k = propKind(tx, ty, run.seed); list.push({ y: (ty + 1) * T - 1, f: () => { shadow(ctx, tx * T + T / 2 - ox, (ty + 1) * T - oy, 9, 4); spr(ctx, k, tx * T + T / 2 - ox, (ty + 1) * T - oy + 3); } }); }
     run.nodes.forEach(n => { if (n.x > ox - 24 && n.x < ox + VW + 24 && n.y > oy - 24 && n.y < oy + VH + 24) list.push({ y: n.depleted ? n.y - 40 : n.y, f: () => drawNode(ctx, n, ox, oy, t, tg && tg.ref === n) }); });
     run.enemies.forEach(e => { if (!e.dead && e.x > ox - 24 && e.x < ox + VW + 24 && e.y > oy - 28 && e.y < oy + VH + 24) list.push({ y: e.y, f: () => drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e) }); });
     list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     drawPulse(ctx, run, ox, oy);
-    // lighting: warm amber wall lamps, purple glow from infestation, a little cyan around the robot's scanner; additive and local, the rest of the room is untouched
-    if (dc) { dc.lights.forEach(l => { if (l.kind === 'amber') { const f = 0.85 + 0.15 * Math.sin(t / 21 + l.x); glow(ctx, l.x - ox, l.y - oy, l.r, '255,170,70', 0.2 * f); } else glow(ctx, l.x - ox, l.y - oy, l.r, '170,80,220', 0.1); }); glow(ctx, run.robot.x - ox, run.robot.y - oy - 8, 26, '70,220,235', 0.07); }
+    // lighting: warm amber wall lamps, cyan monitors, purple glow from infestation, a little cyan around the robot's scanner; additive and local, the rest of the room is untouched
+    L.lamps.forEach(l => { if (l.x < ox - 40 || l.x > ox + VW + 40 || l.y < oy - 40 || l.y > oy + VH + 40) return; if (l.kind === 'amber') glow(ctx, l.x - ox, l.y - oy, 30, '255,170,70', 0.16 * (0.88 + 0.12 * Math.sin(t / 21 + l.x))); else glow(ctx, l.x - ox, l.y - oy, 14, '90,220,235', 0.1); });
+    dc.lights.forEach(l => { if (l.x > ox - 30 && l.x < ox + VW + 30 && l.y > oy - 30 && l.y < oy + VH + 30) glow(ctx, l.x - ox, l.y - oy, l.r, '170,80,220', 0.08); }); glow(ctx, run.robot.x - ox, run.robot.y - oy - 8, 26, '70,220,235', 0.06);
     // the harvest ring above the target
     const h = run.harvest; if (h.target && h.p > 0.01) { const o = h.target.ref, x = Math.round(o.x - ox), y = Math.round(o.y - oy) - 22; bar(ctx, x - 10, y, 20, 3, h.p, '#ffe08a'); }
     // rooms the robot has not entered yet are dimmed
-    run.world.rooms.forEach(a => { if (run.visited[a.id]) return; const x = a.ox * T - ox, y = a.oy * T - oy; if (x > VW || y > VH || x + RW * T < 0 || y + RH * T < 0) return; rect(ctx, 'rgba(6,8,12,0.5)', x, y, RW * T, RH * T); });
+    w.rooms.forEach(a => { if (run.visited[a.id]) return; const x = a.ox * T - ox, y = a.oy * T - oy; if (x > VW || y > VH || x + RW * T < 0 || y + RH * T < 0) return; rect(ctx, 'rgba(6,8,12,0.42)', x, y, RW * T, RH * T); });
     ctx.restore();
-    if (ART.ok) for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(4,3,6,' + (0.1 - i * 0.02) + ')'; ctx.fillRect(0, i * 6, W, 6); ctx.fillRect(0, H - (i + 1) * 6, W, 6); ctx.fillRect(i * 6, 0, 6, H); ctx.fillRect(W - (i + 1) * 6, 0, 6, H); }
-    // off-screen pointer to the extraction pad (screen space)
-    const p = run.world.pad, sx = (p.x - ox) * ZOOM, sy = (p.y - oy) * ZOOM; if (sx < 8 || sx > W - 8 || sy < 40 || sy > H - 24) { const a = Math.atan2(p.y - run.robot.y, p.x - run.robot.x), px = Math.max(12, Math.min(W - 12, W / 2 + Math.cos(a) * 200)), py = Math.max(52, Math.min(H - 30, H / 2 + Math.sin(a) * 110)); ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * 7, py + Math.sin(a) * 7); ctx.lineTo(px + Math.cos(a + 2.5) * 6, py + Math.sin(a + 2.5) * 6); ctx.lineTo(px + Math.cos(a - 2.5) * 6, py + Math.sin(a - 2.5) * 6); ctx.fill(); }
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(4,3,6,' + (0.1 - i * 0.02) + ')'; ctx.fillRect(0, i * 6, W, 6); ctx.fillRect(0, H - (i + 1) * 6, W, 6); ctx.fillRect(i * 6, 0, 6, H); ctx.fillRect(W - (i + 1) * 6, 0, 6, H); }
+    padChip(ctx, run, ox, oy);
   };
+  /** guidance to the extraction pad when it is off screen: a small panel at the screen edge with a pad icon, a chevron pointing the way and the distance (hidden when the pad is in view) */
+  function padChip(ctx, run, ox, oy) {
+    if (G.noPadChip) return;
+    const p = run.world.pad, sx = (p.x - ox) * ZOOM, sy = (p.y - oy) * ZOOM; if (sx > 20 && sx < W - 20 && sy > 20 && sy < H - 20) return;
+    const a = Math.atan2(p.y - run.robot.y, p.x - run.robot.x), d = Math.round(run.padDistance() / T), label = 'EXTRACT ' + d + ' M', cw = R.textW(label) + 30, ch = 16;
+    let cx = W / 2 + Math.cos(a) * (W / 2 - cw / 2 - 8) * 1.6, cy = H / 2 + Math.sin(a) * (H / 2 - 30) * 1.6; cx = Math.max(cw / 2 + 6, Math.min(W - cw / 2 - 6, cx)); cy = Math.max(70, Math.min(H - 36, cy)); if (cx + cw / 2 > W - 100 && cy < 94) cy = 94;
+    const x = Math.round(cx - cw / 2), y = Math.round(cy - ch / 2); R.panel(ctx, x, y, cw, ch);
+    // pad icon (a lit ring) and a chevron rotated toward the pad
+    ctx.strokeStyle = '#5ae0e0'; ctx.strokeRect(x + 4.5, y + 4.5, 7, 7); rect(ctx, '#5ae0e0', x + 7, y + 7, 2, 2);
+    const ax = x + cw - 9, ay = y + ch / 2; ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.moveTo(ax + Math.cos(a) * 5, ay + Math.sin(a) * 5); ctx.lineTo(ax + Math.cos(a + 2.4) * 4.5, ay + Math.sin(a + 2.4) * 4.5); ctx.lineTo(ax + Math.cos(a - 2.4) * 4.5, ay + Math.sin(a - 2.4) * 4.5); ctx.fill();
+    R.text(ctx, label, x + 15, y + 5, C.warn, { shadow: false });
+  }
 
   // ------------------------------------------------------------------ the HUD
   G.drawExpHud = function (ctx) {
-    const run = this.exp, r = run.robot, S = run.S, t = this.t, used = run.cargoUsed(), cdf = 1 - r.pulseCd / S.pulseCooldown;
-    R.panel(ctx, 3, 3, 128, 56); const rows = [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + ''], ['BATTERY', r.battery / S.battery, r.battery < 25 && (t >> 3) % 2 ? C.bad : C.bat, Math.ceil(r.battery) + ''], ['CARGO', used / S.cargo, used >= S.cargo ? C.bad : C.cargo, used + '/' + S.cargo], ['PULSE', cdf, cdf >= 1 ? C.pulse : '#3a7a7a', cdf >= 1 ? 'READY' : '']];
-    rows.forEach((q, i) => { const y = 9 + i * 12; R.text(ctx, q[0], 9, y, C.dim, { shadow: false }); bar(ctx, 50, y + 1, 52, 5, q[1], q[2]); R.text(ctx, q[3], 126, y, i === 3 && q[3] ? C.pulse : C.txt, { align: 'right', shadow: false }); });
-    // collected resources (temporary expedition cargo)
-    R.panel(ctx, W - 99, 3, 96, 52); R.text(ctx, 'COLLECTED', W - 94, 8, C.dim, { shadow: false });
-    ['biomass', 'genetic', 'scrap'].forEach((k, i) => { const rs = X.resources[k], y = 19 + i * 11; rect(ctx, rs.col, W - 94, y + 1, 6, 6); R.text(ctx, rs.name, W - 85, y, C.txt, { shadow: false }); R.text(ctx, 'x' + run.cargo[k], W - 8, y, run.cargo[k] ? C.warn : C.dim, { align: 'right', shadow: false }); });
-    // minimap: rooms seen so far, the robot, the pad once its room is known
-    const mx = W - 99, my = 59, cw = 9, ch = 6, G_ = run.world.rooms; R.panel(ctx, mx, my, 96, 30);
-    G_.forEach(a => { const x = mx + 6 + a.gx * (cw + 2) + 20, y = my + 6 + a.gy * (ch + 2); const seen = run.visited[a.id]; rect(ctx, seen ? (a.id === run.world.extractionRoom ? '#8a6a18' : '#3a4a5a') : '#1a1e26', x, y, cw, ch); if (a.id === run.world.extractionRoom) rect(ctx, '#ffd040', x + 3, y + 2, 3, 2); });
-    const rm = run.roomAt(r.x, r.y); if (rm && (t >> 4) % 2) rect(ctx, '#ffffff', mx + 6 + rm.gx * (cw + 2) + 20 + 3, my + 6 + rm.gy * (ch + 2) + 2, 3, 2);
-    // extraction status
-    const dst = Math.round(run.padDistance() / T), on = run.onPad(); R.panel(ctx, W / 2 - 62, 3, 124, 26);
-    R.text(ctx, 'EXTRACTION', W / 2, 8, C.dim, { align: 'center', shadow: false });
-    if (on) { R.text(ctx, 'HOLD [' + key('evolve') + '] ' + Math.round(run.extract * 100) + '%', W / 2, 18, C.ok, { align: 'center', shadow: false }); bar(ctx, W / 2 - 50, 26, 100, 2, run.extract, C.ok); }
-    else R.text(ctx, 'PAD ' + dst + ' M   TIME ' + mm(run.frame / 60), W / 2, 18, C.warn, { align: 'center', shadow: false });
-    // prompts
-    const tg = run.findTarget(); let line = '', col = C.txt;
+    const run = this.exp, r = run.robot, S = run.S, t = this.t, used = run.cargoUsed(), cdf = Math.max(0, Math.min(1, 1 - r.pulseCd / S.pulseCooldown)), rm = run.roomAt(r.x, r.y);
+    // top-left: hull / battery / cargo (label | bar | value, nothing overlaps)
+    R.panel(ctx, 3, 3, 130, 42);
+    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + ''], ['BATTERY', r.battery / S.battery, r.battery < 25 && (t >> 3) % 2 ? C.bad : C.bat, Math.ceil(r.battery) + ''], ['CARGO', used / S.cargo, used >= S.cargo ? C.bad : C.cargo, used + '/' + S.cargo]].forEach((q, i) => { const y = 8 + i * 11; R.text(ctx, q[0], 9, y, C.dim, { shadow: false }); bar(ctx, 54, y + 2, 36, 5, q[1], q[2]); R.text(ctx, q[3], 126, y, C.txt, { align: 'right', shadow: false }); });
+    // top-right: sector, time and the minimap (rooms seen so far, the robot, the pad once its room is known)
+    const px = W - 113, ord = rm ? run.world.depth[rm.id] || 0 : 0, TYPE = { entrance: 'ENTRANCE', resource: 'RESOURCE BAY', standard: 'CORRIDOR', hazard: 'HAZARD ZONE', hostile: 'HOSTILE ZONE', extraction: 'EXTRACTION' };
+    R.panel(ctx, px, 3, 110, 66); R.text(ctx, 'SECTOR ' + (ord + 1), px + 7, 8, C.warn, { shadow: false }); R.text(ctx, mm(run.frame / 60), px + 103, 8, C.txt, { align: 'right', shadow: false }); R.text(ctx, rm ? TYPE[rm.type] || '' : '', px + 7, 19, C.dim, { shadow: false });
+    const cw = 22, ch = 7, ex = px + 7, ey = 33;
+    run.world.rooms.forEach(a => { const x = ex + a.gx * (cw + 2), y = ey + a.gy * (ch + 2), seen = run.visited[a.id], isX = a.id === run.world.extractionRoom; rect(ctx, seen ? (isX ? '#7a5c18' : '#3a4a5a') : '#161a22', x, y, cw, ch); if (isX && seen) rect(ctx, '#ffd040', x + cw / 2 - 2, y + 2, 4, 3); });
+    if (rm && (t >> 4) % 2) rect(ctx, '#ffffff', ex + rm.gx * (cw + 2) + cw / 2 - 2, ey + rm.gy * (ch + 2) + 2, 4, 3);
+    // bottom-left: what the robot has collected (temporary cargo, banked on extraction)
+    R.panel(ctx, 3, H - 47, 132, 44);
+    ['biomass', 'genetic', 'scrap'].forEach((k, i) => { const rs = X.resources[k], y = H - 41 + i * 11; rect(ctx, rs.col, 10, y + 1, 6, 6); R.text(ctx, rs.name, 21, y, C.txt, { shadow: false }); R.text(ctx, 'x' + run.cargo[k], 128, y, run.cargo[k] ? C.warn : C.dim, { align: 'right', shadow: false }); });
+    // bottom-right: pulse status
+    R.panel(ctx, W - 107, H - 30, 104, 27); R.text(ctx, 'PULSE', W - 100, H - 25, C.dim, { shadow: false }); R.text(ctx, cdf >= 1 ? 'READY' : Math.floor(cdf * 100) + '%', W - 10, H - 25, cdf >= 1 ? C.pulse : C.dim, { align: 'right', shadow: false }); bar(ctx, W - 100, H - 12, 90, 4, cdf, cdf >= 1 ? C.pulse : '#3a7a7a');
+    // contextual prompt
+    const on = run.onPad(), tg = run.findTarget(); let line = '', col = C.txt;
     if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = 'HOLD [' + key('feed') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)'); col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: EXTRACT OR DROP NOTHING'; col = C.bad; } }
-    else if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT THE CARGO'; col = C.ok; }
+    else if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
     else if (r.battery < 25) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
-    if (line) { const w = R.textW(line) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 22, w, 16); R.text(ctx, line, W / 2, H - 18, col, { align: 'center', shadow: false }); }
+    if (line) { const w = R.textW(line) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 24, w, 17); R.text(ctx, line, W / 2, H - 20, col, { align: 'center', shadow: false }); }
     // short control reminder at the start of the run
-    if (this.expHint > 0) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const s = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   HARVEST [' + key('feed') + ']   PULSE [' + key('block') + ']   EXTRACT [' + key('evolve') + ']'; const w = R.textW(s) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 44, w, 16); R.text(ctx, s, W / 2, H - 40, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
+    if (this.expHint > 0) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const s = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   HARVEST [' + key('feed') + ']   PULSE [' + key('block') + ']   EXTRACT [' + key('evolve') + ']'; const w = R.textW(s) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 68, w, 17); R.text(ctx, s, W / 2, H - 64, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
     // pick-up messages
     (this.expMsgs || []).forEach((m, i) => { const y = 100 + i * 11 - Math.min(m.t, 40) * 0.2; ctx.globalAlpha = Math.max(0, Math.min(1, (100 - m.t) / 30)); R.text(ctx, m.text, W / 2, y, m.col, { align: 'center', outline: true }); ctx.globalAlpha = 1; });
     if (r.hurt > 30) { rect(ctx, 'rgba(200,30,20,0.22)', 0, 0, W, H); }
-    R.text(ctx, 'PROTOTYPE  SEED ' + run.seed, 6, H - 10, '#5a4a40', { shadow: false });
   };
 
   // ------------------------------------------------------------------ screens

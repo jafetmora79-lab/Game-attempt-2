@@ -41,10 +41,10 @@ BTK.creatures = {
            hurt: { stand: [{ x: -48, y: -62, w: 94, h: 62 }, { x: 14, y: -74, w: 34, h: 20 }], crouch: [{ x: -50, y: -52, w: 98, h: 52 }] } },
     anims: {
       idle: { frames: 16, ticks: 4, loop: true }, walk: { frames: 8, ticks: 2, loop: true }, retreat: { frames: 8, ticks: 2, loop: true }, crouch: { frames: 3, ticks: 3 }, jump: { frames: 6, ticks: 5 },
-      attack: { frames: 7 }, high: { frames: 7 }, low: { frames: 9 }, special1: { frames: 7 },
+      attack: { frames: 8 }, high: { frames: 7 }, low: { frames: 9 }, special1: { frames: 7 },
       block: { frames: 4, ticks: 3 }, lowblock: { frames: 4, ticks: 3 }, hit: { frames: 5, ticks: 3 }, guardbreak: { frames: 4, ticks: 8 }, ko: { frames: 9, ticks: 6 }, victory: { frames: 16, ticks: 4, loop: true } },
     moves: {
-      attack:   { anim: 'attack', level: 'mid', seq: [0,1,2,3,2,1,0], ticks: [2,2,2,3,2,2,2], active: [2,3], box: { x: 22, y: -54, w: 52, h: 32 }, dmg: 4, hitstun: 12, blockstun: 8, kb: 1.8, hitstop: 4, stamina: 6, bio: 4, sfx: 'bite' },
+      attack:   { anim: 'attack', level: 'mid', seq: [0,1,2,3,4,5,6,7], ticks: [1,1,2,2,3,2,2,2], active: [3,4], box: { x: 22, y: -54, w: 52, h: 32 }, dmg: 4, hitstun: 12, blockstun: 8, kb: 1.8, hitstop: 4, stamina: 6, bio: 4, sfx: 'bite' },
       high:     { anim: 'high', level: 'high', seq: [0,1,2,3,3,2,1,0], ticks: [3,3,2,3,3,3,3,3], active: [3,4], lift: [0,6,16,30,34,24,10,0], box: { x: 18, y: -52, w: 52, h: 30 }, dmg: 7, hitstun: 18, blockstun: 12, kb: 2.4, hitstop: 6, stamina: 10, bio: 6, sfx: 'chomp' },
       low:      { anim: 'low', level: 'low', seq: [0,1,2,3,4,5,6,7,8,5,2,0], ticks: [1,2,2,1,2,2,2,2,2,2,2,2], active: [4,6], box: { x: 18, y: -20, w: 58, h: 20 }, dmg: 6, hitstun: 16, blockstun: 11, kb: 2.2, hitstop: 5, stamina: 8, bio: 5, sfx: 'whip' },
       special1: { anim: 'special1', name: 'PARASITIC LUNGE', icon: 'assets/ui/icon_lunge.png', level: 'mid', seq: [0,1,2,3,3,3,2,1,0], ticks: [4,4,4,3,3,3,5,6,7], active: [3,5], vx: [0,0,0,4.6,4.6,4.2,0.8,0,0], box: { x: 10, y: -58, w: 68, h: 42 }, dmg: 9, drain: 5, hitstun: 20, blockstun: 14, kb: 3.2, hitstop: 8, stamina: 12, bioCost: 35, bio: 0, guardDmg: 6, sfx: 'chomp' }

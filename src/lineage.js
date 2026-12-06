@@ -59,7 +59,7 @@
   Ln.afterLoad = () => { const d = B.Save.data; if (d.mutation) Ln.finish(); Ln.apply(); };
   { const ld = B.Save.load, rs = B.Save.reset; B.Save.load = function () { const r = ld.call(this); Ln.afterLoad(); return r; }; B.Save.reset = function () { const r = rs.call(this); Ln.apply(); return r; }; }
   // ------------------------------------------------------------------ drawing helpers
-  let TCX = 245, TBASE = 172; const TANK = { x: 186, y: 72, w: 118, h: 100 };
+  let TCX = 245, TBASE = 172; const TANK = { x: 187, y: 50, w: 115, h: 122 };
   /** follow the tank of the lab that is installed (scene 1 small glass, scene 2 wide glass) */
   const geo = () => { const q = B.Lab.geom && B.Lab.geom(); if (!q) return; Object.assign(TANK, q.tank); TCX = q.cx; TBASE = q.base; };
   const frameOf = (d, t, anim) => { const a = d.anims[anim || 'idle'], f = Math.floor(t / (a.ticks || 4)) % a.frames; return f; };

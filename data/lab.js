@@ -12,7 +12,7 @@ BTK.LAB = {
   // stageInk = measured ink box (w, h) of each form's idle loop over all frames, in native px (Stage VI has no sprite sheet yet, so it is unmeasured). A chamber must leave `clearance` px of liquid around the form.
   stageInk: { 1: [45, 46], 2: [70, 60], 3: [98, 84], 4: [98, 81], 5: [108, 87], 6: null }, clearance: 12,
   chambers: {
-    tank1: { name: 'STANDARD TANK', stages: [1, 3], interior: { w: 118, h: 100 }, art: 'tank_painted_v1', status: 'built' },
+    tank1: { name: 'STANDARD TANK', stages: [1, 3], interior: { w: 115, h: 122 }, art: 'tank_painted_v2', status: 'built' },
     tank2: { name: 'LARGE TANK', stages: [4, 5], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' },      // upgraded laboratory (assets/lab/lab_bg2.png, generated from the user's concept, see tools/build_lab_stage2.py)
     tank3: { name: 'GRAND TANK', stages: [6, 6], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' } },      // same painted tank: the widest Stage VI wings touch the glass edge
   growth: { biomass: 1, muscle: 3, bone: 2, neural: 4, rare: 8 },            // growth points per unit fed

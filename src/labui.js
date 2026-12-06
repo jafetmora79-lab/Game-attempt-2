@@ -27,11 +27,11 @@
   const cable = (c, x0, y0, x1, y1, sag, col) => { c.fillStyle = col; const n = Math.abs(x1 - x0); for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag; c.fillRect(Math.round(x), Math.round(y), 1, 2); } };
   let BG = null;
   function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img[SCENES[SCN].bg] || R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
-  const tankRect = { x: 186, y: 72, w: 118, h: 100 }; let TCX = 245, TBASE = 172, SCN = 1;
+  const tankRect = { x: 187, y: 50, w: 115, h: 122 }; let TCX = 245, TBASE = 172, SCN = 1;
   /** laboratory scenes: 1 = back-room lab (the original painted room); 2 = upgraded laboratory (levels 2-3: the wide Large/Grand tank, generated from assets/reference/lab_stage2_concept.webp by tools/build_lab_stage2.py).
       Station rectangles, the glass interior, lamp positions and the painted background all come from the active scene; overlays are drawn per scene. */
   const SCENES = {
-    1: { bg: 'labbg', tank: { x: 186, y: 72, w: 118, h: 100 }, cx: 245, base: 172, lamps: [[64, 40], [380, 40]] },
+    1: { bg: 'labbg', tank: { x: 187, y: 50, w: 115, h: 122 }, cx: 245, base: 172, lamps: [[64, 40], [380, 40]] },
     2: { bg: 'labbg2', tank: { x: 156, y: 54, w: 202, h: 134 }, cx: 257, base: 186, lamps: [[92, 41], [450, 39]],
          ST: { analyzer: { x: 24, y: 132, w: 60, h: 90 }, medical: { x: 86, y: 132, w: 58, h: 90 }, chamber: { x: 150, y: 8, w: 218, h: 200 }, lab: { x: 366, y: 132, w: 42, h: 92 }, terminal: { x: 410, y: 130, w: 64, h: 92 } } } };
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [], confirm: null, openT: 2 };
@@ -85,25 +85,8 @@
     }
     return { P, anim, fi };
   }
-  /** Stage I tank: the painted art contains an inner frame with a shelf (a "chamber inside the chamber"). This smooth cylinder-shaded liquid is laid over it, fading into the painted glass at every edge so no rectangle shows. Built once. */
-  let LIQ = null;
-  function liquid(ctx) {
-    const r = tankRect, w = r.w + 14, h = r.h + 4, ey = 5;
-    if (!LIQ) {
-      LIQ = document.createElement('canvas'); LIQ.width = w; LIQ.height = h; const c = LIQ.getContext('2d'), cx = (w - 1) / 2;
-      const top = x => Math.round(ey * Math.sqrt(Math.max(0, 1 - Math.pow((x - cx) / (cx + 1), 2)))), bot = x => h - ey + top(x);   // front edges of a round glass: both curve down at the middle
-      c.save(); c.beginPath(); for (let x = 0; x < w; x++) c.rect(x, top(x), 1, bot(x) - top(x)); c.clip();       // tubular silhouette: curved top and bottom, straight sides
-      let g = c.createLinearGradient(0, 0, w, 0); [[0, '70,108,48'], [0.12, '58,94,43'], [0.3, '46,80,40'], [0.5, '38,68,35'], [0.72, '36,64,34'], [0.9, '46,78,40'], [1, '70,104,48']].forEach(([o, col]) => g.addColorStop(o, `rgb(${col})`)); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      c.fillStyle = 'rgba(160,220,120,0.28)'; c.fillRect(7, 0, 3, h); c.fillStyle = 'rgba(190,240,150,0.30)'; c.fillRect(13, 0, 1, h); c.fillStyle = 'rgba(0,0,0,0.20)'; c.fillRect(w - 20, 0, 7, h); c.fillStyle = 'rgba(160,220,120,0.18)'; c.fillRect(w - 9, 0, 2, h);   // pixel-crisp tube highlights
-      g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0.12)'); g.addColorStop(0.15, 'rgba(0,0,0,0)'); g.addColorStop(0.85, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.25)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      c.restore();
-      for (let x = 2; x < w - 2; x++) { c.fillStyle = 'rgba(170,235,130,0.55)'; c.fillRect(x, top(x), 1, 2); c.fillStyle = 'rgba(8,24,14,0.55)'; c.fillRect(x, bot(x) - 2, 1, 2); }    // meniscus light on top, dark line at the floor
-    }
-    ctx.drawImage(LIQ, r.x - 6, r.y - 8);
-  }
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
-    if (SCN === 1) liquid(ctx);
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
     tankGlow(ctx, 0.3 + 0.05 * Math.min(2, glowK), '4,40,24', 1.25);
     ctx.save(); ctx.translate(TCX, r.y + r.h - 3); ctx.scale(1, 0.06); { const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, (r.w - 40) / 2); sg.addColorStop(0, 'rgba(8,4,6,0.5)'); sg.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = sg; ctx.fillRect(-r.w / 2, -r.w / 2, r.w, r.w); } ctx.restore();

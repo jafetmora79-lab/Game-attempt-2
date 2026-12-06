@@ -7,10 +7,11 @@
   /* world zoom: the logic works in 16 px tiles; the world is drawn at ZOOM x with nearest-neighbour scaling (32 px tile art), the HUD stays at screen scale */
   const ZOOM = X.zoom || 2, VW = W / ZOOM, VH = H / ZOOM;
   /* expedition art atlas (assets/expedition/atlas.png, rectangles in data/expedition_art.js). Everything falls back to the rectangle placeholders until it is loaded. */
-  const ART = { im: null, ok: false, r: B.EXPEDITION_ART || {} };
-  const KIT = { im: null, ok: false };
-  function loadKit() { if (KIT.im || typeof Image === 'undefined') return; const i = KIT.im = new Image(); i.onload = () => { KIT.ok = true; }; i.src = 'assets/expedition/wallkit4.png?v=' + (B.VERSION || 1); if (i.complete && i.width) KIT.ok = true; }
-  function loadArt() { loadKit(); if (ART.im || typeof Image === 'undefined' || !Object.keys(ART.r).length) return; const i = ART.im = new Image(); i.onload = () => { ART.ok = true; }; i.src = 'assets/expedition/atlas.png?v=' + (B.VERSION || 1); if (i.complete && i.width) ART.ok = true; }
+  /* one art set per level: the same names and (except for level 2's neural node) the same rectangles, so only the images change */
+  const SETS = [null, { atlas: 'atlas', kit: 'wallkit4', r: B.EXPEDITION_ART || {} }, { atlas: 'atlas_l2', kit: 'wallkit4_l2', r: B.EXPEDITION_ART_L2 || B.EXPEDITION_ART || {} }].map(s => s && { art: { im: null, ok: false, r: s.r, rects: s.r, file: s.atlas }, kit: { im: null, ok: false, file: s.kit } });
+  let ART = SETS[1].art, KIT = SETS[1].kit;
+  function loadImg(o) { if (o.im || typeof Image === 'undefined') return; const i = o.im = new Image(); i.onload = () => { o.ok = true; }; i.src = 'assets/expedition/' + o.file + '.png?v=' + (B.VERSION || 1); if (i.complete && i.width) o.ok = true; }
+  function loadArt(level) { const s = SETS[level] || SETS[1]; ART = s.art; KIT = s.kit; if (!Object.keys(ART.r).length) return; loadImg(KIT); loadImg(ART); }
   /* the robot sheet (assets/expedition/robot.png): 8 direction rows x 5 frames (0 = idle, 1-4 = driving), one anchor pixel = the centre of the track footprint */
   const RB = { im: null, ok: false, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
   function loadRobot() { if (RB.im || !RB.m || typeof Image === 'undefined') return; const i = RB.im = new Image(); i.onload = () => { RB.ok = true; }; i.src = 'assets/expedition/robot.png?v=' + (B.VERSION || 1); if (i.complete && i.width) RB.ok = true; }
@@ -32,18 +33,18 @@
   // ------------------------------------------------------------------ starting and finishing
   /** start an expedition from the laboratory (or from the URL / dev room with a fixed seed). Nothing is saved until it ends. */
   G.startExpedition = function (o) {
-    o = o || {}; const run = this.exp = new E({ seed: o.seed, noEnemies: o.noEnemies });
+    o = o || {}; const level = X.levels[o.level] ? o.level : 1, run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
-    run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT A PLATE', C.warn); } else if (e === 'plate') this.expMsg('PLATE SECURED', C.ok); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
+    run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + (level === 2 ? 'AN EGG SAC' : 'A PLATE'), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
-    loadArt(); loadRobot(); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    loadArt(level); loadRobot(); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam();
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) ['hunting', 'moved', 'jumped', 'attacked'].forEach(k => B.Tutorial.mark(d, k)); }     // the platformer's movement lessons do not apply to the drone
   };
   G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
   /** the run ended (extracted, hull lost, battery empty or abandoned): settle it once and show the result */
   G.finishExpedition = function () {
-    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, reason: run.reason };
+    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason };
     this.state = 'expsum'; this.menuSel = 0; this.exp = null; B.sound(res.ok ? 'extract' : 'defeat');
   };
   G.expInput = function (inp) {
@@ -72,9 +73,9 @@
   /** build (once per seed) the static world layer from the atlas pixels: an RGBA array for the whole map at 32 px per tile */
   function worldLayer(run) {
     if (run.layer) return run.layer; if (!ART.ok || !KIT.ok || !B.ExpeditionWorldArt) return null;
-    const key = run.seed + ':' + (B.VERSION || 0); if (WL.key === key && WL.v) return run.layer = WL.v;
+    const key = run.world.level + ':' + run.seed + ':' + (B.VERSION || 0); if (WL.key === key && WL.v) return run.layer = WL.v;
     const im = ART.im; let atlas;
-    if (im.data) atlas = im; else { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height); atlas = { width: im.width, height: im.height, data: d.data }; }
+    if (im.data) atlas = { width: im.width, height: im.height, data: im.data, rects: ART.rects }; else { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height); atlas = { width: im.width, height: im.height, data: d.data, rects: ART.rects }; }
     const kim = KIT.im; let kit; if (kim.data) kit = kim; else { const c2 = document.createElement('canvas'); c2.width = kim.width; c2.height = kim.height; const x2 = c2.getContext('2d'); x2.drawImage(kim, 0, 0); const d2 = x2.getImageData(0, 0, kim.width, kim.height); kit = { width: kim.width, height: kim.height, data: d2.data }; }
     const L = B.ExpeditionWorldArt.build(run.world, run.seed, atlas, kit);
     if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !im.data) { const cv = document.createElement('canvas'); cv.width = L.w; cv.height = L.h; cv.getContext('2d').putImageData(new ImageData(L.data, L.w, L.h), 0, 0); L.img = cv; } else L.img = { data: L.data, width: L.w, height: L.h };
@@ -106,6 +107,7 @@
   function pix(ctx, rows, cx, by) { const x = Math.round((cx - rows[0].length / 2) * ZOOM) / ZOOM, y = Math.round((by - rows.length) * ZOOM) / ZOOM; rows.forEach((s, j) => { for (let i = 0; i < s.length; i++) if (s[i] !== '.') { ctx.fillStyle = PCOL[s[i]]; ctx.fillRect(x + i, y + j, 1, 1); } }); }
   function drawNode(ctx, n, ox, oy, t, near) {
     const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col; if (!ART.ok) return;
+    if (n.kind === 'genetic' && ART.r.nNeural) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); if (n.depleted) { spr(ctx, 'nNeuralDep', n.x - ox, n.y - oy + 7); return; } spr(ctx, 'nNeural', n.x - ox, n.y - oy + 6 + Math.round(Math.sin(t / 20 + n.id)) * 0.5); glow(ctx, n.x - ox, n.y - oy - 2, 10, '120,200,255', 0.1 + 0.04 * Math.sin(t / 15 + n.id)); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - 12.5, y - 14.5, 25, 23); } return; }
     if (PIX[n.kind]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); pix(ctx, PIX[n.kind][n.depleted ? 1 : 0], n.x - ox, n.y - oy + 6 + (n.depleted ? 0 : Math.round(Math.sin(t / 20 + n.id)) * 0.5)); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - 10.5, y - 12.5, 21, 21); } } return; }
     if (n.depleted) { shadow(ctx, n.x - ox, n.y - oy + 6, 6, 2.5); if (n.kind === 'biomass') spr(ctx, 'biomass_dep', n.x - ox, n.y - oy + 7); else spr(ctx, NODEART[n.kind][1][n.id & 1], n.x - ox, n.y - oy + 7); return; }
     const bob = Math.round(Math.sin(t / 20 + n.id) * 1) * 0.5; shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5);
@@ -127,20 +129,23 @@
     if (st) for (let i = 0; i < 3; i++) { const a = t / 8 + i * 2.1; rect(ctx, '#ffe08a', x + Math.round(Math.cos(a) * 7) - 1, y - 12 + Math.round(Math.sin(a) * 2), 2, 2); }
     if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 11.5, 21, 21); }
   }
+  /* temporary code-drawn bosses: one body, two skins */
+  const SKIN = { frostback: { leg: '#142028', claw: '#8fb0c4', line: '#101a22', body: '#496c84', lit: '#5f89a4', dead: '#3a4650', dead2: '#46525c', plateLine: '#16242e', plate: '#b8d4e0', shine: '#eef8ff', head: '#54788e', fang: '#e8e0c8', pw: 6, ph: 5 },
+    broodmother: { leg: '#2a0a10', claw: '#c05a5a', line: '#220a0e', body: '#7a2a34', lit: '#9c3e44', dead: '#4a2a2e', dead2: '#573438', plateLine: '#3a1418', plate: '#d8a8a0', shine: '#f4d8cc', head: '#8c3440', fang: '#e8d890', pw: 6, ph: 6 } };
   /** THE FROSTBACK, drawn in code (temporary art): a frost-rimed bulk with one armour plate per plate still on it, head toward where it is looking, a red lane while it winds up */
   function disc(ctx, x, y, rx, ry, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); }
   function drawBoss(ctx, run, ox, oy, t) {
-    const b = run.boss, x = b.x - ox, y = b.y - oy, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', dx = b.dx, dy = b.dy, sx = -dy, sy = dx;
+    const b = run.boss, K_ = SKIN[b.key] || SKIN.frostback, x = b.x - ox, y = b.y - oy, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', dx = b.dx, dy = b.dy, sx = -dy, sy = dx;
     const breathe = down || stun ? 0 : Math.sin(t / 12) * 0.6, shake = wind ? ((t >> 1) % 2) - 0.5 : 0, bx = x + shake, by = y - 4;
     if (wind) { let l = 0; while (l < 260 && !run.bossBlocked(b.x + dx * (l + 6), b.y + dy * (l + 6), R0)) l += 6; ctx.fillStyle = 'rgba(255,80,60,' + (0.1 + 0.24 * Math.min(1, b.t / b.def.windup)) + ')'; ctx.beginPath(); ctx.moveTo(x + sx * R0, y + sy * R0); ctx.lineTo(x + dx * l + sx * R0, y + dy * l + sy * R0); ctx.lineTo(x + dx * l - sx * R0, y + dy * l - sy * R0); ctx.lineTo(x - sx * R0, y - sy * R0); ctx.fill(); }     // the lane it is about to charge down
     shadow(ctx, x, y + 6, R0 + 8, R0 - 1);
-    if (!down && !stun) for (let i = 0; i < 6; i++) { const side = i < 3 ? 1 : -1, k = (i % 3) - 1, step = b.state === 'charge' || b.state === 'stalk' ? Math.sin(t / (b.state === 'charge' ? 2 : 7) + i * 2) * 2 : 0; disc(ctx, bx + sx * side * (R0 + 3) + dx * (k * 8 + step), by + 3 + sy * side * (R0 + 3) + dy * (k * 8 + step), 3.5, 3, '#142028'); disc(ctx, bx + sx * side * (R0 + 4) + dx * (k * 8 + step), by + 2 + sy * side * (R0 + 4) + dy * (k * 8 + step), 2, 1.5, '#8fb0c4'); }
-    disc(ctx, bx, by, R0 + 5, R0 + 3 + breathe, '#101a22'); disc(ctx, bx, by - 1, R0 + 3.5, R0 + 1.5 + breathe, down ? '#3a4650' : '#496c84'); disc(ctx, bx - 2, by - 4, R0, R0 - 4, down ? '#46525c' : '#5f89a4');
+    if (!down && !stun) for (let i = 0; i < 6; i++) { const side = i < 3 ? 1 : -1, k = (i % 3) - 1, step = b.state === 'charge' || b.state === 'stalk' ? Math.sin(t / (b.state === 'charge' ? 2 : 7) + i * 2) * 2 : 0; disc(ctx, bx + sx * side * (R0 + 3) + dx * (k * 8 + step), by + 3 + sy * side * (R0 + 3) + dy * (k * 8 + step), 3.5, 3, K_.leg); disc(ctx, bx + sx * side * (R0 + 4) + dx * (k * 8 + step), by + 2 + sy * side * (R0 + 4) + dy * (k * 8 + step), 2, 1.5, K_.claw); }
+    disc(ctx, bx, by, R0 + 5, R0 + 3 + breathe, K_.line); disc(ctx, bx, by - 1, R0 + 3.5, R0 + 1.5 + breathe, down ? K_.dead : K_.body); disc(ctx, bx - 2, by - 4, R0, R0 - 4, down ? K_.dead2 : K_.lit);
     // armour plates along the back: a missing plate leaves raw flesh
-    for (let i = 0; i < b.def.plates; i++) { const k = (i - (b.def.plates - 1) / 2) * 8, px = bx - dx * k, py = by - 3 - dy * k; if (i < b.plates) { disc(ctx, px, py, 6, 5, '#16242e'); disc(ctx, px, py - 1, 5, 4, '#b8d4e0'); rect(ctx, '#eef8ff', px - 3, py - 4, 4, 1); } else { disc(ctx, px, py, 5, 4, '#4a1420'); disc(ctx, px, py, 3, 2.5, '#c0485c'); } }
-    const hx = bx + dx * (R0 + 5), hy = by + dy * (R0 + 3); disc(ctx, hx, hy, 7, 6, '#101a22'); disc(ctx, hx, hy - 1, 5.5, 4.5, down ? '#3a4650' : '#54788e');
+    for (let i = 0; i < b.def.plates; i++) { const k = (i - (b.def.plates - 1) / 2) * 8, px = bx - dx * k, py = by - 3 - dy * k; if (i < b.plates) { disc(ctx, px, py, K_.pw, K_.ph, K_.plateLine); disc(ctx, px, py - 1, K_.pw - 1, K_.ph - 1, K_.plate); rect(ctx, K_.shine, px - 3, py - 4, 4, 1); } else { disc(ctx, px, py, 5, 4, '#4a1420'); disc(ctx, px, py, 3, 2.5, '#c0485c'); } }
+    const hx = bx + dx * (R0 + 5), hy = by + dy * (R0 + 3); disc(ctx, hx, hy, 7, 6, K_.line); disc(ctx, hx, hy - 1, 5.5, 4.5, down ? K_.dead : K_.head);
     const eye = down || stun ? '#26323a' : wind || b.state === 'charge' ? '#ff4a30' : '#ffd060'; rect(ctx, eye, hx + sx * 3 - 1, hy + sy * 3 - 2, 2, 2); rect(ctx, eye, hx - sx * 3 - 1, hy - sy * 3 - 2, 2, 2);
-    for (const side of [1, -1]) { disc(ctx, hx + dx * 5 + sx * side * 5, hy + dy * 5 + sy * side * 4, 2, 2, '#101a22'); disc(ctx, hx + dx * 5 + sx * side * 5, hy + dy * 5 + sy * side * 4 - 1, 1.2, 1.2, '#e8e0c8'); }
+    for (const side of [1, -1]) { disc(ctx, hx + dx * 5 + sx * side * 5, hy + dy * 5 + sy * side * 4, 2, 2, K_.line); disc(ctx, hx + dx * 5 + sx * side * 5, hy + dy * 5 + sy * side * 4 - 1, 1.2, 1.2, K_.fang); }
     if (stun) { for (let i = 0; i < 4; i++) { const a = t / 9 + i * 1.57; rect(ctx, '#ffe08a', x + Math.cos(a) * (R0 + 2) - 1, y - R0 - 12 + Math.sin(a) * 3, 3, 3); } bar(ctx, x - 14, y - R0 - 22, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
   }
   function drawRobot(ctx, run, ox, oy, t) {
@@ -171,6 +176,7 @@
     dc.props.forEach(q => { if (!run.seen[Math.floor(q.y / T) * w.cols + Math.floor(q.x / T)] || q.x < ox - 40 || q.x > ox + VW + 40 || q.y < oy - 20 || q.y > oy + VH + 70) return; list.push({ y: q.y, f: () => { shadow(ctx, q.x - ox, q.y - oy - 1, q.sh[0], q.sh[1]); spr(ctx, q.k, q.x - ox, q.y - oy + 1); } }); });
     run.nodes.forEach(n => { if (!run.seen[Math.floor(n.y / T) * w.cols + Math.floor(n.x / T)]) return; if (n.x > ox - 24 && n.x < ox + VW + 24 && n.y > oy - 24 && n.y < oy + VH + 24) list.push({ y: n.depleted ? n.y - 40 : n.y, f: () => drawNode(ctx, n, ox, oy, t, tg && tg.ref === n) }); });
     run.enemies.forEach(e => { if (!e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)] && e.x > ox - 24 && e.x < ox + VW + 24 && e.y > oy - 28 && e.y < oy + VH + 24) list.push({ y: e.y, f: () => drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e) }); });
+    run.eggs.forEach(g => { if (!run.vis[Math.floor(g.y / T) * w.cols + Math.floor(g.x / T)]) return; list.push({ y: g.y, f: () => { const late = run.boss.def.eggs.hatch - g.t < 90, wob = late ? ((t >> 2) % 2) - 0.5 : 0; shadow(ctx, g.x - ox, g.y - oy + 4, 7, 2.5); spr(ctx, 'orgEggs', g.x - ox + wob, g.y - oy + 6); if (late) glow(ctx, g.x - ox, g.y - oy, 10, '255,90,70', 0.16); } }); });
     { const b = run.boss; if (b && b.x > ox - 60 && b.x < ox + VW + 60 && b.y > oy - 60 && b.y < oy + VH + 60 && run.vis[Math.floor(b.y / T) * w.cols + Math.floor(b.x / T)]) list.push({ y: b.dead ? b.y - 30 : b.y, f: () => drawBoss(ctx, run, ox, oy, t) }); }
     list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     drawPulse(ctx, run, ox, oy);
@@ -217,7 +223,7 @@
   }
   /** top-right panel: sector / time / room type, then the explored map: floors, outlined walls, remembered resource nodes, the pad once seen, a pulsing marker for the robot */
   function drawMini(ctx, run, t, ord, typ) {
-    const m = miniLayer(run), w = run.world, r = run.robot, S = m.S, pw = Math.max(108, m.PW + 12), ph = m.PH + 31, px = W - pw - 3, py = 3, mx = px + Math.round((pw - m.PW) / 2), my = py + 25;
+    const m = miniLayer(run), w = run.world, r = run.robot, S = m.S, pw = Math.max(122, m.PW + 12), ph = m.PH + 31, px = W - pw - 3, py = 3, mx = px + Math.round((pw - m.PW) / 2), my = py + 25;
     R.panel(ctx, px, py, pw, ph); R.text(ctx, X.levels[w.level].name, px + 7, py + 5, C.warn, { shadow: false }); R.text(ctx, mm(run.frame / 60), px + pw - 7, py + 5, C.txt, { align: 'right', shadow: false }); R.text(ctx, typ, px + 7, py + 15, C.dim, { shadow: false });
     rect(ctx, '#0a0b10', mx - 1, my - 1, m.PW + 2, m.PH + 2); ctx.drawImage(m.img, 0, 0, m.PW, m.PH, mx, my, m.PW, m.PH);
     const at = (tx, ty) => [mx + (tx - m.a) * S, my + (ty - m.b) * S];
@@ -259,7 +265,7 @@
     { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 128, x = Math.round(W / 2 - w / 2) - 12; R.panel(ctx, x, 3, w, 27); R.text(ctx, b.def.name, x + w / 2, 8, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 10 + i * 37, 20, 33, 4, i < b.plates ? 1 : 0, '#b8d4e0'); } }
     // contextual prompt
     const on = run.onPad(), tg = run.findTarget(); let line = '', col = C.txt;
-    if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT AN ARMOUR PLATE'; col = C.warn; }
+    if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT AN ' + X.levels[run.world.level].part; col = C.warn; }
     else if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = 'HOLD [' + key('feed') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)'); col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: EXTRACT OR DROP NOTHING'; col = C.bad; } }
     else if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
     else if (run.boss && !run.boss.dead && (run.boss.state === 'windup' || run.boss.state === 'charge')) { line = 'GET OUT OF ITS WAY'; col = C.bad; }
@@ -285,7 +291,7 @@
       if (!res.rows.length && !res.bossDown && !Object.keys(res.trophy || {}).length) { R.text(ctx, 'NOTHING WAS COLLECTED', x + 16, cy, '#7a6a58', { shadow: false }); cy += 12; }
       res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'money' ? 'MONEY  +$' + q.n * X.resources.scrap.moneyPer : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 14, cy + 1, 6, 6); R.text(ctx, q.name, x + 24, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
       Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 14, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 24, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
-      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'KEYCARD FOUND: LEVEL 2', W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
+      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
     } else {
       R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
       const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 14;
@@ -299,7 +305,7 @@
   /** menu actions of the expedition screens (called from Game.menuKey) */
   G.expMenu = function (s) {
     if (s === 'ABANDON EXPEDITION') { this.exp.abandon(); this.state = 'exped'; this.finishExpedition(); return true; }
-    if (s === 'ANOTHER EXPEDITION') { this.startExpedition(); return true; }
+    if (s === 'ANOTHER EXPEDITION') { this.startExpedition({ level: this.sum.level }); return true; }
     if (s === 'RETURN TO THE LAB') { const res = this.sum && this.sum.res; this.toLab(res ? (res.ok ? 'EXPEDITION COMPLETE: CARGO BANKED' : 'EXPEDITION FAILED: CARGO LOST') : null); return true; }
     return false;
   };

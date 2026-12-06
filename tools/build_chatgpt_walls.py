@@ -93,9 +93,9 @@ def cut_cells(band=4):
 
 # ---------------------------------------------------------------- v4 sheet (kit + example room in one image): 8 rows x 8 pieces, pieces are one tile (~92 px) apart
 V4 = 'assets/source/chatgpt/wallkit_v4_sheet.png'; V4F = 92 / 32.0
-def sheet4():
+def sheet4(path=V4):
     from scipy import ndimage
-    a = np.array(Image.open(V4).convert('RGB')).astype(float); mag = (a[:, :, 0] > 190) & (a[:, :, 1] < 90) & (a[:, :, 2] > 190); al = ~mag
+    a = np.array(Image.open(path).convert('RGB')).astype(float); mag = (a[:, :, 0] > 190) & (a[:, :, 1] < 90) & (a[:, :, 2] > 190); al = ~mag
     lab, k = ndimage.label(al); area = ndimage.sum(al, lab, range(1, k + 1)); blobs = []
     for i, sl in enumerate(ndimage.find_objects(lab)):
         if area[i] < 1500: continue

@@ -8,6 +8,7 @@
   const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const VOID = [9, 8, 11];
   function build(world, seed, atlas, kit) {
+    const R = atlas.rects || B.EXPEDITION_ART;      // a level can bring its own atlas with extra items
     const cols = world.cols, rows = world.rows, W = cols * TP, H = rows * TP, data = new Uint8ClampedArray(W * H * 4), reg = new Uint8Array(W * H);   // reg: 0 floor/open, 1 wall structure, 2 solid rock
     const tileAt = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows) ? TL.WALL : world.tile[y * cols + x], isWall = (x, y) => tileAt(x, y) === TL.WALL;
     // ------------------------------------------------------------ pixel helpers

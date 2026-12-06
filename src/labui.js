@@ -446,16 +446,20 @@
         y += 31; });
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
-      // the lab's field run is the drone expedition (007 stays in the tank); the platformer stays reachable as a secondary button until it is removed
-      const LV = B.EXPEDITION.levels[1], cleared = !!((d.expedition || {}).cleared || {})[1], rx = x0 + 10;
-      U.inset(ctx, x0, y, w, 124, '#12181c'); T(ctx, 'LEVEL 1', rx, y + 6, UC.dim, { shadow: false }); T(ctx, 'Cold Storage', rx, y + 17, UC.amb); T(ctx, cleared ? 'Cleared' : '007 stays safe. The drone goes.', x0 + w - 8, y + 6, cleared ? UC.grn : UC.mute, { align: 'right', shadow: false });
-      T(ctx, 'Materials', rx, y + 35, UC.mute, { shadow: false }); ['biomass', 'muscle', 'bone'].forEach((m, i) => { ctx.drawImage(U.icon(m), rx + 62 + i * 14, y + 33); U.tipAt(rx + 62 + i * 14, y + 33, 10, 10, B.MATERIALS[m].name); }); ctx.drawImage(U.icon('money'), rx + 106, y + 33);
-      T(ctx, 'Danger', rx, y + 48, UC.mute, { shadow: false }); U.pips(ctx, rx + 62, y + 49, 2, 5, UC.red);
-      T(ctx, 'Boss', rx, y + 61, UC.mute, { shadow: false }); T(ctx, B.EXPEDITION.boss[LV.boss].name.charAt(0) + B.EXPEDITION.boss[LV.boss].name.slice(1).toLowerCase(), rx + 62, y + 61, UC.txt, { shadow: false });
-      T(ctx, 'The map changes every run. Cargo is kept only if you extract.', rx, y + 78, UC.dim, { shadow: false });
-      U.btn(ctx, rx, y + 98, w - 20, 20, 'SEND THE DRONE', () => g.startExpedition(), { kind: 'primary' }); y += 130;
-      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Level 2: Incubation Wing', x0 + 24, y + 5, cleared ? UC.txt : UC.mute); T(ctx, cleared ? 'Keycard found. Not open yet.' : 'Needs the keycard from the Frostback.', x0 + 24, y + 17, cleared ? UC.grn : UC.mute, { shadow: false });
-      U.btn(ctx, x0 + w - 100, y + 6, 94, 18, 'OLD HUNT', () => g.startHunt()); U.tipAt(x0 + w - 100, y + 6, 94, 18, 'The Feeding Grounds platformer, kept until the expeditions replace it.');
+      // the lab's field run is the drone expedition (007 stays in the tank): one card per level; the platformer stays reachable as a secondary button until it is removed
+      const done = (d.expedition || {}).cleared || {}, nice = n => n.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()), rx = x0 + 10;
+      B.EXPEDITION.levels.slice(1).forEach(LV => {
+        const open = !LV.needs || !!done[LV.needs];
+        U.inset(ctx, x0, y, w, 66, open ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 5, open ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 5, UC.grn, { align: 'right', shadow: false });
+        if (!open) { ctx.drawImage(U.icon('lock'), rx, y + 24); T(ctx, 'Needs the keycard from level ' + LV.needs + '.', rx + 18, y + 27, UC.mute, { shadow: false }); y += 69; return; }
+        const mats = Object.keys(LV.mix).map(k => B.EXPEDITION.resources[k].lab);
+        mats.forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 18); U.tipAt(rx + i * 14, y + 18, 10, 10, m === 'money' ? 'Scrap, sold for money' : B.MATERIALS[m].name); });
+        T(ctx, 'Danger', rx + 70, y + 20, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 21, LV.danger, 5, UC.red);
+        T(ctx, 'Boss: ' + nice(B.EXPEDITION.boss[LV.boss].name), rx, y + 32, UC.dim, { shadow: false });
+        U.btn(ctx, rx, y + 43, w - 20, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id }), { kind: 'primary' }); y += 69;
+      });
+      U.btn(ctx, x0 + w - 100, y + 2, 94, 16, 'OLD HUNT', () => g.startHunt()); U.tipAt(x0 + w - 100, y + 2, 94, 16, 'The Feeding Grounds platformer, kept until the expeditions replace it.');
+      T(ctx, 'Cargo is kept only if you extract.', rx, y + 6, UC.mute, { shadow: false });
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
       slots.merged = 0; slots.forEach((e, idx) => {

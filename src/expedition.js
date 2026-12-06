@@ -1,0 +1,241 @@
+/* REMOTE EXPEDITION (prototype): the pure simulation of one top-down expedition. No drawing, no DOM, no save access (see expedition_ui.js for the screens and for the one place that touches the lab).
+   - B.Expedition.generate(seed): deterministic room-based territory (5-8 rooms, six templates), validated to be fully connected with a hazard-free route to the extraction pad.
+   - new B.Expedition({ seed }).step(input): one fixed 60 Hz tick of the robot, resource nodes, the two hostile organisms, the defensive pulse and extraction.
+   - B.Expedition.settle(saveData, run): the only function that moves anything into the persistent lab inventory (success only, and only once).
+   Input for step(): { left, right, up, down, harvest (held), pulse (pressed this tick), extract (held) }. Everything numeric comes from data/expedition.js. */
+(function () {
+  const B = window.BTK, X = B.EXPEDITION;
+  const FLOOR = 0, WALL = 1, BLOCK = 2, TOXIC = 3, PAD = 4;
+  const T = X.tile, RW = X.room.w, RH = X.room.h;
+  const rngOf = seed => { let a = seed | 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const rint = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
+  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const DIRS = [[0, -1, 'n'], [1, 0, 'e'], [0, 1, 's'], [-1, 0, 'w']];
+
+  // ------------------------------------------------------------------ generation
+  /** one attempt at a layout; null when the validation fails (the caller then tries the next derived seed) */
+  function attempt(seed) {
+    const r = rngOf(seed), G = X.grid, n = rint(r, X.rooms.min, X.rooms.max), cell = {}, rooms = [], key = (x, y) => x + ',' + y;
+    const add = (gx, gy) => { const room = { id: rooms.length, gx, gy, type: 'standard', doors: { n: 0, e: 0, s: 0, w: 0 }, links: [] }; cell[key(gx, gy)] = room; rooms.push(room); return room; };
+    add(rint(r, 0, G.w - 1), rint(r, 0, G.h - 1));
+    const link = (a, b) => { a.links.push(b.id); b.links.push(a.id); };
+    while (rooms.length < n) {
+      const cand = []; rooms.forEach(a => DIRS.forEach(([dx, dy]) => { const x = a.gx + dx, y = a.gy + dy; if (x >= 0 && y >= 0 && x < G.w && y < G.h && !cell[key(x, y)]) cand.push([a, x, y]); }));
+      const [a, x, y] = pick(r, cand); link(a, add(x, y));
+    }
+    rooms.forEach(a => DIRS.forEach(([dx, dy]) => { const b = cell[key(a.gx + dx, a.gy + dy)]; if (b && b.id > a.id && !a.links.includes(b.id) && r() < 0.3) link(a, b); }));       // a few loops so the map is not a pure tree
+    rooms.forEach(a => a.links.forEach(id => { const b = rooms[id]; DIRS.forEach(([dx, dy, d]) => { if (a.gx + dx === b.gx && a.gy + dy === b.gy) a.doors[d] = 1; }); }));
+    // distances from the entrance (room 0): the extraction chamber is the farthest room
+    const dd = rooms.map(() => -1); dd[0] = 0; const q = [0]; while (q.length) { const a = rooms[q.shift()]; a.links.forEach(id => { if (dd[id] < 0) { dd[id] = dd[a.id] + 1; q.push(id); } }); }
+    if (dd.some(v => v < 0)) return null;
+    const far = Math.max(...dd), exId = pick(r, rooms.filter(a => dd[a.id] === far).map(a => a.id));
+    rooms[0].type = 'entrance'; rooms[exId].type = 'extraction';
+    const mid = rooms.filter(a => a.id !== 0 && a.id !== exId); const need = ['resource', 'hostile', 'hazard'];
+    const order = mid.map(a => a).sort(() => r() - 0.5); need.forEach((t, i) => { if (order[i]) order[i].type = t; });
+    order.slice(need.length).forEach(a => { let u = r(), acc = 0; for (const k of Object.keys(X.filler)) { acc += X.filler[k]; if (u < acc) { a.type = k; break; } } });
+    // tiles: everything is wall, rooms are carved out
+    const cols = G.w * RW, rows = G.h * RH, tile = new Uint8Array(cols * rows).fill(WALL), at = (x, y) => y * cols + x, reserved = new Set(), mx = RW >> 1, my = RH >> 1, hw = X.doorWidth >> 1;
+    const lane = (ox, oy, x, y) => reserved.add(at(ox + x, oy + y));
+    rooms.forEach(a => {
+      a.ox = a.gx * RW; a.oy = a.gy * RH;
+      for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) tile[at(a.ox + x, a.oy + y)] = FLOOR;
+      for (let k = -hw; k <= hw; k++) {
+        if (a.doors.n) { tile[at(a.ox + mx + k, a.oy)] = FLOOR; for (let y = 0; y <= my; y++) lane(a.ox, a.oy, mx + k, y); }
+        if (a.doors.s) { tile[at(a.ox + mx + k, a.oy + RH - 1)] = FLOOR; for (let y = my; y < RH; y++) lane(a.ox, a.oy, mx + k, y); }
+        if (a.doors.w) { tile[at(a.ox, a.oy + my + k)] = FLOOR; for (let x = 0; x <= mx; x++) lane(a.ox, a.oy, x, my + k); }
+        if (a.doors.e) { tile[at(a.ox + RW - 1, a.oy + my + k)] = FLOOR; for (let x = mx; x < RW; x++) lane(a.ox, a.oy, x, my + k); }
+        for (let j = -hw - 1; j <= hw + 1; j++) { lane(a.ox, a.oy, mx + k, my + j); lane(a.ox, a.oy, mx + j, my + k); }        // the central plaza stays clear: every door lane meets in the middle
+      }
+    });
+    const free = (a, x, y) => tile[at(a.ox + x, a.oy + y)] === FLOOR && !reserved.has(at(a.ox + x, a.oy + y));
+    const rects = (a, count, wlo, whi, hlo, hi, code, margin) => { let placed = 0; for (let tries = 0; tries < 60 && placed < count; tries++) {
+      const w = rint(r, wlo, whi), h = rint(r, hlo, hi), x = rint(r, margin, RW - 1 - margin - w), y = rint(r, margin, RH - 1 - margin - h); let ok = true;
+      for (let j = -1; j <= h && ok; j++) for (let i = -1; i <= w && ok; i++) { const tx = x + i, ty = y + j; if (i >= 0 && j >= 0 && i < w && j < h) { if (!free(a, tx, ty)) ok = false; } else if (tx > 0 && ty > 0 && tx < RW - 1 && ty < RH - 1 && tile[at(a.ox + tx, a.oy + ty)] === code) ok = false; }       // a one-tile gap between obstacles keeps every pocket reachable
+      if (!ok) continue; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) tile[at(a.ox + x + i, a.oy + y + j)] = code; placed++; } };
+    rooms.forEach(a => {
+      const tp = X.templates[a.type]; rects(a, rint(r, tp.pools[0], tp.pools[1]), 3, 5, 2, 3, TOXIC, 2); rects(a, rint(r, tp.stamps[0], tp.stamps[1]), 1, 3, 1, 2, BLOCK, 2);
+      if (a.type === 'extraction') for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) tile[at(a.ox + mx + i, a.oy + my + j)] = PAD;
+    });
+    // flood fills over the tile grid (a 10 px robot fits through any one-tile gap, so tile connectivity is robot connectivity)
+    const fill = (sx, sy, safe) => { const seen = new Uint8Array(cols * rows), st = [at(sx, sy)]; seen[st[0]] = 1; while (st.length) { const p = st.pop(), x = p % cols, y = (p / cols) | 0; DIRS.forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return; const c = nx + ny * cols, v = tile[c]; if (seen[c] || v === WALL || v === BLOCK || (safe && v === TOXIC)) return; seen[c] = 1; st.push(c); }); } return seen; };
+    const e0 = rooms[0], ex = rooms[exId], sx = e0.ox + mx, sy = e0.oy + my, padX = ex.ox + mx, padY = ex.oy + my;
+    const reach = fill(sx, sy, false), safe = fill(sx, sy, true);
+    if (!safe[at(padX, padY)]) return null; if (rooms.some(a => !reach[at(a.ox + mx, a.oy + my)])) return null;
+    // contents
+    const nodes = [], enemies = [], spots = a => { const out = []; for (let y = 2; y < RH - 2; y++) for (let x = 2; x < RW - 2; x++) { const c = at(a.ox + x, a.oy + y); if (tile[c] === FLOOR && reach[c] && !reserved.has(c)) out.push([a.ox + x, a.oy + y]); } return out; };
+    const claimed = new Set(), take = a => { const s = spots(a).filter(p => !claimed.has(p[0] + ',' + p[1])); if (!s.length) return null; const p = pick(r, s); claimed.add(p[0] + ',' + p[1]); return p; };
+    const centre = p => ({ x: p[0] * T + T / 2, y: p[1] * T + T / 2 });
+    rooms.forEach(a => {
+      const tp = X.templates[a.type];
+      for (let i = rint(r, tp.nodes[0], tp.nodes[1]); i > 0; i--) { const p = take(a); if (!p) break; const u = r(), kind = u < 0.5 ? 'biomass' : u < 0.78 ? 'genetic' : 'scrap', rs = X.resources[kind]; nodes.push(Object.assign({ id: nodes.length, room: a.id, kind, amount: rint(r, rs.amount[0], rs.amount[1]), progress: 0, depleted: false }, centre(p))); }
+      for (let i = rint(r, tp.predators[0], tp.predators[1]); i > 0; i--) { const p = take(a); if (!p) break; enemies.push(Object.assign({ id: enemies.length, room: a.id, kind: 'predator' }, centre(p))); }
+      for (let i = rint(r, tp.scavengers[0], tp.scavengers[1]); i > 0; i--) { const p = take(a); if (!p) break; enemies.push(Object.assign({ id: enemies.length, room: a.id, kind: 'scavenger' }, centre(p))); }
+    });
+    return { seed, cols, rows, tile, rooms, nodes, enemies, spawn: { x: sx * T + T / 2, y: sy * T + T / 2 }, pad: { x: padX * T + T / 2, y: padY * T + T / 2, r: T * 1.5 }, extractionRoom: exId, depth: dd, w: cols * T, h: rows * T };
+  }
+  /** deterministic: the same seed always gives the same territory. A failed validation moves to a derived seed, so every seed still produces a valid map. */
+  function generate(seed) { seed = seed | 0; for (let k = 0; k < 40; k++) { const w = attempt((seed + k * 7919) | 0); if (w) { w.seed = seed; w.attempt = k; return w; } } throw new Error('expedition generation failed for seed ' + seed); }
+  /** ASCII dump for debugging and the tests (# wall, X obstacle, ~ toxic, P pad, S start, n/g/s nodes, p/c enemies) */
+  function ascii(w) {
+    const rows = []; for (let y = 0; y < w.rows; y++) { let s = ''; for (let x = 0; x < w.cols; x++) s += ' #X~P'[w.tile[y * w.cols + x]]; rows.push(s.split('')); }
+    const put = (o, ch) => { rows[(o.y / T) | 0][(o.x / T) | 0] = ch; }; put(w.spawn, 'S'); w.nodes.forEach(n => put(n, n.kind[0])); w.enemies.forEach(e => put(e, e.kind === 'predator' ? 'p' : 'c'));
+    return rows.map(s => s.join('')).join('\n');
+  }
+
+  // ------------------------------------------------------------------ the run
+  class Expedition {
+    constructor(o) {
+      o = o || {}; this.seed = (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0; this.world = generate(this.seed); this.rng = rngOf(this.seed ^ 0x5bd1e995);
+      const S = X.robot, w = this.world; this.S = Object.assign({}, S, o.robot || {}); this.on_ = {}; this.frame = 0; this.status = 'run'; this.reason = ''; this.settled = false;
+      this.robot = { x: w.spawn.x, y: w.spawn.y, vx: 0, vy: 0, hull: this.S.hull, battery: this.S.battery, pulseCd: 0, hurt: 0, face: 0, moving: false };
+      this.cargo = { biomass: 0, genetic: 0, scrap: 0 }; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0 };
+      this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
+    }
+    on(n, f) { (this.on_[n] = this.on_[n] || []).push(f); return this; }
+    emit(n, a) { (this.on_[n] || []).forEach(f => f(a)); }
+    spawn(e) {
+      const o = Object.assign({}, e, { hx: e.x, hy: e.y, vx: 0, vy: 0, kx: 0, ky: 0, stun: 0, t: 0, dead: false, cornered: 0, stuck: 0, calm: 0, cd: 0, windup: 0, face: 1 });
+      if (e.kind === 'predator') { o.state = 'patrol'; o.wp = [{ x: e.x, y: e.y }]; for (let i = 0; i < 3; i++) { const p = this.freeNear(e.x, e.y, X.predator.territory); if (p) o.wp.push(p); } o.wi = 0; o.pause = 0; } else { o.state = 'wander'; o.goal = null; o.pause = 30 + Math.floor(this.rng() * 60); }
+      return o;
+    }
+    /** a random walkable point within a radius of (x, y) (null if none found); used for patrol points and scavenger wandering */
+    freeNear(x, y, rad) { for (let k = 0; k < 12; k++) { const a = this.rng() * 6.283, d = this.rng() * rad, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!this.solidBox(px, py, 5) && this.tileAt(px, py) !== TOXIC) return { x: px, y: py }; } return null; }
+    // ---- terrain
+    tileAt(px, py) { const w = this.world, tx = Math.floor(px / T), ty = Math.floor(py / T); if (tx < 0 || ty < 0 || tx >= w.cols || ty >= w.rows) return WALL; return w.tile[ty * w.cols + tx]; }
+    solidAt(px, py) { const c = this.tileAt(px, py); return c === WALL || c === BLOCK; }
+    solidBox(x, y, h) { return this.solidAt(x - h, y - h) || this.solidAt(x + h - 0.01, y - h) || this.solidAt(x - h, y + h - 0.01) || this.solidAt(x + h - 0.01, y + h - 0.01); }
+    /** move a box of half-size h along each axis separately so it slides along walls and never ends inside one. Returns the distance really moved. */
+    slide(o, dx, dy, h) {
+      const x0 = o.x, y0 = o.y;
+      if (dx) { o.x += dx; if (this.solidBox(o.x, o.y, h)) { o.x = dx > 0 ? Math.floor((o.x + h) / T) * T - h - 0.001 : Math.floor((o.x - h) / T + 1) * T + h + 0.001; if (this.solidBox(o.x, o.y, h)) o.x = x0; } }
+      if (dy) { o.y += dy; if (this.solidBox(o.x, o.y, h)) { o.y = dy > 0 ? Math.floor((o.y + h) / T) * T - h - 0.001 : Math.floor((o.y - h) / T + 1) * T + h + 0.001; if (this.solidBox(o.x, o.y, h)) o.y = y0; } }
+      return Math.hypot(o.x - x0, o.y - y0);
+    }
+    /** 4-connected tile route between two points (centres of the tiles), or null. Used only when a creature is blocked by an obstacle: the map is small (a few thousand tiles) and the route is refreshed every quarter second at most. */
+    route(x0, y0, x1, y1) {
+      const w = this.world, cols = w.cols, sx = Math.floor(x0 / T), sy = Math.floor(y0 / T), gx = Math.floor(x1 / T), gy = Math.floor(y1 / T), n = cols * w.rows, prev = new Int32Array(n).fill(-2), q = [sy * cols + sx]; prev[q[0]] = -1;
+      const solid = c => { const v = w.tile[c]; return v === WALL || v === BLOCK; };
+      for (let h = 0; h < q.length; h++) { const c = q[h], x = c % cols, y = (c / cols) | 0; if (x === gx && y === gy) break; for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= w.rows) continue; const k = ny * cols + nx; if (prev[k] !== -2 || solid(k)) continue; prev[k] = c; q.push(k); } }
+      const goal = gy * cols + gx; if (prev[goal] === -2) return null; const out = []; for (let c = goal; c !== -1; c = prev[c]) out.unshift({ x: (c % cols) * T + T / 2, y: ((c / cols) | 0) * T + T / 2 }); out.shift(); return out;
+    }
+    /** walk towards a point: straight when the way is open, along a tile route when an obstacle is in the way. Returns the distance moved. */
+    steer(e, tx, ty, sp, h) {
+      const dx = tx - e.x, dy = ty - e.y, l = Math.hypot(dx, dy); if (l < 0.01) return 0; const step = Math.min(sp, l);
+      let open = true; for (let d = 4; d < l && open; d += 4) if (this.solidBox(e.x + dx / l * d, e.y + dy / l * d, h)) open = false;       // is the straight line free for a body this size?
+      if (open) { e.path = null; return this.slide(e, dx / l * step, dy / l * step, h); }
+      if (!e.path || --e.pathT <= 0) { e.path = this.route(e.x, e.y, tx, ty); e.pathT = 15; } const p = e.path;
+      while (p && p.length && Math.hypot(p[0].x - e.x, p[0].y - e.y) < 2) p.shift(); if (!p || !p.length) return this.slide(e, dx / l * step, dy / l * step, h);
+      const px = p[0].x - e.x, py = p[0].y - e.y, pl = Math.hypot(px, py); return this.slide(e, px / pl * Math.min(sp, pl), py / pl * Math.min(sp, pl), h);
+    }
+    // ---- helpers for the HUD and the tests
+    cargoUsed() { return Object.keys(this.cargo).reduce((s, k) => s + this.cargo[k] * X.resources[k].weight, 0); }
+    cargoFree() { return this.S.cargo - this.cargoUsed(); }
+    roomAt(px, py) { const w = this.world, gx = Math.floor(px / T / RW), gy = Math.floor(py / T / RH); return w.rooms.find(a => a.gx === gx && a.gy === gy) || null; }
+    onPad() { const p = this.world.pad, r = this.robot; return Math.abs(r.x - p.x) <= p.r && Math.abs(r.y - p.y) <= p.r; }
+    padDistance() { return dist(this.robot, this.world.pad); }
+    /** what the robot would harvest right now: the nearest unspent node or harvestable (stunned / cornered) scavenger within reach */
+    findTarget() {
+      const r = this.robot, reach = this.S.harvestReach; let best = null, bd = 1e9;
+      this.nodes.forEach(n => { if (n.depleted) return; const d = dist(r, n); if (d <= reach && d < bd) { bd = d; best = { type: 'node', ref: n }; } });
+      this.enemies.forEach(e => { if (e.dead || e.kind !== 'scavenger' || !(e.stun > 0 || e.cornered >= 30)) return; const d = dist(r, e); if (d <= reach && d < bd) { bd = d; best = { type: 'creature', ref: e }; } });
+      return best;
+    }
+    // ---- one tick
+    step(inp) {
+      if (this.status !== 'run') return; inp = inp || {}; const S = this.S, r = this.robot; this.frame++;
+      // movement: eight directions, diagonals normalised, accelerate towards the wanted velocity, brake when released
+      let ax = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), ay = (inp.down ? 1 : 0) - (inp.up ? 1 : 0); const al = Math.hypot(ax, ay); if (al) { ax /= al; ay /= al; }
+      const wx = ax * S.speed, wy = ay * S.speed, dvx = wx - r.vx, dvy = wy - r.vy, dl = Math.hypot(dvx, dvy), along = al && (r.vx * ax + r.vy * ay) >= 0, rate = al && along ? S.accel : S.decel;
+      if (dl > 0) { const k = Math.min(1, rate / dl); r.vx += dvx * k; r.vy += dvy * k; }
+      const moved = this.slide(r, r.vx, r.vy, S.size / 2); if (moved < Math.hypot(r.vx, r.vy) * 0.5) { if (Math.abs(r.vx) > 0.01 && this.solidBox(r.x + Math.sign(r.vx) * 0.5, r.y, S.size / 2)) r.vx = 0; if (Math.abs(r.vy) > 0.01 && this.solidBox(r.x, r.y + Math.sign(r.vy) * 0.5, S.size / 2)) r.vy = 0; }
+      r.moving = al > 0; this.stat.distance += moved; if (al) r.face = Math.atan2(ay, ax); if (r.hurt > 0) r.hurt--; if (r.pulseCd > 0) r.pulseCd--; if (this.pulseFx > 0) this.pulseFx--;
+      const rm = this.roomAt(r.x, r.y); if (rm) this.visited[rm.id] = 1;
+      // battery
+      const D = X.drain; r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) / 60);
+      if (inp.pulse) this.firePulse();
+      this.stepHarvest(inp); this.stepExtract(inp);
+      this.enemies.forEach(e => { if (!e.dead) this.stepEnemy(e); });
+      if (this.tileAt(r.x, r.y) === TOXIC) { r.hull = Math.max(0, r.hull - X.hazard.dps / 60); this.hazardT = (this.hazardT || 0) + 1; if (this.hazardT % 40 === 1) this.emit('sfx', 'hit'); }
+      if (this.status !== 'run') return;
+      if (r.hull <= 0) this.end('failed', 'hull'); else if (r.battery <= 0) this.end('failed', 'battery');
+    }
+    end(status, reason) { if (this.status !== 'run') return; this.status = status; this.reason = reason; this.emit('end', { status, reason }); }
+    abandon() { this.end('failed', 'abandoned'); }
+    firePulse() {
+      const S = this.S, r = this.robot; if (r.pulseCd > 0) return false; if (r.battery < S.pulseCost) { this.emit('sfx', 'block'); this.emit('weak'); return false; }
+      r.battery -= S.pulseCost; r.pulseCd = S.pulseCooldown; this.pulseFx = 22; this.stat.pulses++; this.emit('sfx', 'clank');
+      this.enemies.forEach(e => { if (e.dead) return; const d = dist(r, e); if (d > S.pulseRadius) return; const a = d > 0.01 ? Math.atan2(e.y - r.y, e.x - r.x) : 0; e.kx = Math.cos(a) * S.pulsePush; e.ky = Math.sin(a) * S.pulsePush; e.stun = Math.round(S.pulseStun * (e.kind === 'scavenger' ? X.scavenger.stunMul : 1)); e.windup = 0; e.prev = e.state === 'stunned' ? e.prev : e.state; e.state = 'stunned'; this.stat.stunned++; });
+      return true;
+    }
+    stepHarvest(inp) {
+      const S = this.S, h = this.harvest, t = this.findTarget();
+      if (inp.harvest && t) {
+        if (!h.target || h.target.ref !== t.ref) { h.target = t; h.p = 0; }
+        h.p += S.harvestSpeed / S.harvestTime;
+        if (h.p >= 1) { h.p = 0; this.complete(t); }
+      } else { h.p = Math.max(0, h.p - 0.03); if (!t) { h.target = null; h.p = 0; } else if (!inp.harvest) h.target = t; }
+    }
+    /** a finished harvest: units are removed from the source and added to the cargo in one step, so nothing can be taken twice */
+    complete(t) {
+      const free = this.cargoFree(); let kind, units;
+      if (t.type === 'node') { const n = t.ref; kind = n.kind; units = Math.min(n.amount, Math.floor(free / X.resources[kind].weight)); if (units > 0) { n.amount -= units; if (n.amount <= 0) { n.amount = 0; n.depleted = true; } } }
+      else { const e = t.ref; kind = 'biomass'; units = Math.min(X.scavenger.biomass, Math.floor(free / X.resources.biomass.weight)); if (units > 0) { e.dead = true; e.harvested = true; } }
+      if (units <= 0) { this.emit('full', { kind }); this.emit('sfx', 'block'); return; }
+      this.cargo[kind] += units; this.stat.harvested += units; this.emit('harvest', { kind, units, from: t.type }); this.emit('sfx', 'loot');
+    }
+    stepExtract(inp) {
+      const S = this.S; if (inp.extract && this.onPad()) { this.extract += 1 / S.extractTime; if (this.extract >= 1) { this.extract = 1; this.end('success', 'extracted'); } } else this.extract = Math.max(0, this.extract - 0.05);
+    }
+    hurt(dmg, from) {
+      const r = this.robot; if (r.hurt > 0) return false; r.hull = Math.max(0, r.hull - dmg); r.hurt = this.S.hurtGrace; this.stat.hits++;
+      const a = Math.atan2(r.y - from.y, r.x - from.x); r.vx += Math.cos(a) * X.predator.push; r.vy += Math.sin(a) * X.predator.push; this.emit('hit', { dmg }); this.emit('sfx', 'hit'); return true;
+    }
+    // ---- hostile organisms
+    stepEnemy(e) {
+      const r = this.robot, P = X.predator, Sc = X.scavenger, size = (e.kind === 'predator' ? P.size : Sc.size) / 2; e.t++;
+      if (e.cd > 0) e.cd--; if (e.calm > 0) e.calm--;
+      if (Math.abs(e.kx) + Math.abs(e.ky) > 0.05) { this.slide(e, e.kx, e.ky, size); e.kx *= 0.84; e.ky *= 0.84; }
+      if (e.stun > 0) { e.stun--; e.state = 'stunned'; if (e.stun === 0) e.state = e.kind === 'predator' ? (dist(e, r) < P.detect ? 'chase' : 'return') : 'wander'; return; }
+      const d = dist(e, r), toward = (tx, ty, sp) => this.steer(e, tx, ty, sp, size);
+      if (e.kind === 'scavenger') {
+        if (e.state !== 'flee' && d < Sc.fleeRange) { e.state = 'flee'; e.stuck = 0; } else if (e.state === 'flee' && d > Sc.calmRange) { e.state = 'wander'; e.cornered = 0; }
+        if (e.state === 'flee') {
+          const a = Math.atan2(e.y - r.y, e.x - r.x); let best = 0, bm = -1;
+          for (const off of [0, 0.6, -0.6, 1.2, -1.2, 1.9, -1.9]) { const ox = e.x, oy = e.y, m = this.slide(e, Math.cos(a + off) * Sc.flee, Math.sin(a + off) * Sc.flee, size); if (m > bm + 0.2) { bm = m; best = off; if (off === 0 && m > Sc.flee * 0.8) break; } e.x = ox; e.y = oy; }
+          const m = this.slide(e, Math.cos(a + best) * Sc.flee, Math.sin(a + best) * Sc.flee, size); e.cornered = m < Sc.flee * 0.4 && d < Sc.fleeRange ? e.cornered + 1 : Math.max(0, e.cornered - 2);
+        } else {
+          e.cornered = 0; if (e.pause > 0) e.pause--; else if (!e.goal) { e.goal = this.freeNear(e.hx, e.hy, 60); e.pause = 60; if (!e.goal) e.pause = 120; }
+          else if (toward(e.goal.x, e.goal.y, Sc.speed) < 0.05 || dist(e, e.goal) < 3) { e.goal = null; e.pause = 50 + Math.floor(this.rng() * 110); }
+        }
+        return;
+      }
+      // territorial predator
+      if (e.state === 'patrol') {
+        if (e.pause > 0) e.pause--; else { const w = e.wp[e.wi]; if (toward(w.x, w.y, P.patrolSpeed) < 0.05 || dist(e, w) < 4) { e.wi = (e.wi + 1) % e.wp.length; e.pause = 40 + Math.floor(this.rng() * 50); } }
+        if (d < P.detect && e.calm === 0 && r.hull > 0) { e.state = 'chase'; e.stuck = 0; this.emit('alert', e); }
+      } else if (e.state === 'chase') {
+        const m = toward(r.x, r.y, P.chaseSpeed); e.stuck = m < P.chaseSpeed * 0.3 ? e.stuck + 1 : 0;
+        if (d < P.attackRange && e.cd === 0) { e.state = 'attack'; e.windup = P.windup; }
+        else if (d > P.giveUp || dist(e, { x: e.hx, y: e.hy }) > P.leash || e.stuck > 60) { e.state = 'return'; e.calm = P.calm; }
+      } else if (e.state === 'attack') {
+        if (--e.windup <= 0) { if (dist(e, r) < P.attackRange + 5) this.hurt(P.damage, e); e.cd = P.cooldown; e.state = d > P.giveUp ? 'return' : 'chase'; }
+      } else if (e.state === 'return') {
+        const m = toward(e.hx, e.hy, P.returnSpeed); e.stuck = m < 0.2 ? e.stuck + 1 : 0; if (dist(e, { x: e.hx, y: e.hy }) < 6 || e.stuck > 90) { e.state = 'patrol'; e.stuck = 0; e.pause = 30; }
+      }
+    }
+  }
+  /** move the contents of a finished run into the persistent lab. Success only, once only. Returns what was banked (the rows the summary shows). */
+  Expedition.settle = function (d, run) {
+    if (run.settled) return run.result; run.settled = true; const ex = d.expedition = Object.assign({ runs: 0, ok: 0, failed: 0 }, d.expedition || {}); ex.runs++;
+    const res = { ok: run.status === 'success', reason: run.reason, rows: [], money: 0, units: 0, time: Math.round(run.frame / 60), hull: Math.round(run.robot.hull), battery: Math.round(run.robot.battery), lost: Object.assign({}, run.cargo), seed: run.seed };
+    if (res.ok) {
+      ex.ok++; d.inv = d.inv || {}; d.money = d.money || 0;
+      Object.keys(run.cargo).forEach(k => { const n = run.cargo[k]; if (!n) return; const rs = X.resources[k]; res.units += n; res.rows.push({ kind: k, n, lab: rs.lab, name: rs.name, col: rs.col }); if (rs.lab === 'money') { res.money += n * rs.moneyPer; d.money += n * rs.moneyPer; } else d.inv[rs.lab] = (d.inv[rs.lab] || 0) + n; });
+      res.lost = { biomass: 0, genetic: 0, scrap: 0 };
+    } else ex.failed++;
+    run.result = res; return res;
+  };
+  Expedition.generate = generate; Expedition.ascii = ascii; Expedition.TILE = { FLOOR, WALL, BLOCK, TOXIC, PAD };
+  B.Expedition = Expedition;
+})();

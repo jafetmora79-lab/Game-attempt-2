@@ -453,8 +453,10 @@
       T(ctx, 'Creatures', rx, y + 57, UC.mute, { shadow: false }); T(ctx, 'Crawler  Shellback  Skitter', rx, y + 67, UC.txt, { shadow: false }); T(ctx, 'Materials', rx, y + 79, UC.mute, { shadow: false }); B.MAT_ORDER.forEach((m, i) => { ctx.drawImage(U.icon(m), rx + 62 + i * 14, y + 77); U.tipAt(rx + 62 + i * 14, y + 77, 10, 10, matTip(m)); });
       T(ctx, 'Contracts', rx, y + 91, UC.mute, { shadow: false }); T(ctx, ac ? ac.name.charAt(0) + ac.name.slice(1).toLowerCase() : 'None active', rx + 62, y + 91, ac ? UC.grn : UC.mute, { shadow: false });
       U.btn(ctx, rx, y + 100, x0 + w - 6 - rx, 19, 'ENTER THE FEEDING GROUNDS', () => g.startHunt(), { kind: 'primary' }); y += 130;
-      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Sectors 02-04: sealed', x0 + 24, y + 5, UC.mute); T(ctx, 'Drainage, Cold Storage, Infestation.', x0 + 24, y + 17, UC.mute, { shadow: false });
-      if (hp < 0.5) { ctx.drawImage(U.icon('heart'), x0 + w - 110, y + 5); T(ctx, 'Wounded: heal first', x0 + w - 96, y + 7, UC.red, { shadow: false }); }
+      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Sectors 02-04: sealed', x0 + 24, y + 5, UC.mute);
+      if (hp < 0.5) { T(ctx, 'Wounded: heal first', x0 + 24, y + 17, UC.red, { shadow: false }); } else T(ctx, 'Drainage, Cold Storage, Infestation.', x0 + 24, y + 17, UC.mute, { shadow: false });
+      // PROTOTYPE (branch prototype/topdown-expeditions): remote top-down expedition, independent of the specimen's health
+      if (g.startExpedition) { U.btn(ctx, x0 + w - 142, y + 6, 136, 18, 'REMOTE EXPEDITION (TEST)', () => g.startExpedition()); U.tipAt(x0 + w - 142, y + 6, 136, 18, 'PROTOTYPE: drive a salvage robot through contaminated rooms and extract the cargo into the lab.'); }
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
       slots.merged = 0; slots.forEach((e, idx) => {

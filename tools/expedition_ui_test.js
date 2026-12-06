@@ -1,0 +1,60 @@
+// Expedition glue (headless, real src/main.js state machine + real input bindings + the real expedition screens drawn onto a recording context):
+// start, move with the player's own keys, harvest, pause / abandon, the result screens, banking into the lab save, and that no frame throws.
+global.window = global; Math.random = (() => { let s = 11; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
+const noop = () => {}; const mkctx = () => new Proxy({}, { get: (t, k) => k === 'drawImage' || typeof k === 'symbol' ? noop : typeof k === 'string' && k.startsWith('create') ? () => ({ addColorStop: noop }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
+global.document = { createElement: () => ({ width: 0, height: 0, getContext: mkctx }), addEventListener: noop, hidden: false }; global.Image = function () { this.width = 10; this.height = 10; };
+const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; }, removeItem: k => delete st[k] }; global.addEventListener = noop;
+['data/creatures.js', 'data/forms.js', 'data/roster.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js', 'src/input.js', 'data/contracts.js', 'src/enemy.js', 'src/save.js', 'data/lab.js', 'src/lab.js', 'src/camera.js'].forEach(f => require('../' + f));
+const B = window.BTK; B.K = B.K || { W: 480, H: 270, WW: 960 }; const sounds = []; B.sound = n => sounds.push(n);
+B.Render = { img: {}, panel: noop, text: () => 0, textW: s => String(s).length * 6, tinted: noop, slice: noop }; B.Audio = new Proxy({ v: {} }, { get: (t, k) => k in t ? t[k] : noop }); B.Music = { play: noop, update: noop }; B.Arena = null; B.Tutorial = null;
+require('../src/main.js'); require('../data/expedition.js'); require('../src/expedition.js'); require('../src/expedition_ui.js');
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+const In = B.Input, X = B.EXPEDITION, E = B.Expedition;
+const g = Object.create(B.Game.prototype); Object.assign(g, { state: 'lab', t: 0, hooks: {}, cam: new B.Camera(), fps: { dt: 0, avg: 16, worst: 0 }, opts: {}, muteSfx: false, paused: false, stepOnce: false, menuSel: 0 });
+let labCalls = [], ctx = mkctx(); g.toLab = msg => { labCalls.push(msg); g.state = 'lab'; }; B.Save.reset(); g.hits = []; const d = B.Save.data; d.stage = 3; d.money = 100; d.inv = { biomass: 2 };
+const tick = (n = 1) => { for (let i = 0; i < n; i++) { g.tick(); g.draw ? 0 : 0; } };
+const drawAll = () => { g.hits = []; if (g.state === 'exped') g.drawExpedition(ctx); else if (g.state === 'pause') g.drawExpPause(ctx); else if (g.state === 'expsum') g.drawExpSum(ctx); };
+const press = code => { In.down.add(code); In.edge.add(code); In.menuQ.push(code); }, release = code => In.down.delete(code);
+
+g.startExpedition({ seed: 5, noEnemies: true }); ok(g.state === 'exped' && g.exp && g.exp.seed === 5, 'startExpedition enters the expedition state with the given seed');
+let err = null; try { for (let i = 0; i < 30; i++) { tick(); drawAll(); } } catch (e) { err = e; } ok(!err, 'the world and HUD draw every frame without errors' + (err ? err.stack : ''));
+const x0 = g.exp.robot.x; press('KeyD'); In.menuQ.length = 0; tick(30); release('KeyD'); ok(g.exp.robot.x > x0 + 10, 'the player\'s own bound keys (right = D) move the robot');
+press('ArrowUp'); In.menuQ.length = 0; const y0 = g.exp.robot.y; tick(20); release('ArrowUp'); ok(g.exp.robot.y < y0 || g.exp.robot.vy < 0, 'arrow keys also steer the robot');
+// harvest with the FEED / HARVEST key next to a node
+const n = g.exp.nodes[0]; g.exp.robot.x = n.x; g.exp.robot.y = n.y; press('KeyF'); In.menuQ.length = 0; tick(80); release('KeyF'); ok(n.depleted && g.exp.cargoUsed() > 0, 'holding the harvest key collects the node'); drawAll();
+// pulse on the BLOCK key (edge) costs battery
+const b0 = g.exp.robot.battery; press('Space'); In.menuQ.length = 0; tick(2); release('Space'); ok(g.exp.robot.pulseCd > 0 && g.exp.robot.battery < b0 - 3, 'the pulse fires from the block key');
+// pause -> menu -> resume, nothing runs while paused
+press('Escape'); tick(); ok(g.state === 'pause' && g.back === 'exped', 'escape pauses the expedition'); In.menuQ.length = 0; drawAll(); ok(g.items().join() === 'RESUME,CONTROLS,ABANDON EXPEDITION', 'pause menu offers resume, controls and abandon'); const fr = g.exp.frame; tick(30); ok(g.exp.frame === fr, 'the simulation is frozen while paused');
+g.menuSel = 0; g.menuKey('ok'); ok(g.state === 'exped', 'RESUME returns to the expedition');
+// extract: drive to the pad with the real keys (no enemies) and hold the extract key
+g.exp.robot.x = g.exp.world.pad.x; g.exp.robot.y = g.exp.world.pad.y; const cargo = JSON.stringify(g.exp.cargo); press('KeyE'); In.menuQ.length = 0; tick(100); release('KeyE'); ok(g.state === 'expsum', 'holding the extract key on the pad ends the run with the result screen');
+const dd = B.Save.data; const c = JSON.parse(cargo), sx = X.resources.scrap.moneyPer; ok(dd.inv.biomass === 2 + (c.biomass || 0) && (dd.inv.neural || 0) === (c.genetic || 0) && dd.money === 100 + (c.scrap || 0) * sx && dd.expedition && dd.expedition.ok === 1, 'success banked exactly the cargo into the lab inventory and money (' + cargo + ' -> ' + JSON.stringify(dd.inv) + ', $' + dd.money + ')'); ok(sounds.includes('extract'), 'success plays the extraction sound');
+err = null; try { g.sum.t = 5; for (let i = 0; i < 10; i++) { g.sum.t++; drawAll(); } g.sum.t = 100; drawAll(); } catch (e) { err = e; } ok(!err, 'the success screen draws' + (err ? err.stack : '')); ok(g.items().join() === 'ANOTHER EXPEDITION,RETURN TO THE LAB', 'result menu: another expedition / back to the lab');
+g.menuSel = 1; g.menuKey('ok'); ok(labCalls.length === 1 && g.state === 'lab', 'RETURN TO THE LAB leaves through the existing laboratory screen');
+// a failed run: abandon from the pause menu changes nothing in the lab
+const inv0 = JSON.stringify(B.Save.data.inv), money0 = B.Save.data.money; g.startExpedition({ seed: 8 }); tick(2); g.exp.cargo.biomass = 5; press('Escape'); tick(); In.menuQ.length = 0; g.menuSel = 2; g.menuKey('ok');
+ok(g.state === 'expsum' && !g.sum.res.ok && g.sum.reason === 'abandoned', 'abandon ends in the failure screen ' + g.state + ' ' + (g.sum && g.sum.reason) + ' ' + g.items().join()); ok(JSON.stringify(B.Save.data.inv) === inv0 && B.Save.data.money === money0, 'a failed expedition leaves inventory and money untouched'); err = null; try { for (let i = 0; i < 40; i++) { g.sum.t++; drawAll(); } } catch (e) { err = e; } ok(!err, 'the failure screen draws' + (err ? err.stack : ''));
+g.menuSel = 0; g.menuKey('ok'); ok(g.state === 'exped' && g.exp, 'ANOTHER EXPEDITION starts a fresh run');
+// run out of battery on the real loop
+g.exp.robot.battery = 0.01; tick(30); ok(g.state === 'expsum' && g.sum.reason === 'battery', 'battery failure ends the expedition through the real loop');
+// losing focus pauses the expedition like every other mode: the shared pause() accepts the state
+g.startExpedition({ seed: 9, noEnemies: true }); g.pause(); ok(g.state === 'pause' && g.back === 'exped', 'pause() accepts the expedition state (focus loss pauses it)');
+// controls screen from the pause menu draws the expedition behind it
+g.menuSel = 1; g.menuKey('ok'); ok(g.state === 'controls' && g.from === 'pause', 'controls open from the expedition pause menu'); err = null; try { g.draw = B.Game.prototype.draw; g.ctx = ctx; g.draw(); } catch (e) { err = e; } ok(!err, 'and draw over the frozen expedition' + (err ? err.stack : ''));
+// tutorial / other saves are untouched by a whole cycle
+ok(B.Save.data.stage === 3 && (B.Save.data.beaten || []).length === 0, 'stage and championship record are untouched');
+// the audio / music maps know the state (no silent or crashing screen)
+g.state = 'exped'; ok(g.musicFor('exped') === 'hunt' && g.musicFor('expsum') === 'lab', 'music: expedition uses the hunt track, results use the lab track');
+
+// ---- laboratory entry: the launch button sits inside the terminal's Feeding Grounds tab without overlapping anything, and starts the expedition
+{
+  ['src/ui.js', 'src/labui.js', 'data/messages.js', 'src/msgs.js', 'src/tutorial.js'].forEach(f => require('../' + f)); B.STAGES.forEach(dd2 => { if (dd2) { dd2.sheets = dd2.sheets || {}; dd2.sheets.idle = dd2.sheets.idle || {}; } });
+  const gc = mkctx;
+  const L = B.Lab, ui = L.ui, c2 = gc(); let started = 0, fake = { t: 0, state: 'lab', startHunt() {}, startFight() {}, startExpedition() { started++; }, toTitle() {} };
+  B.Save.reset(); [0.2, 1].forEach(hp => { L.lab().hp = hp; ui.open = 'terminal'; ui.tab.terminal = 'hunt'; let e = null; try { for (let i = 0; i < 12; i++) { fake.t++; L.draw(c2, fake); } } catch (x) { e = x; } ok(!e, 'the terminal Feeding Grounds tab draws (hp ' + hp + ')' + (e ? e.stack : ''));
+    const b = ui.btns.filter(r => r.w > 0); let bad = 0; b.forEach(r => { if (r.x < 0 || r.y < 0 || r.x + r.w > 480 || r.y + r.h > 270) bad++; }); for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const p = b[i], q = b[j]; if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) { bad++; console.log('  overlap', JSON.stringify([p.x, p.y, p.w, p.h]), JSON.stringify([q.x, q.y, q.w, q.h])); } }
+    ok(bad === 0, 'no button is off-screen or overlapping on that tab (hp ' + hp + ')'); const btn = b.find(r => r.w === 136 && r.h === 18); ok(!!btn && btn.y + btn.h <= 240, 'the REMOTE EXPEDITION button is inside the panel'); if (btn) { btn.fn(); } });
+  ok(started === 2, 'clicking the button calls startExpedition');
+}
+console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

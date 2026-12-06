@@ -12,7 +12,7 @@
       this.state = 'loading'; this.t = 0; this.acc = 0; this.last = 0; this.sel = 0; this.menuSel = 0; this.progress = 0; this.fps = { dt: 0, avg: 16.7, worst: 0, frames: 0 };
       this.player = B.creatures.stage2; this.enemy = B.creatures.leechFirst; this.cam = new B.Camera(); this.mode = 'free'; this.debug = {}; this.speed = 1; this.paused = false; this.stepOnce = false;
       this.title = null; this.match = null; this.ai = null; this.dummy = null; this.hooks = {};
-      window.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden) { In.clearAll(); if (this.state === 'match' || this.state === 'training' || this.state === 'hunt') this.pause(); } }); window.addEventListener('blur', () => { if (this.state === 'match' || this.state === 'training' || this.state === 'hunt') this.pause(); });
+      window.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden) { In.clearAll(); if (this.state === 'match' || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') this.pause(); } }); window.addEventListener('blur', () => { if (this.state === 'match' || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') this.pause(); });
       this.fit();
     }
     fit() { const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches; const s = this.opts.scale || (touch ? Math.max(1, Math.min(innerWidth / K.W, innerHeight / K.H)) : 0) || Math.max(1, Math.floor(Math.min(window.innerWidth / K.W, window.innerHeight / K.H))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
@@ -105,7 +105,7 @@
       this.ai = new B.AI(m, 1, SETTINGS.difficulty); this.ghost = [1, 1]; this.t = 0; this.state = 'match'; this.menuSel = 0;
       if (this.hooks.newMatch) this.hooks.newMatch(m);
     }
-    pause() { if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training' || this.state === 'hunt') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
+    pause() { if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
     // ------------------------------------------------------------------ loop
     frame(now) {
       requestAnimationFrame(t => this.frame(t));
@@ -126,6 +126,8 @@
         if (tr.ready && inp.pressed.evolve) { const d = this.S(); d.biomass = tr.biomass; B.Save.save(); this.startEvolve(); }
         if (tr.frame % 120 === 0) { this.S().biomass = tr.biomass; B.Save.save(); }
       } else if (this.state === 'hunt') { const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false; this.hunt.step(inp); if (B.Tutorial) { B.Tutorial.tick(this); B.Tutorial.input(this, inp); }
+      } else if (this.state === 'exped') { this.stepExpedition();
+      } else if (this.state === 'expsum') { In.poll(); this.sum.t++;
       } else if (this.state === 'lab') { In.poll(); const Tu = B.Tutorial; if (Tu) { Tu.tick(this); Tu.anticipate(this); Tu.stepAnt(); } B.Lab.stepPower(); if (this.t % 30 === 0 && B.Msgs && !B.Lab.ui.ant) B.Msgs.check();
       } else if (this.state === 'extsum') { In.poll(); this.sum.t++;
       } else if (this.state === 'evolve') { In.poll(); B.Lab.evoStep(this.ev); if (++this.ev.t >= this.ev.dur) this.finishEvolve();
@@ -143,8 +145,8 @@
     }
     /** one ambience scene per screen; the music/ambience duck while the game is paused */
     audioTick() {
-      const st = this.state, S = { title: 'menu', lab: 'lab', extsum: 'lab', evolve: 'lab', diverge: 'lab', mutate: 'lab', card: 'lab', hunt: 'hunt', training: 'hunt', match: 'pit', end: 'pit', intro: 'pit', cine: 'cine', loading: 'none' };
-      const want = st === 'pause' ? (this.back === 'hunt' || this.back === 'training' ? 'hunt' : 'pit') : st === 'controls' ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
+      const st = this.state, S = { title: 'menu', lab: 'lab', extsum: 'lab', evolve: 'lab', diverge: 'lab', mutate: 'lab', card: 'lab', hunt: 'hunt', exped: 'hunt', expsum: 'lab', training: 'hunt', match: 'pit', end: 'pit', intro: 'pit', cine: 'cine', loading: 'none' };
+      const want = st === 'pause' ? (this.back === 'hunt' || this.back === 'training' || this.back === 'exped' ? 'hunt' : 'pit') : st === 'controls' ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
       const amb = B.Arena && B.Arena.ready && B.Arena.def && B.Arena.def.amb, wantA = want === 'pit' && amb ? amb : want;      // a championship arena has its own ambience scene
       if (A.want !== wantA) A.setScene(wantA); A.duck(st === 'pause'); A.update();
       if (B.Music) { B.Music.play(this.musicFor(st)); B.Music.update(); }
@@ -153,8 +155,8 @@
     /** which music track belongs to the current screen (null = none). Fight music starts with the countdown and stops at the knockout; each opponent has its own tracks. */
     musicFor(st) {
       const opp = () => ((this.fightEntry && this.fightEntry.id) || (this.enemy && this.enemy.short || '').toLowerCase() || 'leech');
-      if (st === 'pause' || st === 'controls') { const b = st === 'pause' ? this.back : this.from; return b === 'hunt' || b === 'training' ? 'hunt' : b === 'match' || b === 'end' ? this.musicFor('match') : b === 'lab' ? 'lab' : b === 'title' ? 'menu' : null; }
-      if (st === 'title') return 'menu'; if (st === 'lab' || st === 'extsum' || st === 'evolve' || st === 'card' || st === 'mutate' || st === 'diverge') return st === 'evolve' || st === 'mutate' ? null : 'lab'; if (st === 'hunt' || st === 'training') return 'hunt';
+      if (st === 'pause' || st === 'controls') { const b = st === 'pause' ? this.back : this.from; return b === 'hunt' || b === 'training' || b === 'exped' ? 'hunt' : b === 'match' || b === 'end' ? this.musicFor('match') : b === 'lab' ? 'lab' : b === 'title' ? 'menu' : null; }
+      if (st === 'title') return 'menu'; if (st === 'lab' || st === 'extsum' || st === 'expsum' || st === 'evolve' || st === 'card' || st === 'mutate' || st === 'diverge') return st === 'evolve' || st === 'mutate' ? null : 'lab'; if (st === 'hunt' || st === 'training' || st === 'exped') return 'hunt';
       if (st === 'intro') { const id = this.intro && this.intro.entry && this.intro.entry.id; return B.MUSIC['intro_' + id] ? 'intro_' + id : null; }
       if (st === 'match') { const m = this.match; if (!m || m.phase === 'intro' || m.phase === 'ko' || m.phase === 'over') return null; const k = 'pit_' + opp(); return B.MUSIC[k] ? k : 'pit_leech'; }
       if (st === 'end') { const r = this.match && this.match.result; return r && r.winner === 0 ? 'victory' : r && r.winner === 1 ? 'defeat' : null; }      // a dark, serious result theme (it plays once)
@@ -163,6 +165,8 @@
     // ------------------------------------------------------------------ menus
     items() {
       if (this.state === 'title') { if (this.tsub === 'options') { const v = SETTINGS.vol, f = k => '  < ' + Math.round(v[k] * 10) + ' >'; return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'MASTER' + f('master'), 'MUSIC' + f('music'), 'AMBIENCE' + f('amb'), 'EFFECTS' + f('sfx'), 'BACK']; } if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['SETTINGS', 'CONTROLS', 'CREDITS']); }
+      if (this.state === 'expsum') return ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
+      if (this.state === 'pause' && this.back === 'exped') return ['RESUME', 'CONTROLS', 'ABANDON EXPEDITION'];
       if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end') return this.mode === 'story' ? ['REMATCH', 'BACK TO THE LAB', 'QUIT TO TITLE'] : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
@@ -201,6 +205,7 @@
         else if (s === 'RESUME') { this.state = this.back || 'match'; }
         else if (s === 'CONTROLS') { this.from = this.state; this.state = 'controls'; this.sel = 0; }
         else if (s === 'QUIT TO TITLE') this.toTitle();
+        else this.expMenu(s);
       } else if (k === 'back') { if (this.state === 'pause') this.state = this.back || 'match'; else if (this.state === 'end') { this.state = 'title'; this.menuSel = 0; this.cam.snap(this.title.fighters); } }
     }
     /** tap / click on a menu row: select it and confirm (also works with a mouse) */
@@ -208,7 +213,7 @@
       const st = this.state; if (st === 'controls') { if (In.cap) { In.cancelCapture(); return; } const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) { this.sel = h.i; In.menuQ.push('Enter'); } return; }
       if (st === 'extsum') { const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) this.sum.sel = h.i; In.menuQ.push('Enter'); return; }
       if (st === 'title' && (this.tsub === 'splash' || this.tsub === 'credits')) { In.menuQ.push('Enter'); return; }
-      if (!['title', 'pause', 'end', 'card'].includes(st)) return;
+      if (!['title', 'pause', 'end', 'card', 'expsum'].includes(st)) return;
       const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) { this.menuSel = h.i; In.menuQ.push('Enter'); }
     }
     /** Controls screen. While a key is being captured the keyboard goes to Input.capKey (Esc always cancels); these menu keys only run when NOT capturing. */
@@ -226,7 +231,8 @@
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
       if (this.state === 'loading') { R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       this.hits = []; if (this.state === 'title') return this.drawTitle(ctx);
-      if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
+      if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'exped') this.drawExpedition(ctx); else if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
+      if (this.state === 'exped') return this.drawExpedition(ctx); if (this.state === 'pause' && this.back === 'exped') return this.drawExpPause(ctx); if (this.state === 'expsum') return this.drawExpSum(ctx);
       if (this.state === 'hunt' || (this.state === 'pause' && this.back === 'hunt')) { this.drawHunt(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
       if (this.state === 'extsum') return this.drawExtSum(ctx);
       if (this.state === 'lab') return B.Lab.draw(ctx, this);

@@ -4,6 +4,14 @@
 (function () {
   const B = window.BTK, K = B.K, R = B.Render, In = B.Input, X = B.EXPEDITION, E = B.Expedition, G = B.Game.prototype, T = X.tile;
   const W = K.W, H = K.H, TL = E.TILE, RW = X.room.w, RH = X.room.h;
+  /* world zoom: the logic works in 16 px tiles; the world is drawn at ZOOM x with nearest-neighbour scaling (32 px tile art), the HUD stays at screen scale */
+  const ZOOM = X.zoom || 2, VW = W / ZOOM, VH = H / ZOOM;
+  /* expedition art atlas (assets/expedition/atlas.png, rectangles in data/expedition_art.js). Everything falls back to the rectangle placeholders until it is loaded. */
+  const ART = { im: null, ok: false, r: B.EXPEDITION_ART || {} };
+  function loadArt() { if (ART.im || typeof Image === 'undefined' || !Object.keys(ART.r).length) return; const i = ART.im = new Image(); i.onload = () => { ART.ok = true; }; i.src = 'assets/expedition/atlas.png?v=' + (B.VERSION || 1); if (i.complete && i.width) ART.ok = true; }
+  const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  /** draw atlas sprite `k` with its bottom-centre at (x, y) (logical px, snapped to screen pixels); tiles use anchor 'tl' */
+  function spr(ctx, k, x, y, o) { o = o || {}; const r = ART.r[k]; if (!r) return; const w = r[2] / ZOOM, h = r[3] / ZOOM, dx = Math.round((o.tl ? x : x - w / 2) * ZOOM) / ZOOM, dy = Math.round((o.tl ? y : y - h) * ZOOM) / ZOOM; if (o.flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], dx, dy, w, h); }
   const C = { hull: '#d8483a', bat: '#f0b030', cargo: '#58a0d8', pulse: '#6fe0e0', ok: '#6fd08c', warn: '#ffe08a', dim: '#a89070', txt: '#e8dcc0', bad: '#ff6a5a' };
   const FLOOR_TINT = { entrance: ['#1b2630', '#1e2933'], resource: ['#23221c', '#262520'], standard: ['#202228', '#23252c'], hazard: ['#1c2820', '#1f2c24'], hostile: ['#2a1f20', '#2e2324'], extraction: ['#2b2618', '#2f2a1b'] };
   const key = a => In.label(a).replace(/Shift(Left|Right)/g, 'SHIFT');
@@ -17,7 +25,7 @@
     o = o || {}; const run = this.exp = new E({ seed: o.seed, noEnemies: o.noEnemies });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
     run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
-    this.expCam = { x: run.robot.x - W / 2, y: run.robot.y - H / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    loadArt(); this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam();
   };
   G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
@@ -38,16 +46,23 @@
   G.snapExpCam = function () { this.followExpCam(true); };
   /** smooth follow with a little look-ahead in the direction of travel, clamped to the map */
   G.followExpCam = function (snap) {
-    const run = this.exp, r = run.robot, c = this.expCam, w = run.world, tx = Math.max(0, Math.min(w.w - W, r.x + r.vx * 16 - W / 2)), ty = Math.max(0, Math.min(w.h - H, r.y + r.vy * 16 - H / 2));
+    const run = this.exp, r = run.robot, c = this.expCam, w = run.world, tx = Math.max(0, Math.min(w.w - VW, r.x + r.vx * 16 - VW / 2)), ty = Math.max(0, Math.min(w.h - VH, r.y + r.vy * 16 - VH / 2));
     if (snap) { c.x = tx; c.y = ty; } else { c.x += (tx - c.x) * 0.1; c.y += (ty - c.y) * 0.1; }
   };
 
   // ------------------------------------------------------------------ the world
   const wallAt = (w, tx, ty) => tx < 0 || ty < 0 || tx >= w.cols || ty >= w.rows || w.tile[ty * w.cols + tx] === TL.WALL;
   function drawTiles(ctx, run, ox, oy, t) {
-    const w = run.world, x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + W) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + H) / T));
+    const w = run.world, x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T));
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
       const c = w.tile[ty * w.cols + tx], px = tx * T - ox, py = ty * T - oy;
+      if (ART.ok && c !== TL.TOXIC && c !== TL.PAD) {
+        const hh = hash(tx, ty, run.seed);
+        if (c === TL.WALL) { const front = !wallAt(w, tx, ty + 1); spr(ctx, front ? 'wfront' + (hh < 0.4 ? 0 : hh < 0.7 ? 1 : hh < 0.85 ? 2 : 3) : 'wtop' + (hh < 0.7 ? 0 : 1), px, py, { tl: true }); continue; }
+        spr(ctx, hh < 0.8 ? 'floor0' : hh < 0.92 ? 'floor2' : hh < 0.955 ? 'floor4' : hh < 0.975 ? 'floor3' : 'floor1', px, py, { tl: true });
+        if (wallAt(w, tx, ty - 1)) rect(ctx, 'rgba(0,0,0,0.32)', px, py, T, 4);
+        continue;
+      }
       if (c === TL.WALL) {
         const below = !wallAt(w, tx, ty + 1); rect(ctx, '#272a31', px, py, T, T); if (!wallAt(w, tx, ty - 1) || below) { /* edge pieces below */ }
         if (below) { rect(ctx, '#4a505c', px, py + T - 5, T, 5); rect(ctx, '#2e323a', px, py, T, T - 5); rect(ctx, '#5a6170', px, py + T - 5, T, 1); } else rect(ctx, '#30343c', px, py, T, T);
@@ -57,7 +72,7 @@
       const gx = Math.floor(tx / RW), gy = Math.floor(ty / RH), room = w.rooms.find(r => r.gx === gx && r.gy === gy), tint = FLOOR_TINT[room ? room.type : 'standard'];
       rect(ctx, tint[(tx + ty) & 1], px, py, T, T);
       if (wallAt(w, tx, ty - 1)) rect(ctx, 'rgba(0,0,0,0.38)', px, py, T, 4);
-      if (c === TL.BLOCK) { rect(ctx, '#2d2416', px, py, T, T); rect(ctx, '#6b5a3a', px + 1, py + 1, T - 2, T - 4); rect(ctx, '#82704a', px + 1, py + 1, T - 2, 2); rect(ctx, '#4a3c24', px + 3, py + 6, T - 6, 1); rect(ctx, '#3b2f1c', px + 1, py + T - 3, T - 2, 2); }
+      if (c === TL.BLOCK) { if (ART.ok) continue; rect(ctx, '#2d2416', px, py, T, T); rect(ctx, '#6b5a3a', px + 1, py + 1, T - 2, T - 4); rect(ctx, '#82704a', px + 1, py + 1, T - 2, 2); rect(ctx, '#4a3c24', px + 3, py + 6, T - 6, 1); rect(ctx, '#3b2f1c', px + 1, py + T - 3, T - 2, 2); }
       else if (c === TL.TOXIC) {
         rect(ctx, '#173d20', px, py, T, T); rect(ctx, '#1f5a2d', px + 1, py + 1, T - 2, T - 2); const k = (tx * 7 + ty * 13) % 5, b = (t / 18 + k) % 5; rect(ctx, '#46c060', px + 3 + k * 2, py + 12 - Math.floor(b * 2.6), 2, 2); rect(ctx, '#2f8a44', px + 10 - k, py + 5 + ((t >> 4) + k) % 4, 2, 1);
         if (!w.tile[ty * w.cols + tx - 1] || w.tile[ty * w.cols + tx - 1] !== TL.TOXIC) rect(ctx, '#6ee080', px, py, 1, T); if (w.tile[(ty - 1) * w.cols + tx] !== TL.TOXIC) rect(ctx, '#6ee080', px, py, T, 1);
@@ -71,8 +86,10 @@
   }
   function drawNode(ctx, n, ox, oy, t, near) {
     const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col;
+    if (n.depleted && ART.ok && n.kind === 'biomass') { spr(ctx, 'biomass_dep', n.x - ox, n.y - oy + 7); return; }
     if (n.depleted) { rect(ctx, '#1a1a1a', x - 4, y + 2, 8, 3); rect(ctx, '#2a2a2a', x - 3, y + 1, 6, 2); return; }
     const bob = Math.round(Math.sin(t / 20 + n.id) * 1); rect(ctx, 'rgba(0,0,0,0.35)', x - 5, y + 4, 10, 3);
+    if (ART.ok && n.kind === 'biomass') { spr(ctx, 'biomass', n.x - ox, n.y - oy + 7 + bob * 0.5); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 9, y - 14, col, { shadow: true }); if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 11.5, y - 14.5, 23, 23); } return; }
     if (n.kind === 'biomass') { rect(ctx, '#5a1a14', x - 6, y - 4 + bob, 12, 9); rect(ctx, '#a8402e', x - 5, y - 5 + bob, 10, 9); rect(ctx, '#d8644a', x - 3, y - 4 + bob, 4, 3); rect(ctx, '#e8806a', x - 3, y - 4 + bob, 2, 1); }
     else if (n.kind === 'genetic') { rect(ctx, '#2a1440', x - 4, y - 7 + bob, 8, 14); rect(ctx, '#7a40a8', x - 3, y - 6 + bob, 6, 12); for (let i = 0; i < 5; i++) { const o = Math.round(Math.sin(t / 9 + i * 1.3) * 2); rect(ctx, i % 2 ? '#e0a0ff' : '#b070d0', x - 2 + o, y - 5 + i * 2 + bob, 3, 1); } }
     else { rect(ctx, '#2a2e36', x - 6, y - 4, 12, 9); rect(ctx, '#7a8494', x - 5, y - 5, 10, 8); rect(ctx, '#aab4c4', x - 5, y - 5, 10, 2); rect(ctx, '#4a5262', x - 2, y - 1, 4, 3); rect(ctx, '#c8d0dc', x + 2, y - 3, 2, 2); }
@@ -95,7 +112,8 @@
   }
   function drawRobot(ctx, run, ox, oy, t) {
     const r = run.robot, x = Math.round(r.x - ox), y = Math.round(r.y - oy), blink = r.hurt > 0 && (r.hurt >> 2) % 2, horiz = Math.abs(Math.cos(r.face)) > 0.5; if (blink) return;
-    rect(ctx, 'rgba(0,0,0,0.4)', x - 7, y + 5, 14, 4);
+    rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
+    if (ART.ok) { spr(ctx, 'robot', r.x - ox, r.y - oy + 9, { flip: Math.cos(r.face) > 0.3 }); return; }
     if (horiz) { rect(ctx, '#1a1a1c', x - 7, y - 7, 14, 3); rect(ctx, '#1a1a1c', x - 7, y + 4, 14, 3); rect(ctx, '#4a4a50', x - 6, y - 7, 12, 1); rect(ctx, '#4a4a50', x - 6, y + 4, 12, 1); } else { rect(ctx, '#1a1a1c', x - 7, y - 7, 3, 14); rect(ctx, '#1a1a1c', x + 4, y - 7, 3, 14); rect(ctx, '#4a4a50', x - 7, y - 6, 1, 12); rect(ctx, '#4a4a50', x + 6, y - 6, 1, 12); }
     rect(ctx, '#2a2418', x - 5, y - 5, 10, 10); rect(ctx, '#c9a227', x - 4, y - 5, 8, 9); rect(ctx, '#e8c84a', x - 4, y - 5, 8, 2); rect(ctx, '#8a6e18', x - 4, y + 2, 8, 2);
     const lx = Math.round(Math.cos(r.face) * 2), ly = Math.round(Math.sin(r.face) * 2); rect(ctx, '#0a1418', x - 2 + lx, y - 2 + ly, 4, 4); rect(ctx, r.battery < 25 && (t >> 3) % 2 ? '#ff6a4a' : '#5ae0f0', x - 1 + lx, y - 1 + ly, 2, 2);
@@ -106,17 +124,22 @@
     ctx.strokeStyle = 'rgba(200,255,255,' + (0.6 * (1 - f)) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, rad * 0.75, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 1;
   }
   G.drawExpWorld = function (ctx) {
-    const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round(c.x) + sh[0], oy = Math.round(c.y) + sh[1];
-    ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H); drawTiles(ctx, run, ox, oy, t); const tg = run.findTarget();
-    run.nodes.forEach(n => { if (n.x > ox - 20 && n.x < ox + W + 20 && n.y > oy - 20 && n.y < oy + H + 20) drawNode(ctx, n, ox, oy, t, tg && tg.ref === n); });
-    run.enemies.slice().sort((a, b) => a.y - b.y).forEach(e => { if (!e.dead && e.x > ox - 20 && e.x < ox + W + 20 && e.y > oy - 24 && e.y < oy + H + 20) drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e); });
-    drawRobot(ctx, run, ox, oy, t); drawPulse(ctx, run, ox, oy);
+    const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round((c.x + sh[0]) * ZOOM) / ZOOM, oy = Math.round((c.y + sh[1]) * ZOOM) / ZOOM;
+    ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false; drawTiles(ctx, run, ox, oy, t); const tg = run.findTarget();
+    /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): nodes, crates, creatures and the robot */
+    const list = [], w = run.world, T0 = T;
+    if (ART.ok) { const x0 = Math.max(0, Math.floor(ox / T0)), y0 = Math.max(0, Math.floor(oy / T0)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T0)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T0 + 1)); for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.BLOCK) { const hh = hash(tx, ty, run.seed + 7), k = hh < 0.78 ? 'crate' : hh < 0.9 ? 'barrel' : 'terminal'; list.push({ y: (ty + 1) * T0 - 1, f: () => spr(ctx, k, tx * T0 + T0 / 2 - ox, (ty + 1) * T0 - oy + 3) }); } }
+    run.nodes.forEach(n => { if (n.x > ox - 24 && n.x < ox + VW + 24 && n.y > oy - 24 && n.y < oy + VH + 24) list.push({ y: n.depleted ? n.y - 40 : n.y, f: () => drawNode(ctx, n, ox, oy, t, tg && tg.ref === n) }); });
+    run.enemies.forEach(e => { if (!e.dead && e.x > ox - 24 && e.x < ox + VW + 24 && e.y > oy - 28 && e.y < oy + VH + 24) list.push({ y: e.y, f: () => drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e) }); });
+    list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    drawPulse(ctx, run, ox, oy);
     // the harvest ring above the target
-    const h = run.harvest; if (h.target && h.p > 0.01) { const o = h.target.ref, x = Math.round(o.x - ox), y = Math.round(o.y - oy) - 16; bar(ctx, x - 10, y, 20, 3, h.p, '#ffe08a'); }
+    const h = run.harvest; if (h.target && h.p > 0.01) { const o = h.target.ref, x = Math.round(o.x - ox), y = Math.round(o.y - oy) - 22; bar(ctx, x - 10, y, 20, 3, h.p, '#ffe08a'); }
     // rooms the robot has not entered yet are dimmed
-    run.world.rooms.forEach(a => { if (run.visited[a.id]) return; const x = a.ox * T - ox, y = a.oy * T - oy; if (x > W || y > H || x + RW * T < 0 || y + RH * T < 0) return; rect(ctx, 'rgba(6,8,12,0.5)', x, y, RW * T, RH * T); });
-    // off-screen pointer to the extraction pad
-    const p = run.world.pad, sx = p.x - ox, sy = p.y - oy; if (sx < 8 || sx > W - 8 || sy < 40 || sy > H - 24) { const a = Math.atan2(p.y - run.robot.y, p.x - run.robot.x), px = Math.max(12, Math.min(W - 12, W / 2 + Math.cos(a) * 200)), py = Math.max(52, Math.min(H - 30, H / 2 + Math.sin(a) * 110)); ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * 7, py + Math.sin(a) * 7); ctx.lineTo(px + Math.cos(a + 2.5) * 6, py + Math.sin(a + 2.5) * 6); ctx.lineTo(px + Math.cos(a - 2.5) * 6, py + Math.sin(a - 2.5) * 6); ctx.fill(); }
+    run.world.rooms.forEach(a => { if (run.visited[a.id]) return; const x = a.ox * T - ox, y = a.oy * T - oy; if (x > VW || y > VH || x + RW * T < 0 || y + RH * T < 0) return; rect(ctx, 'rgba(6,8,12,0.5)', x, y, RW * T, RH * T); });
+    ctx.restore();
+    // off-screen pointer to the extraction pad (screen space)
+    const p = run.world.pad, sx = (p.x - ox) * ZOOM, sy = (p.y - oy) * ZOOM; if (sx < 8 || sx > W - 8 || sy < 40 || sy > H - 24) { const a = Math.atan2(p.y - run.robot.y, p.x - run.robot.x), px = Math.max(12, Math.min(W - 12, W / 2 + Math.cos(a) * 200)), py = Math.max(52, Math.min(H - 30, H / 2 + Math.sin(a) * 110)); ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.moveTo(px + Math.cos(a) * 7, py + Math.sin(a) * 7); ctx.lineTo(px + Math.cos(a + 2.5) * 6, py + Math.sin(a + 2.5) * 6); ctx.lineTo(px + Math.cos(a - 2.5) * 6, py + Math.sin(a - 2.5) * 6); ctx.fill(); }
   };
 
   // ------------------------------------------------------------------ the HUD

@@ -195,3 +195,9 @@ arena/cc_extE,generate-image-v2,792x270,1,completed,1466.0,1441.0,25.0,"side-vie
 arena/cc_extE2,generate-image-v2,792x270,1,completed,1441.0,1416.0,25.0,"side-view fighting game arena, a converted industrial chemical processing facility, continuing to the right: after the l"
 arena/hollow_preview1,generate-image-v2,792x270,1,completed,1416.0,1391.0,25.0,"side-view fighting game arena, a dark burgundy and charcoal containment facility called the Hollow: a large central red "
 arena/hollow_extE,generate-image-v2,792x270,1,completed,1391.0,1366.0,25.0,"side-view fighting game arena, the dark burgundy and charcoal Hollow containment facility, continuing to the right: afte"
+exped/tiles_t1,generate-image-v2,256x256,1,completed,1226.0,1216.0,10.0,"top-down game tileset sheet on a 4x4 grid of 64px cells, dark industrial laboratory: metal floor panel, riveted dark wal"
+exped/robot_c1,generate-image-v2,96x96,4,completed,1216.0,1206.0,10.0,"single small salvage robot collector seen from a high top-down three-quarter angle, facing down toward the viewer: compa"
+exped/robot_r1,generate-image-v2,128x128,4,completed,1206.0,1196.0,10.0,"remotely controlled industrial biological collection robot, elevated three-quarter top-down view facing the viewer, base"
+exped/kit1,create-tiles-pro building,32px,80,completed,1196.0,1186.0,10.0,facility building kit
+exped/wallfloor_s1,generate-image-v2,256x256,1,completed,1186.0,1176.0,10.0,"top-down game tile sheet on a 4x4 grid of 64px cells, same dark industrial research-facility look as the reference sheet"
+exped/props_s1,generate-image-v2,256x128,1,completed,1176.0,1166.0,10.0,"sheet of four separate objects in a row on a transparent background, 64px cells, elevated three-quarter top-down view, d"

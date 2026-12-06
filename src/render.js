@@ -17,9 +17,10 @@
   };
   /** The painted walk sheets of the Stage I-V line redraw the limbs differently every frame (lengths change, the body looks like it climbs a wall). The walk is built here from the IDLE body instead, so every limb keeps its exact shape:
       two footfalls per cycle lift the body a few pixels, and it leans side to side hinged on the feet (a per-row shear, whole pixels, no resampling). Runs once at load. */
+  R.RIGGED = [1, 2, 3, 4, 5];       // stages whose walk is a real rig animation (tools/anim); the procedural walk below is only for the rest
   R.procWalk = function (defs) {
     defs.forEach(d => {
-      if (!(d.stageNo >= 1 && d.stageNo <= 5) || d.stageNo === 2 || !d.sheets || !d.sheets.idle || !d.anims.walk) return;
+      if (!(d.stageNo >= 1 && d.stageNo <= 5) || R.RIGGED.includes(d.stageNo) || !d.sheets || !d.sheets.idle || !d.anims.walk) return;
       const [cw, ch] = d.cell, ay = d.anchor[1], N = d.anims.walk.frames, M = d.anims.idle.frames, idle = d.sheets.idle, c = document.createElement('canvas'); c.width = cw * N; c.height = ch;
       const g = c.getContext('2d'), bob = Math.max(2, Math.round(ay * 0.075)), lean = Math.max(4, ay * 0.1);
       for (let i = 0; i < N; i++) {

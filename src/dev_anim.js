@@ -1,18 +1,21 @@
-/* Developer-only animation review (Stage II pilot of the evolution-line animation overhaul). Shows, side by side: the approved ORIGINAL idle sprite, the PREVIOUS animation (painted sheet kept in assets/source/)
-   and the IMPROVED animation (rig output, tools/anim/stage2_anims.py). Native + enlarged nearest-neighbour playback, adjustable speed, frame stepping, ground anchor, joint overlay, attack hitbox overlay.
+/* Developer-only animation review (Stages I-V of the evolution-line animation overhaul; pick the stage in the panel). Shows, side by side: the approved ORIGINAL idle sprite, the PREVIOUS animation (painted sheet kept in assets/source/)
+   and the IMPROVED animation (rig output, tools/anim/stageN.py). Native + enlarged nearest-neighbour playback, adjustable speed, frame stepping, ground anchor, joint overlay, attack hitbox overlay.
    Never part of the player build; reads only static files. */
 (function () {
   const B = window.BTK, $ = id => document.getElementById(id);
-  const CELL = [155, 98], AX = 90, AY = 79, CROP = [30, 4, 135, 90];               // cell, feet anchor, visible crop (x0, y0, x1, y1)
-  const KEYS = ['walk', 'attack', 'high', 'low'], SRC = {};
+  let CELL = [155, 98], AX = 90, AY = 79, CROP = [30, 4, 135, 90], KEYS = ['walk', 'attack', 'high', 'low'];   // cell, feet anchor, visible crop (x0, y0, x1, y1): set per stage in load()
+  const SRC = {};
   const img = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src + '?t=' + Date.now(); });
-  const st = { an: 'walk', f: 0, play: true, acc: 0, speed: 1, zoom: 4, anchor: true, joints: true, hit: true, ready: false, meta: null };
+  const st = { an: 'walk', f: 0, play: true, acc: 0, speed: 1, zoom: 4, anchor: true, joints: true, hit: true, ready: false, meta: null, stage: 2 };
   async function load() {
-    SRC.idle = await img('assets/source/stage2_idle_approved.png'); st.meta = await fetch('assets/source/stage2_rig_meta.json?t=' + Date.now()).then(r => r.json());
-    for (const k of KEYS) { SRC['old_' + k] = await img('assets/source/stage2_' + k + '_painted.png'); SRC['new_' + k] = await img('assets/sprites/stage2/' + k + '.png'); }
+    st.ready = false; const T = 'stage' + st.stage; st.meta = await fetch('assets/source/' + T + '_rig_meta.json?t=' + Date.now()).then(r => r.json());
+    CELL = st.meta.cell; AX = st.meta.anchor[0]; AY = st.meta.anchor[1]; CROP = [Math.max(0, AX - 80), 0, Math.min(CELL[0], AX + 80), Math.min(CELL[1], AY + 8)]; KEYS = Object.keys(st.meta.anims);
+    SRC.idle = await img('assets/source/' + T + '_idle_approved.png');
+    for (const k of KEYS) { SRC['old_' + k] = await img('assets/source/' + T + '_' + k + '_painted.png'); SRC['new_' + k] = await img('assets/sprites/' + T + '/' + k + '.png'); }
+    const sel = $('anSel'); if (sel) sel.innerHTML = KEYS.map(k => '<option>' + k + '</option>').join(''); st.an = KEYS[0]; st.f = 0; st.acc = 0;
     st.ready = true;
   }
-  const form = () => Object.values(B.stageForms).find(f => f && f.id === 'stage2');
+  const form = () => Object.values(B.stageForms).find(f => f && f.id === 'stage' + st.stage);
   /** per-frame duration in ticks and the active window (frame indices) of the current animation, from the game data (gameplay timing is never edited here) */
   function timing(an) { const f = form(), mv = f.moves[an]; if (mv) return { ticks: mv.ticks, active: mv.active, n: mv.seq.length, mv }; const a = f.anims[an]; return { ticks: Array(a.frames).fill(a.ticks), active: null, n: a.frames, mv: null }; }
   function drawCell(ctx, sheet, f, z, ox, oy, o) {
@@ -39,13 +42,13 @@
   function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.1, (t - last) / 1000); last = t; if (!st.ready) return; if (st.play) { const T = timing(st.an); st.acc += dt * 60 * st.speed; while (st.acc >= T.ticks[Math.min(st.f, T.n - 1)]) { st.acc -= T.ticks[Math.min(st.f, T.n - 1)]; st.f = (st.f + 1) % T.n; } } render(); }
   function build() {
     const p = document.createElement('div'); p.id = 'anPanel'; p.style.cssText = 'display:none;position:fixed;inset:0;background:#0b0709f2;z-index:50;overflow:auto;padding:10px;color:#d8d0c0;font:12px Consolas,monospace';
-    p.innerHTML = '<div style="margin-bottom:6px"><b style="color:#ff3a2a">ANIMATION REVIEW - Stage II pilot (developer only)</b> <button id="anClose">close</button></div>' +
-      '<div style="margin-bottom:6px"><label>animation <select id="anSel">' + KEYS.map(k => '<option>' + k + '</option>').join('') + '</select></label> <button id="anPrev">&lt; frame</button><button id="anPlay">play/pause</button><button id="anNext">frame &gt;</button> ' +
+    p.innerHTML = '<div style="margin-bottom:6px"><b style="color:#ff3a2a">ANIMATION REVIEW (developer only)</b> <button id="anClose">close</button></div>' +
+      '<div style="margin-bottom:6px"><label>stage <select id="anStage">' + [1, 2, 3, 4, 5].map(n => '<option value="' + n + '"' + (n === 2 ? ' selected' : '') + '>' + ['', 'I', 'II', 'III', 'IV', 'V'][n] + '</option>').join('') + '</select></label> <label>animation <select id="anSel">' + KEYS.map(k => '<option>' + k + '</option>').join('') + '</select></label> <button id="anPrev">&lt; frame</button><button id="anPlay">play/pause</button><button id="anNext">frame &gt;</button> ' +
       '<label>speed <input type="range" id="anSpd" min="0.1" max="2" step="0.05" value="1"><span id="anSpdV">1</span></label> <label>zoom <input type="range" id="anZoom" min="2" max="8" step="1" value="4"><span id="anZoomV">4</span>x</label> ' +
       '<label><input type="checkbox" id="anAnch" checked> ground anchor</label><label><input type="checkbox" id="anJnt" checked> joints (improved)</label><label><input type="checkbox" id="anHit" checked> attack hitbox</label></div>' +
       '<div id="anInfo" style="margin-bottom:6px;color:#ffe08a"></div><canvas id="anBig" style="image-rendering:pixelated;background:#0a0608"></canvas><div style="margin:8px 0 2px;color:#f5b53a">native resolution (1x)</div><canvas id="anNative" style="image-rendering:pixelated;background:#0a0608"></canvas>';
     document.body.appendChild(p);
-    $('anClose').onclick = () => { p.style.display = 'none'; }; $('anSel').onchange = () => { st.an = $('anSel').value; st.f = 0; st.acc = 0; };
+    $('anClose').onclick = () => { p.style.display = 'none'; }; $('anStage').onchange = async () => { st.stage = +$('anStage').value; await load(); }; $('anSel').onchange = () => { st.an = $('anSel').value; st.f = 0; st.acc = 0; };
     $('anPrev').onclick = () => { st.play = false; const T = timing(st.an); st.f = (st.f + T.n - 1) % T.n; }; $('anNext').onclick = () => { st.play = false; const T = timing(st.an); st.f = (st.f + 1) % T.n; }; $('anPlay').onclick = () => { st.play = !st.play; };
     $('anSpd').oninput = () => { st.speed = +$('anSpd').value; $('anSpdV').textContent = st.speed; }; $('anZoom').oninput = () => { st.zoom = +$('anZoom').value; $('anZoomV').textContent = st.zoom; };
     $('anAnch').onchange = () => { st.anchor = $('anAnch').checked; }; $('anJnt').onchange = () => { st.joints = $('anJnt').checked; }; $('anHit').onchange = () => { st.hit = $('anHit').checked; };
@@ -53,7 +56,7 @@
     return p;
   }
   addEventListener('DOMContentLoaded', () => {
-    const panel = build(), btn = document.createElement('button'); btn.textContent = 'Animation review: Stage II pilot (original / previous / improved)'; btn.style.cssText = 'margin:4px 0;display:block';
+    const panel = build(), btn = document.createElement('button'); btn.textContent = 'Animation review: stages I-V (original / previous / improved)'; btn.style.cssText = 'margin:4px 0;display:block';
     const side = document.getElementById('side'); side.insertBefore(btn, side.children[2]); btn.onclick = async () => { panel.style.display = 'block'; if (!st.ready) await load(); };
     requestAnimationFrame(loop);
   });

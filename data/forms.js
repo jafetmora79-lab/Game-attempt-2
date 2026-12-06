@@ -90,7 +90,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 8,
-    "ticks": 4,
+    "ticks": 2,
     "loop": true
    },
    "attack": {
@@ -572,7 +572,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 8,
-    "ticks": 4,
+    "ticks": 3,
     "loop": true
    },
    "attack": {
@@ -936,7 +936,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 8,
-    "ticks": 4,
+    "ticks": 3,
     "loop": true
    },
    "attack": {
@@ -1300,7 +1300,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 8,
-    "ticks": 4,
+    "ticks": 3,
     "loop": true
    },
    "attack": {

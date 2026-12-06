@@ -1,5 +1,5 @@
 """Import the user's Sovereign concept sheets: idle (6), attack (6), tentacle attack -> special1 (6), move forward -> walk (12) and retreat (the walk reversed).
-Per-sheet scale is set so frame 0 matches the rig idle's ink height; feet-centred at the anchor x, bottom on the ground line (142). Cell 170x150."""
+Per-sheet scale is set so frame 0 matches the rig idle's ink height; ink-mass-centred on the anchor x, bottom on the ground line (142). Cell 170x150."""
 import numpy as np, sys
 from PIL import Image
 from scipy import ndimage as ndi
@@ -23,7 +23,7 @@ def build(path, cols, order, name):
         f, mm = cs[k]; img = Image.fromarray(np.dstack([f[:, :, :3], np.where(mm, 255, 0).astype(np.uint8)]))
         w, h = max(1, round(img.width * sc)), max(1, round(img.height * sc)); img = img.resize((w, h), Image.BOX)
         ar = np.array(img); ar[:, :, 3] = np.where(ar[:, :, 3] > 110, 255, 0); img = Image.fromarray(ar)
-        bot = ar[max(0, h - 14):, :, 3] > 0; fx = np.where(bot.any(0))[0]; feet = float(np.median(fx)) if len(fx) else w / 2
+        al = ar[:, :, 3] > 0; feet = float((al.sum(0) * np.arange(w)).sum() / al.sum())   # centre of ink mass: steady between frames (feet-centring jittered)
         x = int(round(CX - feet)); widest = max(widest, w)
         if x < 0 or x + w > CW: x = max(0, min(CW - w, x)); print('  clamp', name, i, 'w', w)
         sheet.alpha_composite(img, (i * CW + x, max(0, BASE - h)))

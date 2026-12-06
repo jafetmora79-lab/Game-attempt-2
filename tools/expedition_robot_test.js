@@ -6,7 +6,7 @@ const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k,
 ['data/creatures.js', 'data/forms.js', 'data/roster.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js', 'src/input.js', 'data/contracts.js', 'src/enemy.js', 'src/save.js', 'data/lab.js', 'src/lab.js', 'src/camera.js'].forEach(f => require('../' + f));
 const B = window.BTK; B.K = B.K || { W: 480, H: 270, WW: 960 }; const sounds = []; B.sound = n => sounds.push(n);
 B.Render = { img: {}, panel: noop, text: () => 0, textW: s => String(s).length * 6, tinted: noop, slice: noop }; B.Audio = new Proxy({ v: {} }, { get: (t, k) => k in t ? t[k] : noop }); B.Music = { play: noop, update: noop }; B.Arena = null; B.Tutorial = null;
-require('../src/main.js'); require('../data/expedition.js'); require('../src/expedition.js'); require('../src/expedition_decor.js'); require('../src/expedition_ui.js');
+require('../src/main.js'); require('../data/expedition.js'); require('../src/expedition.js'); require('../src/expedition_decor.js'); require('../src/expedition_robot_fx.js'); require('../src/expedition_ui.js');
 require('../data/expedition_art.js'); require('../data/expedition_robot.js');
 const fs = require('fs'), { decodePng } = require('./png_lib');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };

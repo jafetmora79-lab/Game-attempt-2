@@ -216,3 +216,4 @@ exped/pads_c2,generate-image-v2,256x128,1,completed,1073.0,1063.0,10.0,"sheet of
 exped/props_d1,generate-image-v2,256x256,1,completed,1063.0,1053.0,10.0,"sheet of 4 separate objects on a transparent background in a 2x2 grid of 128x128 cells, elevated three-quarter top-down "
 exped/props_d2,generate-image-v2,256x256,1,completed,1053.0,1043.0,10.0,"sheet of 4 separate objects on a transparent background in a 2x2 grid of 128x128 cells, elevated three-quarter top-down "
 exped/props_d3,generate-image-v2,256x256,1,completed,1043.0,1033.0,10.0,"sheet of 4 separate small objects on a transparent background in a 2x2 grid of 128x128 cells, elevated three-quarter top"
+exped/saw_test/mk3_south,animate-with-text-v3,loop,9,completed,1023.0,1022.0,1.0,"the small robot lowers a spinning circular saw blade from its front claw and cuts forward and down, sparks fly"

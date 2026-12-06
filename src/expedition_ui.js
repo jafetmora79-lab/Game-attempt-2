@@ -9,6 +9,13 @@
   /* expedition art atlas (assets/expedition/atlas.png, rectangles in data/expedition_art.js). Everything falls back to the rectangle placeholders until it is loaded. */
   const ART = { im: null, ok: false, r: B.EXPEDITION_ART || {} };
   function loadArt() { if (ART.im || typeof Image === 'undefined' || !Object.keys(ART.r).length) return; const i = ART.im = new Image(); i.onload = () => { ART.ok = true; }; i.src = 'assets/expedition/atlas.png?v=' + (B.VERSION || 1); if (i.complete && i.width) ART.ok = true; }
+  /* the robot sheet (assets/expedition/robot.png): 8 direction rows x 5 frames (0 = idle, 1-4 = driving), one anchor pixel = the centre of the track footprint */
+  const RB = { im: null, ok: false, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
+  function loadRobot() { if (RB.im || !RB.m || typeof Image === 'undefined') return; const i = RB.im = new Image(); i.onload = () => { RB.ok = true; }; i.src = 'assets/expedition/robot.png?v=' + (B.VERSION || 1); if (i.complete && i.width) RB.ok = true; }
+  /** screen-space direction -> sheet row. 0 = north (up), clockwise in 45 degree steps. Hysteresis: the current sector only changes once the heading is clearly (>= 29 deg, not 22.5) inside another one. */
+  const DIR_HYST = 29 * Math.PI / 180;
+  function pickDir(cur, vx, vy) { const a = Math.atan2(vx, -vy), sector = (((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8); if (cur == null) return sector; let d = a - cur * Math.PI / 4; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) > DIR_HYST ? sector : cur; }
+  const BOT_STRIDE = 4;   // logical px of real travel per driving frame (the cycle has 4 frames)
   const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   /** draw atlas sprite `k` with its bottom-centre at (x, y) (logical px, snapped to screen pixels); tiles use anchor 'tl' */
   function spr(ctx, k, x, y, o) { o = o || {}; const r = ART.r[k]; if (!r) return; const w = r[2] / ZOOM, h = r[3] / ZOOM, dx = Math.round((o.tl ? x : x - w / 2) * ZOOM) / ZOOM, dy = Math.round((o.tl ? y : y - h) * ZOOM) / ZOOM; if (o.flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], dx, dy, w, h); }
@@ -25,7 +32,7 @@
     o = o || {}; const run = this.exp = new E({ seed: o.seed, noEnemies: o.noEnemies });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
     run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
-    loadArt(); this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    loadArt(); loadRobot(); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam();
   };
   G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
@@ -40,8 +47,13 @@
   G.stepExpedition = function () {
     const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false;
     const run = this.exp; run.step(this.expInput(inp)); if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
-    this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
+    this.trackBot(run); this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
     if (run.status !== 'run') this.finishExpedition();
+  };
+  /** which way the robot drives and how far it really moved this tick (blocked = no movement = no animation, no turning) */
+  G.trackBot = function (run) {
+    const b = this.expBot, r = run.robot, dx = r.x - b.lx, dy = r.y - b.ly, mv = Math.hypot(dx, dy); b.lx = r.x; b.ly = r.y;
+    if (mv > 0.12) { b.idle = 0; b.dist += mv; b.hx += (dx / mv - b.hx) * 0.3; b.hy += (dy / mv - b.hy) * 0.3; if (Math.hypot(b.hx, b.hy) > 0.3) b.dir = pickDir(b.dir, b.hx, b.hy); } else b.idle++;
   };
   G.snapExpCam = function () { this.followExpCam(true); };
   /** smooth follow with a little look-ahead in the direction of travel, clamped to the map */
@@ -112,8 +124,8 @@
   }
   function drawRobot(ctx, run, ox, oy, t) {
     const r = run.robot, x = Math.round(r.x - ox), y = Math.round(r.y - oy), blink = r.hurt > 0 && (r.hurt >> 2) % 2, horiz = Math.abs(Math.cos(r.face)) > 0.5; if (blink) return;
-    rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
-    if (ART.ok) { spr(ctx, 'robot', r.x - ox, r.y - oy + 9, { flip: Math.cos(r.face) > 0.3 }); return; }
+    if (RB.ok) { rect(ctx, 'rgba(0,0,0,0.3)', x - 9, y + 1, 18, 7); rect(ctx, 'rgba(0,0,0,0.3)', x - 7, y + 8, 14, 1); rect(ctx, 'rgba(0,0,0,0.25)', x - 7, y, 14, 1); } else rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
+    if (RB.ok && RB.m) { const b = G.expBotNow || { dir: 4, dist: 0, idle: 99 }, m = RB.m, fr = b.idle > 3 ? 0 : 1 + (Math.floor(b.dist / BOT_STRIDE) % 4), row = b.dir, w = m.w / ZOOM, h = m.h / ZOOM, dx = Math.round((r.x - ox - m.ax / ZOOM) * ZOOM) / ZOOM, dy = Math.round((r.y - oy - m.ay / ZOOM) * ZOOM) / ZOOM; ctx.drawImage(RB.im, fr * m.w, row * m.h, m.w, m.h, dx, dy, w, h); return; }
     if (horiz) { rect(ctx, '#1a1a1c', x - 7, y - 7, 14, 3); rect(ctx, '#1a1a1c', x - 7, y + 4, 14, 3); rect(ctx, '#4a4a50', x - 6, y - 7, 12, 1); rect(ctx, '#4a4a50', x - 6, y + 4, 12, 1); } else { rect(ctx, '#1a1a1c', x - 7, y - 7, 3, 14); rect(ctx, '#1a1a1c', x + 4, y - 7, 3, 14); rect(ctx, '#4a4a50', x - 7, y - 6, 1, 12); rect(ctx, '#4a4a50', x + 6, y - 6, 1, 12); }
     rect(ctx, '#2a2418', x - 5, y - 5, 10, 10); rect(ctx, '#c9a227', x - 4, y - 5, 8, 9); rect(ctx, '#e8c84a', x - 4, y - 5, 8, 2); rect(ctx, '#8a6e18', x - 4, y + 2, 8, 2);
     const lx = Math.round(Math.cos(r.face) * 2), ly = Math.round(Math.sin(r.face) * 2); rect(ctx, '#0a1418', x - 2 + lx, y - 2 + ly, 4, 4); rect(ctx, r.battery < 25 && (t >> 3) % 2 ? '#ff6a4a' : '#5ae0f0', x - 1 + lx, y - 1 + ly, 2, 2);
@@ -125,7 +137,7 @@
   }
   G.drawExpWorld = function (ctx) {
     const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round((c.x + sh[0]) * ZOOM) / ZOOM, oy = Math.round((c.y + sh[1]) * ZOOM) / ZOOM;
-    ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false; drawTiles(ctx, run, ox, oy, t); const tg = run.findTarget();
+    G.expBotNow = this.expBot; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H); ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false; drawTiles(ctx, run, ox, oy, t); const tg = run.findTarget();
     /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): nodes, crates, creatures and the robot */
     const list = [], w = run.world, T0 = T;
     if (ART.ok) { const x0 = Math.max(0, Math.floor(ox / T0)), y0 = Math.max(0, Math.floor(oy / T0)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T0)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T0 + 1)); for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.BLOCK) { const hh = hash(tx, ty, run.seed + 7), k = hh < 0.78 ? 'crate' : hh < 0.9 ? 'barrel' : 'terminal'; list.push({ y: (ty + 1) * T0 - 1, f: () => spr(ctx, k, tx * T0 + T0 / 2 - ox, (ty + 1) * T0 - oy + 3) }); } }

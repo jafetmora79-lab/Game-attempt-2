@@ -202,3 +202,4 @@ exped/kit1,create-tiles-pro building,32px,80,completed,1196.0,1186.0,10.0,facili
 exped/wallfloor_s1,generate-image-v2,256x256,1,completed,1186.0,1176.0,10.0,"top-down game tile sheet on a 4x4 grid of 64px cells, same dark industrial research-facility look as the reference sheet"
 exped/props_s1,generate-image-v2,256x128,1,completed,1176.0,1166.0,10.0,"sheet of four separate objects in a row on a transparent background, 64px cells, elevated three-quarter top-down view, d"
 exped/robot_rot1,generate-8-rotations-v3,ref south-west,8,completed,1166.0,1164.0,2.0,"compact industrial research collection robot: rectangular worn golden-yellow armored chassis, dark gunmetal parts, two c"
+exped/drive/south,animate-with-text-v3,loop,5,completed,1164.0,1163.0,1.0,"tracked vehicle driving toward the camera: the two caterpillar tracks circulate and the treads move, the chass"

@@ -19,7 +19,7 @@ BTK.EXPEDITION = {
     hull: 100, battery: 100, cargo: 20,
     speed: 1.5,                           // px per tick at full input (90 px/s)
     accel: 0.2, decel: 0.28,              // px per tick^2
-    size: 10,                             // collision box
+    size: 12,                             // collision box (the track footprint)
     harvestTime: 54,                      // ticks to harvest one node at harvestSpeed 1 (0.9 s)
     harvestSpeed: 1,
     harvestReach: 22,                     // px from the robot centre to a node / stunned creature

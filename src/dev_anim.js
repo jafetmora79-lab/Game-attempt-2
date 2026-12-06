@@ -11,11 +11,11 @@
     st.ready = false; const T = 'stage' + st.stage; st.meta = await fetch('assets/source/' + T + '_rig_meta.json?t=' + Date.now()).then(r => r.json());
     CELL = st.meta.cell; AX = st.meta.anchor[0]; AY = st.meta.anchor[1]; CROP = [Math.max(0, AX - 80), 0, Math.min(CELL[0], AX + 80), Math.min(CELL[1], AY + 8)]; KEYS = Object.keys(st.meta.anims);
     SRC.idle = await img('assets/source/' + T + '_idle_approved.png');
-    for (const k of KEYS) { SRC['old_' + k] = await img('assets/source/' + T + '_' + k + '_painted.png'); SRC['new_' + k] = await img('assets/sprites/' + T + '/' + k + '.png'); }
+    for (const k of KEYS) { SRC['old_' + k] = await img('assets/source/' + T + '_' + k + '_painted.png'); SRC['new_' + k] = await img('assets/sprites/' + (st.stage === 6 ? 'specimen007' : T) + '/' + k + '.png'); }
     const sel = $('anSel'); if (sel) sel.innerHTML = KEYS.map(k => '<option>' + k + '</option>').join(''); st.an = KEYS[0]; st.f = 0; st.acc = 0;
     st.ready = true;
   }
-  const form = () => Object.values(B.stageForms).find(f => f && f.id === 'stage' + st.stage);
+  const form = () => st.stage === 6 ? B.creatures.specimen007 : Object.values(B.stageForms).find(f => f && f.id === 'stage' + st.stage);
   /** per-frame duration in ticks and the active window (frame indices) of the current animation, from the game data (gameplay timing is never edited here) */
   function timing(an) { const f = form(), mv = f.moves[an]; if (mv) return { ticks: mv.ticks, active: mv.active, n: mv.seq.length, mv }; const a = f.anims[an]; return { ticks: Array(a.frames).fill(a.ticks), active: null, n: a.frames, mv: null }; }
   function drawCell(ctx, sheet, f, z, ox, oy, o) {
@@ -43,7 +43,7 @@
   function build() {
     const p = document.createElement('div'); p.id = 'anPanel'; p.style.cssText = 'display:none;position:fixed;inset:0;background:#0b0709f2;z-index:50;overflow:auto;padding:10px;color:#d8d0c0;font:12px Consolas,monospace';
     p.innerHTML = '<div style="margin-bottom:6px"><b style="color:#ff3a2a">ANIMATION REVIEW (developer only)</b> <button id="anClose">close</button></div>' +
-      '<div style="margin-bottom:6px"><label>stage <select id="anStage">' + [1, 2, 3, 4, 5].map(n => '<option value="' + n + '"' + (n === 2 ? ' selected' : '') + '>' + ['', 'I', 'II', 'III', 'IV', 'V'][n] + '</option>').join('') + '</select></label> <label>animation <select id="anSel">' + KEYS.map(k => '<option>' + k + '</option>').join('') + '</select></label> <button id="anPrev">&lt; frame</button><button id="anPlay">play/pause</button><button id="anNext">frame &gt;</button> ' +
+      '<div style="margin-bottom:6px"><label>stage <select id="anStage">' + [1, 2, 3, 4, 5, 6].map(n => '<option value="' + n + '"' + (n === 2 ? ' selected' : '') + '>' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][n] + '</option>').join('') + '</select></label> <label>animation <select id="anSel">' + KEYS.map(k => '<option>' + k + '</option>').join('') + '</select></label> <button id="anPrev">&lt; frame</button><button id="anPlay">play/pause</button><button id="anNext">frame &gt;</button> ' +
       '<label>speed <input type="range" id="anSpd" min="0.1" max="2" step="0.05" value="1"><span id="anSpdV">1</span></label> <label>zoom <input type="range" id="anZoom" min="2" max="8" step="1" value="4"><span id="anZoomV">4</span>x</label> ' +
       '<label><input type="checkbox" id="anAnch" checked> ground anchor</label><label><input type="checkbox" id="anJnt" checked> joints (improved)</label><label><input type="checkbox" id="anHit" checked> attack hitbox</label></div>' +
       '<div id="anInfo" style="margin-bottom:6px;color:#ffe08a"></div><canvas id="anBig" style="image-rendering:pixelated;background:#0a0608"></canvas><div style="margin:8px 0 2px;color:#f5b53a">native resolution (1x)</div><canvas id="anNative" style="image-rendering:pixelated;background:#0a0608"></canvas>';

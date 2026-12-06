@@ -11,7 +11,7 @@ BTK.creatures = {
            hurt: { stand: [{ x: -30, y: -78, w: 58, h: 78 }, { x: 2, y: -96, w: 34, h: 26 }], crouch: [{ x: -32, y: -50, w: 62, h: 50 }] } },
     anims: {
       idle: { frames: 8, ticks: 5, loop: true },
-      walk: { frames: 8, ticks: 4, loop: true },
+      walk: { frames: 8, ticks: 3, loop: true },
       crouch: { frames: 3, ticks: 3 },
       jump: { frames: 8, ticks: 5 },
       attack: { frames: 8 },

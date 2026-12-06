@@ -30,7 +30,7 @@ class Rig:
                     if n in rigid: continue
                     d = sd((x, y), a, b)
                     if d < bd: bd, best = d, (n, i, a, b)
-                if e <= 1.0 or best is None or bd > reach: bl[x, y] = px; 
+                if e <= 1.0 or best is None or bd > (reach.get(best[0], reach.get('default', 4.6)) if isinstance(reach, dict) else reach): bl[x, y] = px; 
                 else:
                     n, i, a, b = best; lp[(n, i)][x, y] = px
                     # share pixels with neighbours so joints never open: previous segment near the joint, body near the root

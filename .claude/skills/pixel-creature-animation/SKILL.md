@@ -36,8 +36,8 @@ Source of truth is the APPROVED sprite and `data/forms.js`. Never regenerate art
 ## Championship opponent coverage matrix (implemented opponents only)
 | Opponent | Anatomy / identity | Existing states | Status |
 |---|---|---|---|
-| THE LEECH (also first-fight Leech, same art) | segmented grub, ringed mouth at right, leg spurs | idle, walk, crouch, jump, attack, high, low, special1 (Parasitic Lunge), block, lowblock, hit, guardbreak, ko, victory (+ new retreat) | DONE v2 (leg-wave rig, constant body length); mouth cannot open/close |
-| THE SPITTER | hunched quadruped with chemical sacs, no jump | idle, walk, retreat, crouch, attack (bite), high (Acid Spit, projectile), special1 (Chemical Barrage, projectile), block, lowblock, hit, guardbreak, ko, victory | TODO |
+| THE LEECH (also first-fight Leech, same art) | segmented grub, ringed mouth at right, leg spurs | idle, walk, crouch, jump, attack, high, low, special1 (Parasitic Lunge), block, lowblock, hit, guardbreak, ko, victory (+ new retreat) | v2 flagged for manual review by the owner (looks broken in places); mouth cannot open/close |
+| THE SPITTER | hunched quadruped with chemical sacs, no jump | idle, walk, retreat, crouch, attack (bite), high (Acid Spit, projectile), special1 (Chemical Barrage, projectile), block, lowblock, hit, guardbreak, ko, victory | DONE v1 (leg IK gait, pitching head, hinged jaw; sacs cannot pulse) |
 | THE BUTCHER | heavy biped with cleavers, can jump | idle, walk, crouch, jump, attack, high, low, special1 (Crushing Charge), block, lowblock, hit, guardbreak, ko, victory | TODO |
 | SISTER VESPER | mantis-like winged blade fighter, flies/glides | idle, walk, retreat, crouch, attack (Blade Slash), high (Double Slash), special1 (Diving Strike), special2 (Wing Glide), block, lowblock, hit, guardbreak, ko, victory, intro | TODO |
 Engine states that do not exist yet (light/heavy hit, stagger, landing recovery, movement start/stop, entrance for all but Vesper) are not produced: the state machine would need new states, which is outside "no new mechanics". Flagged for the owner.

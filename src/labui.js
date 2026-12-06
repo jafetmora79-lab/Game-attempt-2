@@ -19,7 +19,7 @@
   const icon = (ctx, m, x, y) => { const rows = ICON[m], col = B.MATERIALS[m].col; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, y - 1, 8, 8); rows.forEach((r, j) => { for (let i = 0; i < 6; i++) { const c = r[i]; if (c === '.') continue; ctx.fillStyle = c === 'o' ? '#fff3d0' : col; ctx.fillRect(x + i, y + j, 1, 1); } }); };
   const T = (ctx, s, x, y, c, o) => R.text(ctx, s, x, y, c || TXT, o);
   const glows = {};
-  const glow = (ctx, x, y, r, rgb, a) => { const k = r + rgb; let g = glows[k]; if (!g) { g = glows[k] = document.createElement('canvas'); g.width = g.height = r * 2 + 1; const c = g.getContext('2d'); for (let i = 4; i >= 1; i--) { c.fillStyle = `rgba(${rgb},0.2)`; const rr = Math.round(r * i / 4); for (let dy = -rr; dy <= rr; dy += 2) { const w = Math.round(Math.sqrt(rr * rr - dy * dy)); c.fillRect(r - w, r + dy, w * 2 + 1, 2); } } } ctx.globalAlpha = a; ctx.drawImage(g, Math.round(x - r), Math.round(y - r)); ctx.globalAlpha = 1; };
+  const glow = (ctx, x, y, r, rgb, a) => { const k = r + rgb; let g = glows[k]; if (!g) { g = glows[k] = document.createElement('canvas'); g.width = g.height = r * 2 + 1; const c = g.getContext('2d'), gr = c.createRadialGradient(r, r, 0, r, r, r); for (let i = 0; i <= 8; i++) { const d = i / 8; gr.addColorStop(d, `rgba(${rgb},${(0.8 * Math.pow(1 - d, 1.8)).toFixed(3)})`); } c.fillStyle = gr; c.fillRect(0, 0, r * 2 + 1, r * 2 + 1); } ctx.globalAlpha = a; ctx.drawImage(g, Math.round(x - r), Math.round(y - r)); ctx.globalAlpha = 1; };
   const box = (c, x, y, w, h, f, hi, lo) => { c.fillStyle = f; c.fillRect(x, y, w, h); c.fillStyle = hi; c.fillRect(x, y, w, 1); c.fillRect(x, y, 1, h); c.fillStyle = lo; c.fillRect(x, y + h - 1, w, 1); c.fillRect(x + w - 1, y, 1, h); };
   const rivets = (c, x, y, w, h) => { c.fillStyle = '#3a2a24'; [[2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3]].forEach(([a, b]) => c.fillRect(x + a, y + b, 1, 1)); };
   const pipe = (c, x0, y, x1, h, col) => { c.fillStyle = col || '#4a3a34'; c.fillRect(x0, y, x1 - x0, h); c.fillStyle = '#6a5348'; c.fillRect(x0, y, x1 - x0, 1); c.fillStyle = '#241a18'; c.fillRect(x0, y + h - 1, x1 - x0, 1); for (let x = x0 + 14; x < x1 - 6; x += 54) { c.fillStyle = '#2a201c'; c.fillRect(x, y - 1, 5, h + 2); c.fillStyle = '#7a6054'; c.fillRect(x, y - 1, 5, 1); } };
@@ -48,7 +48,7 @@
   function equipment(ctx, t, lv) {
     let s = ST.analyzer;      // DNA monitor: scan line sweeps the screen
     ctx.fillStyle = 'rgba(190,255,220,0.22)'; ctx.fillRect(82, 92 + ((t >> 1) % 34), 48, 2);
-    s = ST.medical; const pk = 0.5 + 0.5 * Math.sin(t * 0.08); ctx.fillStyle = `rgba(255,60,60,${0.08 + 0.2 * pk})`; ctx.fillRect(s.x + 11, s.y + 13, 14, 16); glow(ctx, s.x + 17, s.y + 21, 16, '255,60,60', 0.08 + 0.12 * pk);
+    s = ST.medical; const pk = 0.5 + 0.5 * Math.sin(t * 0.08); glow(ctx, s.x + 17, s.y + 21, 18, '255,60,60', 0.14 + 0.24 * pk);
     ctx.fillStyle = (t >> 4) % 2 ? 'rgba(255,60,60,0.35)' : 'rgba(255,60,60,0.12)'; ctx.fillRect(s.x + 30, s.y + 11, 12, 10);
     ctx.fillStyle = 'rgba(200,255,220,0.14)'; ctx.fillRect(386, 106 + ((t >> 1) % 30), 70, 2);
     if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 4, s.y + 4, 4, 4); }
@@ -58,7 +58,7 @@
   const tiny = (ctx, str, cx, y, col, sh) => { str = String(str).toUpperCase(); const w = str.length * 4 - 1; let x = Math.round(cx - w / 2); for (const ch of str) { const g = F35[ch]; if (g) for (let i = 0; i < 15; i++) if (g[i] === '1') { const px = x + (i % 3), py = y + Math.floor(i / 3); if (sh) { ctx.fillStyle = sh; ctx.fillRect(px, py + 1, 1, 1); } ctx.fillStyle = col; ctx.fillRect(px, py, 1, 1); } x += 4; } };
   const plaque = (ctx, cx, y, w, text, col) => { const x = Math.round(cx - w / 2); ctx.fillStyle = '#2c1a14'; ctx.fillRect(x, y, w, 9); ctx.fillStyle = '#5a3a2a'; ctx.fillRect(x, y, w, 1); ctx.fillStyle = '#150b08'; ctx.fillRect(x, y + 8, w, 1); tiny(ctx, text, cx, y + 2, col || '#e6c690', '#0e0705'); };
   /** soft light that fits the glass: an ellipse inscribed in the tank, fading to nothing at its edge, so it never spills over the machinery or shows a corner */
-  const tankGlow = (ctx, a, rgb) => { const r = tankRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2, ry = r.h / 2; ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); };
+  const tankGlow = (ctx, a, rgb, ext) => { const r = tankRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2 * (ext || 1), ry = r.h / 2 * (ext || 1); ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); };
   /** what the specimen does between feedings: looks around, paces, and now and then slams the glass. A plan is a list of steps run one after another. */
   function petPlan(P, lim) {
     const sd = Math.random() < 0.5 ? 1 : -1, st = [];
@@ -88,8 +88,8 @@
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
-    ctx.fillStyle = `rgba(4,40,24,${0.22 + 0.04 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(r.x + 20, r.y + r.h - 4, r.w - 40, 2);
+    tankGlow(ctx, 0.3 + 0.05 * Math.min(2, glowK), '4,40,24', 1.25);
+    ctx.save(); ctx.translate(TCX, r.y + r.h - 3); ctx.scale(1, 0.06); { const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, (r.w - 40) / 2); sg.addColorStop(0, 'rgba(8,4,6,0.5)'); sg.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = sg; ctx.fillRect(-r.w / 2, -r.w / 2, r.w, r.w); } ctx.restore();
     const eln = evo && evo.from >= 3 && B.Lineage && B.Lineage.current && B.Lineage.current() !== 'devourer' ? B.Lineage.current() : null;
     if (eln) B.Lineage.evoForms(ctx, evo, eln);
     else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
@@ -98,9 +98,9 @@
       if (fc < 0) { ctx.save(); ctx.translate(TCX + px, 0); ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, TBASE - ay, cw, ch); ctx.restore(); } else ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX + px - ax, TBASE - ay, cw, ch);
       if (pv) pv.P.imp = pv.P.imp.filter(im => { im.t++; const k = im.t / 30; if (k >= 1) return false; ctx.strokeStyle = `rgba(225,255,238,${(0.75 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(im.x, im.y, 2 + k * 7, 3 + k * 22, 0, 0, 7); ctx.stroke(); if (k < 0.5) for (let c = 0; c < 5; c++) { const an2 = (c - 2) * 0.55, l = 6 + (c % 2) * 5; ctx.beginPath(); ctx.moveTo(im.x, im.y + 0.5); ctx.lineTo(Math.round(im.x - im.side * Math.cos(an2) * l), Math.round(im.y + Math.sin(an2) * l * 1.6) + 0.5); ctx.stroke(); } return true; });
     }
-    ctx.fillStyle = 'rgba(40,200,120,0.14)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    tankGlow(ctx, 0.2, '40,200,120', 1.25);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
-    ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(r.x + 8, r.y + 4, 4, r.h - 12); ctx.fillRect(r.x + 16, r.y + 8, 1, r.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(r.x + r.w - 6, r.y, 6, r.h);
+    { const vf = (x, w, a) => { const lg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); lg.addColorStop(0, 'rgba(200,255,230,0)'); lg.addColorStop(0.25, `rgba(200,255,230,${a})`); lg.addColorStop(0.7, `rgba(200,255,230,${a})`); lg.addColorStop(1, 'rgba(200,255,230,0)'); ctx.fillStyle = lg; ctx.fillRect(x, r.y, w, r.h); }; vf(r.x + 8, 4, 0.1); vf(r.x + 16, 1, 0.1); const eg = ctx.createLinearGradient(r.x + r.w - 10, 0, r.x + r.w, 0); eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,0.3)'); ctx.fillStyle = eg; ctx.fillRect(r.x + r.w - 10, r.y, 10, r.h); }
     ctx.restore();
     if (SCN === 2) tankGlow(ctx, Math.min(0.5, 0.12 + 0.1 * glowK), '63,191,128'); else glow(ctx, TCX, Math.round(r.y + r.h / 2), Math.max(80, Math.round(r.w * 0.62)), '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
   }
@@ -549,7 +549,7 @@
     glow(ctx, TCX, 120, 70 + 50 * charge, '156,240,196', 0.08 + 0.3 * charge * (0.6 + 0.4 * Math.sin(t * (0.2 + charge * 0.5))));
     // MORPH: light column, DNA helix orbiting the tank, a ring of light on every frame change
     if (m >= 0 && m < e.morph + 30) { const col = m < e.morph ? Math.min(1, m / 20) : Math.max(0, 1 - (m - e.morph) / 30), w = 14 + Math.round(8 * Math.sin(t * 0.3));
-      ctx.fillStyle = `rgba(200,255,235,${(0.06 + 0.1 * col).toFixed(3)})`; ctx.fillRect(TCX - w, 10, w * 2, TBASE - 10); ctx.fillStyle = `rgba(220,255,240,${(0.12 * col).toFixed(3)})`; ctx.fillRect(TCX - (w >> 1), 10, w, TBASE - 10);
+      for (let yy = 10; yy < TBASE; yy += 4) { const f = Math.sin(Math.PI * (yy - 10) / (TBASE - 10)), cw = w * 2.2, hg = ctx.createLinearGradient(TCX - cw, 0, TCX + cw, 0), ca = (0.08 + 0.2 * col) * f; hg.addColorStop(0, 'rgba(210,255,238,0)'); hg.addColorStop(0.5, `rgba(214,255,240,${ca.toFixed(3)})`); hg.addColorStop(1, 'rgba(210,255,238,0)'); ctx.fillStyle = hg; ctx.fillRect(TCX - cw, yy, cw * 2, 4); }
       for (let i = 0; i < 26; i++) { const a = t * 0.07 + i * 0.52, rad = 46 + 6 * Math.sin(t * 0.05 + i), x = TCX + Math.cos(a) * rad, y = TBASE - ((t * 1.1 + i * 8) % 150), z = Math.sin(a), strand = i % 2; ctx.fillStyle = strand ? `rgba(120,255,200,${0.5 + 0.4 * z})` : `rgba(255,210,120,${0.5 + 0.4 * z})`; const sz = z > 0 ? 2 : 1; ctx.fillRect(Math.round(x), Math.round(y), sz, sz); if (i % 4 === 0 && z > 0) { ctx.fillStyle = 'rgba(190,255,225,0.25)'; ctx.fillRect(Math.round(TCX - Math.cos(a) * rad), Math.round(y), Math.round(Math.cos(a) * rad * 2), 1); } }
       const k = (m % TK) / TK; if (m < e.morph) { const rr = 24 + k * 100; ctx.strokeStyle = `rgba(170,255,215,${(0.55 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(TCX, 128, rr, rr * 0.55, 0, 0, 7); ctx.stroke(); } }
     // CLIMAX: white flash that burns off, rays, a ring that races to the edges

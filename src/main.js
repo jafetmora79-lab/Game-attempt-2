@@ -332,7 +332,7 @@
       const T = this.t, W = K.W, H = K.H; this.cam.snap(this.title.fighters); this.drawScene(ctx, this.title, false);
       // darkening: heavy at top and bottom, the pit stays visible in the middle; slow red flicker behind the logo
       let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,4,6,0.92)'); g.addColorStop(0.42, 'rgba(8,4,6,0.55)'); g.addColorStop(0.7, 'rgba(8,4,6,0.45)'); g.addColorStop(1, 'rgba(8,4,6,0.94)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const fl = 0.16 + 0.05 * Math.sin(T / 23) + 0.03 * Math.sin(T / 7.3); g = ctx.createRadialGradient(240, 48, 8, 240, 48, 190); g.addColorStop(0, 'rgba(190,28,20,' + fl + ')'); g.addColorStop(1, 'rgba(190,28,20,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, 150);
+      const fl = 0.16 + 0.05 * Math.sin(T / 23) + 0.03 * Math.sin(T / 7.3); g = ctx.createRadialGradient(240, 48, 8, 240, 48, 190); g.addColorStop(0, 'rgba(190,28,20,' + fl + ')'); g.addColorStop(1, 'rgba(190,28,20,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
       for (let i = 0; i < 30; i++) { const x = (i * 71 + T * (0.15 + (i % 5) * 0.06)) % 480, y = (i * 53 - T * (0.1 + (i % 3) * 0.05) + 2700) % 270; ctx.fillStyle = 'rgba(255,190,110,' + (0.18 + 0.16 * Math.sin(T * 0.03 + i)).toFixed(2) + ')'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
       this.drawLogo(ctx, 22, T);
       if (this.tsub === 'splash') {

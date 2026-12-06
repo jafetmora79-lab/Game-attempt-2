@@ -423,15 +423,15 @@
     const p = frame(ctx, 'terminal'); tabs(ctx, [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'HUNT'], ['champ', 'THE PIT'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], ui.tab.terminal, id => { ui.tab.terminal = id; });
     const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y; ctx.drawImage(U.icon('money'), P.x + P.w - 70, P.y + 6); T(ctx, '$' + d.money, P.x + P.w - 56, P.y + 8, UC.amb);
     if (tab === 'market') {
-      const sell = ui.tab.mkt === 'sell'; U.tab(ctx, x0, y, 70, 13, 'SELL', sell, () => { ui.tab.mkt = 'sell'; B.sound('ui'); }); U.tab(ctx, x0 + 74, y, 70, 13, 'BUY', !sell, () => { ui.tab.mkt = 'buy'; B.sound('ui'); });
+      // the market only buys: everything the specimen needs has to be brought up by the drone or won in The Pit
       const total = B.MAT_ORDER.reduce((a, m) => a + (L.inv()[m] || 0) * B.MATERIALS[m].price, 0);
-      if (sell) U.btn(ctx, x0 + w - 130, y - 1, 130, 15, 'SELL EVERYTHING $' + total, () => { ui.confirm = { title: 'SELL EVERYTHING', text: 'Sell all carried materials for $' + total + '? Materials needed for feeding or evolution will be gone.', ok: 'SELL ALL', fn: () => { const v = L.sellAll(); if (v) { B.sound('loot'); U.notify('Sold everything for $' + v, UC.amb, 'money'); } } }; B.sound('ui'); }, { on: total > 0, why: 'You have nothing to sell.' });
-      y += 20; T(ctx, sell ? 'Selling pays full market value.' : 'Buying costs more than selling, so buying to resell never pays.', x0, y, UC.dim, { shadow: false }); y += 13;
+      U.btn(ctx, x0 + w - 130, y - 1, 130, 15, 'SELL EVERYTHING $' + total, () => { ui.confirm = { title: 'SELL EVERYTHING', text: 'Sell all carried materials for $' + total + '? Materials needed for feeding or evolution will be gone.', ok: 'SELL ALL', fn: () => { const v = L.sellAll(); if (v) { B.sound('loot'); U.notify('Sold everything for $' + v, UC.amb, 'money'); } } }; B.sound('ui'); }, { on: total > 0, why: 'You have nothing to sell.' });
+      T(ctx, 'The market buys. It sells nothing.', x0, y + 3, UC.dim, { shadow: false }); y += 33;
       B.MAT_ORDER.forEach(m => {
-        const n = L.inv()[m] || 0, price = sell ? B.MATERIALS[m].price : L.buyPrice(m); U.inset(ctx, x0, y - 2, w, 24, '#201614'); U.socket(ctx, m, x0 + 3, y + 1, 17, !n && sell); T(ctx, NAMES[m], x0 + 25, y + 2, UC.txt); T(ctx, PURPOSE[m], x0 + 25, y + 12, UC.mute, { shadow: false }); U.tipAt(x0, y - 2, 200, 24, matTip(m));
+        const n = L.inv()[m] || 0, price = B.MATERIALS[m].price; U.inset(ctx, x0, y - 2, w, 24, '#201614'); U.socket(ctx, m, x0 + 3, y + 1, 17, !n); T(ctx, NAMES[m], x0 + 25, y + 2, UC.txt); T(ctx, PURPOSE[m], x0 + 25, y + 12, UC.mute, { shadow: false }); U.tipAt(x0, y - 2, 200, 24, matTip(m));
         T(ctx, 'Owned ' + n, x0 + 190, y + 2, n ? UC.hi : UC.mute); T(ctx, '$' + price, x0 + 190, y + 12, UC.amb, { shadow: false });
-        if (sell) { U.btn(ctx, x0 + w - 98, y, 44, 18, 'SELL 1', () => { const v = L.sell(m, 1); if (v) { B.sound('loot'); U.notify('Sold 1 ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } }, { on: n > 0, why: 'You have none to sell.' }); U.btn(ctx, x0 + w - 50, y, 50, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' }); }
-        else U.btn(ctx, x0 + w - 74, y, 74, 18, 'BUY 1  $' + price, () => { if (L.buy(m)) { B.sound('buy'); U.notify('Bought 1 ' + B.MATERIALS[m].short.toLowerCase(), UC.grn, m); } else B.sound('ui'); }, { on: d.money >= price, why: 'Need $' + price + ' (you have $' + d.money + ').' });
+        U.btn(ctx, x0 + w - 98, y, 44, 18, 'SELL 1', () => { const v = L.sell(m, 1); if (v) { B.sound('loot'); U.notify('Sold 1 ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } }, { on: n > 0, why: 'You have none to sell.' });
+        U.btn(ctx, x0 + w - 50, y, 50, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' });
         y += 26; });
     } else if (tab === 'contracts') {
       T(ctx, 'One active contract at a time. Finish it during a single hunt.', x0, y, UC.dim, { shadow: false }); y += 14; const list = L.contractList();
@@ -446,19 +446,26 @@
         y += 31; });
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
-      // the lab's field run is the drone expedition (007 stays in the tank): one card per level; the platformer stays reachable as a secondary button until it is removed
-      const done = (d.expedition || {}).cleared || {}, nice = n => n.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()), rx = x0 + 10;
-      B.EXPEDITION.levels.slice(1).forEach(LV => {
-        const open = !LV.needs || !!done[LV.needs];
-        U.inset(ctx, x0, y, w, 50, open ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 5, open ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 5, UC.grn, { align: 'right', shadow: false });
-        if (!open) { ctx.drawImage(U.icon('lock'), rx, y + 22); T(ctx, 'Needs the keycard from level ' + LV.needs + '.', rx + 18, y + 25, UC.mute, { shadow: false }); y += 52; return; }
-        Object.keys(LV.mix).map(k => B.EXPEDITION.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 18); U.tipAt(rx + i * 14, y + 18, 10, 10, m === 'money' ? 'Scrap, sold for money' : B.MATERIALS[m].name); });
-        T(ctx, 'Danger', rx + 70, y + 20, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 21, LV.danger, 5, UC.red);
-        T(ctx, 'Boss: ' + nice(B.EXPEDITION.boss[LV.boss].name), rx, y + 35, UC.dim, { shadow: false });
-        U.btn(ctx, x0 + w - 114, y + 22, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id }), { kind: 'primary' }); y += 52;
+      // the lab's field run is the drone expedition (007 stays in the tank): the drone bay on top, one card per level under it
+      const X = B.EXPEDITION, done = (d.expedition || {}).cleared || {}, nice = n => n.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()), rx = x0 + 10;
+      const price = c => '$' + c.money + ' + ' + c.scrap + ' scrap', short = c => 'Costs ' + price(c) + '. You have $' + d.money + ' and ' + L.scrap() + ' scrap.';
+      const dr = L.drone(), cur = X.drones[dr.tier], nx = L.nextDrone();
+      U.inset(ctx, x0, y, w, 33, '#161c16'); T(ctx, 'DRONE ' + cur.name, rx, y + 5, UC.amb);
+      T(ctx, 'Hull ' + cur.hull + '  Battery ' + cur.battery + '  Cargo ' + cur.cargo, rx, y + 19, UC.dim, { shadow: false });
+      ctx.drawImage(U.icon('scrap'), rx + 90, y + 4); T(ctx, String(L.scrap()), rx + 103, y + 5, UC.txt); U.tipAt(rx + 90, y + 4, 36, 10, 'Scrap: salvaged by the drone. It builds drone upgrades.');
+      if (nx) { U.btn(ctx, x0 + w - 84, y + 3, 80, 13, 'BUILD ' + nx.def.name, () => { if (L.buyDrone()) { B.sound('buy'); U.notify('Drone ' + nx.def.name + ' assembled', UC.grn, 'scrap'); } }, { on: !nx.why, why: nx.why ? nx.why + ' (' + price(nx.def.cost) + ')' : '' }); U.tipAt(x0 + w - 84, y + 3, 80, 13, nx.def.name + ': hull ' + nx.def.hull + ', battery ' + nx.def.battery + ', cargo ' + nx.def.cargo + '. Costs ' + price(nx.def.cost) + '.'); }
+      if (!dr.saw) { U.btn(ctx, x0 + w - 84, y + 18, 80, 13, 'BONE SAW', () => { if (L.buySaw()) { B.sound('buy'); U.notify('Bone saw fitted', UC.grn, 'scrap'); } }, { on: L.canPay(X.saw.cost), why: short(X.saw.cost) }); U.tipAt(x0 + w - 84, y + 18, 80, 13, 'Cuts the organs out of a boss. Costs ' + price(X.saw.cost) + '.'); }
+      else { ctx.drawImage(U.icon('check'), x0 + w - 78, y + 19); T(ctx, 'Bone saw', x0 + w - 64, y + 20, UC.grn, { shadow: false }); }
+      y += 35;
+      X.levels.slice(1).forEach(LV => {
+        const why = L.levelWhy(LV), home = L.bossHome(LV.id);
+        U.inset(ctx, x0, y, w, 45, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
+        if (why) { ctx.drawImage(U.icon('lock'), rx, y + 20); T(ctx, why, rx + 18, y + 23, UC.mute, { shadow: false }); y += 47; return; }
+        Object.keys(LV.mix).map(k => X.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 17); U.tipAt(rx + i * 14, y + 17, 10, 10, m === 'scrap' ? 'Scrap: builds drone upgrades' : B.MATERIALS[m].name); });
+        T(ctx, 'Danger', rx + 70, y + 19, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 20, LV.danger, 5, UC.red);
+        T(ctx, home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 32, home ? UC.dim : UC.mute, { shadow: false });
+        U.btn(ctx, x0 + w - 114, y + 20, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id }), { kind: 'primary' }); y += 47;
       });
-      U.btn(ctx, x0 + w - 100, y, 94, 14, 'OLD HUNT', () => g.startHunt()); U.tipAt(x0 + w - 100, y, 94, 14, 'The Feeding Grounds platformer, kept until the expeditions replace it.');
-      T(ctx, 'Cargo is kept only if you extract.', rx, y + 4, UC.mute, { shadow: false });
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
       slots.merged = 0; slots.forEach((e, idx) => {

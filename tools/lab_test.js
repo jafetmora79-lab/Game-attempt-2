@@ -5,13 +5,13 @@ window.BTK.Render = {}; window.BTK.Input = { label: x => x }; require('../data/c
 const B = window.BTK, L = B.Lab, C = B.LAB; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 B.Save.reset(); let d = B.Save.data;
 ok(d.stage === 1 && d.money === 0 && L.level() === 1 && L.hp() === 1, 'new game: Stage I, no money, lab level 1, full health');
-// introductory hunt yield (about what hunt_test collects) can evolve Stage I
-d.inv = { biomass: 7, bone: 2 }; ok(!L.evoStatus().ok, 'cannot evolve before feeding growth');
-ok(L.feed('biomass') === 1 && d.inv.biomass === 6, 'feeding consumes one material and adds its growth'); while ((d.inv.biomass || 0) > 0) L.feed('biomass');
-ok(L.lab().growth === 7 && L.evoStatus().items.find(i => i.label === 'GROWTH').need === 7, 'growth tracked toward the requirement');
-ok(L.evoStatus().items.filter(i => !i.ok).map(i => i.label).join() === 'GENETIC DEVELOPMENT', 'the introductory hunt yield (7 biomass + 2 bone) covers growth and catalyst; the first evolution also needs one genetic upgrade'); L.lab().invest = { 1: 1 };
+// two good expeditions' yield can evolve Stage I
+d.inv = { biomass: 12, bone: 3 }; ok(!L.evoStatus().ok, 'cannot evolve before feeding growth');
+ok(L.feed('biomass') === 1 && d.inv.biomass === 11, 'feeding consumes one material and adds its growth'); while ((d.inv.biomass || 0) > 0) L.feed('biomass');
+ok(L.lab().growth === 12 && L.evoStatus().items.find(i => i.label === 'GROWTH').need === 12, 'growth tracked toward the requirement');
+ok(L.evoStatus().items.filter(i => !i.ok).map(i => i.label).join() === 'GENETIC DEVELOPMENT', 'the introductory hunt yield (12 biomass + 3 bone) covers growth and catalyst; the first evolution also needs one genetic upgrade'); L.lab().invest = { 1: 1 };
 L.feed('bone'); ok(!L.evoStatus().ok, 'feeding a catalyst material can leave the evolution short (the panel shows have/need)');
-d.inv.bone = 2; ok(L.evoStatus().ok, 'evolution available with growth and catalyst');
+d.inv.bone = 3; ok(L.evoStatus().ok, 'evolution available with growth and catalyst');
 ok(L.evolve() && L.lab().growth >= 0, 'evolve consumes growth and materials'); L.applyEvolution(2); ok(d.stage === 2 && B.STAGES[d.stage].stageNo === 2, 'stage updated to II');
 // sequential gating: cannot skip forms, championship wins and lab level required
 L.lab().growth = 500; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; d.beaten = []; ok(!L.evoStatus().ok, 'Stage III needs the Leech beaten');
@@ -32,7 +32,7 @@ ok(!L.buyAdapt('tendril'), 'locked adaptation cannot be bought'); ok(L.adaptStat
 // medical never softlocks
 L.setHp(0.1); d.money = 0; ok(L.basicHeal() && L.hp() === C.medical.basicFloor, 'free basic recovery always works'); ok(!L.completeHeal(), 'complete recovery needs money'); d.money = 500; ok(L.completeHeal() && L.hp() === 1, 'paid complete recovery restores full health');
 // market: selling never loses to buying
-d.inv = { biomass: 4 }; d.money = 0; ok(L.sell('biomass', 2) === 10 && d.money === 10 && d.inv.biomass === 2, 'sell materials for money'); d.money = 100; ok(L.buy('muscle') && L.buyPrice('muscle') > B.MATERIALS.muscle.price, 'buying costs more than selling');
+d.inv = { biomass: 4 }; d.money = 0; ok(L.sell('biomass', 2) === 10 && d.money === 10 && d.inv.biomass === 2, 'sell materials for money'); ok(!L.buy && !L.buyPrice, 'the market sells nothing: materials only come from the floors');
 // contracts: accept, complete (claim list), claim once
 const c = L.contractList()[0]; ok(L.accept(c.id) && L.contractState(c) === 'active' && !L.accept(L.contractList()[1].id), 'one active contract at a time'); d.claim.push(c.id); d.contract = null; const m0 = d.money; ok(L.contractState(c) === 'ready' && L.claim(c.id) === c.bonus && d.money === m0 + c.bonus && L.claim(c.id) === 0, 'claim pays once');
 // championship: only the Leech is open

@@ -16,14 +16,14 @@ BTK.LAB = {
     tank2: { name: 'LARGE TANK', stages: [4, 5], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' },      // upgraded laboratory (assets/lab/lab_bg2.png, generated from the user's concept, see tools/build_lab_stage2.py)
     tank3: { name: 'GRAND TANK', stages: [6, 6], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' } },      // same painted tank: the widest Stage VI wings touch the glass edge
   growth: { biomass: 1, muscle: 3, bone: 2, neural: 4, rare: 8 },            // growth points per unit fed
-  buyMul: 2.2,                                                                // market buy price = sell price x this (so buying to resell never pays)
   // evolution from stage N to N+1: growth consumed, catalyst materials consumed, the unique championship opponent that must have been beaten (rematches never count)
   evolve: {
-    1: { growth: 7, mats: { bone: 2 }, invest: 1 },
-    2: { growth: 22, mats: { muscle: 3, neural: 2 }, beat: 'leech', invest: 2 },
-    3: { growth: 38, mats: { bone: 6, neural: 3 }, beat: 'butcher', invest: 3 },
-    4: { growth: 58, mats: { neural: 5, rare: 1 }, beat: 'vesper', invest: 3 },
-    5: { growth: 85, mats: { neural: 6, rare: 4 }, beat: 'ravager', invest: 4 } },
+    1: { growth: 12, mats: { bone: 3 }, invest: 1 },
+    2: { growth: 22, mats: { muscle: 4, bone: 3 }, beat: 'leech', invest: 2 },
+    3: { growth: 40, mats: { bone: 6, neural: 4 }, beat: 'butcher', invest: 3 },
+    4: { growth: 60, mats: { muscle: 5, neural: 7 }, beat: 'vesper', invest: 3 },
+    5: { growth: 80, mats: { neural: 5, rare: 4 }, beat: 'ravager', invest: 4 } },
+  adaptCap: [0, 1, 3, 6, 9, 13, 18],                                      // the most upgrade levels (all attributes together) a body of each stage can carry
   evolveTicks: 20,                                                           // per frame of the 13-frame transformation (13 x 20 = ~4.3 s)
   medical: { basicFloor: 0.6, completeCostPerStage: 12 },                    // basic recovery is free and raises health to this share; complete recovery costs this x stage
   // GENETIC ATTRIBUTES (the six permanent upgrades bought at the genetic analysis station with harvested materials and money). Each has three levels; val = effect per level, cost = price of each level.

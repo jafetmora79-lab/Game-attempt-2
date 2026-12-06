@@ -34,12 +34,14 @@
   // ------------------------------------------------------------------ starting and finishing
   /** start an expedition from the laboratory (or from the URL / dev room with a fixed seed). Nothing is saved until it ends. */
   G.startExpedition = function (o) {
-    o = o || {}; const level = X.levels[o.level] ? o.level : 1, run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies });
+    o = o || {}; const level = X.levels[o.level] ? o.level : 1, lab = B.Lab && this.S() ? B.Lab : null, dr = lab ? lab.drone() : { tier: 1, saw: true }, T1 = X.drones[dr.tier], home = !lab || lab.bossHome(level);
+    const run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies, robot: { hull: T1.hull, battery: T1.battery, cargo: T1.cargo }, saw: dr.saw, locks: true, cells: true, noBoss: !home });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
     run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
+    run.on('lock', e => { const k = run.lock; if (e === 'relay') this.expMsg('RELAY ' + run.relaysOn() + '/' + k.relays + ' ONLINE. THE NOISE CARRIES.', C.warn); else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
     loadArt(level); loadRobot(); MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
-    this.snapExpCam();
+    this.snapExpCam(); if (!home) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim);
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) ['hunting', 'moved', 'jumped', 'attacked'].forEach(k => B.Tutorial.mark(d, k)); }     // the platformer's movement lessons do not apply to the drone
   };
   G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
@@ -225,6 +227,7 @@
     { const b = run.boss; if (b && b.x > ox - 60 && b.x < ox + VW + 60 && b.y > oy - 60 && b.y < oy + VH + 60 && run.vis[Math.floor(b.y / T) * w.cols + Math.floor(b.x / T)]) list.push({ y: b.dead ? b.y - 30 : b.y, f: () => drawBoss(ctx, run, ox, oy, t) }); }
     /* walls are painted into the floor layer, so the ones with open ground behind them are painted again in the sorted pass: anything standing north of a wall is partly hidden by it */
     for (let ty = Math.max(1, y0); ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.WALL && w.tile[(ty - 1) * w.cols + tx] !== TL.WALL) list.push({ y: ty * T, f: () => ctx.drawImage(L.img, tx * T * LK, ty * T * LK, T * LK, T * LK, tx * T - ox, ty * T - oy, T, T) });
+    lockProps(ctx, run, ox, oy, t, tg, list);
     list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     drawPulse(ctx, run, ox, oy);
     // lighting: warm amber wall lamps, cyan monitors, purple glow from infestation, a little cyan around the robot's scanner; additive and local, the rest of the room is untouched
@@ -238,6 +241,20 @@
     for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(4,3,6,' + (0.1 - i * 0.02) + ')'; ctx.fillRect(0, i * 6, W, 6); ctx.fillRect(0, H - (i + 1) * 6, W, 6); ctx.fillRect(i * 6, 0, 6, H); ctx.fillRect(W - (i + 1) * 6, 0, 6, H); }
     padChip(ctx, run, ox, oy);
   };
+  /** the lair's blast doors, the power relays, battery cells and the hunter that carries the door code: all added to the depth-sorted pass */
+  function lockProps(ctx, run, ox, oy, t, tg, list) {
+    const w = run.world, seen = (x, y) => run.seen[Math.floor(y / T) * w.cols + Math.floor(x / T)], near = (x, y) => x > ox - 24 && x < ox + VW + 24 && y > oy - 30 && y < oy + VH + 30;
+    run.sealed.forEach(c => { const x = (c % w.cols) * T, y = ((c / w.cols) | 0) * T; if (!run.seen[c] || !near(x + 8, y + 8)) return; list.push({ y: y + T, f: () => { const sx = Math.round(x - ox), sy = Math.round(y - oy);
+      rect(ctx, '#0b0809', sx, sy - 5, T, T + 5); rect(ctx, '#3a3436', sx + 1, sy - 4, T - 2, T + 2); rect(ctx, '#262123', sx + 1, sy + 5, T - 2, 2);
+      for (let i = 0; i < 4; i++) rect(ctx, i % 2 ? '#14100f' : '#a8781c', sx + 1 + i * 3.5, sy + 8, 4, 4);
+      rect(ctx, (t >> 4) % 2 ? '#ff4a3a' : '#7a1c14', sx + 7, sy - 2, 2, 2); } }); });
+    run.relays.forEach(q => { if (!seen(q.x, q.y) || !near(q.x, q.y)) return; list.push({ y: q.y, f: () => { const x = Math.round(q.x - ox), y = Math.round(q.y - oy), lamp = q.on ? '#6fd08c' : (t >> 4) % 2 ? '#ff6a3a' : '#6a2414';
+      shadow(ctx, x, y + 1, 7, 2.5); rect(ctx, '#0b0809', x - 6, y - 15, 12, 16); rect(ctx, '#4a4038', x - 5, y - 14, 10, 14); rect(ctx, '#2a221e', x - 3, y - 8, 6, 6); rect(ctx, q.on ? '#d8c060' : '#5a4a20', x - 1, y - (q.on ? 8 : 5), 2, 3); rect(ctx, lamp, x - 2, y - 13, 4, 3); glow(ctx, x, y - 11, 12, q.on ? '110,220,140' : '255,100,60', tg && tg.ref === q ? 0.3 : 0.14); } }); });
+    run.cells.forEach(q => { if (q.taken || !seen(q.x, q.y) || !near(q.x, q.y)) return; list.push({ y: q.y, f: () => { const x = Math.round(q.x - ox), y = Math.round(q.y - oy);
+      shadow(ctx, x, y + 1, 5, 2); rect(ctx, '#0b0809', x - 4, y - 10, 8, 11); rect(ctx, '#5a6468', x - 3, y - 9, 6, 9); rect(ctx, '#6fe08c', x - 2, y - 7, 4, 5); rect(ctx, '#c8d0d4', x - 1, y - 11, 2, 2); glow(ctx, x, y - 5, 11, '110,230,140', tg && tg.ref === q ? 0.34 : 0.16); } }); });
+    const el = run.elite; if (el && !el.dead && !run.code && run.vis[Math.floor(el.y / T) * w.cols + Math.floor(el.x / T)] && near(el.x, el.y)) list.push({ y: el.y + 0.1, f: () => { const x = Math.round(el.x - ox), y = Math.round(el.y - oy) - 30 - ((t >> 4) % 2);
+      rect(ctx, '#0b0809', x - 4, y - 1, 8, 6); rect(ctx, '#ffd040', x - 3, y, 6, 4); rect(ctx, '#7a1c14', x - 2, y + 1, 4, 1); glow(ctx, x, el.y - oy - 8, 20, '255,170,40', 0.16); } });
+  }
   // ------------------------------------------------------------------ fog of war + minimap
   const FOGC = [3, 4, 8], FOGSEEN = 0.6; let fogStyles = null;
   /** unseen tiles are black, remembered tiles are dimmed, tiles in view are clear; the edge is feathered (bilinear over 4 px blocks) and eases in and out */
@@ -277,6 +294,8 @@
     run.nodes.forEach(n => { const tx = Math.floor(n.x / T), ty = Math.floor(n.y / T); if (!run.seen[ty * w.cols + tx] || n.depleted) return; const q = at(tx, ty); rect(ctx, X.resources[n.kind].col, q[0], q[1], S, S); });
     const pt = Math.floor(w.pad.x / T), pty = Math.floor(w.pad.y / T); if (run.seen[pty * w.cols + pt]) { const q = at(pt, pty), on = (t >> 4) % 2; rect(ctx, on ? '#ffffff' : '#5ae6e6', q[0] - 1, q[1] - 1, S + 2, S + 2); }
     { const b = run.boss; if (b && !b.dead && run.seen[Math.floor(b.hy / T) * w.cols + Math.floor(b.hx / T)]) { const q = at(Math.floor(b.x / T), Math.floor(b.y / T)); rect(ctx, (t >> 4) % 2 ? '#ff4a3a' : '#ffb0a0', q[0] - 2, q[1] - 2, S + 4, S + 4); } }
+    run.relays.forEach(k => { const tx = Math.floor(k.x / T), ty = Math.floor(k.y / T); if (!run.seen[ty * w.cols + tx]) return; const q = at(tx, ty); rect(ctx, k.on ? '#6fd08c' : '#ff8a3a', q[0] - 1, q[1] - 1, S + 2, S + 2); });
+    { const e = run.elite; if (e && !run.code && !e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)]) { const q = at(Math.floor(e.x / T), Math.floor(e.y / T)); rect(ctx, '#ffd040', q[0] - 1, q[1] - 1, S + 2, S + 2); } }
     const q = at(Math.floor(r.x / T), Math.floor(r.y / T)), pulse = (t >> 3) % 2; rect(ctx, 'rgba(90,230,230,' + (pulse ? 0.9 : 0.4) + ')', q[0] - 2, q[1] - 2, S + 4, S + 4); rect(ctx, '#ffffff', q[0], q[1], S, S);
   }
   /** guidance to the extraction pad when it is off screen: a small panel at the screen edge with a pad icon, a chevron pointing the way and the distance (hidden when the pad is in view) */
@@ -310,9 +329,14 @@
     { const hb = Object.keys(run.trophy); if (hb.length) { const s = 'BOSS HAUL: ' + hb.map(k => run.trophy[k] + ' ' + k.toUpperCase()).join('  '); R.text(ctx, s, 8, H - ph - 13, C.warn, { outline: true }); } }
     // the boss: name and the plates it still wears, while it is awake
     { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 128, x = Math.round(W / 2 - w / 2) - 12; R.panel(ctx, x, 3, w, 27); R.text(ctx, b.def.name, x + w / 2, 8, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 10 + i * 37, 20, 33, 4, i < b.plates ? 1 : 0, b.key === 'frostback' ? '#5ad0e8' : '#b8d4e0'); } }
+    // what still stands between the drone and the boss
+    { const k = run.lock, b = run.boss; let s = ''; if (k && !k.open) s = 'LAIR SEALED:' + (k.relays ? ' RELAYS ' + run.relaysOn() + '/' + k.relays : '') + (k.elite && !run.code ? (k.relays ? ',' : '') + ' TAKE THE CODE FROM THE MARKED HUNTER' : ''); else if (b && !b.dead && !run.saw) s = 'NO BONE SAW: NOTHING CAN BE CUT';
+      if (run.alarm) s = 'ALARM: GET TO THE PAD'; if (s) R.text(ctx, s, 8, 62, run.alarm ? C.bad : C.warn, { outline: true }); }
     // contextual prompt
     const on = run.onPad(), tg = run.findTarget(); let line = '', col = C.txt;
-    if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT ' + withArticle(X.levels[run.world.level].part); col = C.warn; }
+    if (tg && tg.type === 'boss' && !run.saw) { line = 'YOU NEED A BONE SAW (DRONE BAY)'; col = C.bad; }
+    else if (tg && (tg.type === 'relay' || tg.type === 'cell' || tg.type === 'code')) { line = 'HOLD [' + key('feed') + '] TO ' + { relay: 'START THE RELAY', cell: 'TAKE THE BATTERY CELL', code: 'TAKE THE DOOR CODE' }[tg.type]; col = C.warn; }
+    else if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT ' + withArticle(X.levels[run.world.level].part); col = C.warn; }
     else if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = 'HOLD [' + key('feed') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)'); col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: EXTRACT OR DROP NOTHING'; col = C.bad; } }
     else if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
     else if (run.boss && !run.boss.dead && (run.boss.state === 'windup' || run.boss.state === 'charge')) { line = 'GET OUT OF ITS WAY'; col = C.bad; }
@@ -374,9 +398,9 @@
     if (res.ok) {
       R.text(ctx, 'BANKED INTO THE LABORATORY', x + 12, cy, C.dim, { shadow: false }); cy += 12;
       if (!res.rows.length && !res.bossDown && !Object.keys(res.trophy || {}).length) { R.text(ctx, 'NOTHING WAS COLLECTED', x + 16, cy, '#7a6a58', { shadow: false }); cy += 12; }
-      res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'money' ? 'MONEY  +$' + q.n * X.resources.scrap.moneyPer : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 14, cy + 1, 6, 6); R.text(ctx, q.name, x + 24, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
+      res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'scrap' ? 'SCRAP (DRONE BAY)' : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 14, cy + 1, 6, 6); R.text(ctx, q.name, x + 24, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
       Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 14, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 24, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
-      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
+      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) + ' (NEEDS ' + X.drones[this.sum.level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
     } else {
       R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
       const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 14;

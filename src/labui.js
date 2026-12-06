@@ -88,7 +88,7 @@
   /** Stage I tank: the painted art contains an inner frame with a shelf (a "chamber inside the chamber"). This smooth cylinder-shaded liquid is laid over it, fading into the painted glass at every edge so no rectangle shows. Built once. */
   let LIQ = null;
   function liquid(ctx) {
-    const r = tankRect, w = r.w - 4, h = r.h + 2, ey = 5;
+    const r = tankRect, w = r.w + 14, h = r.h + 4, ey = 5;
     if (!LIQ) {
       LIQ = document.createElement('canvas'); LIQ.width = w; LIQ.height = h; const c = LIQ.getContext('2d'), cx = (w - 1) / 2;
       const top = x => Math.round(ey * Math.sqrt(Math.max(0, 1 - Math.pow((x - cx) / (cx + 1), 2)))), bot = x => h - ey + top(x);   // front edges of a round glass: both curve down at the middle
@@ -99,7 +99,7 @@
       c.restore();
       for (let x = 2; x < w - 2; x++) { c.fillStyle = 'rgba(170,235,130,0.55)'; c.fillRect(x, top(x), 1, 2); c.fillStyle = 'rgba(8,24,14,0.55)'; c.fillRect(x, bot(x) - 2, 1, 2); }    // meniscus light on top, dark line at the floor
     }
-    ctx.drawImage(LIQ, r.x + 2, r.y - 4);
+    ctx.drawImage(LIQ, r.x - 6, r.y - 8);
   }
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);

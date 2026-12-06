@@ -52,3 +52,11 @@ Robot (8-direction walk, harvest, hurt, pulse), scavenger and predator (move, fl
 - Walls: structural posts at every face end (doorway or side-wall joint, full tile height at side-wall joints); pipes follow the wall rim as one network (elbows at corners, end caps, couplings, brackets, wheel valves, leaks that feed infestation); fixtures are scaled to the 25 px panel and bolted on with a plate, shadow and conduit.
 - Floors: wear gathers near walls, props and pools; fewer rust / crack marks; overlays flip vertically as well as horizontally.
 - Infestation: wall-base growth spreads in connected runs from corner growths; tanks, drains, pipe leaks and damaged equipment are the other origins.
+
+## Level 1: Cold Storage (the lab's field run)
+- Terminal > HUNT > SEND THE DRONE. The platformer is kept as OLD HUNT until it is removed.
+- Yields biomass, muscle, bone and scrap (money). No neural samples: those belong to level 2 (not built).
+- Boss lair: a single-door room with four pillars. THE FROSTBACK charges; a charge into a wall or pillar stuns it; cut one plate per stun, three kills it. The pulse does nothing to it.
+- Haul is banked only on extraction. First kill: 1 rare sample, $150 and the level 2 keycard (`save.expedition.cleared[1]`), once only.
+- Boss, muscle and bone art are temporary (drawn in code).
+- Tests: `tools/expedition_boss_test.js`. Screenshots: `node tools/expedition_boss_shot.js 5 docs/expedition/art/level1`.

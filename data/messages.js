@@ -7,7 +7,7 @@
     { id: 'diag007', kind: 'DIAGNOSTIC', title: 'SPECIMEN 007 REPORT', col: '#9affc4', when: () => true,
       text: 'SPECIMEN 007. Commercial viability: rejected. Biological stability: unconfirmed. Disposal status: pending. Recorded cell activity does not match the original failure report.' },
     { id: 'firstHunt', kind: 'RESEARCH', title: 'FIELD SAMPLES ANALYSED', col: '#f5b53a', when: d => (d.extractions || 0) >= 1,
-      text: 'Material from the Feeding Grounds is compatible with the specimen. Biomass feeds growth. Muscle, bone and neural tissue shape what it can become.' },
+      text: 'The material the drone brought back is compatible with the specimen. Biomass feeds growth. Muscle, bone and neural tissue shape what it can become.' },
     { id: 'lab2', kind: 'LABORATORY', title: 'UPGRADE REQUIREMENTS MET', col: '#f5b53a', when: (d, L) => { const n = B.LAB.levels[L.level() + 1]; return !!n && L.afford(n.cost) && (d.extractions || 0) >= 1; },
       text: 'Funds and materials on hand satisfy the next laboratory upgrade. Open the upgrades station to install it.' },
     { id: 'evo2', kind: 'EVOLUTION', title: 'GENETIC ANALYSIS COMPLETE', col: '#ff9a5a', when: (d, L) => L.stage() >= 2,

@@ -288,11 +288,11 @@
   function objective() {
     const d = L.d(), ev = L.evoStatus(), inv = L.inv(), st = L.stage(), lab = L.lab();
     { const ti = B.Tutorial && B.Tutorial.info(d); if (ti && ti.obj) return { text: ti.obj, target: ti.target || null, tab: ti.tab }; if (B.Msgs && B.Msgs.unread(d) && d.msgs && d.msgs.invitePit && !d.msgs.invitePit.r) return { text: 'A championship invitation is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' }; }
-    if (!d.hunts) return { text: 'Use the computer terminal to enter the Feeding Grounds and hunt for materials.', target: 'terminal', tab: 'hunt' };
+    if (!d.hunts) return { text: 'Use the computer terminal to send the salvage drone into Cold Storage for materials.', target: 'terminal', tab: 'hunt' };
     if ((d.claim || []).length) return { text: 'A research contract is complete. Claim it at the terminal.', target: 'terminal', tab: 'contracts' };
     if (!ev.final && ev.ok) return { text: 'Everything is ready. Open the containment chamber and evolve.', target: 'chamber', tab: 'evolve' };
     if (!ev.final && ev.items.some(i => i.gene && !i.ok) && ev.items.filter(i => !i.ok).length === 1) return { text: 'Spend harvested materials at the genetic analyzer: the specimen needs more genetic development.', target: 'analyzer' };
-    if (st === 1) { const have = B.MAT_ORDER.some(m => (inv[m] || 0) > 0); if (have && !ev.final && lab.growth < ev.req.growth) return { text: 'Feed your materials to the specimen in the containment chamber.', target: 'chamber', tab: 'feed' }; return { text: 'Return to the Feeding Grounds for more materials. Extract safely.', target: 'terminal', tab: 'hunt' }; }
+    if (st === 1) { const have = B.MAT_ORDER.some(m => (inv[m] || 0) > 0); if (have && !ev.final && lab.growth < ev.req.growth) return { text: 'Feed your materials to the specimen in the containment chamber.', target: 'chamber', tab: 'feed' }; return { text: 'Send the drone back into Cold Storage for more materials. Extract safely.', target: 'terminal', tab: 'hunt' }; }
     const blk = L.blockedBy(); if (blk) return { text: 'Next milestone: defeat ' + nice(L.champ(blk.beat).name) + ', who is not built yet. Meanwhile hunt, upgrade the lab or rematch.', target: null };
     const nextFight = L.champEntries().find(e => e.available && !L.beaten(e.id) && L.stage() >= e.minStage); if (nextFight) return { text: 'Face ' + nice(nextFight.name) + ' in the championship at the terminal.', target: 'terminal', tab: 'champ' };
     return { text: 'Hunt for materials, install adaptations, or take on the championship.', target: null };
@@ -446,17 +446,16 @@
         y += 31; });
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
-      const hp = L.hp(), S1 = (B.SECTORS || [])[0], ac = L.activeContract();
-      U.inset(ctx, x0, y, w, 124, '#181410'); const im = U.lazy('assets/feeding/layer2_mid.png'); ctx.save(); ctx.beginPath(); ctx.rect(x0 + 3, y + 3, 150, 118); ctx.clip(); ctx.fillStyle = '#0c1a10'; ctx.fillRect(x0 + 3, y + 3, 150, 118); if (im) { const sx = Math.min(Math.max(0, im.width - 150), 420); ctx.drawImage(im, sx, 0, Math.min(im.width, 150), Math.min(im.height, 118), x0 + 3, y + 3, Math.min(im.width, 150), Math.min(im.height, 118)); } ctx.restore();
-      const rx = x0 + 162; T(ctx, 'SECTOR 01', rx, y + 6, UC.dim, { shadow: false }); T(ctx, 'The Feeding Grounds', rx, y + 17, UC.amb);
-      T(ctx, 'Recommended', rx, y + 33, UC.mute, { shadow: false }); T(ctx, 'Stage I and up', rx + 100, y + 33, UC.txt, { shadow: false }); T(ctx, 'Danger', rx, y + 45, UC.mute, { shadow: false }); U.pips(ctx, rx + 100, y + 46, 2, 5, UC.red);
-      T(ctx, 'Creatures', rx, y + 57, UC.mute, { shadow: false }); T(ctx, 'Crawler  Shellback  Skitter', rx, y + 67, UC.txt, { shadow: false }); T(ctx, 'Materials', rx, y + 79, UC.mute, { shadow: false }); B.MAT_ORDER.forEach((m, i) => { ctx.drawImage(U.icon(m), rx + 62 + i * 14, y + 77); U.tipAt(rx + 62 + i * 14, y + 77, 10, 10, matTip(m)); });
-      T(ctx, 'Contracts', rx, y + 91, UC.mute, { shadow: false }); T(ctx, ac ? ac.name.charAt(0) + ac.name.slice(1).toLowerCase() : 'None active', rx + 62, y + 91, ac ? UC.grn : UC.mute, { shadow: false });
-      U.btn(ctx, rx, y + 100, x0 + w - 6 - rx, 19, 'ENTER THE FEEDING GROUNDS', () => g.startHunt(), { kind: 'primary' }); y += 130;
-      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Sectors 02-04: sealed', x0 + 24, y + 5, UC.mute);
-      if (hp < 0.5) { T(ctx, 'Wounded: heal first', x0 + 24, y + 17, UC.red, { shadow: false }); } else T(ctx, 'Drainage, Cold Storage, Infestation.', x0 + 24, y + 17, UC.mute, { shadow: false });
-      // PROTOTYPE (branch prototype/topdown-expeditions): remote top-down expedition, independent of the specimen's health
-      if (g.startExpedition) { U.btn(ctx, x0 + w - 142, y + 6, 136, 18, 'REMOTE EXPEDITION (TEST)', () => g.startExpedition()); U.tipAt(x0 + w - 142, y + 6, 136, 18, 'PROTOTYPE: drive a salvage robot through contaminated rooms and extract the cargo into the lab.'); }
+      // the lab's field run is the drone expedition (007 stays in the tank); the platformer stays reachable as a secondary button until it is removed
+      const LV = B.EXPEDITION.levels[1], cleared = !!((d.expedition || {}).cleared || {})[1], rx = x0 + 10;
+      U.inset(ctx, x0, y, w, 124, '#12181c'); T(ctx, 'LEVEL 1', rx, y + 6, UC.dim, { shadow: false }); T(ctx, 'Cold Storage', rx, y + 17, UC.amb); T(ctx, cleared ? 'Cleared' : '007 stays safe. The drone goes.', x0 + w - 8, y + 6, cleared ? UC.grn : UC.mute, { align: 'right', shadow: false });
+      T(ctx, 'Materials', rx, y + 35, UC.mute, { shadow: false }); ['biomass', 'muscle', 'bone'].forEach((m, i) => { ctx.drawImage(U.icon(m), rx + 62 + i * 14, y + 33); U.tipAt(rx + 62 + i * 14, y + 33, 10, 10, B.MATERIALS[m].name); }); ctx.drawImage(U.icon('money'), rx + 106, y + 33);
+      T(ctx, 'Danger', rx, y + 48, UC.mute, { shadow: false }); U.pips(ctx, rx + 62, y + 49, 2, 5, UC.red);
+      T(ctx, 'Boss', rx, y + 61, UC.mute, { shadow: false }); T(ctx, B.EXPEDITION.boss[LV.boss].name.charAt(0) + B.EXPEDITION.boss[LV.boss].name.slice(1).toLowerCase(), rx + 62, y + 61, UC.txt, { shadow: false });
+      T(ctx, 'The map changes every run. Cargo is kept only if you extract.', rx, y + 78, UC.dim, { shadow: false });
+      U.btn(ctx, rx, y + 98, w - 20, 20, 'SEND THE DRONE', () => g.startExpedition(), { kind: 'primary' }); y += 130;
+      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Level 2: Incubation Wing', x0 + 24, y + 5, cleared ? UC.txt : UC.mute); T(ctx, cleared ? 'Keycard found. Not open yet.' : 'Needs the keycard from the Frostback.', x0 + 24, y + 17, cleared ? UC.grn : UC.mute, { shadow: false });
+      U.btn(ctx, x0 + w - 100, y + 6, 94, 18, 'OLD HUNT', () => g.startHunt()); U.tipAt(x0 + w - 100, y + 6, 94, 18, 'The Feeding Grounds platformer, kept until the expeditions replace it.');
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
       slots.merged = 0; slots.forEach((e, idx) => {

@@ -2,17 +2,15 @@
    Every tunable number of the top-down expedition lives here. All values are PROVISIONAL balancing numbers for the playtest, not design decisions.
    Units: pixels, ticks (60 per second) unless a name says seconds. Nothing in this file touches fighting, evolution or the save format.
 
-   Resource mapping (existing systems are reused, nothing new is added to the save):
-     biomass  -> B.MATERIALS.biomass (the lab's COMMON BIOMASS: feeding, evolution catalysts, market)
-     genetic  -> B.MATERIALS.neural  (NEURAL TISSUE: the lab's genetic-sample material, used by adaptations and evolution)
-     scrap    -> money               (there is no scrap material in the lab, so scrap is sold to the lab at once: $ per unit below) */
+   Resources map onto the lab's own materials (see `resources.lab`); scrap has no lab material, so it is sold at once ($ per unit below).
+   LEVELS: each level only yields its own materials, so repeating an early level can never pay for the later evolutions. */
 window.BTK = window.BTK || {};
 BTK.EXPEDITION = {
   tile: 16,                               // logical tile (collision / generator)
   zoom: 2,                                // the world is drawn at this integer zoom: 16 logical px = a 32 px art tile
   room: { w: 20, h: 13 },                 // tiles per room (320 x 208 px)
   grid: { w: 4, h: 3 },                   // rooms are placed on this grid
-  rooms: { min: 5, max: 8 },
+  rooms: { min: 6, max: 9 },
   doorWidth: 3,                           // tiles
   // room shapes (weights) and rooms inside rooms; fog of war radius
   shapes: { rect: 0.18, L: 0.2, cross: 0.12, octagon: 0.16, pillars: 0.14, cave: 0.2 },
@@ -36,8 +34,18 @@ BTK.EXPEDITION = {
   // collectible resources: weight = cargo units used by one unit, value = lab value shown on the HUD
   resources: {
     biomass: { name: 'BIOMASS', short: 'BIO', weight: 1, col: '#c8553a', lab: 'biomass', amount: [3, 5] },
-    genetic: { name: 'GENETIC SAMPLE', short: 'GEN', weight: 2, col: '#b070d0', lab: 'neural', amount: [1, 2] },
+    muscle: { name: 'MUSCLE TISSUE', short: 'MUS', weight: 2, col: '#d4607a', lab: 'muscle', amount: [1, 2] },
+    bone: { name: 'BONE', short: 'BONE', weight: 2, col: '#e0d4b0', lab: 'bone', amount: [1, 3] },
+    genetic: { name: 'GENETIC SAMPLE', short: 'GEN', weight: 2, col: '#b070d0', lab: 'neural', amount: [1, 2] },     // level 2 (not built yet)
     scrap: { name: 'SCRAP METAL', short: 'SCR', weight: 2, col: '#9aa4b0', lab: 'money', moneyPer: 14, amount: [1, 3] }
+  },
+  // level 1: what lies on the floor (weights), what the hidden chambers hold, and which boss waits at the far end
+  levels: [null, { id: 1, name: 'COLD STORAGE', mix: { biomass: 0.4, muscle: 0.24, bone: 0.2, scrap: 0.16 }, chamberMix: { muscle: 0.4, bone: 0.4, scrap: 0.2 }, boss: 'frostback' }],
+  /* THE FROSTBACK: the robot cannot hurt it head on. It lines up and charges; a charge that ends in a wall or pillar leaves it stunned, and the robot cuts one armour plate off (harvest key). Three plates kill it.
+     `plate` goes into the haul for every plate, `core` on the kill, `first` only the first time the level is ever cleared (with the keycard to the next level). */
+  boss: {
+    frostback: { name: 'THE FROSTBACK', plates: 3, size: 22, stalkSpeed: 0.55, windup: 48, chargeSpeed: 3.3, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12,
+      plate: { bone: 2, muscle: 1 }, core: { muscle: 3, bone: 2 }, first: { rare: 1, money: 150 } }
   },
   // hostile organisms
   scavenger: { speed: 0.55, flee: 1.35, fleeRange: 70, calmRange: 120, biomass: 2, stunMul: 1.4, size: 8 },
@@ -53,7 +61,8 @@ BTK.EXPEDITION = {
     standard: { nodes: [1, 2], predators: [0, 0], scavengers: [0, 2], pools: [0, 0], stamps: [4, 8] },
     hazard: { nodes: [2, 3], predators: [0, 0], scavengers: [0, 1], pools: [2, 4], stamps: [1, 3] },
     hostile: { nodes: [2, 3], predators: [1, 2], scavengers: [0, 1], pools: [0, 0], stamps: [2, 5] },
-    extraction: { nodes: [0, 1], predators: [0, 0], scavengers: [0, 1], pools: [0, 0], stamps: [2, 3] }
+    extraction: { nodes: [0, 1], predators: [0, 0], scavengers: [0, 1], pools: [0, 0], stamps: [2, 3] },
+    boss: { nodes: [0, 0], predators: [0, 0], scavengers: [0, 0], pools: [0, 0], stamps: [0, 0] }
   },
   // the rooms between entrance and extraction: required templates first, then weighted filler
   filler: { standard: 0.4, resource: 0.25, hazard: 0.15, hostile: 0.2 }

@@ -35,7 +35,7 @@ T.mark(d, 'extracted'); ok(T.cur(d) === 'treated', 'extraction completes collect
 T.mark(d, 'treated'); ok(T.cur(d) === 'fed', 'visiting the medical station leads to feeding (nothing is bought)');
 T.mark(d, 'fed'); T.mark(d, 'evolved'); ok(T.cur(d) === 'invited', 'feeding then evolving leaves only the invitation');
 ok(T.info(d).obj && T.info(d).target === 'terminal', 'the last step points at the terminal');
-T.mark(d, 'invited'); ok(T.active(d) && T.cur(d) === 'trained' && T.info(d).target === 'training', 'after the invitation, the dummy comes first');
+T.mark(d, 'invited'); ok(T.active(d) && T.cur(d) === 'trained' && T.info(d).target === 'terminal' && T.info(d).tab === 'train', 'after the invitation, the training worm comes first');
 T.mark(d, 'trained'); ok(T.cur(d) === 'briefed', 'then Mara briefs the first fight');
 T.mark(d, 'briefed'); ok(!T.active(d) && d.tut.done, 'tutorial ends when the first championship fight begins');
 let before = JSON.stringify(d.tut); T.mark(d, 'opened'); ok(JSON.stringify(d.tut) === before || !T.active(d), 'completed steps never come back');

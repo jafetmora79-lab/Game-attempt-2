@@ -29,7 +29,7 @@
       case 'invested': return { where: 'lab', obj: 'Strengthen the specimen. Open the genetic analyzer and buy an upgrade.', target: 'analyzer', text: 'MARA: "We cannot dictate exactly what it becomes. But we can influence its development. Strengthen the traits you believe will help it survive. Its biology will take care of the rest." Upgrades are permanent.' };
       case 'evolved': return { where: 'lab', obj: null };      // the regular objective already says what the next evolution needs
       case 'invited': return { where: 'lab', obj: 'A message is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' };
-      case 'trained': return { where: 'lab', obj: 'Practise on the training dummy, on the laboratory floor.', target: 'training', text: 'MARA: "Before it bleeds for money, let it hit something that cannot kill it." Click the dummy.' };
+      case 'trained': return { where: 'lab', obj: 'Practise on the training worm: computer terminal, TRAINING tab.', target: 'terminal', tab: 'train', text: 'MARA: "Before it bleeds for money, let it hit something that cannot kill it." Open TRAINING on the terminal.' };
       case 'briefed': return { where: 'lab', obj: 'Enter The Pit from the computer terminal.', target: 'terminal', tab: 'champ', text: 'MARA: "Your specimen is registered. The rules are simple: survive, win, get paid." A knockout means medical treatment before the next deployment; nothing else is taken from you.' };
     }
   };

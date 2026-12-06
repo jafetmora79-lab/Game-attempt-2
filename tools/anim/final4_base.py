@@ -3,7 +3,7 @@ usage: python tools/anim/final4_base.py bastion"""
 import sys, numpy as np
 from PIL import Image, ImageDraw
 CFG = {'bastion': dict(src='bastion_full.webp', scale=0.125, cell=(240, 150), feet=138), 'ravager': dict(src='ravager_full.webp', scale=0.125, cell=(240, 150), feet=138),
-       'myceliarch': dict(src='myceliarch_full.webp', scale=0.125, cell=(190, 150), feet=138), 'sovereign': dict(src='sovereign_full.webp', scale=0.1, cell=(160, 140), feet=130)}
+       'myceliarch': dict(src='myceliarch_full.webp', scale=0.125, cell=(190, 150), feet=138), 'sovereign': dict(src='sovereign_full.webp', scale=0.105, cell=(170, 150), feet=142)}
 def build(name, flip=True):
     c = CFG[name]; a = Image.open('assets/source/final4/' + c['src']).convert('RGBA')
     if flip: a = a.transpose(Image.FLIP_LEFT_RIGHT)

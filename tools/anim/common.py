@@ -16,6 +16,33 @@ def foot_target(wins, A, H, fx, fy, t, period):
 def rel(rig, name, *deg):
     """absolute FK angles = rest angles + per-segment offsets in degrees"""
     return [rig.ang0[name][i] + math.radians(d) for i, d in enumerate(deg)]
+def fill_cracks(im, maxw=2, passes=2):
+    """Repaint hairline cracks left between rotated rig parts: a transparent pixel with ink on BOTH sides within `maxw` px (horizontally or vertically) takes the colour of the nearer-darker neighbour. Wider gaps (real negative space) are never touched."""
+    W, H = im.size
+    for _ in range(passes):
+        px = im.load(); fills = []
+        for y in range(1, H - 1):
+            for x in range(1, W - 1):
+                if px[x, y][3]: continue
+                best = None
+                for dx, dy in ((1, 0), (0, 1)):
+                    for w in range(1, maxw + 1):
+                        a = [(x - dx * i, y - dy * i) for i in range(1, maxw + 1)]; b = [(x + dx * i, y + dy * i) for i in range(1, maxw + 1)]
+                        ca = next((px[p] for p in a[:maxw - w + 1] if 0 <= p[0] < W and 0 <= p[1] < H and px[p][3]), None); cb = next((px[p] for p in b[:w] if 0 <= p[0] < W and 0 <= p[1] < H and px[p][3]), None)
+                        if ca and cb: best = ca if sum(ca[:3]) <= sum(cb[:3]) else cb; break
+                    if best: break
+                if best: fills.append((x, y, best))
+        for x, y, c in fills: px[x, y] = (c[0], c[1], c[2], 255)
+    return im
+def drop_specks(im, minpx=36):
+    """remove small detached ink fragments (stray slivers left by a limb layer) - anything under `minpx` pixels that is not part of the main body"""
+    import numpy as np, scipy.ndimage as ndi
+    a = np.array(im); m = a[..., 3] > 0; lab, n = ndi.label(m, structure=np.ones((3, 3)))
+    if n < 2: return im
+    sizes = ndi.sum(m, lab, range(1, n + 1)); big = max(sizes)
+    for i, sz in enumerate(sizes, 1):
+        if sz < minpx and sz < big: a[lab == i] = 0
+    return Image.fromarray(a, 'RGBA')
 def clean(im, W, H):
     px = im.load(); o = im.copy(); po = o.load()
     for y in range(1, H - 1):
@@ -26,7 +53,7 @@ def export(tag, dirname, cell, anchor, rig, anims, base_painted_keep=True):
     """anims: {name: (n_frames, pose_fn)}; writes assets/sprites/<dirname>/<name>.png, keeps the painted sheet in assets/source/, writes the joint metadata and the rig layers."""
     W, H = cell; meta = {'cell': list(cell), 'anchor': list(anchor), 'anims': {}}
     for name, (n, fn) in anims.items():
-        frames = [clean(rig.render(fn(f)), W, H) for f in range(n)]; joints = [rig.joints(fn(f)) for f in range(n)]
+        frames = [drop_specks(fill_cracks(clean(rig.render(fn(f)), W, H), 3)) for f in range(n)]; joints = [rig.joints(fn(f)) for f in range(n)]
         sheet = Image.new('RGBA', (W * n, H), (0, 0, 0, 0))
         for i, fr in enumerate(frames): sheet.paste(fr, (i * W, 0))
         keep = f'assets/source/{tag}_{name}_painted.png'

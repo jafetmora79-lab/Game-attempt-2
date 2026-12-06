@@ -31,7 +31,7 @@ BTK.EXPEDITION = {
   },
   // battery use per SECOND (applied per tick / 60): the clock of the whole run (about 1 battery per second of driving)
   drain: { idle: 0.35, move: 0.65, harvest: 0.4 },
-  // THE DRONE comes in three builds (bought at the HUNT tab with money and scrap). Its battery number is also its seconds of steady driving.
+  // THE DRONE comes in three builds (bought at the EXPLORE tab with money and scrap). Its battery number is also its seconds of steady driving.
   drones: [null,
     { name: 'MK I', hull: 60, battery: 100, cargo: 10 },
     { name: 'MK II', hull: 100, battery: 150, cargo: 14, cost: { money: 300, scrap: 10 } },

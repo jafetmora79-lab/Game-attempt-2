@@ -7,7 +7,7 @@ const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k,
 ['data/creatures.js', 'data/forms.js', 'data/roster.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js', 'src/input.js', 'data/contracts.js', 'src/enemy.js', 'src/save.js', 'data/lab.js', 'src/lab.js', 'src/camera.js'].forEach(f => require('../' + f));
 const B = window.BTK; B.K = B.K || { W: 480, H: 270, WW: 960 }; const sounds = []; B.sound = n => sounds.push(n);
 B.Render = { img: {}, panel: noop, text: () => 0, textW: s => String(s).length * 6, tinted: noop, slice: noop }; B.Audio = new Proxy({ v: {} }, { get: (t, k) => k in t ? t[k] : noop }); B.Music = { play: noop, update: noop }; B.Arena = null; B.Tutorial = null;
-require('../src/main.js'); require('../data/expedition.js'); require('../src/expedition.js'); require('../src/expedition_decor.js'); require('../src/expedition_robot_fx.js'); require('../src/expedition_ui.js');
+require('../src/main.js'); require('../data/expedition.js'); require('../src/expedition.js'); require('../src/expedition_decor.js'); require('../src/expedition_robot_fx.js'); require('../src/expedition_intro.js'); require('../src/expedition_ui.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const In = B.Input, X = B.EXPEDITION, E = B.Expedition;
 const g = Object.create(B.Game.prototype); Object.assign(g, { state: 'lab', t: 0, hooks: {}, cam: new B.Camera(), fps: { dt: 0, avg: 16, worst: 0 }, opts: {}, muteSfx: false, paused: false, stepOnce: false, menuSel: 0 });
@@ -35,7 +35,7 @@ g.menuSel = 1; g.menuKey('ok'); ok(labCalls.length === 1 && g.state === 'lab', '
 // a failed run: abandon from the pause menu changes nothing in the lab
 const inv0 = JSON.stringify(B.Save.data.inv), money0 = B.Save.data.money; g.startExpedition({ seed: 8 }); tick(2); g.exp.cargo.biomass = 5; press('Escape'); tick(); In.menuQ.length = 0; g.menuSel = 2; g.menuKey('ok');
 ok(g.state === 'expsum' && !g.sum.res.ok && g.sum.reason === 'abandoned', 'abandon ends in the failure screen ' + g.state + ' ' + (g.sum && g.sum.reason) + ' ' + g.items().join()); ok(JSON.stringify(B.Save.data.inv) === inv0 && B.Save.data.money === money0, 'a failed expedition leaves inventory and money untouched'); err = null; try { for (let i = 0; i < 40; i++) { g.sum.t++; drawAll(); } } catch (e) { err = e; } ok(!err, 'the failure screen draws' + (err ? err.stack : ''));
-g.menuSel = 0; g.menuKey('ok'); ok(g.state === 'exped' && g.exp, 'ANOTHER EXPEDITION starts a fresh run');
+g.menuSel = 0; g.menuKey('ok'); ok(g.state === 'exped' && g.exp, 'ANOTHER EXPEDITION starts a fresh run'); ok(!!g.expIn, 'with its arrival intro'); g.expIn = null;
 // run out of battery on the real loop
 g.exp.robot.battery = 0.01; tick(30); ok(g.state === 'expsum' && g.sum.reason === 'battery', 'battery failure ends the expedition through the real loop');
 // losing focus pauses the expedition like every other mode: the shared pause() accepts the state
@@ -57,4 +57,11 @@ g.state = 'exped'; ok(g.musicFor('exped') === 'hunt' && g.musicFor('expsum') ===
     ok(bad === 0, 'no button is off-screen or overlapping on that tab (hp ' + hp + ')'); const btn = b.find(r => r.h === 20 && r.w === 106); ok(!!btn && btn.y + btn.h <= 240, 'the SEND THE DRONE button is inside the panel'); if (btn) { btn.fn(); } });
   ok(started === 2, 'clicking the button calls startExpedition');
 }
+// ---- the arrival intro: the world holds still while it plays, every part draws, and it can be skipped
+g.startExpedition({ level: 2, seed: 7, intro: true }); const at = { x: g.exp.robot.x, y: g.exp.robot.y, bat: g.exp.robot.battery };
+for (let i = 0; i < B.ExpIntro.LEN - 1; i++) { tick(); if (i % 6 === 0) drawAll(); }
+ok(g.expIn && g.exp.robot.battery === at.bat && g.exp.robot.x === at.x, 'the intro plays and the world holds still');
+tick(); ok(!g.expIn, 'the intro ends by itself'); tick(2); ok(g.exp.robot.battery < at.bat, 'then the run begins');
+g.startExpedition({ level: 1, seed: 7, intro: true }); tick(30); In.edge.add('KeyF'); tick(); ok(g.expIn.t >= B.ExpIntro.SHUT - 14, 'the harvest key skips to the doors');
+g.startExpedition({ level: 1, seed: 7 }); ok(!g.expIn, 'tools and tests start without an intro');
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

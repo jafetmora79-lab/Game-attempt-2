@@ -1,6 +1,6 @@
 """The three drones from the user's sheets (each 4 x 2 on magenta, read left to right = north, then clockwise) ->
-assets/expedition/robot.png (Mk I), robot_mk2.png, robot_mk3.png (8 rows x 5 frames) + data/expedition_robot.js, which also lists where each view's lights are
-(the lens, the blue cells and small lamps, the green sample tank) so the game can make them glow. Frame 0 stands still; frames 1-4 roll the track links only."""
+assets/expedition/robot.png (Mk I), robot_mk2.png, robot_mk3.png (8 rows x 7 frames) + data/expedition_robot.js, which also lists where each view's lights are
+(the lens, the blue cells and small lamps, the green sample tank) so the game can make them glow. Frame 0 stands still; frames 1-4 roll the track links only; frames 5 and 6 open and pinch the claw."""
 import json
 import numpy as np
 from PIL import Image
@@ -65,6 +65,33 @@ LIGHTS = {
 }
 
 
+# the claw on each built sheet, in canvas px (x0, y0, x1, y1), per view north-east .. north-west (north hides it).
+# Views south-east, south and south-west see its two jaws side by side; the others see them one above the other.
+CLAWS = {
+    'robot': [None, (53, 40, 64, 49), (50, 49, 62, 60), (44, 57, 59, 65), (29, 58, 45, 66), (13, 56, 29, 65), (12, 50, 22, 60), (7, 42, 17, 51)],
+    'robot_mk2': [None, (57, 37, 65, 49), (53, 47, 64, 58), (43, 54, 60, 66), (29, 56, 46, 66), (12, 54, 29, 66), (10, 48, 21, 59), (6, 41, 15, 50)],
+    'robot_mk3': [None, (57, 36, 67, 45), (50, 44, 63, 59), (43, 55, 61, 66), (28, 55, 44, 66), (11, 52, 28, 64), (8, 48, 20, 59), (4, 38, 13, 49)],
+}
+
+
+def pinch(im, box, side_by_side, d):
+    """move the claw's two jaws apart (d > 0) or together (d < 0); only the pixels inside the claw's box move"""
+    if not box: return im
+    x0, y0, x1, y1 = box
+    a = im if side_by_side else im.transpose(1, 0, 2)
+    if not side_by_side: x0, y0, x1, y1 = y0, x0, y1, x1
+    out = a.copy()
+    out[y0:y1 + 1, x0:x1 + 1] = 0
+    mid = (x0 + x1 + 1) // 2
+    for lo, hi, way in ((x0, mid, -1), (mid, x1 + 1, 1)):
+        for x in range(lo, hi):
+            to = x + way * d
+            if 0 <= to < out.shape[1]:
+                col = a[y0:y1 + 1, x]
+                out[y0:y1 + 1, to][col[:, 3] > 0] = col[col[:, 3] > 0]
+    return out if side_by_side else out.transpose(1, 0, 2)
+
+
 def lights(entry, f, origin, x0, y0):
     at = lambda x, y: [int(round((x - origin[0]) * f)) + x0, int(round((y - origin[1]) * f)) + y0]
     tank, lens, cells, lamps = entry
@@ -73,7 +100,7 @@ def lights(entry, f, origin, x0, y0):
 
 
 def build():
-    meta = {'w': W, 'h': H, 'ax': W // 2, 'ay': AY, 'frames': 5, 'dirs': {d: i for i, d in enumerate(DIRS)}, 'tiers': []}
+    meta = {'w': W, 'h': H, 'ax': W // 2, 'ay': AY, 'frames': 7, 'dirs': {d: i for i, d in enumerate(DIRS)}, 'tiers': []}
     for src, name, tall in TIERS:
         views, origins = cut(src)
         px = np.concatenate([v[:, :, :3][v[:, :, 3] > 0] for v in views])
@@ -81,7 +108,7 @@ def build():
         px = np.concatenate([px[::3]] + [lens] * 8)
         pal = Image.fromarray(px[None, :, :]).quantize(colors=96, method=Image.MEDIANCUT, dither=Image.NONE)
         f = tall / float(views[4].shape[0])
-        sheet = Image.new('RGBA', (W * 5, H * 8), (0, 0, 0, 0))
+        sheet = Image.new('RGBA', (W * 7, H * 8), (0, 0, 0, 0))
         info = []
         for row, view in enumerate(views):
             im = shrink(view, f, pal)
@@ -99,6 +126,8 @@ def build():
             for frame in range(5):
                 pic = canvas if frame == 0 else roll(canvas, DIRS[row] in ('east', 'west'), frame - 1)
                 sheet.paste(Image.fromarray(pic, 'RGBA'), (frame * W, row * H))
+            for frame, d in ((5, 1), (6, -2)):
+                sheet.paste(Image.fromarray(pinch(canvas, CLAWS[name][row], row in (3, 4, 5), d), 'RGBA'), (frame * W, row * H))
         sheet.save('assets/expedition/%s.png' % name, optimize=True)
         meta['tiers'].append({'img': name, 'views': info})
     with open('data/expedition_robot.js', 'w', newline='\n') as fh:

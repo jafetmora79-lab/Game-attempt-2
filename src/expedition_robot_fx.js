@@ -1,5 +1,5 @@
-/* The drone's moving parts, drawn over its sprite: its lights (lens shine, blue cells, lamps, sample tank), the tool arm it works with (sample probe, bone saw, data jack, grabber)
-   and the extraction beam. Coordinates are logical world px (the world is drawn at 2x, so 0.5 is one screen pixel). Everything is a function of the tick counter: no state, no random(). */
+/* The drone's moving parts, drawn over its sprite: its lights (lens shine, blue cells, lamps, sample tank), the pixel scan beam from its eye that it works with
+   (the claw's pinch is two extra frames of the sprite sheet) and the extraction beam. Coordinates are logical world px (the world is drawn at 2x, so 0.5 is one screen pixel). Everything is a function of the tick counter: no state, no random(). */
 (function () {
   const B = window.BTK, F = B.RobotFX = {};
   const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h); };
@@ -33,54 +33,49 @@
     }
   };
 
-  /** a jointed pixel line: dark outline, then the metal, then a highlight */
-  function strut(ctx, a, b) {
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2));
-    [['#0e090a', 3, 0], ['#8a6a34', 2, 0], ['#d8b060', 0.5, -0.5]].forEach(([c, w, up]) => { for (let i = 0; i <= n; i++) rect(ctx, c, a.x + (b.x - a.x) * i / n - w / 2, a.y + (b.y - a.y) * i / n - w / 2 + up, w, w); });
-  }
-  const joint = (ctx, p) => { rect(ctx, '#0e090a', p.x - 2, p.y - 2, 4, 4); rect(ctx, '#9aa4ae', p.x - 1, p.y - 1, 2, 2); };
-  const along = (pts, p) => { const L = []; let sum = 0; for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y); L.push(d); sum += d; } let q = p * sum; for (let i = 0; i < L.length; i++) { if (q <= L[i] || i === L.length - 1) { const k = L[i] ? Math.min(1, q / L[i]) : 0; return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * k, y: pts[i].y + (pts[i + 1].y - pts[i].y) * k }; } q -= L[i]; } return pts[0]; };
+  /** which beam a target calls for: the boss is cut (needs the saw), everything else is scanned */
+  F.toolFor = (target, saw) => !target ? null : target.type === 'boss' ? (saw ? 'cut' : null) : 'scan';
+  /** the scanned box per target type: width, height above the ground point */
+  F.BOX = { node: [20, 20], scavenger: [20, 18], boss: [46, 38], relay: [30, 36], cell: [18, 28], code: [22, 20] };
 
-  /** which tool a target calls for */
-  F.toolFor = (target, saw) => !target ? null : target.type === 'boss' ? (saw ? 'saw' : null) : target.type === 'relay' || target.type === 'code' ? 'jack' : target.type === 'cell' ? 'grab' : 'probe';
-
-  /** the arm reaching from the drone (mount) to what it works on (aim). ext 0..1 = how far it has unfolded, prog = the job's progress */
-  F.tool = function (ctx, kind, mount, aim, t, ext, prog, tank, col) {
-    const dx = aim.x - mount.x, dy = aim.y - mount.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-    const shake = kind === 'saw' ? (rnd(t, 1) - 0.5) * 1.5 : 0, jab = kind === 'probe' ? (t % 18 < 7 ? 2.5 : 0) : 0;
-    const tip = { x: mount.x + dx * ext + ux * jab + shake, y: mount.y + dy * ext + uy * jab + shake };
-    const elbow = { x: (mount.x + tip.x) / 2, y: (mount.y + tip.y) / 2 - 11 * ext - 1 };
-    strut(ctx, mount, elbow); strut(ctx, elbow, tip); joint(ctx, mount); joint(ctx, elbow);
-    if (kind === 'saw') {
-      const R = 5, spin = t * 0.9;
-      rect(ctx, '#0e090a', tip.x - 3.5, tip.y - 4.5, 7, 4); rect(ctx, '#a8781c', tip.x - 2.5, tip.y - 3.5, 5, 2.5);
-      ctx.fillStyle = '#0e090a'; ctx.beginPath(); ctx.arc(tip.x, tip.y, R + 0.8, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#b8c0c8'; ctx.beginPath(); ctx.arc(tip.x, tip.y, R, 0, 6.2832); ctx.fill(); ctx.fillStyle = '#6a7078'; ctx.beginPath(); ctx.arc(tip.x, tip.y, R * 0.55, 0, 6.2832); ctx.fill();
-      for (let i = 0; i < 8; i++) { const a = spin + i * 0.7854; rect(ctx, '#e8eef4', tip.x + Math.cos(a) * (R + 0.7) - 0.5, tip.y + Math.sin(a) * (R + 0.7) - 0.5, 1, 1); rect(ctx, i % 2 ? '#8a1014' : '#d8e0e8', tip.x + Math.cos(a) * R * 0.75 - 0.5, tip.y + Math.sin(a) * R * 0.75 - 0.5, 1, 1); }
-      rect(ctx, '#2a2428', tip.x - 1, tip.y - 1, 2, 2);
-      if (ext >= 1) {
-        for (let i = 0; i < 12; i++) { const p = ((t + i * 3) % 12) / 12, a = Math.atan2(uy, ux) + 3.1416 + (rnd(i, (t + i * 3) / 12) - 0.5) * 2.6, s = 6 + rnd(i, 9) * 13; rect(ctx, p < 0.35 ? '#fff3c0' : p < 0.7 ? '#ffb030' : '#c04010', tip.x + ux * R + Math.cos(a) * s * p, tip.y + uy * R + Math.sin(a) * s * p + 7 * p * p, p < 0.5 ? 1 : 0.5, p < 0.5 ? 1 : 0.5); }
-        for (let i = 0; i < 10; i++) { const p = ((t + i * 5) % 22) / 22, a = rnd(i, 21) * 6.2832, s = 5 + rnd(i, 22) * 12; rect(ctx, i % 3 ? '#8a0e14' : '#c01c20', tip.x + ux * R + Math.cos(a) * s * p, tip.y + uy * R + Math.sin(a) * s * p * 0.6 - 9 * p + 16 * p * p, 1, 1); }
-        glow(ctx, tip.x + ux * R, tip.y + uy * R, 9, '255,170,60', 0.28 + 0.2 * rnd(t, 2));
+  /** the work beam: a dithered cone of square pixels from the eye, a scan line sweeping the thing, corner brackets, and what it takes flying back as pixels.
+      eye and foot are logical px; box = [w, h]; ext 0..1 = how far the beam has reached; prog = the job's progress; col = colour of what is extracted */
+  F.scan = function (ctx, kind, eye, foot, box, t, ext, prog, col) {
+    const cut = kind === 'cut', rgb = cut ? '255,70,50' : '80,235,255', w = box[0], h = box[1], tx = foot.x, ty = foot.y - h / 2;
+    const dx = tx - eye.x, dy = ty - eye.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, reach = Math.max(0, d - Math.min(w, h) * 0.2), wide = Math.min(w, h) * 0.45;
+    const px = (c, x, y, sw, sh) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), sw || 1, sh || 1); };
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let s = 2; s <= reach * ext; s++) {                    // the cone, one pixel column at a time
+      const half = 0.6 + wide * s / (reach || 1), cx = eye.x + ux * s, cy = eye.y + uy * s, band = ((s - t * 0.8) % 7 + 7) % 7 < 1.5;
+      for (let k = -Math.round(half); k <= Math.round(half); k++) {
+        const x = Math.round(cx - uy * k), y = Math.round(cy + ux * k), edge = Math.abs(k) >= Math.round(half);
+        if (!edge && !band && ((x + y + (t >> 2)) & 1)) continue;
+        px('rgba(' + rgb + ',' + (edge ? 0.55 : band ? 0.34 : 0.16) + ')', x, y);
       }
-    } else if (kind === 'probe') {
-      const bx = tip.x - ux * 5, by = tip.y - uy * 5;
-      strut(ctx, { x: bx, y: by }, tip);
-      rect(ctx, '#0e090a', bx - 2.5, by - 3.5, 5, 7); rect(ctx, '#7ac8c0', bx - 1.5, by - 2.5, 3, 5); rect(ctx, col || '#b02830', bx - 1.5, by + 2.5 - 5 * prog, 3, 5 * prog); rect(ctx, '#e8ffff', bx - 1.5, by - 2.5, 0.5, 4);
-      for (let i = 0; i < 5; i++) { const n = i / 5, p = { x: tip.x + ux * i * 0.7, y: tip.y + uy * i * 0.7 }; rect(ctx, n < 0.8 ? '#e8eef4' : '#8a929a', p.x - 0.25, p.y - 0.25, 0.75, 0.75); }
-      if (ext >= 1) {
-        const path = [tip, elbow, mount, tank || mount];
-        for (let i = 0; i < 4; i++) { const p = along(path, ((t / 40) + i / 4) % 1); glow(ctx, p.x, p.y, 2.5, '140,255,140', 0.4); rect(ctx, col || '#9aff9a', p.x - 0.5, p.y - 0.5, 1.5, 1.5); }
-        if (t % 18 < 7) for (let i = 0; i < 4; i++) rect(ctx, '#a81820', tip.x + (rnd(i, t >> 2) - 0.5) * 9, tip.y + (rnd(i + 9, t >> 2) - 0.5) * 6, 1, 1);
-      }
-    } else if (kind === 'jack') {
-      rect(ctx, '#0e090a', tip.x - 2.5, tip.y - 2.5, 5, 5); rect(ctx, '#5a6a70', tip.x - 1.5, tip.y - 1.5, 3, 3); rect(ctx, (t >> 2) % 2 ? '#d8ffff' : '#40c8e0', tip.x - 0.5, tip.y - 0.5, 1, 1);
-      if (ext >= 1) { const path = [mount, elbow, tip]; for (let i = 0; i < 3; i++) { const p = along(path, ((t / 24) + i / 3) % 1); glow(ctx, p.x, p.y, 3, '80,230,255', 0.55); rect(ctx, '#e0ffff', p.x - 0.5, p.y - 0.5, 1, 1); }
-        for (let i = 0; i < 4; i++) rect(ctx, '#c0f8ff', tip.x + (rnd(i, t >> 2) - 0.5) * 10, tip.y + (rnd(i + 5, t >> 2) - 0.5) * 10, 0.5, 0.5); }
-    } else {                                                   // grab: two fingers closing on the thing
-      const open = 3.5 * (1 - prog), px = -uy, py = ux;
-      [1, -1].forEach(s => { const a = { x: tip.x + px * s * (1.5 + open), y: tip.y + py * s * (1.5 + open) }; strut(ctx, tip, a); strut(ctx, a, { x: a.x + ux * 3, y: a.y + uy * 3 }); });
-      joint(ctx, tip);
     }
+    if (ext >= 1) {
+      const x0 = Math.round(foot.x - w / 2), y0 = Math.round(foot.y - h), sweep = Math.round((0.5 - 0.5 * Math.cos(t / 8)) * (h - 1)), up = Math.sin(t / 8) > 0 ? -1 : 1;
+      px('rgba(' + rgb + ',0.95)', x0, y0 + sweep, w, 1); px('rgba(255,255,255,0.9)', x0 + ((t * 2) % w), y0 + sweep, 2, 1);
+      for (let i = 1; i <= 3; i++) { const yy = y0 + sweep + up * i; if (yy >= y0 && yy < y0 + h) for (let x = x0 + (i & 1); x < x0 + w; x += 1 + i) px('rgba(' + rgb + ',' + (0.4 - i * 0.1) + ')', x, yy); }
+      const in_ = (t >> 3) % 2;                                    // brackets that breathe in and out by one pixel
+      [[x0 - 2 + in_, y0 - 2 + in_, 1, 1], [x0 + w + 1 - in_, y0 - 2 + in_, -1, 1], [x0 - 2 + in_, y0 + h + 1 - in_, 1, -1], [x0 + w + 1 - in_, y0 + h + 1 - in_, -1, -1]].forEach(([x, y, a, b]) => { px('rgba(' + rgb + ',0.95)', a > 0 ? x : x - 3, y, 4, 1); px('rgba(' + rgb + ',0.95)', x, b > 0 ? y : y - 3, 1, 4); });
+    }
+    ctx.restore();
+    if (ext < 1) return;
+    const n = 5 + Math.round(11 * Math.min(1, prog)), c = col || (cut ? '#c01c20' : '#bff8ff');
+    for (let i = 0; i < n; i++) {                               // extracted pixels: they lift off the thing and stream back into the eye
+      const clock = t * (0.018 + rnd(i, 4) * 0.012) + rnd(i, 7), p = clock % 1, lap = clock | 0, e = p * p;
+      const sx = foot.x + (rnd(i, lap) - 0.5) * w * 0.8, sy = foot.y - rnd(i + 31, lap) * h * 0.9, arc = Math.sin(p * 3.1416) * (rnd(i, 11) - 0.5) * 12;
+      const x = sx + (eye.x - sx) * e - uy * arc, y = sy + (eye.y - sy) * e + ux * arc, big = p < 0.6 ? 2 : 1;
+      px('rgba(5,3,5,0.6)', x + 1, y + 1, big, big); px(c, x, y, big, big);
+    }
+    if (cut) {                                                  // the cutting point: sparks and blood
+      const hx = foot.x - ux * w * 0.28, hy = foot.y - h / 2 - uy * h * 0.28 + Math.sin(t / 5) * h * 0.2;
+      for (let i = 0; i < 12; i++) { const p = ((t + i * 3) % 12) / 12, a = Math.atan2(uy, ux) + 3.1416 + (rnd(i, (t + i * 3) / 12) - 0.5) * 2.6, s = 6 + rnd(i, 9) * 13; px(p < 0.35 ? '#fff3c0' : p < 0.7 ? '#ffb030' : '#c04010', hx + Math.cos(a) * s * p, hy + Math.sin(a) * s * p + 7 * p * p, 1, 1); }
+      for (let i = 0; i < 10; i++) { const p = ((t + i * 5) % 22) / 22, a = rnd(i, 21) * 6.2832, s = 5 + rnd(i, 22) * 12; px(i % 3 ? '#8a0e14' : '#c01c20', hx + Math.cos(a) * s * p, hy + Math.sin(a) * s * p * 0.6 - 9 * p + 16 * p * p, 1, 1); }
+      glow(ctx, hx, hy, 9, '255,150,60', 0.3 + 0.2 * rnd(t, 2));
+    }
+    glow(ctx, eye.x, eye.y, 6 + Math.sin(t / 3), rgb, 0.45); px('#ffffff', eye.x - 1, eye.y - 1, 2, 2);
   };
 
   /** the extraction beam around the drone. k = how charged it is (0..1) */

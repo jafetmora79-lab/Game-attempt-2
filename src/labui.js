@@ -268,7 +268,7 @@
   const cap = s => cap1(String(s));
   const sentence = s => { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
   const NAMES = { biomass: 'Common biomass', muscle: 'Muscle tissue', bone: 'Bone fragments', neural: 'Neural tissue', rare: 'Rare organic sample' };
-  const matTip = m => { const M = B.MATERIALS[m], from = Object.keys(B.DROPS || {}).filter(e => B.DROPS[e].some(d => d[0] === m)).map(e => B.enemyDefs[e].name.toLowerCase()); return M.name + ': ' + (from.length ? 'dropped by ' + from.join(' and ') + '. ' : 'found in the Feeding Grounds. ') + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
+  const matTip = m => { const M = B.MATERIALS[m], from = B.EXPEDITION.levels.slice(1).filter(l => Object.keys(l.mix).some(k => B.EXPEDITION.resources[k].lab === m)).map(l => l.id); return M.name + ': found by the drone in level ' + from.join(' and ') + '. ' + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
   const STAT_TIP = { health: 'Health: damage the specimen can take before it is knocked out.', strength: 'Strength: damage of its basic attack.', armor: 'Armor: share of incoming damage that is blocked.', agility: 'Agility: how fast it moves.', growth: 'Growth: fed materials become growth. Fill the bar to evolve.' };
   const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Upgrades are permanent and shape how it evolves.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, hunt or fight.' };
   const TITLES = { chamber: 'CONTAINMENT CHAMBER', analyzer: 'GENETIC ANALYZER', medical: 'MEDICAL STATION', lab: 'LABORATORY UPGRADES', terminal: 'COMPUTER TERMINAL', menu: 'LABORATORY' };
@@ -450,16 +450,15 @@
       const done = (d.expedition || {}).cleared || {}, nice = n => n.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()), rx = x0 + 10;
       B.EXPEDITION.levels.slice(1).forEach(LV => {
         const open = !LV.needs || !!done[LV.needs];
-        U.inset(ctx, x0, y, w, 66, open ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 5, open ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 5, UC.grn, { align: 'right', shadow: false });
-        if (!open) { ctx.drawImage(U.icon('lock'), rx, y + 24); T(ctx, 'Needs the keycard from level ' + LV.needs + '.', rx + 18, y + 27, UC.mute, { shadow: false }); y += 69; return; }
-        const mats = Object.keys(LV.mix).map(k => B.EXPEDITION.resources[k].lab);
-        mats.forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 18); U.tipAt(rx + i * 14, y + 18, 10, 10, m === 'money' ? 'Scrap, sold for money' : B.MATERIALS[m].name); });
+        U.inset(ctx, x0, y, w, 50, open ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 5, open ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 5, UC.grn, { align: 'right', shadow: false });
+        if (!open) { ctx.drawImage(U.icon('lock'), rx, y + 22); T(ctx, 'Needs the keycard from level ' + LV.needs + '.', rx + 18, y + 25, UC.mute, { shadow: false }); y += 52; return; }
+        Object.keys(LV.mix).map(k => B.EXPEDITION.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 18); U.tipAt(rx + i * 14, y + 18, 10, 10, m === 'money' ? 'Scrap, sold for money' : B.MATERIALS[m].name); });
         T(ctx, 'Danger', rx + 70, y + 20, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 21, LV.danger, 5, UC.red);
-        T(ctx, 'Boss: ' + nice(B.EXPEDITION.boss[LV.boss].name), rx, y + 32, UC.dim, { shadow: false });
-        U.btn(ctx, rx, y + 43, w - 20, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id }), { kind: 'primary' }); y += 69;
+        T(ctx, 'Boss: ' + nice(B.EXPEDITION.boss[LV.boss].name), rx, y + 35, UC.dim, { shadow: false });
+        U.btn(ctx, x0 + w - 114, y + 22, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id }), { kind: 'primary' }); y += 52;
       });
-      U.btn(ctx, x0 + w - 100, y + 2, 94, 16, 'OLD HUNT', () => g.startHunt()); U.tipAt(x0 + w - 100, y + 2, 94, 16, 'The Feeding Grounds platformer, kept until the expeditions replace it.');
-      T(ctx, 'Cargo is kept only if you extract.', rx, y + 6, UC.mute, { shadow: false });
+      U.btn(ctx, x0 + w - 100, y, 94, 14, 'OLD HUNT', () => g.startHunt()); U.tipAt(x0 + w - 100, y, 94, 14, 'The Feeding Grounds platformer, kept until the expeditions replace it.');
+      T(ctx, 'Cargo is kept only if you extract.', rx, y + 4, UC.mute, { shadow: false });
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
       slots.merged = 0; slots.forEach((e, idx) => {

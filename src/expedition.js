@@ -157,7 +157,7 @@
   class Expedition {
     constructor(o) {
       o = o || {}; this.seed = (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0; this.world = generate(this.seed, o.level); this.rng = rngOf(this.seed ^ 0x5bd1e995);
-      const S = X.robot, w = this.world; this.S = Object.assign({}, S, o.robot || {}); this.on_ = {}; this.frame = 0; this.status = 'run'; this.reason = ''; this.settled = false;
+      const S = X.robot, w = this.world; this.S = Object.assign({}, S, o.robot || {}); this.P = Object.assign({}, X.predator, X.levels[w.level].predator); /* a level can sharpen its predators */ this.on_ = {}; this.frame = 0; this.status = 'run'; this.reason = ''; this.settled = false;
       this.robot = { x: w.spawn.x, y: w.spawn.y, vx: 0, vy: 0, hull: this.S.hull, battery: this.S.battery, pulseCd: 0, hurt: 0, face: 0, moving: false };
       this.cargo = {}; Object.keys(X.resources).forEach(k => { this.cargo[k] = 0; }); this.trophy = {}; this.eggs = []; this.bossDown = false; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0 };
       this.seen = new Uint8Array(w.cols * w.rows); this.vis = new Uint8Array(w.cols * w.rows); this.seenVer = 0; this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
@@ -287,7 +287,7 @@
       const rm = this.roomAt(r.x, r.y); if (rm) this.visited[rm.id] = 1;
       { const vt = Math.floor(r.x / T) + Math.floor(r.y / T) * this.world.cols; if (vt !== this.visTile || this.frame % 10 === 0) { this.visTile = vt; this.updateVision(); } }
       // battery
-      const D = X.drain; r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) / 60);
+      const D = X.drain; r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) * (X.levels[this.world.level].drain || 1) / 60);
       if (inp.pulse) this.firePulse();
       this.stepHarvest(inp); this.stepExtract(inp);
       this.enemies.forEach(e => { if (!e.dead) this.stepEnemy(e); }); this.stepBoss(); this.stepEggs();
@@ -330,7 +330,7 @@
     }
     // ---- hostile organisms
     stepEnemy(e) {
-      const r = this.robot, P = X.predator, Sc = X.scavenger, size = (e.kind === 'predator' ? P.size : Sc.size) / 2; e.t++;
+      const r = this.robot, P = this.P, Sc = X.scavenger, size = (e.kind === 'predator' ? P.size : Sc.size) / 2; e.t++;
       if (e.cd > 0) e.cd--; if (e.calm > 0) e.calm--;
       if (Math.abs(e.kx) + Math.abs(e.ky) > 0.05) { this.slide(e, e.kx, e.ky, size); e.kx *= 0.84; e.ky *= 0.84; }
       if (e.stun > 0) { e.stun--; e.state = 'stunned'; if (e.stun === 0) e.state = e.kind === 'predator' ? (dist(e, r) < P.detect ? 'chase' : 'return') : 'wander'; return; }

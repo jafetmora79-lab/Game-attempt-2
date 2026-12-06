@@ -8,7 +8,7 @@
   const ZOOM = X.zoom || 2, VW = W / ZOOM, VH = H / ZOOM;
   /* expedition art atlas (assets/expedition/atlas.png, rectangles in data/expedition_art.js). Everything falls back to the rectangle placeholders until it is loaded. */
   /* one art set per level: the same names and (except for level 2's neural node) the same rectangles, so only the images change */
-  const SETS = [null, { atlas: 'atlas', kit: 'wallkit4', r: B.EXPEDITION_ART || {} }, { atlas: 'atlas_l2', kit: 'wallkit4_l2', r: B.EXPEDITION_ART_L2 || B.EXPEDITION_ART || {} }].map(s => s && { art: { im: null, ok: false, r: s.r, rects: s.r, file: s.atlas }, kit: { im: null, ok: false, file: s.kit } });
+  const SETS = [null, { atlas: 'atlas', kit: 'wallkit4', r: B.EXPEDITION_ART || {} }, { atlas: 'atlas_l2', kit: 'wallkit4_l2', r: B.EXPEDITION_ART_L2 || B.EXPEDITION_ART || {} }, { atlas: 'atlas_l3', kit: 'wallkit4_l3', r: B.EXPEDITION_ART || {} }].map(s => s && { art: { im: null, ok: false, r: s.r, rects: s.r, file: s.atlas }, kit: { im: null, ok: false, file: s.kit } });
   let ART = SETS[1].art, KIT = SETS[1].kit;
   function loadImg(o) { if (o.im || typeof Image === 'undefined') return; const i = o.im = new Image(); i.onload = () => { o.ok = true; }; i.src = 'assets/expedition/' + o.file + '.png?v=' + (B.VERSION || 1); if (i.complete && i.width) o.ok = true; }
   function loadArt(level) { const s = SETS[level] || SETS[1]; ART = s.art; KIT = s.kit; if (!Object.keys(ART.r).length) return; loadImg(KIT); loadImg(ART); }
@@ -103,7 +103,8 @@
   /* muscle and bone nodes are drawn from small pixel maps (no atlas art needed): [full, depleted] */
   const PIX = { muscle: [['....kkkk....', '..kkPPPPkk..', '.kPPpPPPpPk.', 'kPPpPPPpPPPk', 'kPpPPPpPPpPk', 'kdPPPpPPpPdk', '.kddPPPPddk.', '..kkddddkk..', '....kkkk....'], ['............', '............', '............', '...kk..kk...', '..kddkkddk..', '.kdddddddk..', '..kddddddk..', '...kkkkkk...', '............']],
     bone: [['.kk.....kk..', 'kWWk...kWWk.', 'kWWWkkkWWk..', '.kkWWWWWkk..', '...kWWWk....', '.kkWWWWWkk..', 'kWWwkkkWWWk.', 'kWwk...kWWk.', '.kk.....kk..'], ['............', '............', '............', '............', '...k...kk...', '..kwk.kwwk..', '.kwwwkwwk...', '..kk.kkk....', '............']] };
-  const PCOL = { k: '#1c0c10', P: '#d4607a', p: '#f09aa8', d: '#8a3446', W: '#e8dcb8', w: '#a89a7a' };
+  PIX.sample = [['....kkkk....', '...kYYYYk...', '..kYyyYYYk..', '..kYyYYYYk..', '..kYYYYOYk..', '..kOYYOOk...', '..kkOOOkk...', '.kmmmmmmmk..', '.kkkkkkkkk..'], ['............', '............', '............', '............', '............', '....k..k....', '..kkOkkOkk..', '.kmmmmmmmk..', '.kkkkkkkkk..']];
+  const PCOL = { Y: '#f0d060', y: '#fff2b0', O: '#b08a20', m: '#6a6e7c', k: '#1c0c10', P: '#d4607a', p: '#f09aa8', d: '#8a3446', W: '#e8dcb8', w: '#a89a7a' };
   function pix(ctx, rows, cx, by) { const x = Math.round((cx - rows[0].length / 2) * ZOOM) / ZOOM, y = Math.round((by - rows.length) * ZOOM) / ZOOM; rows.forEach((s, j) => { for (let i = 0; i < s.length; i++) if (s[i] !== '.') { ctx.fillStyle = PCOL[s[i]]; ctx.fillRect(x + i, y + j, 1, 1); } }); }
   function drawNode(ctx, n, ox, oy, t, near) {
     const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col; if (!ART.ok) return;
@@ -131,7 +132,8 @@
   }
   /* temporary code-drawn bosses: one body, two skins */
   const SKIN = { frostback: { leg: '#142028', claw: '#8fb0c4', line: '#101a22', body: '#496c84', lit: '#5f89a4', dead: '#3a4650', dead2: '#46525c', plateLine: '#16242e', plate: '#b8d4e0', shine: '#eef8ff', head: '#54788e', fang: '#e8e0c8', pw: 6, ph: 5 },
-    broodmother: { leg: '#2a0a10', claw: '#c05a5a', line: '#220a0e', body: '#7a2a34', lit: '#9c3e44', dead: '#4a2a2e', dead2: '#573438', plateLine: '#3a1418', plate: '#d8a8a0', shine: '#f4d8cc', head: '#8c3440', fang: '#e8d890', pw: 6, ph: 6 } };
+    broodmother: { leg: '#2a0a10', claw: '#c05a5a', line: '#220a0e', body: '#7a2a34', lit: '#9c3e44', dead: '#4a2a2e', dead2: '#573438', plateLine: '#3a1418', plate: '#d8a8a0', shine: '#f4d8cc', head: '#8c3440', fang: '#e8d890', pw: 6, ph: 6 },
+    warden: { leg: '#0c0c14', claw: '#a8863a', line: '#08080e', body: '#2c2e44', lit: '#3e415e', dead: '#24252f', dead2: '#2e2f3a', plateLine: '#3a2c0c', plate: '#d8b04a', shine: '#fff0b8', head: '#343652', fang: '#f0d060', pw: 6, ph: 5 } };
   /** THE FROSTBACK, drawn in code (temporary art): a frost-rimed bulk with one armour plate per plate still on it, head toward where it is looking, a red lane while it winds up */
   function disc(ctx, x, y, rx, ry, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); }
   function drawBoss(ctx, run, ox, oy, t) {
@@ -291,7 +293,7 @@
       if (!res.rows.length && !res.bossDown && !Object.keys(res.trophy || {}).length) { R.text(ctx, 'NOTHING WAS COLLECTED', x + 16, cy, '#7a6a58', { shadow: false }); cy += 12; }
       res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'money' ? 'MONEY  +$' + q.n * X.resources.scrap.moneyPer : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 14, cy + 1, 6, 6); R.text(ctx, q.name, x + 24, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
       Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 14, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 24, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
-      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
+      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
     } else {
       R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
       const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 14;

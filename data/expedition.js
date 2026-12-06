@@ -37,13 +37,17 @@ BTK.EXPEDITION = {
     muscle: { name: 'MUSCLE TISSUE', short: 'MUS', weight: 2, col: '#d4607a', lab: 'muscle', amount: [1, 2] },
     bone: { name: 'BONE', short: 'BONE', weight: 2, col: '#e0d4b0', lab: 'bone', amount: [1, 3] },
     genetic: { name: 'NEURAL TISSUE', short: 'NEU', weight: 2, col: '#8fd0f0', lab: 'neural', amount: [1, 2] },     // level 2 only
+    sample: { name: 'RARE SAMPLE', short: 'RARE', weight: 3, col: '#f0d060', lab: 'rare', amount: [1, 1] },     // level 3 only
     scrap: { name: 'SCRAP METAL', short: 'SCR', weight: 2, col: '#9aa4b0', lab: 'money', moneyPer: 14, amount: [1, 3] }
   },
   // level 1: what lies on the floor (weights), what the hidden chambers hold, and which boss waits at the far end
   levels: [null, { id: 1, name: 'COLD STORAGE', mix: { biomass: 0.4, muscle: 0.24, bone: 0.2, scrap: 0.16 }, chamberMix: { muscle: 0.4, bone: 0.4, scrap: 0.2 }, boss: 'frostback', part: 'ARMOUR PLATE', danger: 2 },
     // level 2: neural tissue; more toxic rooms; the drone needs level 1's keycard (`needs`)
     { id: 2, name: 'INCUBATION WING', mix: { biomass: 0.36, genetic: 0.4, scrap: 0.24 }, chamberMix: { genetic: 0.75, scrap: 0.25 }, boss: 'broodmother', part: 'EGG SAC', danger: 3, needs: 1,
-      filler: { standard: 0.3, resource: 0.25, hazard: 0.3, hostile: 0.15 } }],
+      filler: { standard: 0.3, resource: 0.25, hazard: 0.3, hostile: 0.15 } },
+    // level 3: rare samples; hunters (predators that see further, run faster and give up late) and a battery that drains faster; clearing it ends the expeditions
+    { id: 3, name: "VOSS'S VAULT", mix: { biomass: 0.45, sample: 0.2, scrap: 0.35 }, chamberMix: { sample: 0.55, scrap: 0.45 }, boss: 'warden', part: 'ARMOUR PLATE', danger: 5, needs: 2,
+      filler: { standard: 0.25, resource: 0.2, hazard: 0.15, hostile: 0.4 }, predator: { detect: 108, giveUp: 180, leash: 240, chaseSpeed: 1.35 }, drain: 1.5 }],
   /* THE FROSTBACK: the robot cannot hurt it head on. It lines up and charges; a charge that ends in a wall or pillar leaves it stunned, and the robot cuts one armour plate off (harvest key). Three plates kill it.
      `plate` goes into the haul for every plate, `core` on the kill, `first` only the first time the level is ever cleared (with the keycard to the next level). */
   boss: {
@@ -51,7 +55,10 @@ BTK.EXPEDITION = {
       plate: { bone: 2, muscle: 1 }, core: { muscle: 3, bone: 2 }, first: { rare: 1, money: 150 } },
     /* THE BROOD MOTHER: the same fight, plus eggs. While awake she lays one every `every` ticks; an egg left alone hatches into a small predator after `hatch` ticks. A pulse crushes the eggs in range. */
     broodmother: { name: 'THE BROOD MOTHER', plates: 3, size: 22, stalkSpeed: 0.6, windup: 44, chargeSpeed: 3.4, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12,
-      eggs: { every: 200, hatch: 300, max: 3, bite: 7 }, plate: { neural: 1, biomass: 2 }, core: { neural: 3 }, first: { rare: 1, money: 250 } }
+      eggs: { every: 200, hatch: 300, max: 3, bite: 7 }, plate: { neural: 1, biomass: 2 }, core: { neural: 3 }, first: { rare: 1, money: 250 } },
+    // STAND-IN for level 3's monster (to be designed): the plain charge fight, faster and harder hitting
+    warden: { name: 'THE WARDEN', plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14,
+      plate: { biomass: 3 }, core: { rare: 1 }, first: { rare: 3, money: 500 } }
   },
   // hostile organisms
   scavenger: { speed: 0.55, flee: 1.35, fleeRange: 70, calmRange: 120, biomass: 2, stunMul: 1.4, size: 8 },

@@ -14,17 +14,17 @@ LEGS = ['LR', 'LF']; ORDER = ['AR', 'LR', 'LF', 'AF']
 FOOT = {k: CHAINS[k][-1] for k in LEGS}
 PERIOD = 40
 GAIT = {'LR': ([(0, 16)], 7, 3), 'LF': ([(20, 36)], 7, 3)}
-def pose(body=(0, 0, 0), ar=(0, 0), af=(0, 0), lr=(0, 0), lf=(0, 0), tips=None):
+def pose(body=(0, 0, 0), ar=(0, 0), af=(0, 0), lr=(0, 0), lf=(0, 0), tips=None, swing=None):
     t = {'LR': (FOOT['LR'][0] + lr[0], FOOT['LR'][1] - lr[1]), 'LF': (FOOT['LF'][0] + lf[0], FOOT['LF'][1] - lf[1])}; t.update(tips or {}); b = math.radians(body[2])
     ang = lambda n, o: [R.ang0[n][0] + b + math.radians(o[0]), R.ang0[n][1] + b + math.radians(o[0] + o[1])]
-    return {'body': body, 'tips': t, 'order': ORDER, 'angs': {'AR': ang('AR', ar), 'AF': ang('AF', af)}}
+    angs = {'AR': ang('AR', ar), 'AF': ang('AF', af)}
+    if swing:   # legs as rigid pendulums from the hip: both segments rotate by the same angle, so nothing bends at the ankle
+        for k, d in zip(LEGS, swing): t.pop(k, None); angs[k] = [R.ang0[k][0] + b + math.radians(d), R.ang0[k][1] + b + math.radians(d)]
+    return {'body': body, 'tips': t, 'order': ORDER, 'angs': angs}
 def walk(f, fwd=True):
-    t = 5 * f; tips = {}
-    for k, (w, A, H) in GAIT.items():
-        x, y = foot_target(w, A, H, FOOT[k][0], FOOT[k][1], t if fwd else (PERIOD - t) % PERIOD, PERIOD); tips[k] = (x if fwd else 2 * FOOT[k][0] - x, y)
-    ph = 2 * math.pi * f / 8; lean = 2.0 * math.sin(ph) * (1 if fwd else -1)
-    # weight transfer: the body drops onto the planted leg, the cleavers swing against the stride (heavy pendulums)
-    return pose((round(2.5 * math.sin(ph)), 2 + round(1.6 * abs(math.sin(ph))), lean), ar=(6 * math.sin(ph + 0.6), 4 * math.sin(ph + 1.2)), af=(-6 * math.sin(ph + 0.6), -4 * math.sin(ph + 1.2)), tips=tips)
+    ph = 2 * math.pi * f / 8; sg = 1 if fwd else -1; sw = 16 * math.sin(ph) * sg
+    # weight transfer: the body drops onto the planted leg, the cleavers swing against the stride (heavy pendulums); legs swing rigidly from the hip
+    return pose((round(2.5 * math.sin(ph)), 2 + round(1.6 * abs(math.sin(ph))), 2.0 * math.sin(ph) * sg), ar=(6 * math.sin(ph + 0.6), 4 * math.sin(ph + 1.2)), af=(-6 * math.sin(ph + 0.6), -4 * math.sin(ph + 1.2)), swing=(sw, -sw))
 def retreat(f): return walk(f, False)
 def idle(f): ph = 2 * math.pi * f / 8; return pose((0, round(1.2 * math.sin(ph)), 0.7 * math.sin(ph + .4)), ar=(2 * math.sin(ph + 1), 1.5 * math.sin(ph + 1.6)), af=(-2 * math.sin(ph + 1), -1.5 * math.sin(ph + 1.6)))
 def crouch(f): d = [4, 8, 10, 10][f]; return pose((0, d, 2 + f), ar=(4 * (f + 1) / 4, 6), af=(-4, -6))

@@ -34,13 +34,13 @@ BTK.creatures = {
     }
   },
   leech: {
-    name: 'THE LEECH', short: 'LEECH', dir: 'assets/sprites/leech/', nativeFacing: 1, cell: [168, 104], anchor: [82, 96],
+    name: 'THE LEECH', short: 'LEECH', dir: 'assets/sprites/leech/', nativeFacing: 1, cell: [200, 104], anchor: [82, 96],
     portrait: 'assets/ui/portrait_leech.png', shadow: 34,
     stats: { hp: 90, stamina: 100, bio: 100, bioStart: 20, speed: 2.1, backSpeed: 1.8, jumpV: 7.2, gravity: 0.4, jumpCost: 8, staminaRegen: 0.15, blockDrain: 0.14 },
     col: { push: { stand: { x: -34, w: 68, h: 44 }, crouch: { x: -36, w: 72, h: 38 } },
            hurt: { stand: [{ x: -48, y: -62, w: 94, h: 62 }, { x: 14, y: -74, w: 34, h: 20 }], crouch: [{ x: -50, y: -52, w: 98, h: 52 }] } },
     anims: {
-      idle: { frames: 16, ticks: 4, loop: true }, walk: { frames: 8, ticks: 4, loop: true }, crouch: { frames: 3, ticks: 3 }, jump: { frames: 6, ticks: 5 },
+      idle: { frames: 16, ticks: 4, loop: true }, walk: { frames: 8, ticks: 2, loop: true }, retreat: { frames: 8, ticks: 2, loop: true }, crouch: { frames: 3, ticks: 3 }, jump: { frames: 6, ticks: 5 },
       attack: { frames: 7 }, high: { frames: 7 }, low: { frames: 9 }, special1: { frames: 7 },
       block: { frames: 4, ticks: 3 }, lowblock: { frames: 4, ticks: 3 }, hit: { frames: 5, ticks: 3 }, guardbreak: { frames: 4, ticks: 8 }, ko: { frames: 9, ticks: 6 }, victory: { frames: 16, ticks: 4, loop: true } },
     moves: {

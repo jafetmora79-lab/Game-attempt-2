@@ -5,9 +5,10 @@ import numpy as np
 from PIL import Image
 from scipy import ndimage
 
-LEVELS = {1: 'assets/source/chatgpt/monsters_l1.webp'}
+LEVELS = {1: 'assets/source/chatgpt/monsters_l1.webp', 2: 'assets/source/chatgpt/monsters_l2.webp', 3: 'assets/source/chatgpt/monsters_l3.webp'}
 POSES = ['down', 'a', 'b', 'up', 'attack', 'stun']
 SIZE = {'boss': ('w', 74), 'predator': ('h', 46), 'scavenger': ('w', 27)}   # screen px of the first side pose; every pose of a monster uses the same factor
+SIZES = {2: {'predator': ('w', 52)}, 3: {'predator': ('w', 54), 'boss': ('w', 78)}}      # levels 2 and 3 have long, low hunters: sized by their length
 OUTLINE = (10, 8, 10)
 
 
@@ -35,7 +36,7 @@ def cut(path):
     return out
 
 
-def organs(im):
+def organs(im, smallest=500):
     """the glowing organs of a boss pose: one mask per organ, ordered rear first (left, or top in the front / back views)"""
     r, g, b = [im[:, :, i].astype(int) for i in range(3)]
     cyan = (b > 170) & (g > 110) & (r < 130) & (b - r > 90) & (im[:, :, 3] > 0)
@@ -43,15 +44,15 @@ def organs(im):
     cyan = ndimage.binary_dilation(cyan, iterations=5) & ((b - r > 40) | cyan | ((r > 180) & (g > 220) & (b > 220) & ndimage.binary_dilation(cyan, iterations=2)))
     lab, k = ndimage.label(cyan)
     blobs = [lab == i + 1 for i in range(k)]
-    return [m for m in blobs if m.sum() > 500]
+    return [m for m in blobs if m.sum() > smallest]
 
 
-def damaged(im, left, pose):
-    blobs = organs(im)
+def damaged(im, left, pose, smallest=500):
+    blobs = organs(im, smallest)
     vertical = pose in ('down', 'up')
     blobs.sort(key=lambda m: np.argwhere(m)[:, 0 if vertical else 1].mean())
     n = len(blobs)
-    lit = 0 if left == 0 else max(1, min(n, left - (3 - n)))
+    lit = 0 if left == 0 else max(1, min(n, left - (3 - n))) if n <= 3 else max(1, round(left * n / 3.0))
     out = im.copy()
     for m in blobs[:n - lit]:
         lum = im[:, :, :3][m].mean(1) / 255.0                 # keep the shading, swap the glow for raw dark flesh
@@ -81,7 +82,7 @@ def shrink(im, f, pal):
     return out
 
 
-def grime(im, kind):
+def grime(im, kind, lamps=False):
     """the horror pass on a finished frame: colder and darker, lit from above, a dark inner edge, and blood. The glowing organs stay bright.
     The blood pattern is seeded per monster and placed relative to the frame, so it stays put between poses."""
     h, w = im.shape[:2]
@@ -90,6 +91,8 @@ def grime(im, kind):
     glow = solid & (c[:, :, 2] - c[:, :, 0] > 70) & (c[:, :, 2] > 150)
     line = solid & (c.sum(2) < 60)
     skin = solid & ~line & ~glow
+    amber = skin & lamps & (c[:, :, 0] > 190) & (c[:, :, 1] > 110) & (c[:, :, 2] < 70)                  # lamps in a metal body: left as bright as drawn
+    skin &= ~amber
     pale = skin & (c[:, :, 0] > 215) & (c[:, :, 1] > 185)                                      # eyes, teeth and claw tips keep their shine
     lum = c.mean(2, keepdims=True)
     c = np.where(skin[:, :, None], lum + (c - lum) * np.where(c[:, :, :1] - c[:, :, 2:] > 50, 1.0, 0.7), c)      # drain the pale skin, keep the reds
@@ -122,32 +125,37 @@ def build():
     for level, path in LEVELS.items():
         cells = cut(path)
         px_ = np.concatenate([c[:, :, :3][c[:, :, 3] > 0] for c in cells.values()])          # palette from the monsters only, never the magenta
-        pal = Image.fromarray(px_[None, ::3, :]).quantize(colors=48, method=Image.MEDIANCUT, dither=Image.NONE)
+        px_ = px_[::3]
+        if level >= 3:                                    # small bright details (the cores, amber eyes and vials) would vanish from the palette: give them weight
+            r, g, b = [px_[:, i].astype(int) for i in range(3)]
+            cyan = px_[(b > 170) & (g > 150) & (r < 140)]; amber = px_[(r > 190) & (g > 110) & (b < 70)]
+            px_ = np.concatenate([px_] + [cyan] * 6 + [amber] * 6)
+        pal = Image.fromarray(px_[None, :, :]).quantize(colors=48, method=Image.MEDIANCUT, dither=Image.NONE)
         meta[level] = {}
         for row, kind in enumerate(('boss', 'predator', 'scavenger')):
-            axis, px = SIZE[kind]
+            axis, px = SIZES.get(level, {}).get(kind, SIZE[kind])
             ref = cells[(row, 1)]
             f = px / float(ref.shape[1] if axis == 'w' else ref.shape[0])
             def add(name, im):
-                frames.append((level, kind, name, grime(shrink(im, f, pal), kind)))
+                frames.append((level, kind, name, grime(shrink(im, f, pal), kind, level >= 3)))
             for col, pose in enumerate(POSES):
                 for left in ((3, 2, 1, 0) if kind == 'boss' else (None,)):
                     if left is None: add(pose, cells[(row, col)])
-                    else: add(pose + str(left), damaged(cells[(row, col)], left, pose))
-    W = 512; x = y = rowh = 0; place = []
-    for fr in frames:
-        h, w = fr[3].shape[:2]
-        if x + w + 1 > W: x = 0; y += rowh + 1; rowh = 0
-        place.append((x, y)); x += w + 1; rowh = max(rowh, h)
-    for level in LEVELS:
-        mine = [(fr, p) for fr, p in zip(frames, place) if fr[0] == level]
+                    else: add(pose + str(left), damaged(cells[(row, col)], left, pose, 350 if level >= 3 else 500))
+    W = 512
+    for level in LEVELS:                                  # every floor is packed into its own sheet, from the top left
+        mine = [fr for fr in frames if fr[0] == level]
+        x = y = rowh = 0; place = []
+        for fr in mine:
+            h, w = fr[3].shape[:2]
+            if x + w + 1 > W: x = 0; y += rowh + 1; rowh = 0
+            place.append((x, y)); x += w + 1; rowh = max(rowh, h)
         sheet = Image.new('RGBA', (W, y + rowh), (0, 0, 0, 0))
-        for fr, p in mine:
+        for fr, p in zip(mine, place):
             h, w = fr[3].shape[:2]
             sheet.paste(Image.fromarray(fr[3], 'RGBA'), p)
             meta[level].setdefault(fr[1], {})[fr[2]] = [p[0], p[1], w, h]
-        sheet = sheet.crop(sheet.getbbox())
-        sheet.save('assets/expedition/monsters_l%d.png' % level, optimize=True)
+        sheet.crop((0, 0, sheet.getbbox()[2], sheet.getbbox()[3])).save('assets/expedition/monsters_l%d.png' % level, optimize=True)
     import json
     with open('data/expedition_monsters.js', 'w', newline='\n') as fh:
         fh.write('/* generated by tools/build_monsters.py: monster sprite rectangles per floor (assets/expedition/monsters_l<N>.png) */\n')

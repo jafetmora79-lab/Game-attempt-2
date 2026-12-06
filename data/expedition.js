@@ -65,7 +65,7 @@ BTK.EXPEDITION = {
     /* THE BROOD MOTHER: the same fight, plus eggs. While awake she lays one every `every` ticks; an egg left alone hatches into a small predator after `hatch` ticks. A pulse crushes the eggs in range. */
     broodmother: { name: 'THE BROOD MOTHER', plates: 3, size: 22, stalkSpeed: 0.6, windup: 44, chargeSpeed: 3.4, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12,
       eggs: { every: 200, hatch: 300, max: 3, bite: 7 }, plate: { neural: 1, biomass: 2 }, core: { neural: 3 }, first: { rare: 1, money: 250 } },
-    // STAND-IN for level 3's monster (to be designed): the plain charge fight, faster and harder hitting
+    // THE WARDEN: the plain charge fight, faster and harder hitting; its three power cores are what gets cut
     warden: { name: 'THE WARDEN', plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14,
       plate: { biomass: 3 }, core: { rare: 1 }, first: { rare: 3, money: 500 } }
   },

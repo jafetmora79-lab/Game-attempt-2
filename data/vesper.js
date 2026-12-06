@@ -11,7 +11,7 @@ BTK.creatures.vesper = {
   col: { push: { stand: { x: -28, w: 58, h: 70 }, crouch: { x: -30, w: 62, h: 52 } },
          hurt: { stand: [{ x: -34, y: -98, w: 86, h: 98 }, { x: 32, y: -92, w: 56, h: 50 }, { x: 36, y: -54, w: 52, h: 54 }], crouch: [{ x: -36, y: -80, w: 96, h: 80 }] } },
   anims: {
-    idle: { frames: 8, ticks: 7, loop: true }, walk: { frames: 8, ticks: 4, loop: true }, retreat: { frames: 8, ticks: 4, loop: true }, crouch: { frames: 4, ticks: 3 },
+    idle: { frames: 8, ticks: 7, loop: true }, walk: { frames: 8, ticks: 4, loop: true }, retreat: { frames: 8, ticks: 4, loop: true }, crouch: { frames: 4, ticks: 3 }, jump: { frames: 8, ticks: 6 },
     attack: { frames: 7 }, high: { frames: 10 }, special1: { frames: 9 }, special2: { frames: 8 },
     block: { frames: 4, ticks: 3 }, lowblock: { frames: 4, ticks: 3 }, hit: { frames: 4, ticks: 3 }, guardbreak: { frames: 4, ticks: 8 }, ko: { frames: 8, ticks: 8 }, victory: { frames: 6, ticks: 8, loop: true }, intro: { frames: 6, ticks: 10 } },
   moves: {

@@ -10,6 +10,17 @@ BASE = Image.open('assets/source/ravager_idle_approved.png').convert('RGBA')
 CHAINS = {'LR': [(90, 80), (68, 102), (62, 124)], 'LRb': [(105, 92), (108, 108), (116, 124)], 'LF': [(125, 78), (138, 100), (148, 122)], 'LFb': [(160, 88), (175, 104), (190, 122)],
           'T': [(90, 78), (50, 84), (34, 56), (70, 34)], 'H': [(156, 68), (178, 58), (188, 40)], 'J': [(170, 84), (186, 96), (196, 104)]}
 R = Rig(BASE, (118, 64, 40, 28), CHAINS, reach={'default': 22, 'T': 20, 'H': 30, 'J': 14}, overlap=4)
+_render = R.render
+def _grounded(pose):
+    """ground lock: the lowest ink row of every grounded frame sits on the ground line (the planted foot touches the floor, never hovers or sinks); airborne poses are left alone"""
+    im = _render(pose)
+    if pose.get('air'): return im
+    bb = im.getchannel('A').getbbox()
+    if bb and bb[3] != ANCHOR[1]:
+        out = Image.new('RGBA', im.size, (0, 0, 0, 0)); out.paste(im, (0, ANCHOR[1] - bb[3])); return out
+    return im
+R.render = _grounded
+
 LEGS = ['LR', 'LRb', 'LF', 'LFb']; FOOT = {k: CHAINS[k][-1] for k in LEGS}; ORDER = ['LRb', 'LFb', 'T', 'LR', 'LF', 'H', 'J']; FRONT = ['LR', 'LF', 'H', 'J']
 def pose(body=(0, 0, 0), step=None, head=0, jaw=0, tail=(0, 0, 0)):
     t = {}
@@ -17,7 +28,7 @@ def pose(body=(0, 0, 0), step=None, head=0, jaw=0, tail=(0, 0, 0)):
     b = math.radians(body[2]); h = math.radians(head); j = math.radians(head + jaw)
     angs = {'H': [R.ang0['H'][0] + b + h, R.ang0['H'][1] + b + h], 'J': [R.ang0['J'][0] + b + j, R.ang0['J'][1] + b + j], 'T': [a + b + math.radians(d) for a, d in zip(R.ang0['T'], tail)]}
     return {'body': body, 'tips': t, 'order': ORDER, 'angs': angs, 'front': FRONT}
-def gait(f, n, ph, S=10, L=9):
+def gait(f, n, ph, S=17, L=11):
     u = ((f / n) + ph) % 1.0
     if u < 0.55: return (S - 2 * S * u / 0.55, 0)
     v = (u - 0.55) / 0.45; return (-S + 2 * S * v, L * math.sin(math.pi * v))
@@ -25,12 +36,12 @@ def legs(f, n, S, L, ph0=0.0, sgn=1):
     d = {'LR': gait(f, n, ph0, S, L), 'LFb': gait(f, n, ph0 + 0.04, S, L), 'LF': gait(f, n, ph0 + 0.5, S, L), 'LRb': gait(f, n, ph0 + 0.54, S, L)}
     return {k: (sgn * v[0], v[1]) for k, v in d.items()}
 def walk(f, n=10):
-    ph = 2 * math.pi * f / n; return pose((0, round(1.5 * abs(math.sin(ph))), 1.4 * math.sin(2 * ph)), legs(f, n, 9, 8), head=2 * math.sin(ph + 1), jaw=2, tail=(6 * math.sin(ph), 9 * math.sin(ph - .6), 12 * math.sin(ph - 1.2)))
+    ph = 2 * math.pi * f / n; return pose((0, round(1.5 * abs(math.sin(ph))), 1.4 * math.sin(2 * ph)), legs(f, n, 17, 11), head=2 * math.sin(ph + 1), jaw=2, tail=(6 * math.sin(ph), 9 * math.sin(ph - .6), 12 * math.sin(ph - 1.2)))
 def run(f, n=10):
-    ph = 2 * math.pi * f / n; comp = math.sin(ph); return pose((round(3 * comp), round(-2 + 4 * abs(comp))), legs(f, n, 16, 14), head=-4 + 3 * math.sin(ph + .5), jaw=7, tail=(10 * math.sin(ph - .4), 16 * math.sin(ph - 1), 22 * math.sin(ph - 1.6))) if False else \
-        pose((round(3 * comp), round(-2 + 4 * abs(comp)), 5 * comp), legs(f, n, 16, 14), head=-4 + 3 * math.sin(ph + .5), jaw=7, tail=(10 * math.sin(ph - .4), 16 * math.sin(ph - 1), 22 * math.sin(ph - 1.6)))
+    ph = 2 * math.pi * f / n; comp = math.sin(ph); return pose((round(3 * comp), round(-2 + 4 * abs(comp))), legs(f, n, 18, 14), head=-4 + 3 * math.sin(ph + .5), jaw=7, tail=(10 * math.sin(ph - .4), 16 * math.sin(ph - 1), 22 * math.sin(ph - 1.6))) if False else \
+        pose((round(3 * comp), round(-2 + 4 * abs(comp)), 5 * comp), legs(f, n, 18, 14), head=-4 + 3 * math.sin(ph + .5), jaw=7, tail=(10 * math.sin(ph - .4), 16 * math.sin(ph - 1), 22 * math.sin(ph - 1.6)))
 def retreat(f):
-    n = 8; ph = 2 * math.pi * f / n; return pose((0, round(1.2 * abs(math.sin(ph))), -1 * math.sin(2 * ph)), legs(f, n, 6, 6, 0, -1), head=3, jaw=3, tail=(-5 * math.sin(ph), -8 * math.sin(ph - .6), -10 * math.sin(ph - 1.2)))
+    n = 8; ph = 2 * math.pi * f / n; return pose((0, round(1.2 * abs(math.sin(ph))), -1 * math.sin(2 * ph)), legs(f, n, 10, 8, 0, -1), head=3, jaw=3, tail=(-5 * math.sin(ph), -8 * math.sin(ph - .6), -10 * math.sin(ph - 1.2)))
 def idle(f):
     ph = 2 * math.pi * f / 8; br = math.sin(2 * ph)    # rapid breathing (two breaths per cycle), twitching tail, restless jaw
     return pose((0, round(0.8 * br), 0.5 * br), None, head=1.5 * math.sin(ph + 1) + 1, jaw=3 * max(0, math.sin(ph * 3)), tail=(4 * math.sin(ph), 8 * math.sin(ph - .8), 14 * math.sin(ph - 1.6)))
@@ -38,7 +49,7 @@ def dashprep(f):
     g = ease(min(1, f / 4)); return pose((-4 * g, round(8 * g), 5 * g), {'LR': (-8 * g, 0), 'LRb': (-6 * g, 0), 'LF': (6 * g, 0), 'LFb': (8 * g, 0)}, head=8 * g, jaw=6 * g, tail=(-8 * g, -14 * g, -20 * g))
 def crouch(f): g = [.3, .7, 1, 1][f]; return pose((0, round(14 * g), 3 * g), {'LR': (-5 * g, 0), 'LRb': (-4 * g, 0), 'LF': (6 * g, 0), 'LFb': (7 * g, 0)}, head=8 * g, tail=(-6 * g, -10 * g, -14 * g))
 def jump(f):
-    L = [0, 7, 14, 17, 17, 14, 9, 3][f]; return pose((0, 0, [4, -4, -7, -3, 2, 5, 6, 2][f]), {'LR': (-8, L), 'LRb': (-6, L), 'LF': (8, L * .9), 'LFb': (10, L * .9)}, head=[4, -2, -8, -5, 0, 3, 5, 3][f], jaw=[0, 6, 9, 6, 2, 0, 0, 0][f], tail=(-8, -14, -18))
+    L = [0, 7, 14, 17, 17, 14, 9, 3][f]; return dict(air=f != 0, **pose((0, 0, [4, -4, -7, -3, 2, 5, 6, 2][f]), {'LR': (-8, L), 'LRb': (-6, L), 'LF': (8, L * .9), 'LFb': (10, L * .9)}, head=[4, -2, -8, -5, 0, 3, 5, 3][f], jaw=[0, 6, 9, 6, 2, 0, 0, 0][f], tail=(-8, -14, -18)))
 def landing(f):
     d = [10, 13, 8, 4, 1, 0][f]; return pose((2, d, [-3, -4, -2, -1, 0, 0][f]), {'LF': (3, 0), 'LFb': (5, 0), 'LR': (-2 * d / 10, 0), 'LRb': (-1, 0)}, head=[6, 8, 4, 2, 0, 0][f], jaw=3, tail=(4, 8, 12))
 def hit(f):

@@ -14,7 +14,7 @@ BTK.creatures.myceliarch = {
   col: { push: { stand: { x: -34, w: 70, h: 78 }, crouch: { x: -36, w: 74, h: 62 } },
          hurt: { stand: [{ x: -56, y: -128, w: 112, h: 128 }, { x: 28, y: -66, w: 46, h: 54 }], crouch: [{ x: -58, y: -108, w: 128, h: 108 }] } },
   anims: {
-    idle: { frames: 10, ticks: 8, loop: true }, walk: { frames: 10, ticks: 6, loop: true }, retreat: { frames: 8, ticks: 6, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 4 },
+    idle: { frames: 10, ticks: 8, loop: true }, walk: { frames: 10, ticks: 5, loop: true }, retreat: { frames: 8, ticks: 6, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 4 },
     jump: { frames: 8, ticks: 6 }, landing: { frames: 6, ticks: 4 }, hit: { frames: 4, ticks: 3 }, heavyhit: { frames: 6, ticks: 4 }, regen: { frames: 8, ticks: 7, loop: true }, guardbreak: { frames: 6, ticks: 7 },
     intro: { frames: 12, ticks: 8 }, victory: { frames: 10, ticks: 8, loop: true }, ko: { frames: 12, ticks: 8 },
     attack: { frames: 8 }, high: { frames: 8 }, low: { frames: 8 }, special1: { frames: 14 }, special2: { frames: 10 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, spore: { frames: 8 }, bloom: { frames: 10 }, eruption: { frames: 10 } },

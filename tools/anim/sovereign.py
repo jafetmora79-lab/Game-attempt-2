@@ -26,6 +26,17 @@ class GRig(Rig):
                         else: k = (g - 1) * 0.7; px[x, y] = (int(r + (255 - r) * k), int(gg + (200 - gg) * k), int(b + (255 - b) * k), a)
         return im
 R = GRig(BASE, (78, 76, 20, 30), CHAINS, reach={'default': 14, 'HD': 22, 'AL': 13, 'AR': 13, 'LL': 14, 'LR': 14}, overlap=3)
+_render = R.render
+def _grounded(pose):
+    """ground lock: the lowest ink row of every grounded frame sits on the ground line (the planted foot touches the floor, never hovers or sinks); airborne poses are left alone"""
+    im = _render(pose)
+    if pose.get('air'): return im
+    bb = im.getchannel('A').getbbox()
+    if bb and bb[3] != ANCHOR[1]:
+        out = Image.new('RGBA', im.size, (0, 0, 0, 0)); out.paste(im, (0, ANCHOR[1] - bb[3])); return out
+    return im
+R.render = _grounded
+
 ORDER = ['T3', 'T6', 'T2', 'T5', 'T1', 'T4', 'LL', 'LR', 'AL', 'AR', 'HD']; FRONT = ['AL', 'AR', 'HD']
 def pose(body=(0, 0, 0), step=None, arml=(0, 0), armr=(0, 0), head=0, tent=0.0, ph=0.0, tbase=None, glow=1.0, tips=None):
     """arm = (shoulder, elbow) degrees (+ = forward/down); tent = wave amplitude (deg), ph = wave phase; tbase = per-tendril extra angle offsets {name: deg}"""
@@ -38,17 +49,17 @@ def pose(body=(0, 0, 0), step=None, arml=(0, 0), armr=(0, 0), head=0, tent=0.0, 
         s = 1 if i < 3 else -1; w = tent * math.sin(ph - i * 0.9); w2 = tent * 1.5 * math.sin(ph - i * 0.9 - 0.9); o = (tbase or {}).get(n, 0)
         angs[n] = [R.ang0[n][0] + b + math.radians(s * (w + o)), R.ang0[n][1] + b + math.radians(s * (w2 + o * 1.3))]
     return {'body': body, 'tips': t, 'order': ORDER, 'angs': angs, 'front': FRONT, 'glow': glow}
-def gait(f, n, ph, S=8, L=7):
+def gait(f, n, ph, S=14, L=10):
     u = ((f / n) + ph) % 1.0
     if u < 0.58: return (S - 2 * S * u / 0.58, 0)
     v = (u - 0.58) / 0.42; return (-S + 2 * S * v, L * math.sin(math.pi * v))
-def walk(f, n=10, sg=1, S=8, L=7, a=1.0):
+def walk(f, n=10, sg=1, S=14, L=10, a=1.0):
     s = {'LL': gait(f, n, 0.0, S, L), 'LR': gait(f, n, 0.5, S, L)}
     if sg < 0: s = {k: (-v[0] * .8, v[1] * .8) for k, v in s.items()}
     ph = 2 * math.pi * f / n; sw = 14 * a * math.sin(ph) * sg
-    return pose((round(1.5 * math.sin(ph) * a), round(1.8 * abs(math.sin(ph)) * a), 1.2 * math.sin(ph) * a * sg), s, arml=(-sw, -4 * a), armr=(sw, -4 * a), head=-2 * math.sin(ph) * sg, tent=7 * a, ph=ph * -sg - .5, glow=1 + .12 * math.sin(ph * 2))
-def retreat(f): return walk(f * 10 // 8, 10, -1, 6, 5, 0.8)
-def run(f): return walk(f, 8, 1, 13, 11, 1.4)
+    return pose((round(1.5 * math.sin(ph) * a), round(1.8 * abs(math.sin(ph)) * a), 0.5 * math.sin(ph) * a * sg), s, arml=(-sw, -4 * a), armr=(sw, -4 * a), head=-2 * math.sin(ph) * sg, tent=7 * a, ph=ph * -sg - .5, glow=1 + .12 * math.sin(ph * 2))
+def retreat(f): return walk(f * 10 // 8, 10, -1, 9, 7, 0.8)
+def run(f): return walk(f, 8, 1, 18, 12, 1.4)
 def idle(f):
     ph = 2 * math.pi * f / 10; return pose((0, round(.9 * math.sin(ph)), .25 * math.sin(ph)), None, arml=(2 * math.sin(ph - .5), 1.5 * math.sin(ph)), armr=(-2 * math.sin(ph - .5), 1.5 * math.sin(ph)), head=1.2 * math.sin(ph - 1),
                 tent=5, ph=ph + math.pi * (f % 2) * 0.0, tbase={'T2': 3 * math.sin(ph * 2), 'T5': -3 * math.sin(ph * 2 + 1)}, glow=1 + .4 * math.sin(ph))
@@ -56,7 +67,7 @@ def dashprep(f):
     g = ease(min(1, f / 4)); return pose((-3 * g, round(9 * g), 5 * g), {'LL': (-6 * g, 0), 'LR': (7 * g, 0)}, arml=(-14 * g, -20 * g), armr=(16 * g, -18 * g), head=6 * g, tent=3, ph=0, tbase={k: 6 * g for k in TENT}, glow=1 + .3 * g)
 def crouch(f): g = [.3, .7, 1, 1][f]; return pose((0, round(14 * g), 3 * g), {'LL': (-4 * g, 0), 'LR': (5 * g, 0)}, arml=(10 * g, -30 * g), armr=(14 * g, -30 * g), head=6 * g, tent=3, tbase={k: 8 * g for k in TENT})
 def jump(f):
-    L = [0, 8, 16, 20, 21, 20, 16, 10, 4, 1][f]; return pose((0, 0, [3, -2, -4, -3, -1, 0, 1, 2, 3, 1][f]), {'LL': (-4, L), 'LR': (5, L * .85)}, arml=(-18, -14), armr=(-14, -12), head=-3, tent=7, ph=f * .9, tbase={k: -4 for k in TENT}, glow=1.2)
+    L = [0, 8, 16, 20, 21, 20, 16, 10, 4, 1][f]; return dict(air=f not in (0,), **pose((0, 0, [3, -2, -4, -3, -1, 0, 1, 2, 3, 1][f]), {'LL': (-4, L), 'LR': (5, L * .85)}, arml=(-18, -14), armr=(-14, -12), head=-3, tent=7, ph=f * .9, tbase={k: -4 for k in TENT}, glow=1.2))
 def landing(f):
     d = [11, 13, 8, 4, 1, 0][f]; return pose((0, d, [3, 3, 2, 1, 0, 0][f]), {'LL': (-3, 0), 'LR': (3, 0)}, arml=(d * 2, -d), armr=(d * 2, -d), head=[6, 7, 4, 2, 0, 0][f], tent=[2, 2, 5, 8, 6, 4][f], ph=f * 1.1, tbase={k: d for k in TENT})
 def hit(f):

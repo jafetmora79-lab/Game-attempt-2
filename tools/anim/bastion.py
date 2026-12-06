@@ -10,6 +10,17 @@ BASE = Image.open('assets/source/bastion_idle_approved.png').convert('RGBA')
 CHAINS = {'LR': [(50, 92), (50, 110), (46, 128)], 'LM': [(112, 90), (110, 110), (106, 128)], 'LF': [(172, 98), (176, 112), (178, 128)],
           'H': [(128, 84), (160, 96), (196, 96)], 'J': [(132, 102), (142, 112), (150, 120)], 'HN': [(196, 96), (193, 72), (188, 44)]}
 R = Rig(BASE, (96, 64, 66, 30), CHAINS, reach={'default': 24, 'H': 40, 'J': 10, 'HN': 24}, overlap=4)
+_render = R.render
+def _grounded(pose):
+    """ground lock: the lowest ink row of every grounded frame sits on the ground line (the planted foot touches the floor, never hovers or sinks); airborne poses are left alone"""
+    im = _render(pose)
+    if pose.get('air'): return im
+    bb = im.getchannel('A').getbbox()
+    if bb and bb[3] != ANCHOR[1]:
+        out = Image.new('RGBA', im.size, (0, 0, 0, 0)); out.paste(im, (0, ANCHOR[1] - bb[3])); return out
+    return im
+R.render = _grounded
+
 LEGS = ['LR', 'LM', 'LF']; FOOT = {k: CHAINS[k][-1] for k in LEGS}; ORDER = ['LR', 'LM', 'LF', 'H', 'J', 'HN']; FRONT = ['LF', 'H', 'J', 'HN']
 def pose(body=(0, 0, 0), step=None, head=0, jaw=0, tips=None):
     """step: {leg: (dx, lift)} foot offset from its rest spot; head/jaw in degrees (negative raises the head/horn); tips overrides"""
@@ -22,7 +33,7 @@ def pose(body=(0, 0, 0), step=None, head=0, jaw=0, tips=None):
     def bt(p): x, y = p[0] - bx, p[1] - by; c, s = math.cos(b), math.sin(b); return (bx + body[0] + x * c - y * s, by + body[1] + x * s + y * c)
     hn = R.chain_pts('H', bt(CHAINS['H'][0]), angs['H'])[2]
     return {'body': body, 'tips': t, 'order': ORDER, 'angs': angs, 'front': FRONT, 'hips': {'HN': hn}}
-def gait(f, n, ph, S=9, L=7):
+def gait(f, n, ph, S=14, L=8):
     """one leg's foot offset at frame f of n: 62% stance (foot slides back under the body, planted), 38% swing (lifted arc forward)"""
     u = ((f / n) + ph) % 1.0
     if u < 0.62: return (S - 2 * S * u / 0.62, 0)
@@ -32,7 +43,7 @@ def walk(f, n=10, sg=1):
     if sg < 0: s = {k: (-v[0], v[1]) for k, v in s.items()}
     ph = 2 * math.pi * f / n; return pose((0, round(1.4 * abs(math.sin(ph))), 0.9 * math.sin(ph) * sg), s, head=1.5 * math.sin(ph * 2) * 0.6, jaw=1.0)
 def retreat(f): 
-    n = 8; s = {'LR': gait(f, n, 0.0), 'LF': gait(f, n, 0.0), 'LM': gait(f, n, 0.5)}; s = {k: (-v[0] * 0.8, v[1] * 0.8) for k, v in s.items()}
+    n = 8; s = {'LR': gait(f, n, 0.0), 'LF': gait(f, n, 0.0), 'LM': gait(f, n, 0.5)}; s = {k: (-v[0] * 0.7, v[1] * 0.8) for k, v in s.items()}
     ph = 2 * math.pi * f / n; return pose((0, round(1.2 * abs(math.sin(ph))), -0.7 * math.sin(ph)), s, head=2.5 + 1.0 * math.sin(ph), jaw=0.5)
 def idle(f):
     ph = 2 * math.pi * f / 8; return pose((0, round(1.0 * math.sin(ph)), 0.35 * math.sin(ph)), None, head=1.4 * math.sin(ph + 0.8), jaw=2.5 * max(0, math.sin(ph + 1.8)))
@@ -40,7 +51,7 @@ def dashprep(f):
     g = ease(min(1, f / 4)); return pose((-3 * g, round(9 * g), 2.5 * g), {'LR': (-7 * g, 0), 'LM': (-3 * g, 0), 'LF': (6 * g, 0)}, head=9 * g, jaw=-2 * g, tips={'LR': (FOOT['LR'][0] - 7 * g, FOOT['LR'][1]), 'LF': (FOOT['LF'][0] + 6 * g, FOOT['LF'][1])})
 def crouch(f): g = [.3, .7, 1, 1][f]; return pose((0, round(8 * g), 1.5 * g), {k: (0, 0) for k in LEGS}, head=5 * g)
 def jump(f):
-    L = [0, 6, 12, 15, 15, 12, 7, 2][f]; return pose((0, 0, [-1, -3, -3, -1, 1, 2, 3, 1][f]), {'LR': (-4, L), 'LM': (0, L * 1.1), 'LF': (6, L)}, head=[2, -4, -6, -4, 0, 3, 4, 2][f], jaw=[0, 4, 6, 4, 0, 0, 0, 0][f])
+    L = [0, 6, 12, 15, 15, 12, 7, 2][f]; return dict(air=f != 0, **pose((0, 0, [-1, -3, -3, -1, 1, 2, 3, 1][f]), {'LR': (-4, L), 'LM': (0, L * 1.1), 'LF': (6, L)}, head=[2, -4, -6, -4, 0, 3, 4, 2][f], jaw=[0, 4, 6, 4, 0, 0, 0, 0][f]))
 def landing(f):
     d = [10, 12, 8, 4, 1, 0][f]; return pose((0, d, [3, 3, 2, 1, 0, 0][f]), {'LR': (-3 * d / 12, 0), 'LM': (0, 0), 'LF': (3 * d / 12, 0)}, head=[6, 7, 4, 2, 0, 0][f], jaw=0)
 def hit(f):

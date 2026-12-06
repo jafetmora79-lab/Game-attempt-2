@@ -15,7 +15,7 @@ BTK.creatures.sovereign = {
   col: { push: { stand: { x: -22, w: 48, h: 96 }, crouch: { x: -26, w: 56, h: 66 } },
          hurt: { stand: [{ x: -26, y: -124, w: 54, h: 124 }, { x: 20, y: -80, w: 52, h: 60 }], crouch: [{ x: -34, y: -96, w: 76, h: 96 }] } },
   anims: {
-    idle: { frames: 10, ticks: 7, loop: true }, walk: { frames: 10, ticks: 5, loop: true }, retreat: { frames: 8, ticks: 5, loop: true }, run: { frames: 8, ticks: 3, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 3 },
+    idle: { frames: 10, ticks: 7, loop: true }, walk: { frames: 10, ticks: 3, loop: true }, retreat: { frames: 8, ticks: 3, loop: true }, run: { frames: 8, ticks: 3, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 3 },
     jump: { frames: 10, ticks: 5 }, landing: { frames: 6, ticks: 3 }, hit: { frames: 4, ticks: 3 }, heavyhit: { frames: 6, ticks: 4 }, guardbreak: { frames: 6, ticks: 7 }, phase: { frames: 10, ticks: 7 },
     intro: { frames: 12, ticks: 9 }, victory: { frames: 10, ticks: 8, loop: true }, ko: { frames: 14, ticks: 8 },
     attack: { frames: 6 }, high: { frames: 10 }, low: { frames: 8 }, special1: { frames: 16 }, special2: { frames: 10 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, impale: { frames: 10 }, leap: { frames: 10 }, phantom: { frames: 8 }, counter: { frames: 8 } },

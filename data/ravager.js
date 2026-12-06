@@ -14,7 +14,7 @@ BTK.creatures.ravager = {
   col: { push: { stand: { x: -34, w: 74, h: 62 }, crouch: { x: -36, w: 78, h: 46 } },
          hurt: { stand: [{ x: -74, y: -96, w: 124, h: 96 }, { x: 36, y: -118, w: 50, h: 70 }], crouch: [{ x: -76, y: -76, w: 150, h: 76 }] } },
   anims: {
-    idle: { frames: 8, ticks: 5, loop: true }, walk: { frames: 10, ticks: 3, loop: true }, run: { frames: 10, ticks: 2, loop: true }, retreat: { frames: 8, ticks: 4, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 3 },
+    idle: { frames: 8, ticks: 5, loop: true }, walk: { frames: 10, ticks: 3, loop: true }, run: { frames: 10, ticks: 2, loop: true }, retreat: { frames: 8, ticks: 3, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 3 },
     jump: { frames: 8, ticks: 5 }, landing: { frames: 6, ticks: 3 }, hit: { frames: 4, ticks: 3 }, heavyhit: { frames: 6, ticks: 4 }, exhaustion: { frames: 8, ticks: 8, loop: true }, guardbreak: { frames: 6, ticks: 7 },
     intro: { frames: 10, ticks: 8 }, victory: { frames: 10, ticks: 7, loop: true }, ko: { frames: 10, ticks: 8 },
     attack: { frames: 6 }, high: { frames: 6 }, low: { frames: 6 }, special1: { frames: 14 }, special2: { frames: 10 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, counter: { frames: 8 } },

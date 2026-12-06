@@ -1,0 +1,20 @@
+// Fog of war, room shapes and chambers (rooms inside rooms).
+global.window = global; ['data/expedition.js', 'src/expedition.js'].forEach(f => require('../' + f)); const B = window.BTK, E = B.Expedition, X = B.EXPEDITION, TL = E.TILE, T = X.tile;
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+// new layout each run: two runs without a seed differ; the same seed repeats
+{ const a = new E({}), b = new E({}); ok(a.seed !== b.seed && E.ascii(a.world) !== E.ascii(b.world), 'a run without a seed generates a new territory every time'); ok(E.ascii(E.generate(5)) === E.ascii(E.generate(5)), 'the same seed still gives the same territory'); }
+// shapes and chambers across 200 seeds
+{ const shapes = {}; let rooms = 0, chambers = 0, eligible = 0, bad = 0; for (let s = 1; s <= 200; s++) { const w = E.generate(s); w.rooms.forEach(a => { rooms++; shapes[a.shape] = (shapes[a.shape] || 0) + 1; if (a.type !== 'entrance' && a.type !== 'extraction') eligible++; chambers += a.chambers.length; a.chambers.forEach(c => { c.door.forEach(([x, y]) => { if (w.tile[y * w.cols + x] !== TL.FLOOR) bad++; }); c.cells.forEach(([x, y]) => { if (w.tile[y * w.cols + x] !== TL.FLOOR) bad++; }); }); }); }
+  ok(Object.keys(shapes).length === Object.keys(X.shapes).length && Object.values(shapes).every(n => n > rooms * 0.05), 'every room shape appears (' + JSON.stringify(shapes) + ')'); ok(chambers > eligible * 0.15, 'chambers appear in a good share of rooms (' + chambers + ' in ' + eligible + ' eligible rooms)'); ok(bad === 0, 'chamber doorways and interiors are open floor');
+  let nodes = 0; for (let s = 1; s <= 200; s++) nodes += E.generate(s).nodes.filter(n => n.chamber).length; ok(nodes > 50, 'chambers hold loot (' + nodes + ' nodes)'); }
+// vision
+{ const run = new E({ seed: 7, noEnemies: true }), w = run.world, C = w.cols; const r0 = Math.floor(run.robot.x / T), c0 = Math.floor(run.robot.y / T);
+  ok(run.vis[c0 * C + r0] === 1 && run.seen[c0 * C + r0] === 1, 'the robot always sees its own tile'); let far = 0, beyond = 0; for (let y = 0; y < w.rows; y++) for (let x = 0; x < C; x++) { const d = Math.hypot(x - r0, y - c0); if (run.vis[y * C + x] && d > X.vision.radius + 1.5) far++; if (d > X.vision.radius + 2 && run.seen[y * C + x]) beyond++; } ok(far === 0 && beyond === 0, 'nothing beyond the sight radius is seen at the start');
+  // walls block sight: no visible floor tile has a wall strictly between it and the robot on a straight horizontal / vertical line
+  let leak = 0; for (let y = 0; y < w.rows; y++) for (let x = 0; x < C; x++) if (run.vis[y * C + x] && w.tile[y * C + x] !== TL.WALL && (x === r0 || y === c0)) { const dx = Math.sign(x - r0), dy = Math.sign(y - c0); for (let k = 1; k < Math.max(Math.abs(x - r0), Math.abs(y - c0)); k++) if (w.tile[(c0 + dy * k) * C + r0 + dx * k] === TL.WALL) leak++; } ok(leak === 0, 'walls block sight along straight lines');
+  // memory: after walking away, the old area stays seen but is no longer in view
+  const seenBefore = run.seenVer, i0 = c0 * C + r0; run.robot.x = w.pad.x; run.robot.y = w.pad.y; run.updateVision(); ok(run.seen[i0] === 1 && run.vis[i0] === 0, 'explored tiles are remembered but not in view'); ok(run.seenVer > seenBefore, 'seenVer grows when something new is seen'); }
+// a chamber stays hidden until its doorway is in line of sight
+{ let found = null; for (let s = 1; s <= 80 && !found; s++) { const run = new E({ seed: s, noEnemies: true }); for (const a of run.world.rooms) if (a.chambers.length && a.type !== 'entrance') { found = { run, a, c: a.chambers[0] }; break; } }
+  const { run, c } = found, w = run.world; run.robot.x = w.spawn.x; run.robot.y = w.spawn.y; run.updateVision(); ok(c.cells.every(([x, y]) => !run.seen[y * w.cols + x]), 'a chamber is unseen before the robot gets near'); const [dx, dy] = c.door[0]; run.robot.x = dx * T + T / 2; run.robot.y = dy * T + T / 2; run.updateVision(); ok(c.cells.some(([x, y]) => run.seen[y * w.cols + x]), 'standing in the chamber doorway reveals the inside'); }
+console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

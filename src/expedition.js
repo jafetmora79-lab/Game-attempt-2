@@ -36,7 +36,7 @@
     order.slice(need.length).forEach(a => { let u = r(), acc = 0; for (const k of Object.keys(X.filler)) { acc += X.filler[k]; if (u < acc) { a.type = k; break; } } });
     // tiles: everything is wall, rooms are carved out
     const cols = G.w * RW, rows = G.h * RH, tile = new Uint8Array(cols * rows).fill(WALL), at = (x, y) => y * cols + x, reserved = new Set(), mx = RW >> 1, my = RH >> 1, hw = X.doorWidth >> 1;
-    const lane = (ox, oy, x, y) => reserved.add(at(ox + x, oy + y));
+    const hard = new Set(), lane = (ox, oy, x, y) => { reserved.add(at(ox + x, oy + y)); hard.add(at(ox + x, oy + y)); }, plaza = (ox, oy, x, y) => reserved.add(at(ox + x, oy + y));
     rooms.forEach(a => {
       a.ox = a.gx * RW; a.oy = a.gy * RH;
       for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) tile[at(a.ox + x, a.oy + y)] = FLOOR;
@@ -45,7 +45,38 @@
         if (a.doors.s) { tile[at(a.ox + mx + k, a.oy + RH - 1)] = FLOOR; for (let y = my; y < RH; y++) lane(a.ox, a.oy, mx + k, y); }
         if (a.doors.w) { tile[at(a.ox, a.oy + my + k)] = FLOOR; for (let x = 0; x <= mx; x++) lane(a.ox, a.oy, x, my + k); }
         if (a.doors.e) { tile[at(a.ox + RW - 1, a.oy + my + k)] = FLOOR; for (let x = mx; x < RW; x++) lane(a.ox, a.oy, x, my + k); }
-        for (let j = -hw - 1; j <= hw + 1; j++) { lane(a.ox, a.oy, mx + k, my + j); lane(a.ox, a.oy, mx + j, my + k); }        // the central plaza stays clear: every door lane meets in the middle
+        for (let j = -hw - 1; j <= hw + 1; j++) { plaza(a.ox, a.oy, mx + k, my + j); plaza(a.ox, a.oy, mx + j, my + k); }        // the central plaza stays clear: every door lane meets in the middle
+      }
+    });
+    // ---- room SHAPES: the rectangle interior is trimmed into L, cross, octagon, pillared and cave-like rooms. The door lanes and the central plaza (reserved) are never cut, so every room stays connected.
+    const SH = X.shapes, shapeKeys = Object.keys(SH);
+    const pickShape = () => { let u = r() * shapeKeys.reduce((s, k) => s + SH[k], 0); for (const k of shapeKeys) { u -= SH[k]; if (u <= 0) return k; } return 'rect'; };
+    const wallOff = (a, x, y) => { if (x < 1 || y < 1 || x > RW - 2 || y > RH - 2) return; const c = at(a.ox + x, a.oy + y); if (!reserved.has(c)) tile[c] = WALL; };
+    const block = (a, x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) wallOff(a, x, y); };
+    rooms.forEach(a => {
+      a.shape = pickShape(); const cw = rint(r, 5, 8), ch = rint(r, 3, 5), c = [[1, 1, 1, 1], [RW - 1 - cw, 1, -1, 1], [1, RH - 1 - ch, 1, -1], [RW - 1 - cw, RH - 1 - ch, -1, -1]];
+      if (a.shape === 'L') { const k = c[rint(r, 0, 3)]; block(a, k[0], k[1] < RH / 2 ? 1 : RH - 1 - ch, cw + 1, ch + 1); }
+      else if (a.shape === 'cross') { const w2 = rint(r, 4, 6), h2 = rint(r, 3, 4); block(a, 1, 1, w2, h2); block(a, RW - 1 - w2, 1, w2, h2); block(a, 1, RH - 1 - h2, w2, h2); block(a, RW - 1 - w2, RH - 1 - h2, w2, h2); }
+      else if (a.shape === 'octagon') { const k = rint(r, 4, 6); for (let j = 0; j < k; j++) for (let i = 0; i < k - j; i++) { wallOff(a, 1 + i, 1 + j); wallOff(a, RW - 2 - i, 1 + j); wallOff(a, 1 + i, RH - 2 - j); wallOff(a, RW - 2 - i, RH - 2 - j); } }
+      else if (a.shape === 'pillars') { const xs = [4, 8, 11, 15], ys = [3, 8]; xs.forEach(x => ys.forEach(y => { if (r() < 0.7) block(a, x, y, 2, 2); })); }
+      else if (a.shape === 'cave') {
+        for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) { const e = Math.min(x - 1, RW - 2 - x, y - 1, RH - 2 - y); if (e < 3 && r() < 0.5 - e * 0.15) wallOff(a, x, y); }
+        for (let pass = 0; pass < 2; pass++) { const snap = tile.slice(); for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && snap[at(a.ox + x + i, a.oy + y + j)] === WALL) n++; const cc = at(a.ox + x, a.oy + y); if (reserved.has(cc)) continue; if (n >= 5) tile[cc] = WALL; else if (n <= 2) tile[cc] = FLOOR; } }
+      }
+    });
+    // ---- CHAMBERS: a walled room INSIDE a room (1 tile of wall, one doorway), holding better loot; fog hides it until the robot sees through the doorway
+    const CH = X.chambers; rooms.forEach(a => {
+      a.chambers = []; if (a.type === 'entrance' || a.type === 'extraction' || r() > CH.chance) return;
+      for (let tries = 0; tries < 150; tries++) {
+        const iw = rint(r, CH.w[0], CH.w[1]), ih = rint(r, CH.h[0], CH.h[1]), tw = iw + 2, th = ih + 2, x0 = rint(r, 3, RW - 3 - tw), y0 = rint(r, 3, RH - 3 - th); let ok = true;
+        for (let y = y0 - 1; y <= y0 + th && ok; y++) for (let x = x0 - 1; x <= x0 + tw && ok; x++) { const c = at(a.ox + x, a.oy + y), inner = x >= x0 && y >= y0 && x < x0 + tw && y < y0 + th; if (tile[c] !== FLOOR || (inner && hard.has(c))) ok = false; }   // the chamber itself avoids the door lanes (it may use the corners of the central plaza); the 1-tile margin around it only has to be open floor
+        if (!ok) continue;
+        const side = rint(r, 0, 3), dw = (side % 2 === 0 ? iw : ih) >= 5 ? 3 : 2, door = [];
+        for (let y = y0; y < y0 + th; y++) for (let x = x0; x < x0 + tw; x++) { if (x > x0 && x < x0 + tw - 1 && y > y0 && y < y0 + th - 1) continue; tile[at(a.ox + x, a.oy + y)] = WALL; }
+        const span = side % 2 === 0 ? iw : ih, s0 = rint(r, 0, span - dw);
+        for (let k = 0; k < dw; k++) { let x, y; if (side === 0) { x = x0 + 1 + s0 + k; y = y0; } else if (side === 2) { x = x0 + 1 + s0 + k; y = y0 + th - 1; } else if (side === 3) { x = x0; y = y0 + 1 + s0 + k; } else { x = x0 + tw - 1; y = y0 + 1 + s0 + k; } tile[at(a.ox + x, a.oy + y)] = FLOOR; door.push([x, y]); const ox = side === 3 ? -1 : side === 1 ? 1 : 0, oy = side === 0 ? -1 : side === 2 ? 1 : 0; for (let d = 1; d <= 2; d++) reserved.add(at(a.ox + x + ox * d, a.oy + y + oy * d)); reserved.add(at(a.ox + x, a.oy + y)); }
+        const cells = []; for (let y = y0 + 1; y < y0 + th - 1; y++) for (let x = x0 + 1; x < x0 + tw - 1; x++) { reserved.add(at(a.ox + x, a.oy + y)); cells.push([a.ox + x, a.oy + y]); }
+        a.chambers.push({ x: a.ox + x0, y: a.oy + y0, w: tw, h: th, cells, door: door.map(d => [a.ox + d[0], a.oy + d[1]]) }); break;
       }
     });
     const free = (a, x, y) => tile[at(a.ox + x, a.oy + y)] === FLOOR && !reserved.has(at(a.ox + x, a.oy + y));
@@ -63,8 +94,9 @@
     const e0 = rooms[0], ex = rooms[exId], sx = e0.ox + mx, sy = e0.oy + my, padX = ex.ox + mx, padY = ex.oy + my;
     const reach = fill(sx, sy, false), safe = fill(sx, sy, true);
     if (!safe[at(padX, padY)]) return null; if (rooms.some(a => !reach[at(a.ox + mx, a.oy + my)])) return null;
+    if (rooms.some(a => a.chambers.some(c => c.cells.some(([x, y]) => !safe[at(x, y)])))) return null;
     // contents
-    const nodes = [], enemies = [], spots = a => { const out = []; for (let y = 2; y < RH - 2; y++) for (let x = 2; x < RW - 2; x++) { const c = at(a.ox + x, a.oy + y); if (tile[c] === FLOOR && reach[c] && !reserved.has(c)) out.push([a.ox + x, a.oy + y]); } return out; };
+    const nodes = [], enemies = [], spots = a => { const out = []; for (let y = 2; y < RH - 2; y++) for (let x = 2; x < RW - 2; x++) { const c = at(a.ox + x, a.oy + y); if (tile[c] === FLOOR && safe[c] && !reserved.has(c)) out.push([a.ox + x, a.oy + y]); } return out; };
     const claimed = new Set(), take = a => { const s = spots(a).filter(p => !claimed.has(p[0] + ',' + p[1])); if (!s.length) return null; const p = pick(r, s); claimed.add(p[0] + ',' + p[1]); return p; };
     const centre = p => ({ x: p[0] * T + T / 2, y: p[1] * T + T / 2 });
     rooms.forEach(a => {
@@ -73,6 +105,11 @@
       for (let i = rint(r, tp.predators[0], tp.predators[1]); i > 0; i--) { const p = take(a); if (!p) break; enemies.push(Object.assign({ id: enemies.length, room: a.id, kind: 'predator' }, centre(p))); }
       for (let i = rint(r, tp.scavengers[0], tp.scavengers[1]); i > 0; i--) { const p = take(a); if (!p) break; enemies.push(Object.assign({ id: enemies.length, room: a.id, kind: 'scavenger' }, centre(p))); }
     });
+    rooms.forEach(a => a.chambers.forEach(c => {            // chamber loot: better than the room around it (genetic samples first), sometimes guarded
+      const cells = c.cells.slice(); const pull = () => cells.length ? cells.splice(Math.floor(r() * cells.length), 1)[0] : null;
+      for (let i = rint(r, CH.nodes[0], CH.nodes[1]); i > 0; i--) { const p = pull(); if (!p) break; const u = r(), kind = u < 0.5 ? 'genetic' : u < 0.75 ? 'biomass' : 'scrap', rs = X.resources[kind]; nodes.push(Object.assign({ id: nodes.length, room: a.id, kind, amount: rint(r, rs.amount[0], rs.amount[1]) + 1, progress: 0, depleted: false, chamber: true }, centre(p))); }
+      if (a.type === 'hostile' && r() < CH.guard) { const p = pull(); if (p) enemies.push(Object.assign({ id: enemies.length, room: a.id, kind: 'predator', chamber: true }, centre(p))); }
+    }));
     return { seed, cols, rows, tile, rooms, nodes, enemies, spawn: { x: sx * T + T / 2, y: sy * T + T / 2 }, pad: { x: padX * T + T / 2, y: padY * T + T / 2, r: T * 1.5 }, extractionRoom: exId, depth: dd, w: cols * T, h: rows * T };
   }
   /** deterministic: the same seed always gives the same territory. A failed validation moves to a derived seed, so every seed still produces a valid map. */
@@ -91,7 +128,33 @@
       const S = X.robot, w = this.world; this.S = Object.assign({}, S, o.robot || {}); this.on_ = {}; this.frame = 0; this.status = 'run'; this.reason = ''; this.settled = false;
       this.robot = { x: w.spawn.x, y: w.spawn.y, vx: 0, vy: 0, hull: this.S.hull, battery: this.S.battery, pulseCd: 0, hurt: 0, face: 0, moving: false };
       this.cargo = { biomass: 0, genetic: 0, scrap: 0 }; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0 };
-      this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
+      this.seen = new Uint8Array(w.cols * w.rows); this.vis = new Uint8Array(w.cols * w.rows); this.seenVer = 0; this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
+      this.updateVision();
+    }
+    /** FOG OF WAR (Pixel Dungeon style): recursive shadowcasting from the robot over the tile grid. Walls block sight, props do not. vis = in view now, seen = ever seen (remembered). */
+    updateVision() {
+      const w = this.world, C = w.cols, Rw = w.rows, rad = X.vision.radius, vis = this.vis, seen = this.seen, tile = w.tile; vis.fill(0);
+      const ox = Math.floor(this.robot.x / T), oy = Math.floor(this.robot.y / T); let fresh = 0;
+      const mark = (x, y) => { if (x < 0 || y < 0 || x >= C || y >= Rw) return; const i = y * C + x; vis[i] = 1; if (!seen[i]) { seen[i] = 1; fresh++; } };
+      const opaque = (x, y) => x < 0 || y < 0 || x >= C || y >= Rw || tile[y * C + x] === WALL, r2 = rad * rad + rad;
+      mark(ox, oy);
+      const MX = [[1, 0, 0, -1, -1, 0, 0, 1], [0, 1, -1, 0, 0, -1, 1, 0], [0, 1, 1, 0, 0, -1, -1, 0], [1, 0, 0, 1, -1, 0, 0, -1]];
+      const scan = (o, row, start, end) => {
+        if (start < end) return; let next = start;
+        for (let i = row; i <= rad; i++) {
+          let blocked = false;
+          for (let dx = -i, dy = -i; dx <= 0; dx++) {
+            const lS = (dx - 0.5) / (dy + 0.5), rS = (dx + 0.5) / (dy - 0.5); if (start < rS) continue; if (end > lS) break;
+            const X_ = ox + dx * MX[0][o] + dy * MX[1][o], Y_ = oy + dx * MX[2][o] + dy * MX[3][o];
+            if (dx * dx + dy * dy <= r2) mark(X_, Y_);
+            if (blocked) { if (opaque(X_, Y_)) { next = rS; continue; } blocked = false; start = next; }
+            else if (opaque(X_, Y_) && i < rad) { blocked = true; scan(o, i + 1, start, lS); next = rS; }
+          }
+          if (blocked) break;
+        }
+      };
+      for (let o = 0; o < 8; o++) scan(o, 1, 1.0, 0.0);
+      if (fresh) this.seenVer = (this.seenVer || 0) + fresh;
     }
     on(n, f) { (this.on_[n] = this.on_[n] || []).push(f); return this; }
     emit(n, a) { (this.on_[n] || []).forEach(f => f(a)); }
@@ -154,6 +217,7 @@
       const moved = this.slide(r, r.vx, r.vy, S.size / 2); if (moved < Math.hypot(r.vx, r.vy) * 0.5) { if (Math.abs(r.vx) > 0.01 && this.solidBox(r.x + Math.sign(r.vx) * 0.5, r.y, S.size / 2)) r.vx = 0; if (Math.abs(r.vy) > 0.01 && this.solidBox(r.x, r.y + Math.sign(r.vy) * 0.5, S.size / 2)) r.vy = 0; }
       r.moving = al > 0; this.stat.distance += moved; if (al) r.face = Math.atan2(ay, ax); if (r.hurt > 0) r.hurt--; if (r.pulseCd > 0) r.pulseCd--; if (this.pulseFx > 0) this.pulseFx--;
       const rm = this.roomAt(r.x, r.y); if (rm) this.visited[rm.id] = 1;
+      { const vt = Math.floor(r.x / T) + Math.floor(r.y / T) * this.world.cols; if (vt !== this.visTile || this.frame % 10 === 0) { this.visTile = vt; this.updateVision(); } }
       // battery
       const D = X.drain; r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) / 60);
       if (inp.pulse) this.firePulse();

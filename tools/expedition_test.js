@@ -128,7 +128,7 @@ const predRun = seed => { const run = new E({ seed }); const p = run.enemies.fin
   ok(X.predator.chaseSpeed < X.robot.speed, 'the robot is faster than a pursuing predator, so it can always run');
 }
 {
-  let s = 1, pr = null; while (!(pr = predRun(s))) s++; const { run, p } = pr; run.robot.battery = 100; run.robot.x = p.x + 30; run.robot.y = p.y; if (run.solidBox(run.robot.x, run.robot.y, 5)) run.robot.x = p.x - 30;
+  let s = 1, pr = null; while (!(pr = predRun(s)) || pr.p.chamber || [-50, -30, 30, 50].some(dx => pr.run.solidBox(pr.p.x + dx, pr.p.y, 5))) s++; const { run, p } = pr; run.robot.battery = 100; run.robot.x = p.x + 30; run.robot.y = p.y; if (run.solidBox(run.robot.x, run.robot.y, 5)) run.robot.x = p.x - 30;
   const d0 = Math.hypot(p.x - run.robot.x, p.y - run.robot.y), b0 = run.robot.battery; run.step({ pulse: true }); ok(run.robot.pulseCd > 0 && b0 - run.robot.battery >= X.robot.pulseCost - 0.5, 'the defensive pulse costs battery and starts a cooldown');
   ok(p.state === 'stunned' && p.stun > 0, 'the pulse stuns nearby hostile organisms'); for (let i = 0; i < 12; i++) run.step({}); ok(Math.hypot(p.x - run.robot.x, p.y - run.robot.y) > d0 + 3, 'and pushes them away');
   const bb = run.robot.battery; run.step({ pulse: true }); ok(Math.abs(run.robot.battery - bb) < 0.1, 'the pulse cannot be used again during its cooldown'); for (let i = 0; i < X.robot.pulseCooldown + 2; i++) run.step({}); const b2 = run.robot.battery; run.step({ pulse: true }); ok(b2 - run.robot.battery > X.robot.pulseCost - 0.5, 'it is available again after the cooldown');

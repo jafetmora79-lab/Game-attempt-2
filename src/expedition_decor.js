@@ -88,7 +88,7 @@
     });
     decals.forEach(q => { if (q.flip === undefined && !/Corner/.test(q.k)) q.flip = hash(q.x, q.y, seed + 99) < 0.5; });
     const props = plan(w, seed, decals); props.forEach(p => { if (p.theme === 'damaged' && /Tank|Dmg/.test(p.k)) lights.push({ x: p.x, y: p.y - 10, kind: 'purple', r: 22 }); });
-    return { decals, lights, props };
+    return { decals: decals.filter(d => tile(Math.floor((d.x + 8) / T), Math.floor((d.y + 8) / T)) !== TL.WALL), lights: lights.filter(l => tile(Math.floor(l.x / T), Math.floor(l.y / T)) !== TL.WALL), props };
   }
   B.ExpeditionDecor = { build, faceVariant, hash, floorKind, floorOverlay, densityAt, roomDensity };
 })();

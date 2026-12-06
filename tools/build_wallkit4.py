@@ -46,6 +46,10 @@ def warm(a):
     a[grey, 2] *= 0.94; a[grey, 1] *= 1.03; a[grey, 0] *= 1.0
     return np.clip(a, 0, 255).astype(np.uint8)
 for k in items: items[k] = warm(items[k])
+# colour-match the slabs to the face cap lip (same material seen from the same camera): per-channel gain so the slab mean equals the cap mean
+cap = np.concatenate([items['kF%d' % i][3:10, 4:28].reshape(-1, 4) for i in range(4)], 0)[:, :3].mean(0)
+for k in [k for k in items if k.startswith('kS') or k.startswith('kH')]:
+    a = items[k].astype(float); m = a[6:26, 6:26, :3].reshape(-1, 3).mean(0); g = cap / m; a[:, :, :3] = np.clip(a[:, :, :3] * g, 0, 255); items[k] = a.astype(np.uint8)
 # pack
 order = list(items); x = y = rh = 0; W = 256; rects = {}
 for k in order:

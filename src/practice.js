@@ -39,6 +39,7 @@
     if (!def._loaded && R.loadOpponent) { if (this.loadingOpp) return; this.loadingOpp = true; R.loadOpponent(def).catch(() => {}).then(() => { this.loadingOpp = false; def._loaded = true; this.beginPractice(); }); return; }
     this.player = this.heroDef(d.stage); this.enemy = def; P.mode = 0; P.n = 0; P.swing = 0;
     this.newMatch({ story: false, timer: 999, rounds: 1, infiniteHp: [true, true], infiniteSt: [false, true] }); this.mode = 'practice'; this.back = 'match'; this.dummy = P.dummy;
+    if (B.Tutorial && B.Tutorial.active(d) && B.Tutorial.cur(d) === 'trained') B.Tutorial.mark(d, 'trained');
     this.practice = { steps: P.steps(this.player), done: {}, announced: false, moves: P.moveList(this.player) };
   };
   P.tick = function (g) {

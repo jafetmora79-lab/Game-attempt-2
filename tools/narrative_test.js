@@ -30,12 +30,13 @@ ok(M.unread(d) === 1, 'it is unread until opened'); M.read(d, 'diag007'); ok(M.u
 
 // --- flag machine: out-of-order play never traps, later flags complete earlier steps
 T.mark(d, 'hunting'); ok(T.cur(d) === 'moved', 'starting a hunt completes inspect/read/terminal');
-T.mark(d, 'attacked'); ok(T.cur(d) === 'collected' && d.tut.f.moved && d.tut.f.jumped, 'attacking implies moving and jumping');
+T.mark(d, 'pulsed'); ok(T.cur(d) === 'extracted' && d.tut.f.moved && d.tut.f.collected, 'stunning implies driving and harvesting');
 T.mark(d, 'extracted'); ok(T.cur(d) === 'treated', 'extraction completes collection and leads to the medical station');
 T.mark(d, 'treated'); ok(T.cur(d) === 'fed', 'visiting the medical station leads to feeding (nothing is bought)');
 T.mark(d, 'fed'); T.mark(d, 'evolved'); ok(T.cur(d) === 'invited', 'feeding then evolving leaves only the invitation');
 ok(T.info(d).obj && T.info(d).target === 'terminal', 'the last step points at the terminal');
-T.mark(d, 'invited'); ok(T.active(d) && T.cur(d) === 'briefed', 'after the invitation, Mara briefs the first fight');
+T.mark(d, 'invited'); ok(T.active(d) && T.cur(d) === 'trained' && T.info(d).target === 'training', 'after the invitation, the dummy comes first');
+T.mark(d, 'trained'); ok(T.cur(d) === 'briefed', 'then Mara briefs the first fight');
 T.mark(d, 'briefed'); ok(!T.active(d) && d.tut.done, 'tutorial ends when the first championship fight begins');
 let before = JSON.stringify(d.tut); T.mark(d, 'opened'); ok(JSON.stringify(d.tut) === before || !T.active(d), 'completed steps never come back');
 

@@ -289,7 +289,7 @@
     const d = L.d(), ev = L.evoStatus(), inv = L.inv(), st = L.stage(), lab = L.lab();
     { const ti = B.Tutorial && B.Tutorial.info(d); if (ti && ti.obj) return { text: ti.obj, target: ti.target || null, tab: ti.tab }; if (B.Msgs && B.Msgs.unread(d) && d.msgs && d.msgs.invitePit && !d.msgs.invitePit.r) return { text: 'A championship invitation is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' }; }
     if (!d.hunts) return { text: 'Use the computer terminal to send the salvage drone into Cold Storage for materials.', target: 'terminal', tab: 'hunt' };
-    if ((d.claim || []).length) return { text: 'A research contract is complete. Claim it at the terminal.', target: 'terminal', tab: 'contracts' };
+    if (L.claimable().length) return { text: 'A research contract is complete. Claim it at the terminal.', target: 'terminal', tab: 'contracts' };
     if (!ev.final && ev.ok) return { text: 'Everything is ready. Open the containment chamber and evolve.', target: 'chamber', tab: 'evolve' };
     if (!ev.final && ev.items.some(i => i.gene && !i.ok) && ev.items.filter(i => !i.ok).length === 1) return { text: 'Spend harvested materials at the genetic analyzer: the specimen needs more genetic development.', target: 'analyzer' };
     if (st === 1) { const have = B.MAT_ORDER.some(m => (inv[m] || 0) > 0); if (have && !ev.final && lab.growth < ev.req.growth) return { text: 'Feed your materials to the specimen in the containment chamber.', target: 'chamber', tab: 'feed' }; return { text: 'Send the drone back into Cold Storage for more materials. Extract safely.', target: 'terminal', tab: 'hunt' }; }
@@ -454,13 +454,13 @@
         U.btn(ctx, x0 + w - 50, y, 50, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' });
         y += 26; });
     } else if (tab === 'contracts') {
-      T(ctx, 'One active contract at a time. Finish it during a single hunt.', x0, y, UC.dim, { shadow: false }); y += 14; const list = L.contractList();
+      T(ctx, 'One active contract at a time. Finish it in a single expedition.', x0, y, UC.dim, { shadow: false }); y += 14; const list = L.contractList();
       list.forEach(c => {
         const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 28, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 5, 18, done);
         T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 15, UC.dim, { shadow: false });
         ctx.drawImage(U.icon('money'), x0 + 190, y + 9); T(ctx, '$' + c.bonus, x0 + 203, y + 11, done ? UC.mute : UC.amb);
         const tag = { open: 'Open', active: 'Active', ready: 'Complete', done: 'Claimed' }[st]; T(ctx, tag, x0 + 240, y + 11, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
-        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !d.contract, why: 'Finish your active contract first.' });
+        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !L.activeContract(), why: 'Finish your active contract first.' });
         else if (st === 'ready') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary' });
         else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 9); }
         y += 31; });

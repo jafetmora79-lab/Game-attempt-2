@@ -95,9 +95,10 @@
     completeCost() { return C.medical.completeCostPerStage * this.stage(); },
     completeHeal() { const lab = this.lab(), d = this.d(), c = this.completeCost(); if (lab.hp >= 0.999 || d.money < c) return false; d.money -= c; lab.hp = 1; this.save(); return true; },
     // ------------------------------------------------------------ research contracts (the existing B.CONTRACTS list)
+    claimable() { return (this.d().claim || []).filter(id => B.CONTRACTS.some(c => c.id === id)); },      // saves can still hold orders from the old hunt
     contractList() { const st = this.stage(); return B.CONTRACTS.filter(c => c.minStage <= st && (c.needs || []).every(a => (B.FORM_ABILITIES[st] || []).includes(a))); },
     contractState(c) { const d = this.d(); return (d.claim || []).includes(c.id) ? 'ready' : d.contract === c.id ? 'active' : (d.contractsDone || []).includes(c.id) ? 'done' : 'open'; },
-    accept(id) { const d = this.d(); if (d.contract) return false; d.contract = id; this.save(); return true; },
+    accept(id) { const d = this.d(); if (this.activeContract()) return false; d.contract = id; this.save(); return true; },
     claim(id) { const d = this.d(), c = B.CONTRACTS.find(x => x.id === id); if (!c || !(d.claim || []).includes(id)) return 0; d.claim = d.claim.filter(x => x !== id); d.money += c.bonus; this.save(); return c.bonus; },
     activeContract() { const id = this.d().contract; return id ? B.CONTRACTS.find(c => c.id === id) || null : null; },
     // ------------------------------------------------------------ championship

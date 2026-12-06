@@ -42,7 +42,7 @@ while (C.evolve[stage]) { const q = C.evolve[stage]; if (q.beat && !C.champ.find
 ok(stage === 6, 'every requirement up to the final form is reachable (stops at ' + stage + ')');
 Object.keys(C.evolve).forEach(k => { const q = C.evolve[k]; ok(Object.keys(q.mats || {}).every(x => B.MATERIALS[x] && B.SECTORS.find(s => s.open).resources.includes(x)), 'Stage ' + (+k + 1) + ' materials all drop in an open sector'); });
 ok(C.levels.every((l, i) => !i || !l.cost || Object.keys(l.cost.mats).every(x => B.SECTORS[0].resources.includes(x))), 'lab upgrade materials all drop in an open sector');
-ok(B.CONTRACTS.every(c => !c.type || B.SECTORS[0].enemies.includes(c.type)), 'every contract targets an enemy that exists in an open sector');
+ok(B.CONTRACTS.every(c => c.kind !== 'cargo' || ['biomass', 'bone', 'scrap'].includes(c.type)), 'every drone order asks for something Cold Storage yields');
 ok(L.contractList().length > 0 && B.Save.data.contract === null, 'a Stage I player always has a contract available');
 // ---- 5 chambers
 ok([1, 2, 3].every(l => C.chambers[C.levels[l].chamber]), 'each lab level names a chamber module');

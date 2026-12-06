@@ -19,7 +19,7 @@
       two footfalls per cycle lift the body a few pixels, and it leans side to side hinged on the feet (a per-row shear, whole pixels, no resampling). Runs once at load. */
   R.procWalk = function (defs) {
     defs.forEach(d => {
-      if (!(d.stageNo >= 1 && d.stageNo <= 5) || !d.sheets || !d.sheets.idle || !d.anims.walk) return;
+      if (!(d.stageNo >= 1 && d.stageNo <= 5) || d.stageNo === 2 || !d.sheets || !d.sheets.idle || !d.anims.walk) return;
       const [cw, ch] = d.cell, ay = d.anchor[1], N = d.anims.walk.frames, M = d.anims.idle.frames, idle = d.sheets.idle, c = document.createElement('canvas'); c.width = cw * N; c.height = ch;
       const g = c.getContext('2d'), bob = Math.max(2, Math.round(ay * 0.075)), lean = Math.max(4, ay * 0.1);
       for (let i = 0; i < N; i++) {

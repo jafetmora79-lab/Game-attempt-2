@@ -63,6 +63,23 @@
       // bubble / highlight sites for the animation (positions inside the liquid, away from the rim)
       for (let y = 6; y < H - 6; y += 6) for (let x = 6; x < W - 6; x += 6) { const j = hash(x, y, seed + 36); if (j < 0.2 && poolM[y * W + x] && poolM[(y + 5) * W + x] && poolM[(y - 5) * W + x] && poolM[y * W + x + 5] && poolM[y * W + x - 5]) pools.push({ x: x / K, y: y / K, s: j * 5 }); }
     }
+    // ------------------------------------------------------------ 5b. filth: nobody has cleaned down here. Broad damp stains, soot, old blood (splashes, drag marks) and grit, on open floor only
+    {
+      const dirt = (x, y, r, g, b, a) => { x |= 0; y |= 0; if (x < 0 || y < 0 || x >= W || y >= H) return; const i = y * W + x; if (reg[i] === 0 && !poolM[i]) put(x, y, r, g, b, a); };
+      const noise = (x, y, sc, s) => { const gx = Math.floor(x / sc), gy = Math.floor(y / sc), fx = x / sc - gx, fy = y / sc - gy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = hash(gx, gy, s), b = hash(gx + 1, gy, s), c = hash(gx, gy + 1, s), d = hash(gx + 1, gy + 1, s); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (reg[i] !== 0 || poolM[i]) continue;
+        const big = noise(x, y, 46, seed + 51) * 0.7 + noise(x, y, 13, seed + 52) * 0.3, rust = noise(x, y, 29, seed + 53), grit = hash(x, y, seed + 54);
+        if (big > 0.52) dirt(x, y, 20, 15, 9, Math.min(0.55, (big - 0.52) * 2.4)); else if (rust > 0.64) dirt(x, y, 78, 46, 20, Math.min(0.3, (rust - 0.64) * 1.5));
+        if (grit < 0.045) dirt(x, y, 12, 9, 7, 0.55); else if (grit > 0.988) dirt(x, y, 168, 150, 120, 0.35); }
+      const splash = (cx, cy, rad, k) => { for (let y = -rad; y <= rad; y++) for (let x = -rad; x <= rad; x++) { const d = Math.hypot(x, y * 1.35) / rad + (noise(cx + x, cy + y, 4, seed + 55) - 0.5) * 0.9; if (d < 0.75) dirt(cx + x, cy + y, d < 0.4 ? 48 : 66, 6, 8, k); }
+        for (let n = 0; n < rad * 2; n++) { const an = hash(cx, n, seed + 56) * 6.283, far = rad * (0.9 + hash(cy, n, seed + 57) * 1.4), px_ = cx + Math.cos(an) * far, py_ = cy + Math.sin(an) * far * 0.75, big = hash(n, cx, seed + 58) < 0.35; dirt(px_, py_, 62, 5, 8, k); if (big) { dirt(px_ + 1, py_, 62, 5, 8, k); dirt(px_, py_ + 1, 44, 3, 6, k); } } };
+      for (let ty = 0; ty < rows; ty++) for (let tx = 0; tx < cols; tx++) {
+        if (isWall(tx, ty)) continue; const h = hash(tx, ty, seed + 60), cx = tx * TP + Math.floor(hash(tx, ty, seed + 61) * TP), cy = ty * TP + Math.floor(hash(tx, ty, seed + 62) * TP);
+        if (h < 0.035) splash(cx, cy, 6 + Math.floor(hash(tx, ty, seed + 63) * 9), 0.72);
+        else if (h < 0.05) { const an = hash(tx, ty, seed + 64) * 6.283, len = 34 + Math.floor(hash(tx, ty, seed + 65) * 52); splash(cx, cy, 7, 0.7);            // something was dragged away
+          for (let d = 0; d < len; d++) { const bx = cx + Math.cos(an) * d, by = cy + Math.sin(an) * d, fade = 0.62 * (1 - d / len); for (let o = -4; o <= 4; o++) if (hash(o, tx, seed + 66) < 0.65 && hash(bx | 0, by | 0, seed + 67) < 0.85) dirt(bx - Math.sin(an) * o, by + Math.cos(an) * o, 56, 5, 8, fade); } }
+      }
+    }
     // ------------------------------------------------------------ 6. infestation decals (floor level) and the pad bases
     (D.build(world, seed).decals || []).forEach(d => { const r = R[d.k]; if (!r) return; const fl = d.flip; blit(d.k, Math.round(d.x * K) + (d.ox || 0), Math.round(d.y * K) + (d.oy || 0), { flip: fl, alpha: d.a == null ? 1 : d.a }); });
     const pad = world.pad, sp = world.spawn; const rp = R.padOn, rd = R.deploy; blit('deploy', Math.round(sp.x * K - rd[2] / 2), Math.round(sp.y * K - rd[3] / 2)); blit('padOn', Math.round(pad.x * K - rp[2] / 2), Math.round(pad.y * K - rp[3] / 2));

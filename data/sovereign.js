@@ -18,7 +18,7 @@ BTK.creatures.sovereign = {
     idle: { frames: 6, ticks: 12, loop: true }, walk: { frames: 12, ticks: 3, loop: true }, retreat: { frames: 12, ticks: 3, loop: true }, run: { frames: 8, ticks: 3, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 3 },
     jump: { frames: 10, ticks: 5 }, landing: { frames: 6, ticks: 3 }, hit: { frames: 4, ticks: 3 }, heavyhit: { frames: 6, ticks: 4 }, guardbreak: { frames: 6, ticks: 7 }, phase: { frames: 6, ticks: 14 },
     intro: { frames: 12, ticks: 9 }, victory: { frames: 10, ticks: 8, loop: true }, ko: { frames: 14, ticks: 8 },
-    attack: { frames: 6 }, high: { frames: 10 }, low: { frames: 8 }, special1: { frames: 6 }, special2: { frames: 6 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, impale: { frames: 6 }, leap: { frames: 12, ticks: 5 }, phantom: { frames: 8 }, counter: { frames: 8 } },
+    attack: { frames: 6 }, high: { frames: 10 }, low: { frames: 8 }, special1: { frames: 6 }, special2: { frames: 6 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, impale: { frames: 6 }, leap: { frames: 3, ticks: 6 }, phantom: { frames: 8 }, counter: { frames: 8 } },
   moves: {
     // DESIGN: PRECISION STRIKE - fast, controlled claw strike
     attack: { anim: 'attack', name: 'PRECISION STRIKE', level: 'mid', seq: [0,1,2,3,4,5], ticks: [6,5,4,3,5,8], active: [3,3], vx: [0,0,1.2,0.6,0,0], box: { x: 30, y: -100, w: 64, h: 54 }, dmg: 8, hitstun: 15, blockstun: 9, kb: 2.2, hitstop: 5, stamina: 8, bio: 5, sfx: 'whip' },

@@ -52,6 +52,6 @@ if __name__ == '__main__':
     build(S + 'discharge_concept.webp', 6, list(range(6)), 'special2', False, (4,), {4: 0.74})   # frame 4 drops the detached orb: the projectile is spawned by the engine
     build(S + 'phase_concept.webp', 6, list(range(6)), 'phase', False, (3,))
     build(S + 'extinction_concept.webp', 6, list(range(6)), 'special1', False, (3,))
-    build(S + 'leap_concept.webp', 6, list(range(12)), 'leap', True)
+    build(S + 'leap_concept.webp', 6, [9, 10, 11], 'leap', True)   # only the last three (upright recovery) frames of the supplied 12-frame sheet; the long backward tilt is not used
     build(S + 'walk_concept.webp', 6, list(range(12)), 'walk', True)
     build(S + 'walk_concept.webp', 6, list(range(11, -1, -1)), 'retreat', True)

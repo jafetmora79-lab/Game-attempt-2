@@ -114,7 +114,7 @@
       const opts = [], mv = o.move, ttl = Math.max(8, Math.min(44, sum(mv.ticks, o.seq, mv.active[1] + 1) - D.reaction + 12));
       const cost = mv.dmg * 1.5 + 4 + (mv.guardDmg || 0), afford = me.st >= cost + 6;       // blocking is paid in stamina: a guard that cannot be afforded is a guard break waiting to happen
       opts.push({ id: lvl === 'low' ? 'blockLow' : 'block', s: block * (1 + (lvl === 'low' ? A.crouch : A.stand) * 0.3) * (afford ? 1 : 0.2), ttl });
-      if (lvl === 'high') opts.push({ id: 'crouchEvade', s: 0.4 * W.evade * D.anti, ttl: 22 });
+      if (lvl === 'high' && !me.def.noCrouch) opts.push({ id: 'crouchEvade', s: 0.4 * W.evade * D.anti, ttl: 22 });
       if (lvl === 'low' && canJump) opts.push({ id: 'jumpEvade', s: 0.45 * W.evade * D.anti * (1 + A.crouch * 0.4), ttl: 40 });
       if (!F.cornered) opts.push({ id: 'retreat', s: (afford ? 0.18 : 0.6) * W.retreat * (F.o.move && F.o.move.ticks.length ? 1 : 1), ttl: 14 });
       // a mistake: freeze or do nothing (the readable error of a lower difficulty)

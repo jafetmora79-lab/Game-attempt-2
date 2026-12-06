@@ -15,7 +15,8 @@ function near(m, d) { m.fighters[0].x = 200; m.fighters[1].x = 200 + d; m.fighte
 // 3 attack out of range misses (no invisible damage)
 { const m = mk(); near(m, 250); run(m, 1, press('atk')); run(m, 60); ok(m.fighters[1].hp === 90, 'out of range = no damage'); }
 // 4 high attack avoided by crouching, low avoided by jumping
-{ const m = mk(); near(m, 66); run(m, 1, press('high'), I({ crouch: true })); run(m, 60, I(), I({ crouch: true })); ok(m.fighters[1].hp === 90, 'crouching avoids the high attack; evades=' + m.stats[1].evades); }
+{ const duck = Object.assign({}, B.creatures.leech, { noCrouch: false }), m = new B.Match(B.creatures.specimen007, duck); while (m.phase !== 'fight') m.step(I(), I()); near(m, 66); run(m, 1, press('high'), I({ crouch: true })); run(m, 60, I(), I({ crouch: true })); ok(m.fighters[1].hp === 90, 'crouching avoids the high attack; evades=' + m.stats[1].evades); }
+{ const m = mk(); near(m, 66); run(m, 1, press('high'), I({ crouch: true })); run(m, 60, I(), I({ crouch: true })); ok(m.fighters[1].state !== 'crouch' && m.fighters[1].hp < 90, 'the Leech is too big to duck a high attack'); }
 { const m = mk(); near(m, 66); const jump = press('jump'); run(m, 1, press('low'), jump); run(m, 60); ok(m.fighters[1].hp === 90 || m.stats[1].evades > 0, 'jumping avoids the low attack'); }
 // 5 standing block stops high/mid, not low; crouch block stops low/mid, not high
 { const m = mk(); near(m, 66); run(m, 1, press('high'), I({ block: true })); run(m, 50, I(), I({ block: true })); ok(m.stats[1].blocks === 1 && m.fighters[1].hp > 89, 'standing block stops the high attack'); }

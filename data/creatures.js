@@ -1,7 +1,7 @@
 /* Creature manifests. The engine knows nothing about a specific creature: everything here is data.
    Box coordinates are in sprite pixels relative to the feet anchor, creature facing RIGHT (x forward, y up is negative).
    Moves: seq = animation frame indices in play order, ticks = 60 Hz ticks each, active = [first,last] seq indices that can damage. */
-window.BTK = window.BTK || {}; BTK.VERSION = 100;
+window.BTK = window.BTK || {}; BTK.VERSION = 101;
 BTK.creatures = {
   specimen007: {
     name: 'SPECIMEN 007', short: '007', dir: 'assets/sprites/specimen007/', nativeFacing: -1, cell: [263, 145], anchor: [131, 126],
@@ -34,7 +34,7 @@ BTK.creatures = {
     }
   },
   leech: {
-    name: 'THE LEECH', short: 'LEECH', dir: 'assets/sprites/leech/', nativeFacing: 1, cell: [200, 104], anchor: [82, 96],
+    name: 'THE LEECH', short: 'LEECH', dir: 'assets/sprites/leech/', nativeFacing: 1, noCrouch: true, cell: [200, 104], anchor: [82, 96],
     portrait: 'assets/ui/portrait_leech.png', shadow: 34,
     stats: { hp: 90, stamina: 100, bio: 100, bioStart: 20, speed: 2.1, backSpeed: 1.8, jumpV: 7.2, gravity: 0.4, jumpCost: 8, staminaRegen: 0.15, blockDrain: 0.14 },
     col: { push: { stand: { x: -34, w: 68, h: 44 }, crouch: { x: -36, w: 72, h: 38 } },

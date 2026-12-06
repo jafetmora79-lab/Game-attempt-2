@@ -43,8 +43,8 @@ def guard(**kw):          # planted feet default
     d = {'LL': FOOT['LL'], 'ML': FOOT['ML'], 'LR': FOOT['LR'], 'UR': FOOT['UR'], 'UL': FOOT['UL']}; d.update(kw); return d
 ATTACK = [   # regular: UL claw jab (mid). active frames 2-3, contact peak at 3
   ((1, 0, 2), guard(UL=(68, 47), UR=(125, 57))), ((3, 1, 4), guard(UL=(72, 48), UR=(126, 56), LL=(66, 77), LR=(118, 77))),
-  ((-4, 0, -3), guard(UL=(50, 45), UR=(124, 60), LL=(66, 77), LR=(118, 77))), ((-10, 1, -4), guard(UL=(33, 46), UR=(122, 62), LL=(62, 77), LR=(118, 77))),
-  ((-8, 0, -3), guard(UL=(38, 50), LL=(62, 77), LR=(118, 77))), ((-4, 0, -1), guard(UL=(52, 53))), ((-1, 0, 0), guard(UL=(58, 56))), ((0, 0, 0), guard())]
+  ((-6, 0, -3), guard(UL=(48, 45), UR=(124, 60), LL=(66, 77), LR=(118, 77))), ((-13, 1, -4), guard(UL=(31, 46), UR=(122, 62), LL=(61, 77), LR=(118, 77))),
+  ((-10, 0, -3), guard(UL=(36, 50), LL=(62, 77), LR=(118, 77))), ((-4, 0, -1), guard(UL=(52, 53))), ((-1, 0, 0), guard(UL=(58, 56))), ((0, 0, 0), guard())]
 HIGH = [     # UL claw rises overhead. active frames 2-4, contact peak at 3
   ((1, 1, 2), guard(UL=(62, 52), UR=(126, 55))), ((2, 2, 3), guard(UL=(68, 54), UR=(127, 53), LL=(66, 77), LR=(118, 77))),
   ((0, 0, -2), guard(UL=(54, 33), UR=(126, 55), LL=(66, 77), LR=(118, 77))), ((-7, -1, -4), guard(UL=(52, 15), UR=(124, 52), LL=(64, 77), LR=(118, 77))),

@@ -7,13 +7,13 @@ from rig2d import Rig
 from common import *
 CELL, ANCHOR, TAG, DIR = (263, 134), (128, 120), 'butcher', 'butcher'
 BASE = idle_base(DIR, TAG, CELL)
-CHAINS = {'LR': [(96, 90), (90, 108), (88, 124)], 'LF': [(128, 95), (134, 108), (142, 122)],
+CHAINS = {'LR': [(100, 95), (92, 108), (88, 119)], 'LF': [(135, 92), (142, 106), (150, 117)],
           'AR': [(76, 62), (56, 74), (33, 124)], 'AF': [(158, 76), (188, 84), (222, 126)]}
-R = Rig(BASE, (122, 66, 58, 40), CHAINS, reach={'default': 14, 'AR': 18, 'AF': 18}, overlap=5)
+R = Rig(BASE, (122, 66, 58, 40), CHAINS, reach={'default': 24, 'AR': 18, 'AF': 18}, overlap=7)
 LEGS = ['LR', 'LF']; ORDER = ['AR', 'LR', 'LF', 'AF']
 FOOT = {k: CHAINS[k][-1] for k in LEGS}
 PERIOD = 40
-GAIT = {'LR': ([(0, 16)], 13, 5), 'LF': ([(20, 36)], 13, 5)}
+GAIT = {'LR': ([(0, 16)], 7, 3), 'LF': ([(20, 36)], 7, 3)}
 def pose(body=(0, 0, 0), ar=(0, 0), af=(0, 0), lr=(0, 0), lf=(0, 0), tips=None):
     t = {'LR': (FOOT['LR'][0] + lr[0], FOOT['LR'][1] - lr[1]), 'LF': (FOOT['LF'][0] + lf[0], FOOT['LF'][1] - lf[1])}; t.update(tips or {}); b = math.radians(body[2])
     ang = lambda n, o: [R.ang0[n][0] + b + math.radians(o[0]), R.ang0[n][1] + b + math.radians(o[0] + o[1])]

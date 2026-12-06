@@ -46,9 +46,9 @@
     // ---- extraction: bank what the hunt carried, then the laboratory exchange
     extract() {
       const h = this.hunt, d = this.S(), L = B.Lab, n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1;
-      L.setHp(h.f.hp / h.f.stats.hp); const before = Object.assign({}, L.lab().prog), un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save(); const prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
+      L.setHp(h.f.hp / h.f.stats.hp); const before = Object.assign({}, L.lab().prog), un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save(); const prog = [];
       const msg = (n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '');
-      this.sum = { msg, rows: B.MAT_ORDER.filter(k => h.held[k]).map(k => [B.MATERIALS[k].short, h.held[k], B.MATERIALS[k].col, k]), prog, contract: h.contractDone ? h.contract : null, sel: 0, value: h.heldValue, kills: h.stat.kills, smashed: h.stat.smashed, rare: h.stat.rare, time: Math.round(h.frame / 60), adapt: un[0] || '', hp: Math.round(100 * h.f.hp / h.f.stats.hp), t: 0 };
+      this.sum = { msg, rows: B.MAT_ORDER.filter(k => h.held[k]).map(k => [B.MATERIALS[k].short, h.held[k], B.MATERIALS[k].col, k]), prog, contract: h.contractDone ? h.contract : null, sel: 0, value: h.heldValue, kills: h.stat.kills, smashed: h.stat.smashed, rare: h.stat.rare, time: Math.round(h.frame / 60), adapt: '', hp: Math.round(100 * h.f.hp / h.f.stats.hp), t: 0 };
       this.state = 'extsum'; this.hunt = null; this.match = null; B.sound('extract'); if (B.Tutorial) B.Tutorial.mark(d, 'extracted');
     }
     // ---- laboratory hub (see lab.js / labui.js / data/lab.js)
@@ -89,7 +89,7 @@
       const e = this.fightEntry || B.LAB.champ[0], st = m.stats[0], f = m.fighters[0], kinds = ['atk', 'high', 'low', 'special', 'aerial'].filter(k => st.hits[k] > 0).length, T = { block: st.blocks, regular: st.hits.atk + st.hits.aerial, special: st.hits.special, evade: st.evades, taken: st.taken, guardBreak: st.guardBreaks, heavy: st.hits.high + st.hits.low, aerial: st.hits.aerial, punish: st.punishes, varied: kinds >= 2 ? kinds : 0 };
       if (L.beaten(e.id)) Object.keys(T).forEach(k => { T[k] = Math.floor(T[k] * 0.5); });      // a rematch teaches half as much: no farming the same opponent
       this.coach = won ? [] : B.Coach.analyze(m, 0, { lab: L });
-      const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = B.LAB.adapt.filter(a => (L.lab().prog[a.id] || 0) !== (before[a.id] || 0)).map(a => ({ id: a.id, name: a.name, from: before[a.id] || 0, to: L.lab().prog[a.id] || 0, goal: a.goal }));
+      const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = [];
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
       if (won && e.final && !d.ending) { d.ending = 1; this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
@@ -323,7 +323,7 @@
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       } else if (m.phase === 'fight' && m.fightFrames < 420) {
-        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], [tx.label('block'), 'Block'], [tx.label('crouch'), 'Crouch'], ['2x←/→', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, 253, Math.min(1, (420 - m.fightFrames) / 60));
+        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], [tx.label('block'), 'Block'], [tx.label('crouch'), 'Crouch'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, 253, Math.min(1, (420 - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       }

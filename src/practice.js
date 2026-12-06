@@ -33,7 +33,7 @@
     if (!p.announced && p.steps.every(st => p.done[st[0]])) { p.announced = true; const d = g.S(); if (!d.trained) { d.trained = 1; B.Save.save(); } B.UI.notify('TRAINING COMPLETE. Keep practising or leave from the pause menu.', B.UI.C.grn, null); B.sound('victory'); }
   };
   P.draw = function (ctx, g) {
-    const p = g.practice; if (!p || g.mode !== 'practice') return; const w = 148, x = 328, y = 62, h = 14 + p.steps.length * 10;
+    const p = g.practice; if (!p || g.mode !== 'practice' || (g.match && g.match.phase === 'intro')) return; const w = 148, x = 328, y = 62, h = 14 + p.steps.length * 10;
     ctx.fillStyle = 'rgba(8,16,12,0.82)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#2f8a60'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1);
     R.text(ctx, 'COMBAT TRAINING', x + 5, y + 3, '#6fd8a0', { shadow: false });
     p.steps.forEach((st, i) => { const ok = p.done[st[0]], yy = y + 14 + i * 10; R.text(ctx, (ok ? 'X ' : '- ') + st[1], x + 5, yy, ok ? '#6fd8a0' : '#d8f0e0', { shadow: false }); if (!ok) R.text(ctx, key(st[2]), x + w - 4, yy, '#f5b53a', { align: 'right', shadow: false }); });

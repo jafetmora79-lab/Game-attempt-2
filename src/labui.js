@@ -88,16 +88,18 @@
   /** Stage I tank: the painted art contains an inner frame with a shelf (a "chamber inside the chamber"). This smooth cylinder-shaded liquid is laid over it, fading into the painted glass at every edge so no rectangle shows. Built once. */
   let LIQ = null;
   function liquid(ctx) {
-    const r = tankRect, w = r.w - 4, h = r.h + 2;
+    const r = tankRect, w = r.w - 4, h = r.h + 2, ey = 5;
     if (!LIQ) {
-      LIQ = document.createElement('canvas'); LIQ.width = w; LIQ.height = h; const c = LIQ.getContext('2d');
-      let g = c.createLinearGradient(0, 0, w, 0); [[0, '66,104,46'], [0.16, '54,90,41'], [0.5, '40,70,36'], [0.84, '50,84,40'], [1, '72,106,50']].forEach(([o, col]) => g.addColorStop(o, `rgb(${col})`)); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(120,170,80,0.22)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(0.8, 'rgba(0,0,0,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0.22)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      c.globalCompositeOperation = 'destination-in';
-      g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(10 / w, 'rgba(0,0,0,1)'); g.addColorStop(1 - 10 / w, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-      g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(8 / h, 'rgba(0,0,0,1)'); g.addColorStop(1 - 6 / h, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      LIQ = document.createElement('canvas'); LIQ.width = w; LIQ.height = h; const c = LIQ.getContext('2d'), cx = (w - 1) / 2;
+      const top = x => Math.round(ey * Math.sqrt(Math.max(0, 1 - Math.pow((x - cx) / (cx + 1), 2)))), bot = x => h - ey + top(x);   // front edges of a round glass: both curve down at the middle
+      c.save(); c.beginPath(); for (let x = 0; x < w; x++) c.rect(x, top(x), 1, bot(x) - top(x)); c.clip();       // tubular silhouette: curved top and bottom, straight sides
+      let g = c.createLinearGradient(0, 0, w, 0); [[0, '70,108,48'], [0.12, '58,94,43'], [0.3, '46,80,40'], [0.5, '38,68,35'], [0.72, '36,64,34'], [0.9, '46,78,40'], [1, '70,104,48']].forEach(([o, col]) => g.addColorStop(o, `rgb(${col})`)); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.fillStyle = 'rgba(160,220,120,0.28)'; c.fillRect(7, 0, 3, h); c.fillStyle = 'rgba(190,240,150,0.30)'; c.fillRect(13, 0, 1, h); c.fillStyle = 'rgba(0,0,0,0.20)'; c.fillRect(w - 20, 0, 7, h); c.fillStyle = 'rgba(160,220,120,0.18)'; c.fillRect(w - 9, 0, 2, h);   // pixel-crisp tube highlights
+      g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0.12)'); g.addColorStop(0.15, 'rgba(0,0,0,0)'); g.addColorStop(0.85, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.25)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.restore();
+      for (let x = 2; x < w - 2; x++) { c.fillStyle = 'rgba(170,235,130,0.55)'; c.fillRect(x, top(x), 1, 2); c.fillStyle = 'rgba(8,24,14,0.55)'; c.fillRect(x, bot(x) - 2, 1, 2); }    // meniscus light on top, dark line at the floor
     }
-    ctx.drawImage(LIQ, r.x + 2, r.y - 6);
+    ctx.drawImage(LIQ, r.x + 2, r.y - 4);
   }
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);

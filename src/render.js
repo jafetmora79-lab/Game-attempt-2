@@ -132,11 +132,12 @@
   /** an acid glob: a pixel blob (outline, body, highlight) with a slow wobble; its box is exactly the hitbox the engine uses */
   R.projectile = function (ctx, p) {
     const x = Math.round(p.x), y = Math.round(p.y), w = p.w, h = p.h, hw = w >> 1, hh = h >> 1, wob = (p.age >> 2) & 1;
-    ctx.fillStyle = '#3c3a06'; ctx.fillRect(x - hw + 2, y - hh - 1, w - 4, h + 2); ctx.fillRect(x - hw - 1, y - hh + 2, w + 2, h - 4);
-    ctx.fillStyle = '#a88a0c'; ctx.fillRect(x - hw + 2, y - hh, w - 4, h); ctx.fillRect(x - hw, y - hh + 2, w, h - 4);
-    ctx.fillStyle = '#d8b414'; ctx.fillRect(x - hw + 2, y - hh + 1, w - 5, h - 4 + wob);
-    ctx.fillStyle = '#ffe85a'; ctx.fillRect(x - hw + 3, y - hh + 1, 3, 2); ctx.fillRect(x - hw + 3, y - hh + 3, 1, 1);
-    if (p.vx) { ctx.fillStyle = '#a88a0c'; ctx.fillRect(x - Math.sign(p.vx) * (hw + 2) - 1, y - 1 + wob, 2, 2); }
+    const C = p.kind === 'void' ? ['#1a0828', '#6a1ea8', '#14061e', '#e46cff'] : ['#3c3a06', '#a88a0c', '#d8b414', '#ffe85a'];      // 'void' = the Sovereign's core discharge (violet orb with a dark core)
+    ctx.fillStyle = C[0]; ctx.fillRect(x - hw + 2, y - hh - 1, w - 4, h + 2); ctx.fillRect(x - hw - 1, y - hh + 2, w + 2, h - 4);
+    ctx.fillStyle = C[1]; ctx.fillRect(x - hw + 2, y - hh, w - 4, h); ctx.fillRect(x - hw, y - hh + 2, w, h - 4);
+    ctx.fillStyle = C[2]; ctx.fillRect(x - hw + 2, y - hh + 1, w - 5, h - 4 + wob);
+    ctx.fillStyle = C[3]; ctx.fillRect(x - hw + 3, y - hh + 1, 3, 2); ctx.fillRect(x - hw + 3, y - hh + 3, 1, 1);
+    if (p.vx) { ctx.fillStyle = C[1]; ctx.fillRect(x - Math.sign(p.vx) * (hw + 2) - 1, y - 1 + wob, 2, 2); if (p.kind === 'void') { ctx.fillRect(x - Math.sign(p.vx) * (hw + 6) - 1, y - 2 - wob, 3, 3); ctx.fillRect(x - Math.sign(p.vx) * (hw + 11) - 1, y - 1, 2, 2); } }
   };
   R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, Math.round(p.x), Math.round(p.y), p.col, { align: 'center', outline: true, font: p.num ? 'font_big' : undefined }); }); };
   R.lamps = function () {};      // the PixelLab arena has its own baked lamps

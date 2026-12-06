@@ -34,6 +34,7 @@
     }
     // pad / deployment pad base (floor level, static); the lit overlay is dynamic
     // ------------------------------------------------------------ 2. wall structure
+    const KMASK = ['0000', '1000', '0100', '0010', '0001', '1100', '0110', '0011', '1001', '1010', '0101', '1110', '0111', '1011', '1101', '1111'], kitM = new Uint8Array(W * H);
     const faceT = (x, y) => struct(x, y) && !isWall(x, y + 1);
     const occ = new Uint8Array(cols * rows);
     // ------------------------------------------------------------ pipe network: conduits follow the rim of the wall structure, so they turn at corners (elbows), end in caps, carry couplings, brackets, valves, T-stubs and leaks
@@ -80,9 +81,12 @@
     }
     for (let ty = 0; ty < rows; ty++) for (let tx = 0; tx < cols; tx++) {
       if (!struct(tx, ty)) continue; const x0 = tx * TP, y0 = ty * TP, face = faceT(tx, ty), eW = struct(tx + 1, ty), wW = struct(tx - 1, ty), nS = struct(tx, ty - 1), sS = struct(tx, ty + 1);
+      // kit mode (B.EXPEDITION_KITCELLS): a wall tile that borders open floor on N/E/W but has no south face is one hand-drawn kit cell chosen by its floor-side mask, outline included
+      let kitCell = -1; if (B.EXPEDITION_KITCELLS && !face) { const fl = (a, b) => (a >= 0 && b >= 0 && a < cols && b < rows && !isWall(a, b)) ? 1 : 0, mk = '' + fl(tx, ty - 1) + fl(tx + 1, ty) + '0' + fl(tx - 1, ty); kitCell = KMASK.indexOf(mk); if (kitCell <= 0) kitCell = -1; }
       const modF = Math.floor(hash(tx >> 1, ty, seed + 1) * 100), swF = modF < 55 ? 0 : modF < 72 ? 1 : modF < 80 ? 2 : 3, modT = Math.floor(hash(tx >> 1, ty >> 1, seed + 2) * 100), swT = modT < 55 ? 0 : modT < 72 ? 1 : modT < 82 ? 2 : 3;
       for (let v = 0; v < TP; v++) for (let u = 0; u < TP; u++) {
         const X0 = x0 + u, Y0 = y0 + v; reg[Y0 * W + X0] = 1;
+        if (kitCell >= 0) { const kr = R['kc' + kitCell], ki = ((kr[1] + v) * A.width + kr[0] + u) * 4; kitM[Y0 * W + X0] = 1; put(X0, Y0, A.data[ki], A.data[ki + 1], A.data[ki + 2], 1); continue; }
         if (!face) { // ---- top surface: flat slab, thin seams every tile, continuous conduits
           let c = tex('texT' + swT, X0, Y0), f = 1;
           const mu = X0 % 64, mv = Y0 % 64; if (u === 0 && !wW) f = 0.8; else if (u === 0) f = 0.9; if (v === 0) f = Math.min(f, 0.9); if (u === 1 || v === 1) f = Math.max(f, 1.04); if (mu === 0 || mv === 0) f = Math.min(f, 0.68); else if (mu === 1 || mv === 1) f = Math.max(f, 1.16); else if (mu === 63 || mv === 63) f = Math.min(f, 0.86);
@@ -129,7 +133,7 @@
       for (let x = 0; x < W; x++) { let last = -1e9; for (let y = 0; y < H; y++) { if (t[y * W + x]) last = y; if (y - last <= rad) o[y * W + x] = 1; } last = 1e9; for (let y = H - 1; y >= 0; y--) { if (t[y * W + x]) last = y; if (last - y <= rad) o[y * W + x] = 1; } } return o; };
     const openM = new Uint8Array(W * H); for (let i = 0; i < W * H; i++) openM[i] = reg[i] === 0 ? 1 : 0;
     const d1 = dil(openM, 1), d2 = dil(openM, 2), d3 = dil(openM, 3), d4 = dil(openM, 4);
-    for (let i = 0; i < W * H; i++) if (reg[i] === 1) { const o = i * 4; if (d1[i]) { data[o] = 8; data[o + 1] = 6; data[o + 2] = 10; } else if (d2[i]) { data[o] = 12; data[o + 1] = 10; data[o + 2] = 15; } else if (d3[i]) { data[o] = 20; data[o + 1] = 16; data[o + 2] = 22; } else if (d4[i]) { data[o] = Math.min(255, data[o] * 1.18); data[o + 1] = Math.min(255, data[o + 1] * 1.18); data[o + 2] = Math.min(255, data[o + 2] * 1.18); } }
+    for (let i = 0; i < W * H; i++) if (reg[i] === 1 && !kitM[i]) { const o = i * 4; if (d1[i]) { data[o] = 8; data[o + 1] = 6; data[o + 2] = 10; } else if (d2[i]) { data[o] = 12; data[o + 1] = 10; data[o + 2] = 15; } else if (d3[i]) { data[o] = 20; data[o + 1] = 16; data[o + 2] = 22; } else if (d4[i]) { data[o] = Math.min(255, data[o] * 1.18); data[o + 1] = Math.min(255, data[o + 1] * 1.18); data[o + 2] = Math.min(255, data[o + 2] * 1.18); } }
     // ------------------------------------------------------------ 4. contact shadows of the walls on the floor (follow the real architecture: strongest under faces)
     const dist = new Uint8Array(W * H).fill(255), sideD = new Uint8Array(W * H).fill(255);
     for (let x = 0; x < W; x++) { let last = -1e9; for (let y = 0; y < H; y++) { if (reg[y * W + x] === 1) last = y; else if (reg[y * W + x] === 0) dist[y * W + x] = Math.min(255, y - last); } }

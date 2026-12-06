@@ -92,6 +92,8 @@ from build_chatgpt_walls import cut
 cg = cut()
 for i in range(4): items['kf%d' % i] = cg['kf%d' % i]; items['texT%d' % i] = cg['ks%d' % i]; items['kH%d' % i] = cg['ksH%d' % i]
 for i in range(4): items.pop('texF%d' % i, None)
+from build_chatgpt_walls import cut_cells
+items.update(cut_cells())
 def fith(im, h):
     return scale(im, h / im.height) if im.height > h else im
 for k in ('wCabinet', 'wLamp', 'wMonitor', 'wGrille', 'wManifold', 'wCables', 'wHatch', 'wHole'): items[k] = fith(cg[k], 20)

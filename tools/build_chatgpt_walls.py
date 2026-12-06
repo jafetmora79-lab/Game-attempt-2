@@ -3,14 +3,14 @@ The sheet is ~4.9 px per art pixel; it is reduced to 256x256 (one art pixel = on
 import numpy as np
 from PIL import Image
 S = 'assets/source/chatgpt/wallkit_v1.png'
-def sheet(S=S):
+def sheet(S=S, N=256):
     a = np.array(Image.open(S).convert('RGB')).astype(float)
     mag = (a[:, :, 0] > 190) & (a[:, :, 1] < 90) & (a[:, :, 2] > 190)
-    w = (~mag).astype(float); n = a.shape[0]; f = n / 256.0
-    out = np.zeros((256, 256, 4), np.uint8)
-    for y in range(256):
+    w = (~mag).astype(float); n = a.shape[0]; f = n / float(N)
+    out = np.zeros((N, N, 4), np.uint8)
+    for y in range(N):
         y0, y1 = int(y * f), max(int(y * f) + 1, int((y + 1) * f))
-        for x in range(256):
+        for x in range(N):
             x0, x1 = int(x * f), max(int(x * f) + 1, int((x + 1) * f)); ww = w[y0:y1, x0:x1]; s = ww.sum()
             if s / ww.size >= 0.5: out[y, x, :3] = (a[y0:y1, x0:x1] * ww[:, :, None]).sum((0, 1)) / s; out[y, x, 3] = 255
     pink = (out[:, :, 3] > 0) & (out[:, :, 0].astype(int) - out[:, :, 1] > 40) & (out[:, :, 2].astype(int) - out[:, :, 1] > 40) & (out[:, :, 0] > 45)   # leftover magenta blend on the edge -> outline colour
@@ -48,3 +48,24 @@ if __name__ == '__main__':
         if x + im.width > W: x = 0; y += 36
         sheet_.alpha_composite(im, (x, y)); x += 36
     sheet_.resize((sheet_.width * 4, sheet_.height * 4), Image.NEAREST).save('docs/expedition/art/_chatgpt_cut_preview.png'); print({k: v.size for k, v in its.items()})
+
+# ---------------------------------------------------------------- v3 sheet: 16 full wall cells by floor-side mask (N,E,S,W). Mask list in sheet order:
+MASKS = ['0000', '1000', '0100', '0010', '0001', '1100', '0110', '0011', '1001', '1010', '0101', '1110', '0111', '1011', '1101', '1111']
+def cut_cells(band=4):
+    """32x32 tiles: the outline stays on the floor sides; on the wall sides the border/bevel (it would draw a grid between neighbours) is replaced by the plate texture next to it"""
+    sh = sheet('assets/source/chatgpt/wallkit_v3.png', 128); out = {}
+    for k, m in enumerate(MASKS):
+        c, r = k % 4, k // 4; im = sh.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32)); bb = im.getchannel('A').getbbox()
+        im = warm(solid(nn(im.crop(bb), 32, 32))); a = np.array(im)
+        # a wall side has no outline: overwrite the outer band with the plate colour just inside it
+        if m[0] == '0': a[:band, :] = a[band:band + 1, :]
+        if m[2] == '0': a[32 - band:, :] = a[32 - band - 1:32 - band, :]
+        if m[3] == '0': a[:, :band] = a[:, band:band + 1]
+        if m[1] == '0': a[:, 32 - band:] = a[:, 32 - band - 1:32 - band]
+        O = (12, 9, 11, 255)                                  # one 3 px outline width on every floor side
+        if m[0] == '1': a[:3, :] = O
+        if m[2] == '1': a[29:, :] = O
+        if m[3] == '1': a[:, :3] = O
+        if m[1] == '1': a[:, 29:] = O
+        out['kc%d' % k] = Image.fromarray(a, 'RGBA')
+    return out

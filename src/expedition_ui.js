@@ -26,6 +26,7 @@
   const C = { hull: '#d8483a', bat: '#f0b030', cargo: '#58a0d8', pulse: '#6fe0e0', ok: '#6fd08c', warn: '#ffe08a', dim: '#a89070', txt: '#e8dcc0', bad: '#ff6a5a' };
   const FLOOR_TINT = { entrance: ['#1b2630', '#1e2933'], resource: ['#23221c', '#262520'], standard: ['#202228', '#23252c'], hazard: ['#1c2820', '#1f2c24'], hostile: ['#2a1f20', '#2e2324'], extraction: ['#2b2618', '#2f2a1b'] };
   const key = a => In.label(a).replace(/Shift(Left|Right)/g, 'SHIFT');
+  const withArticle = s => (/^[AEIOU]/.test(s) ? 'AN ' : 'A ') + s;
   const mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   const bar = (ctx, x, y, w, h, f, col, back) => { rect(ctx, '#0a0608', x - 1, y - 1, w + 2, h + 2); rect(ctx, back || '#2a2224', x, y, w, h); rect(ctx, col, x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, f)))), h); };
@@ -35,9 +36,9 @@
   G.startExpedition = function (o) {
     o = o || {}; const level = X.levels[o.level] ? o.level : 1, run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
-    run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + (level === 2 ? 'AN EGG SAC' : 'A PLATE'), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
+    run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
-    loadArt(level); loadRobot(); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    loadArt(level); loadRobot(); MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam();
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) ['hunting', 'moved', 'jumped', 'attacked'].forEach(k => B.Tutorial.mark(d, k)); }     // the platformer's movement lessons do not apply to the drone
   };
@@ -117,8 +118,43 @@
     if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true });
     if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 12.5, 21, 21); }
   }
-  function drawEnemy(ctx, e, ox, oy, t, near) {
-    const x = Math.round(e.x - ox), y = Math.round(e.y - oy), st = e.stun > 0; rect(ctx, 'rgba(0,0,0,0.4)', x - 6, y + 4, 12, 3);
+  /* monster sprites per floor (assets/expedition/monsters_l<N>.png, rectangles in data/expedition_monsters.js, built by tools/build_monsters.py). A floor without a sheet keeps the code-drawn shapes. */
+  const MON = {};
+  function loadMonsters(level) { const r = (B.EXPEDITION_MONSTERS || {})[level]; if (!r) return null; const o = MON[level] || (MON[level] = { r, im: null, ok: false, file: 'monsters_l' + level }); loadImg(o); return o; }
+  let MS = null;
+  /** side poses face right and are mirrored for left; feet at (x, y) */
+  function monster(ctx, kind, pose, x, y, flip) { const r = MS.r[kind][pose], w = r[2] / ZOOM, h = r[3] / ZOOM, dx = Math.round((x - w / 2) * ZOOM) / ZOOM, dy = Math.round((y - h) * ZOOM) / ZOOM; if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], dx, dy, w, h); return h; }
+  /** which view for a heading: mostly sideways unless clearly up or down */
+  const view = (dx, dy) => Math.abs(dx) >= Math.abs(dy) * 0.8 ? 'side' : dy > 0 ? 'down' : 'up';
+  /** render-only memory of where a creature has been heading, and how far it has walked (for the two-step cycle) */
+  function heading(e, robot) { const m = e.look || (e.look = { x: e.x, y: e.y, dx: 0, dy: 1, side: 1, dist: 0, still: 99 }), mx = e.x - m.x, my = e.y - m.y, l = Math.hypot(mx, my);
+    if (e.state === 'attack') { m.dx = robot.x - e.x; m.dy = robot.y - e.y; m.still = 99; } else if (l > 0.08 && e.stun <= 0) { m.dx = mx; m.dy = my; m.dist += l; m.still = 0; } else m.still++;
+    if (Math.abs(m.dx) > 0.05) m.side = m.dx > 0 ? 1 : -1; m.x = e.x; m.y = e.y; return m; }
+  function drawCreature(ctx, e, robot, x, y, t, near) {
+    const m = heading(e, robot), st = e.stun > 0, hunter = e.kind === 'predator', wind = e.state === 'attack', walking = m.still < 4, v = view(m.dx, m.dy), step = Math.floor(m.dist / (hunter ? 6 : 3)) % 2;
+    const pose = st ? 'stun' : v !== 'side' ? v : wind ? 'attack' : walking && step ? 'b' : 'a', bob = walking && !st && v !== 'side' ? step * 0.5 : 0;
+    shadow(ctx, x, y + 5, hunter ? 10 : 7, hunter ? 3.5 : 2.5);
+    const h = monster(ctx, e.kind, pose, x + (wind ? ((t >> 1) % 2) - 0.5 : 0), y + 7 - bob, m.side < 0 && (st || v === 'side'));
+    if (wind) glow(ctx, x, y - 4, 16, '255,80,50', 0.18);
+    if (e.state === 'chase') R.text(ctx, '!', x, y + 7 - h - 9, '#ffe040', { align: 'center', outline: true });
+    if (st) for (let i = 0; i < 3; i++) { const a = t / 8 + i * 2.1; rect(ctx, '#ffe08a', x + Math.round(Math.cos(a) * 7) - 1, y + 5 - h + Math.round(Math.sin(a) * 2), 2, 2); }
+    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 11.5, 21, 21); }
+  }
+  function drawBossSprite(ctx, run, x, y, t) {
+    const b = run.boss, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', rush = b.state === 'charge', walk = rush || b.state === 'stalk';
+    if (Math.abs(b.dx) > 0.2) b.side = b.dx > 0 ? 1 : -1;
+    const v = b.state === 'sleep' ? 'down' : view(b.dx, b.dy), step = (t >> (rush ? 2 : 4)) % 2;
+    const pose = down || stun ? 'stun' : v !== 'side' ? v : wind || rush ? (rush && step ? 'b' : 'attack') : walk && step ? 'b' : 'a';
+    const bob = walk && v !== 'side' ? step * 0.5 : !down && !stun && !walk ? Math.round(Math.sin(t / 14)) * 0.5 : 0, shake = wind ? ((t >> 1) % 2) - 0.5 : 0;
+    shadow(ctx, x, y + 8, 19, 8);
+    if (down) ctx.globalAlpha = 0.75;
+    const h = monster(ctx, 'boss', pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 11 - bob, b.side < 0 && (down || stun || v === 'side'));
+    ctx.globalAlpha = 1;
+    if (!down && b.plates) glow(ctx, x, y - 10, 22, '90,210,255', 0.05 + 0.03 * Math.sin(t / 16));
+    if (stun) { for (let i = 0; i < 4; i++) { const a = t / 9 + i * 1.57; rect(ctx, '#ffe08a', x + Math.cos(a) * (R0 + 2) - 1, y + 7 - h + Math.sin(a) * 3, 3, 3); } bar(ctx, x - 14, y + 1 - h, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
+  }
+  function drawEnemy(ctx, e, ox, oy, t, near, robot) {
+    const x = Math.round(e.x - ox), y = Math.round(e.y - oy), st = e.stun > 0; if (MS && MS.ok) return drawCreature(ctx, e, robot, x, y, t, near); rect(ctx, 'rgba(0,0,0,0.4)', x - 6, y + 4, 12, 3);
     if (e.kind === 'scavenger') {
       const hop = e.state === 'flee' ? Math.round(Math.abs(Math.sin(t / 3)) * 2) : 0, col = st ? '#6a8aa8' : '#c8803a';
       rect(ctx, '#3a2410', x - 5, y - 3 - hop, 10, 8); rect(ctx, col, x - 4, y - 4 - hop, 8, 7); rect(ctx, '#e8b070', x - 3, y - 4 - hop, 6, 2); rect(ctx, '#140c06', x + (e.face > 0 ? 1 : -3), y - 3 - hop, 2, 2); rect(ctx, '#140c06', x - 4, y + 3 - hop, 2, 2); rect(ctx, '#140c06', x + 2, y + 3 - hop, 2, 2);
@@ -141,6 +177,7 @@
     const b = run.boss, K_ = SKIN[b.key] || SKIN.frostback, x = b.x - ox, y = b.y - oy, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', dx = b.dx, dy = b.dy, sx = -dy, sy = dx;
     const breathe = down || stun ? 0 : Math.sin(t / 12) * 0.6, shake = wind ? ((t >> 1) % 2) - 0.5 : 0, bx = x + shake, by = y - 4;
     if (wind) { let l = 0; while (l < 260 && !run.bossBlocked(b.x + dx * (l + 6), b.y + dy * (l + 6), R0)) l += 6; ctx.fillStyle = 'rgba(255,80,60,' + (0.1 + 0.24 * Math.min(1, b.t / b.def.windup)) + ')'; ctx.beginPath(); ctx.moveTo(x + sx * R0, y + sy * R0); ctx.lineTo(x + dx * l + sx * R0, y + dy * l + sy * R0); ctx.lineTo(x + dx * l - sx * R0, y + dy * l - sy * R0); ctx.lineTo(x - sx * R0, y - sy * R0); ctx.fill(); }     // the lane it is about to charge down
+    if (MS && MS.ok) return drawBossSprite(ctx, run, x, y, t);
     shadow(ctx, x, y + 6, R0 + 8, R0 - 1);
     if (!down && !stun) for (let i = 0; i < 6; i++) { const side = i < 3 ? 1 : -1, k = (i % 3) - 1, step = b.state === 'charge' || b.state === 'stalk' ? Math.sin(t / (b.state === 'charge' ? 2 : 7) + i * 2) * 2 : 0; disc(ctx, bx + sx * side * (R0 + 3) + dx * (k * 8 + step), by + 3 + sy * side * (R0 + 3) + dy * (k * 8 + step), 3.5, 3, K_.leg); disc(ctx, bx + sx * side * (R0 + 4) + dx * (k * 8 + step), by + 2 + sy * side * (R0 + 4) + dy * (k * 8 + step), 2, 1.5, K_.claw); }
     disc(ctx, bx, by, R0 + 5, R0 + 3 + breathe, K_.line); disc(ctx, bx, by - 1, R0 + 3.5, R0 + 1.5 + breathe, down ? K_.dead : K_.body); disc(ctx, bx - 2, by - 4, R0, R0 - 4, down ? K_.dead2 : K_.lit);
@@ -178,7 +215,7 @@
     const list = [], x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T + 1));
     dc.props.forEach(q => { if (!run.seen[Math.floor(q.y / T) * w.cols + Math.floor(q.x / T)] || q.x < ox - 40 || q.x > ox + VW + 40 || q.y < oy - 20 || q.y > oy + VH + 70) return; list.push({ y: q.y, f: () => { shadow(ctx, q.x - ox, q.y - oy - 1, q.sh[0], q.sh[1]); spr(ctx, q.k, q.x - ox, q.y - oy + 1); } }); });
     run.nodes.forEach(n => { if (!run.seen[Math.floor(n.y / T) * w.cols + Math.floor(n.x / T)]) return; if (n.x > ox - 24 && n.x < ox + VW + 24 && n.y > oy - 24 && n.y < oy + VH + 24) list.push({ y: n.depleted ? n.y - 40 : n.y, f: () => drawNode(ctx, n, ox, oy, t, tg && tg.ref === n) }); });
-    run.enemies.forEach(e => { if (!e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)] && e.x > ox - 24 && e.x < ox + VW + 24 && e.y > oy - 28 && e.y < oy + VH + 24) list.push({ y: e.y, f: () => drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e) }); });
+    run.enemies.forEach(e => { if (!e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)] && e.x > ox - 24 && e.x < ox + VW + 24 && e.y > oy - 28 && e.y < oy + VH + 24) list.push({ y: e.y, f: () => drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e, run.robot) }); });
     run.eggs.forEach(g => { if (!run.vis[Math.floor(g.y / T) * w.cols + Math.floor(g.x / T)]) return; list.push({ y: g.y, f: () => { const late = run.boss.def.eggs.hatch - g.t < 90, wob = late ? ((t >> 2) % 2) - 0.5 : 0; shadow(ctx, g.x - ox, g.y - oy + 4, 7, 2.5); spr(ctx, 'orgEggs', g.x - ox + wob, g.y - oy + 6); if (late) glow(ctx, g.x - ox, g.y - oy, 10, '255,90,70', 0.16); } }); });
     { const b = run.boss; if (b && b.x > ox - 60 && b.x < ox + VW + 60 && b.y > oy - 60 && b.y < oy + VH + 60 && run.vis[Math.floor(b.y / T) * w.cols + Math.floor(b.x / T)]) list.push({ y: b.dead ? b.y - 30 : b.y, f: () => drawBoss(ctx, run, ox, oy, t) }); }
     list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
@@ -265,10 +302,10 @@
     R.panel(ctx, W - 107, H - 30, 104, 27); R.text(ctx, 'PULSE', W - 100, H - 25, C.dim, { shadow: false }); R.text(ctx, cdf >= 1 ? 'READY' : Math.floor(cdf * 100) + '%', W - 10, H - 25, cdf >= 1 ? C.pulse : C.dim, { align: 'right', shadow: false }); bar(ctx, W - 100, H - 12, 90, 4, cdf, cdf >= 1 ? C.pulse : '#3a7a7a');
     { const hb = Object.keys(run.trophy); if (hb.length) { const s = 'BOSS HAUL: ' + hb.map(k => run.trophy[k] + ' ' + k.toUpperCase()).join('  '); R.text(ctx, s, 8, H - ph - 13, C.warn, { outline: true }); } }
     // the boss: name and the plates it still wears, while it is awake
-    { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 128, x = Math.round(W / 2 - w / 2) - 12; R.panel(ctx, x, 3, w, 27); R.text(ctx, b.def.name, x + w / 2, 8, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 10 + i * 37, 20, 33, 4, i < b.plates ? 1 : 0, '#b8d4e0'); } }
+    { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 128, x = Math.round(W / 2 - w / 2) - 12; R.panel(ctx, x, 3, w, 27); R.text(ctx, b.def.name, x + w / 2, 8, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 10 + i * 37, 20, 33, 4, i < b.plates ? 1 : 0, b.key === 'frostback' ? '#5ad0e8' : '#b8d4e0'); } }
     // contextual prompt
     const on = run.onPad(), tg = run.findTarget(); let line = '', col = C.txt;
-    if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT AN ' + X.levels[run.world.level].part; col = C.warn; }
+    if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT ' + withArticle(X.levels[run.world.level].part); col = C.warn; }
     else if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = 'HOLD [' + key('feed') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)'); col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: EXTRACT OR DROP NOTHING'; col = C.bad; } }
     else if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
     else if (run.boss && !run.boss.dead && (run.boss.state === 'windup' || run.boss.state === 'charge')) { line = 'GET OUT OF ITS WAY'; col = C.bad; }

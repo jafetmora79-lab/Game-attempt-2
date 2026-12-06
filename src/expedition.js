@@ -49,12 +49,13 @@
       }
     });
     const free = (a, x, y) => tile[at(a.ox + x, a.oy + y)] === FLOOR && !reserved.has(at(a.ox + x, a.oy + y));
-    const rects = (a, count, wlo, whi, hlo, hi, code, margin) => { let placed = 0; for (let tries = 0; tries < 60 && placed < count; tries++) {
-      const w = rint(r, wlo, whi), h = rint(r, hlo, hi), x = rint(r, margin, RW - 1 - margin - w), y = rint(r, margin, RH - 1 - margin - h); let ok = true;
+    const rects = (a, count, wlo, whi, hlo, hi, code, margin, hug) => { let placed = 0; for (let tries = 0; tries < 60 && placed < count; tries++) {
+      const w = rint(r, wlo, whi), h = rint(r, hlo, hi); let x = rint(r, margin, RW - 1 - margin - w), y = rint(r, margin, RH - 1 - margin - h); let ok = true;
+      if (hug && r() < 0.9) { const along = r() < 0.5, far = r() < 0.5; const m2 = margin + 1; if (along) y = far ? RH - 1 - m2 - h : m2; else x = far ? RW - 1 - m2 - w : m2; }       // two free tiles between the wall and the prop: a route about three robot footprints wide stays open along every wall       // props mostly stand along a wall (one floor tile off it), not scattered in the middle
       for (let j = -1; j <= h && ok; j++) for (let i = -1; i <= w && ok; i++) { const tx = x + i, ty = y + j; if (i >= 0 && j >= 0 && i < w && j < h) { if (!free(a, tx, ty)) ok = false; } else if (tx > 0 && ty > 0 && tx < RW - 1 && ty < RH - 1 && tile[at(a.ox + tx, a.oy + ty)] === code) ok = false; }       // a one-tile gap between obstacles keeps every pocket reachable
       if (!ok) continue; for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) tile[at(a.ox + x + i, a.oy + y + j)] = code; placed++; } };
     rooms.forEach(a => {
-      const tp = X.templates[a.type]; rects(a, rint(r, tp.pools[0], tp.pools[1]), 3, 5, 2, 3, TOXIC, 2); rects(a, rint(r, tp.stamps[0], tp.stamps[1]), 1, 3, 1, 2, BLOCK, 2);
+      const tp = X.templates[a.type]; rects(a, rint(r, tp.pools[0], tp.pools[1]), 3, 5, 2, 3, TOXIC, 2); rects(a, rint(r, tp.stamps[0], tp.stamps[1]), 1, 3, 1, 2, BLOCK, 2, true);
       if (a.type === 'extraction') for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) tile[at(a.ox + mx + i, a.oy + my + j)] = PAD;
     });
     // flood fills over the tile grid (a 10 px robot fits through any one-tile gap, so tile connectivity is robot connectivity)
@@ -100,7 +101,9 @@
       return o;
     }
     /** a random walkable point within a radius of (x, y) (null if none found); used for patrol points and scavenger wandering */
-    freeNear(x, y, rad) { for (let k = 0; k < 12; k++) { const a = this.rng() * 6.283, d = this.rng() * rad, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!this.solidBox(px, py, 5) && this.tileAt(px, py) !== TOXIC) return { x: px, y: py }; } return null; }
+    freeNear(x, y, rad) { for (let k = 0; k < 12; k++) { const a = this.rng() * 6.283, d = this.rng() * rad, px = x + Math.cos(a) * d, py = y + Math.sin(a) * d; if (!this.solidBox(px, py, 5) && this.tileAt(px, py) !== TOXIC && this.clearLine(x, y, px, py)) return { x: px, y: py }; } return null; }
+    /** true when nothing solid lies on the straight segment (patrol points and wander goals must be in plain sight of their anchor, never behind a wall) */
+    clearLine(x0, y0, x1, y1) { const l = Math.hypot(x1 - x0, y1 - y0); for (let d = 0; d <= l; d += 4) if (this.solidAt(x0 + (x1 - x0) * d / (l || 1), y0 + (y1 - y0) * d / (l || 1))) return false; return true; }
     // ---- terrain
     tileAt(px, py) { const w = this.world, tx = Math.floor(px / T), ty = Math.floor(py / T); if (tx < 0 || ty < 0 || tx >= w.cols || ty >= w.rows) return WALL; return w.tile[ty * w.cols + tx]; }
     solidAt(px, py) { const c = this.tileAt(px, py); return c === WALL || c === BLOCK; }

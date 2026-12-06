@@ -203,3 +203,6 @@ exped/wallfloor_s1,generate-image-v2,256x256,1,completed,1186.0,1176.0,10.0,"top
 exped/props_s1,generate-image-v2,256x128,1,completed,1176.0,1166.0,10.0,"sheet of four separate objects in a row on a transparent background, 64px cells, elevated three-quarter top-down view, d"
 exped/robot_rot1,generate-8-rotations-v3,ref south-west,8,completed,1166.0,1164.0,2.0,"compact industrial research collection robot: rectangular worn golden-yellow armored chassis, dark gunmetal parts, two c"
 exped/drive/south,animate-with-text-v3,loop,5,completed,1164.0,1163.0,1.0,"tracked vehicle driving toward the camera: the two caterpillar tracks circulate and the treads move, the chass"
+exped/floors_c1,generate-image-v2,256x128,1,completed,1163.0,1153.0,10.0,"game tile sheet, 8 cells of 64x64 in a 4x2 grid, no gaps, elevated three-quarter top-down view, dark industrial research"
+exped/walls_c1,generate-image-v2,256x224,1,completed,1153.0,1143.0,10.0,"game tile sheet of industrial wall pieces matching the style image, elevated three-quarter top-down view, transparent ba"
+exped/organic_c1,generate-image-v2,256x128,1,completed,1143.0,1133.0,10.0,"sheet of 8 separate organic infestation decals on a transparent background in a 4x2 grid of 64x64 cells, elevated three-"

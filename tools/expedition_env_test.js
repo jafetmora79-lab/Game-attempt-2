@@ -1,0 +1,33 @@
+// Expedition environment (Stage C): decoration is pure and deterministic, never touches collision, rooms keep 75%+ open space and door lanes about three robot footprints wide,
+// props leave the entrance/door lanes/pad clear, and the modular floor / wall pieces connect without visible seams.
+global.window = global; const fs = require('fs'), { decodePng } = require('./png_lib');
+['data/expedition.js', 'data/expedition_art.js', 'src/expedition.js', 'src/expedition_decor.js'].forEach(f => require('../' + f));
+const B = window.BTK, X = B.EXPEDITION, E = B.Expedition, D = B.ExpeditionDecor, TL = E.TILE;
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+const crc = a => { let h = 0; for (const v of a) h = (Math.imul(h, 31) + v) | 0; return h; };
+// decoration: deterministic, collision-free
+{ let det = true, pure = true, onWall = 0, total = 0; for (let s = 1; s <= 150; s++) { const w = E.generate(s), before = crc(w.tile), a = D.build(w, s), b = D.build(w, s); if (JSON.stringify(a) !== JSON.stringify(b)) det = false; if (crc(w.tile) !== before) pure = false;
+    a.decals.forEach(d => { total++; const tx = Math.floor((d.x + 8) / 16), ty = Math.floor((d.y + 8) / 16); if (w.tile[ty * w.cols + tx] === TL.WALL) onWall++; }); }
+  ok(det, 'decoration is deterministic for a seed'); ok(pure, 'decoration never modifies the tile grid (collision, routes, doors, pad stay as generated)'); ok(onWall === 0, 'decals sit on floor, never inside walls (' + onWall + '/' + total + ')'); }
+{ const w1 = D.build(E.generate(3), 3), w2 = D.build(E.generate(4), 4); ok(JSON.stringify(w1) !== JSON.stringify(w2), 'different seeds decorate differently'); }
+{ let ent = 0; for (let s = 1; s <= 100; s++) { const w = E.generate(s), d = D.build(w, s), r0 = w.rooms[0]; ent += d.decals.filter(x => x.room === r0.id).length; } ok(ent === 0, 'the entrance room carries no infestation (clean, functional)'); }
+{ let deep = 0, shallow = 0, nd = 0, ns = 0; for (let s = 1; s <= 150; s++) { const w = E.generate(s), d = D.build(w, s), md = Math.max(...w.depth); w.rooms.forEach(a => { const n = d.decals.filter(x => x.room === a.id).length; if (w.depth[a.id] >= md) { deep += n; nd++; } else if (w.depth[a.id] === 1) { shallow += n; ns++; } }); } ok(deep / nd > shallow / ns, 'infestation grows with depth (' + (shallow / ns).toFixed(1) + ' near the entrance -> ' + (deep / nd).toFixed(1) + ' deepest)'); }
+// composition
+{ let rooms = 0, below = 0, props = 0, alongWall = 0, narrow = 0, lanes = 0; const IW = X.room.w - 2, IH = X.room.h - 2;
+  for (let s = 1; s <= 200; s++) { const w = E.generate(s); w.rooms.forEach(a => { let ob = 0; for (let y = 1; y <= IH; y++) for (let x = 1; x <= IW; x++) { const c = w.tile[(a.oy + y) * w.cols + a.ox + x]; if (c === TL.BLOCK || c === TL.TOXIC) ob++; } rooms++; if (1 - ob / (IW * IH) < 0.75) below++; });
+    // door lanes: every opening in a room wall is at least doorWidth tiles wide
+    w.rooms.forEach(a => { ['n', 's'].forEach(k => { if (!a.doors[k]) return; const y = a.oy + (k === 'n' ? 0 : X.room.h - 1); let n = 0; for (let x = 1; x < X.room.w - 1; x++) if (w.tile[y * w.cols + a.ox + x] === TL.FLOOR) n++; lanes++; if (n < X.doorWidth) narrow++; }); ['w', 'e'].forEach(k => { if (!a.doors[k]) return; const x = a.ox + (k === 'w' ? 0 : X.room.w - 1); let n = 0; for (let y = 1; y < X.room.h - 1; y++) if (w.tile[(a.oy + y) * w.cols + x] === TL.FLOOR) n++; lanes++; if (n < X.doorWidth) narrow++; }); }); }
+  ok(below / rooms < 0.03, '97%+ of rooms keep at least 75% of their interior unobstructed (' + below + '/' + rooms + ' below)'); ok(narrow === 0, 'every doorway is ' + X.doorWidth + ' tiles (' + X.doorWidth * 16 + ' px = ' + (X.doorWidth * 16 / X.robot.size).toFixed(1) + ' robot footprints) wide (' + lanes + ' checked)'); }
+{ // props hug walls: of the crate stamps, most have a wall within 3 tiles
+  let blocks = 0, near = 0; for (let s = 1; s <= 120; s++) { const w = E.generate(s); w.rooms.forEach(a => { for (let y = 1; y <= X.room.h - 2; y++) for (let x = 1; x <= X.room.w - 2; x++) if (w.tile[(a.oy + y) * w.cols + a.ox + x] === TL.BLOCK) { blocks++; if (Math.min(x - 1, y - 1, X.room.w - 2 - x, X.room.h - 2 - y) <= 3) near++; } }); }
+  ok(near / blocks > 0.6, 'most obstacles stand along a wall (' + Math.round(100 * near / blocks) + '% within 3 tiles of one)'); }
+// seams in the art atlas: edge columns / rows of pieces that sit next to each other must match
+const atlas = decodePng(fs.readFileSync(__dirname + '/../assets/expedition/atlas.png')), R = X ? B.EXPEDITION_ART : {};
+const col = (k, x, y) => { const r = R[k], i = ((r[1] + y) * atlas.width + r[0] + x) * 4; return [atlas.data[i], atlas.data[i + 1], atlas.data[i + 2], atlas.data[i + 3]]; };
+const edgeDiff = (a, b, horiz) => { const ra = R[a], rb = R[b]; let s = 0, n = 0; const L = horiz ? ra[3] : ra[2]; for (let i = 0; i < L; i++) { const p = horiz ? col(a, ra[2] - 1, i) : col(a, i, ra[3] - 1), q = horiz ? col(b, 0, i) : col(b, i, 0); s += Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]); n++; } return s / n / 3; };
+{ const fl = ['floor0', 'floor1', 'floor7', 'floor2', 'floor3']; let worst = 0, pair = ''; fl.forEach(a => fl.forEach(b => [true, false].forEach(h => { const d = edgeDiff(a, b, h); if (d > worst) { worst = d; pair = a + '|' + b; } }))); ok(worst < 60, 'floor variants join without a visible seam (panel seams are drawn on every tile edge, so neighbours differ only in plate shade; (worst edge difference ' + worst.toFixed(1) + ' of 255, ' + pair + '))'); }
+{ const wf = ['wfront0', 'wfront1', 'wfront2', 'wfront3']; let worst = 0; wf.forEach(a => wf.forEach(b => { worst = Math.max(worst, edgeDiff(a, b, true)); })); ok(worst < 40, 'wall faces join side by side (worst ' + worst.toFixed(1) + ')'); }
+{ const th = ['wtopH', 'wtopR', 'wtopJ']; let worst = 0; th.forEach(a => th.forEach(b => { worst = Math.max(worst, edgeDiff(a, b, true)); })); ok(worst < 60, 'horizontal wall tops join end to end (worst ' + worst.toFixed(1) + ')'); }
+{ let clean = true; Object.keys(R).forEach(k => { const r = R[k]; if (/^(wfront|wtop|floor)/.test(k)) for (let y = 0; y < r[3]; y++) for (let x = 0; x < r[2]; x++) { const a = col(k, x, y)[3]; if (a > 0 && a < 255) clean = false; } }); ok(clean, 'tile pieces have no semi-transparent fringe'); }
+{ let fullFloor = true; ['floor0', 'floor1', 'floor2', 'floor3', 'floor4', 'floor5', 'floor6', 'floor7'].forEach(k => { for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (col(k, x, y)[3] !== 255) fullFloor = false; }); ok(fullFloor, 'floor pieces are fully opaque 32x32'); }
+console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

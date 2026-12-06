@@ -295,6 +295,7 @@
     ctx.restore();
     for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(4,3,6,' + (0.1 - i * 0.02) + ')'; ctx.fillRect(0, i * 6, W, 6); ctx.fillRect(0, H - (i + 1) * 6, W, 6); ctx.fillRect(i * 6, 0, 6, H); ctx.fillRect(W - (i + 1) * 6, 0, 6, H); }
     padChip(ctx, run, ox, oy);
+    if (run.tutorial) lessonArrow(ctx, run, ox, oy, t);
   };
   /** the lair's blast doors, the power relays, battery cells and the hunter that carries the door code: all added to the depth-sorted pass */
   function lockProps(ctx, run, ox, oy, t, tg, list) {
@@ -360,6 +361,15 @@
     { const e = run.elite; if (e && !run.code && !e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)]) { const q = at(Math.floor(e.x / T), Math.floor(e.y / T)); rect(ctx, '#ffd040', q[0] - 1, q[1] - 1, S + 2, S + 2); } }
     const q = at(Math.floor(r.x / T), Math.floor(r.y / T)), pulse = (t >> 3) % 2; rect(ctx, 'rgba(90,230,230,' + (pulse ? 0.9 : 0.4) + ')', q[0] - 2, q[1] - 2, S + 4, S + 4); rect(ctx, '#ffffff', q[0], q[1], S, S);
   }
+  /** practice run: a bouncing arrow over whatever the current lesson is about (nearest pod, the hunter, the pad) */
+  function lessonArrow(ctx, run, ox, oy, t) {
+    const r = run.robot, used = run.cargoUsed(), near = a => a.slice().sort((p, q) => Math.hypot(p.x - r.x, p.y - r.y) - Math.hypot(q.x - r.x, q.y - r.y))[0];
+    if (used === 0 && Math.hypot(r.x - run.world.spawn.x, r.y - run.world.spawn.y) <= 28) return;
+    const o = used === 0 ? near(run.nodes.filter(n => !n.depleted)) : run.stat.pulses === 0 ? near(run.enemies.filter(e => !e.dead)) : near(run.nodes.filter(n => !n.depleted)) || run.world.pad;
+    if (!o) return;
+    const x = Math.max(12, Math.min(W - 12, Math.round((o.x - ox) * ZOOM))), y = Math.max(40, Math.min(H - 40, Math.round((o.y - oy) * ZOOM) - 38 - Math.round(Math.sin(t * 0.14) * 3)));
+    for (let i = 0; i < 7; i++) { rect(ctx, '#0a0608', x - 7 + i, y + i, 14 - i * 2 + 1, 2); } for (let i = 0; i < 6; i++) rect(ctx, '#ffd040', x - 5 + i, y + i, 11 - i * 2, 1);
+  }
   /** guidance to the extraction pad when it is off screen: a small panel at the screen edge with a pad icon, a chevron pointing the way and the distance (hidden when the pad is in view) */
   function padChip(ctx, run, ox, oy) {
     if (G.noPadChip) return;
@@ -409,7 +419,7 @@
     else if (r.battery < 25) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
     if (line) { const w = R.textW(line) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 24, w, 17); R.text(ctx, line, W / 2, H - 20, col, { align: 'center', shadow: false }); }
     // short control reminder at the start of the run
-    if (this.expHint > 0) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const s = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   HARVEST [' + key('feed') + ']   PULSE [' + key('block') + ']   EXTRACT [' + key('evolve') + ']'; const w = R.textW(s) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 68, w, 17); R.text(ctx, s, W / 2, H - 64, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
+    if (this.expHint > 0 && !run.tutorial) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const s = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   HARVEST [' + key('feed') + ']   PULSE [' + key('block') + ']   EXTRACT [' + key('evolve') + ']'; const w = R.textW(s) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 68, w, 17); R.text(ctx, s, W / 2, H - 64, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
     // pick-up messages
     (this.expMsgs || []).forEach((m, i) => { const y = 100 + i * 11 - Math.min(m.t, 40) * 0.2; ctx.globalAlpha = Math.max(0, Math.min(1, (100 - m.t) / 30)); R.text(ctx, m.text, W / 2, y, m.col, { align: 'center', outline: true }); ctx.globalAlpha = 1; });
     if (r.hurt > 30) { rect(ctx, 'rgba(200,30,20,0.22)', 0, 0, W, H); }

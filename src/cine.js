@@ -13,7 +13,7 @@
   C.img = function (path) {                                 // lazy, cached: scene art is only fetched when a cinematic that needs it plays
     let e = C.imgs[path]; if (!e) { e = C.imgs[path] = { im: null }; const im = new Image(); im.onload = () => { e.im = im; }; im.src = path + '?v=' + B.VERSION; } return e.im;
   };
-  C.preload = d => d.scenes.forEach(s => (s.layers || []).forEach(l => { if (l.src) C.img(l.src); }));
+  C.preload = d => d.scenes.forEach(s => { (s.layers || []).forEach(l => { if (l.src) C.img(l.src); }); (s.preload || []).forEach(C.img); });
   C.total = d => d.scenes.reduce((a, s) => a + s.dur, 0);
   G.beginCine = function (id, onDone) {
     const d = C.defs[id]; if (!d) { onDone && onDone(); return; } C.preload(d);

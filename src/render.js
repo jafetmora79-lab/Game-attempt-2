@@ -89,9 +89,15 @@
     if (B.Arena && B.Arena.ready && B.Arena.def) { if (!from) B.Arena.draw(ctx, camX); return; }      // a championship arena (data/arenas.js) is one living world image: no separate foreground layers
     for (let i = from || 0; i < (to == null ? 5 : to); i++) { ctx.drawImage(R.img['L' + LAYERS[i]], -Math.round(camX * PARALLAX[i]), 0); if (i === 0) R.crowd(ctx, camX * PARALLAX[0], Math.floor(performance.now() / 16.667)); }
   };
-  R.portrait = function (ctx, d, px, py) {      // 32x32 window on the creature's idle frame (no scaling)
-    const key = d.portrait && d.portrait.split('/').pop().replace('.png', '');
-    if (key && R.img[key]) { ctx.drawImage(R.img[key], px, py); return; }
+  /** the square portrait of a creature (assets/ui/portrait_<sprite folder>.png, made by tools/build_portraits.py), fetched the first time it is asked for. big = the 64 px one. null until it has arrived */
+  R.face = function (name, big) {
+    const k = 'portrait_' + name + (big ? '_big' : '');
+    if (!R.img[k] && !R.img['_ld' + k]) { R.img['_ld' + k] = 1; const im = new Image(); im.onload = () => { R.img[k] = im; }; im.src = 'assets/ui/' + k + '.png?v=' + B.VERSION; }
+    return R.img[k] || null;
+  };
+  R.portrait = function (ctx, d, px, py) {      // 32x32; until the picture has loaded, a window on the creature's idle frame
+    const im = d.dir && R.face(d.dir.split('/').filter(Boolean).pop());
+    if (im) { ctx.drawImage(im, px, py); return; }
     const sh = d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.save(); ctx.beginPath(); ctx.rect(px, py, 32, 32); ctx.clip(); ctx.fillStyle = '#1b0e10'; ctx.fillRect(px, py, 32, 32);
     const cx = ax + (d.nativeFacing === -1 ? -4 : 4), cy = ay - Math.min(26, ay * 0.55);
     ctx.drawImage(sh, 0, 0, cw, ch, px + 16 - cx, py + 16 - cy, cw, ch); ctx.restore();

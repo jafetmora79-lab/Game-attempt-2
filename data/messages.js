@@ -1,41 +1,53 @@
-/* Terminal messages: plain data, unlocked by real campaign milestones (see src/msgs.js). No dialogue engine, no voices, no characters on screen.
-   kind: DIAGNOSTIC / RESEARCH / EVOLUTION / INVITATION / RESULT / LABORATORY. `when(d, L)` is evaluated against the live save.
+/* Terminal mail: plain data, unlocked by real campaign milestones (see src/msgs.js), shown by src/mailui.js.
+   from: a key of BTK.SENDERS (name, address, signature). title = the subject. text = the body ('\n' starts a new line).
+   `when(d, L)` is evaluated against the live save. go = [station, tab, button label] gives the mail a button that takes the player there.
    To add a future event: append an entry here. Nothing else needs to change. */
 (function () {
-  const B = window.BTK, sectorOpen = id => { const x = (B.SECTORS || []).find(s => s.id === id); return !!(x && x.open); };
+  const B = window.BTK, cleared = (d, n) => !!(((d.expedition || {}).cleared || {})[n]);
+  B.MAILBOX = 'you@backroom.lab';
+  B.SENDERS = {
+    voss: { name: 'DR. AUGUSTIN VOSS', short: 'DR. VOSS', email: 'a.voss@vossbiotech.corp', sig: ['A. Voss, Director of Research', 'VOSS BIOTECHNICAL. Nothing left to chance.'] },
+    mara: { name: 'MARA', short: 'MARA', email: 'mara@thepit.reg', sig: ['Mara, breeder liaison at The Pit', 'Ten percent of the gate. Not negotiable.'] },
+    pit: { name: 'PIT REGISTRY', short: 'PIT REGISTRY', email: 'entries@thepit.reg', sig: ['THE PIT, OFFICE OF ENTRIES', 'Automated notice. Replies are not read.'] },
+    lab: { name: 'LAB SYSTEM', short: 'LAB SYSTEM', email: 'system@backroom.lab', sig: ['Automated report from your own equipment.'] },
+    drone: { name: 'SALVAGE DRONE', short: 'DRONE', email: 'drone@backroom.lab', sig: ['Field uplink. Recovered below ground.'] }
+  };
   B.MESSAGES = [
-    { id: 'diag007', kind: 'DIAGNOSTIC', title: 'SPECIMEN 007 REPORT', col: '#9affc4', when: () => true,
-      text: 'SPECIMEN 007. Commercial viability: rejected. Biological stability: unconfirmed. Disposal status: pending. Recorded cell activity does not match the original failure report.' },
-    { id: 'firstHunt', kind: 'RESEARCH', title: 'FIELD SAMPLES ANALYSED', col: '#f5b53a', when: d => (d.extractions || 0) >= 1,
-      text: 'The material the drone brought back is compatible with the specimen. Biomass feeds growth. Muscle, bone and neural tissue shape what it can become.' },
-    { id: 'lab2', kind: 'LABORATORY', title: 'UPGRADE REQUIREMENTS MET', col: '#f5b53a', when: (d, L) => { const n = B.LAB.levels[L.level() + 1]; return !!n && L.afford(n.cost) && (d.extractions || 0) >= 1; },
-      text: 'Funds and materials on hand satisfy the next laboratory upgrade. Open the upgrades station to install it.' },
-    { id: 'evo2', kind: 'EVOLUTION', title: 'GENETIC ANALYSIS COMPLETE', col: '#ff9a5a', when: (d, L) => L.stage() >= 2,
-      text: 'GENETIC ANALYSIS COMPLETE. Unprecedented adaptive growth detected. Specimen 007 has exceeded its projected biological limitations.' },
-    { id: 'geneInvest', kind: 'RESEARCH', title: 'ON DIRECTING GROWTH', col: '#9affc4', when: (d) => (d.extractions || 0) >= 1,
-      text: 'We cannot dictate exactly what it becomes. But we can influence its development. Strengthen the traits you believe will help it survive at the genetic analyzer. Its biology will take care of the rest.' },
-    { id: 'geneStable', kind: 'EVOLUTION', title: 'BEFORE THE NEXT MUTATION', col: '#ff9a5a', when: (d, L) => L.stage() === 2 && (d.beaten || []).includes('leech'),
-      text: 'Permanent genetic investment steers future mutations. The next one will stabilize its line for good: it cannot be undone, and we will not know the outcome until it happens. Invest with care.' },
-    { id: 'invitePit', kind: 'INVITATION', title: 'CHAMPIONSHIP INVITATION', col: '#ff6a5a', when: (d, L) => { const e = B.LAB.champ[0]; return L.canEnter(e) && !L.beaten(e.id); },
-      text: 'Your specimen has been registered for preliminary biological combat. Independent breeders are eligible to compete in The Pit. Win your debut match and prove your specimen belongs in the arena.' },
-    { id: 'winDebut', kind: 'RESULT', title: 'DEBUT MATCH RECORDED', col: '#9affc4', when: (d, L) => L.beaten(B.LAB.champ[0].id),
-      text: 'MARA: "Well. That\'s embarrassing. I had money on the worm." Debut match recorded. Specimen 007 is now an active independent entry. Prize money has been credited to your account.' },
-    { id: 'spitterWin', kind: 'RESULT', title: 'CONTENDER STATUS', col: '#9affc4', when: (d, L) => L.beaten('spitter'),
-      text: 'MARA: "Two wins. The registry has stopped calling it a stray." The Spitter is down. Specimen 007 is now listed as a contender.' },
-    { id: 'vossData', kind: 'RESEARCH', title: 'REQUEST FROM DR. VOSS', col: '#ff8a6a', when: d => !!d.lineage && (d.stage || 1) >= 3,
-      text: 'VOSS: "That specimen should not be capable of this level of development. Send me your mutation records." Your reply is already written: the records stay in this laboratory.' },
-    { id: 'butcherWin', kind: 'LABORATORY', title: 'CONTAINMENT CAPACITY APPROACHING LIMIT', col: '#f5b53a', when: (d, L) => L.beaten('butcher') && L.level() < 3,
-      text: 'CONTAINMENT CAPACITY APPROACHING LIMIT. Further biological development requires an upgraded containment facility. The Butcher\'s prize money has been credited.' },
-    { id: 'vesperWin', kind: 'RESULT', title: 'UNNATURAL SELECTION', col: '#ff8a6a', when: (d, L) => L.beaten('vesper'),
-      text: 'Vesper was built, not grown. Championship records trace her forced mutation to Dr. Voss. VOSS: "Adaptation is unpredictable. A champion cannot be left to chance." YOU: "That\'s why yours never learned to adapt."' },
-    // optional research logs: each appears only once its sector is open, so they never reveal places the player cannot reach
-    { id: 'logFeeding', kind: 'RESEARCH', title: 'FEEDING GROUNDS - CONTAINMENT REPORT', col: '#f5b53a', when: () => sectorOpen('S01'),
-      text: 'Discarded organisms continue to survive beyond their projected biological lifespan. Recovery operations have been suspended.' },
-    { id: 'logDrain', kind: 'RESEARCH', title: 'DRAINAGE WORKS - INCIDENT REPORT', col: '#f5b53a', when: () => sectorOpen('S02'),
-      text: 'Biological contamination has spread through the wastewater processing system. Personnel access is restricted.' },
-    { id: 'logCold', kind: 'RESEARCH', title: 'COLD STORAGE - RESEARCH RECORD', col: '#f5b53a', when: () => sectorOpen('S03'),
-      text: 'Reduced metabolic activity has allowed several unstable specimens to survive long-term preservation.' },
-    { id: 'logInfest', kind: 'RESEARCH', title: 'INFESTATION - SECURITY REPORT', col: '#f5b53a', when: () => sectorOpen('S04'),
-      text: 'Containment failure confirmed. The remaining organisms have established an uncontrolled biological population.' }
+    // the three that open the campaign, oldest first: why you are here, what you have, who is offering help
+    { id: 'termination', from: 'voss', kind: 'NOTICE', title: 'PROGRAM 007: TERMINATED', col: '#ff8a6a', early: true, when: () => true,
+      text: 'Your funding is withdrawn, effective today.\nDispose of the remaining specimen and return all company equipment. Your access to the lower levels has been revoked.\nDo not write to the board again.' },
+    { id: 'diag007', from: 'lab', kind: 'DIAGNOSTIC', title: 'SPECIMEN 007 REPORT', col: '#9affc4', when: () => true,
+      text: 'Commercial viability: rejected.\nBiological stability: unconfirmed.\nDisposal status: pending.\nRecorded cell activity does not match the original failure report.' },
+    { id: 'maraHello', from: 'mara', kind: 'OFFER', title: 'YOU DID NOT DESTROY IT', col: '#f5b53a', early: true, when: () => true,
+      text: 'Word travels. Voss cut you loose and you kept the thing. Good.\nI put independent breeders into The Pit. Fights pay, and you need money.\nSend your drone below for food, make it bigger. When the registry will take it, I will write.' },
+    { id: 'firstHunt', from: 'drone', kind: 'FIELD', title: 'CARGO ANALYSED', col: '#f5b53a', when: d => (d.extractions || 0) >= 1,
+      text: 'The material I brought back is compatible with the specimen.\nBiomass feeds growth. Muscle, bone and neural tissue shape what it can become.', go: ['chamber', 'feed', 'FEED IT'] },
+    { id: 'lab2', from: 'lab', kind: 'LABORATORY', title: 'UPGRADE REQUIREMENTS MET', col: '#f5b53a', when: (d, L) => { const n = B.LAB.levels[L.level() + 1]; return !!n && L.afford(n.cost) && (d.extractions || 0) >= 1; },
+      text: 'Funds and materials on hand cover the next laboratory upgrade.\nOpen the upgrades station to install it.', go: ['lab', null, 'UPGRADES'] },
+    { id: 'evo2', from: 'lab', kind: 'EVOLUTION', title: 'GENETIC ANALYSIS COMPLETE', col: '#ff9a5a', when: (d, L) => L.stage() >= 2,
+      text: 'GENETIC ANALYSIS COMPLETE.\nUnprecedented adaptive growth detected. Specimen 007 has exceeded its projected biological limitations.' },
+    { id: 'geneInvest', from: 'mara', kind: 'ADVICE', title: 'ON DIRECTING GROWTH', col: '#9affc4', when: (d) => (d.extractions || 0) >= 1,
+      text: 'You cannot dictate what it becomes. You can lean on it.\nStrengthen the traits you think will keep it alive, at the genetic analyzer. Its biology does the rest.', go: ['analyzer', null, 'ANALYZER'] },
+    { id: 'geneStable', from: 'mara', kind: 'WARNING', title: 'BEFORE THE NEXT MUTATION', col: '#ff9a5a', when: (d, L) => L.stage() === 2 && (d.beaten || []).includes('leech'),
+      text: 'The next mutation fixes its line for good. It cannot be undone, and nobody knows the result until it happens.\nWhat you invest now steers it. Spend with care.', go: ['analyzer', null, 'ANALYZER'] },
+    { id: 'invitePit', from: 'pit', kind: 'INVITATION', title: 'CHAMPIONSHIP INVITATION', col: '#ff6a5a', when: (d, L) => { const e = B.LAB.champ[0]; return L.canEnter(e) && !L.beaten(e.id); },
+      text: 'Your specimen has been registered for preliminary biological combat.\nIndependent breeders are eligible to compete in The Pit. Win your debut match and prove your specimen belongs in the arena.', go: ['terminal', 'champ', 'THE PIT'] },
+    { id: 'winDebut', from: 'mara', kind: 'RESULT', title: 'I HAD MONEY ON THE WORM', col: '#9affc4', when: (d, L) => L.beaten(B.LAB.champ[0].id),
+      text: 'Well. That is embarrassing. I had money on the worm.\nDebut recorded. You are an active independent entry now, and the prize is in your account.' },
+    { id: 'spitterWin', from: 'mara', kind: 'RESULT', title: 'CONTENDER STATUS', col: '#9affc4', when: (d, L) => L.beaten('spitter'),
+      text: 'Two wins. The registry has stopped calling it a stray.\nThe Spitter is down and 007 is listed as a contender. People are asking who you are. I am not telling them.' },
+    { id: 'vossData', from: 'voss', kind: 'DEMAND', title: 'YOUR MUTATION RECORDS', col: '#ff8a6a', when: d => !!d.lineage && (d.stage || 1) >= 3,
+      text: 'That specimen should not be capable of this level of development.\nSend me your mutation records. They were made with my money.\n\n[Reply sent: The records stay in this laboratory.]' },
+    { id: 'butcherWin', from: 'lab', kind: 'WARNING', title: 'CONTAINMENT NEAR ITS LIMIT', col: '#f5b53a', when: (d, L) => L.beaten('butcher') && L.level() < 3,
+      text: 'CONTAINMENT CAPACITY APPROACHING LIMIT.\nFurther development requires an upgraded containment facility. The prize money for the Butcher has been credited.', go: ['lab', null, 'UPGRADES'] },
+    { id: 'vesperWin', from: 'voss', kind: 'PERSONAL', title: 'UNNATURAL SELECTION', col: '#ff8a6a', when: (d, L) => L.beaten('vesper'),
+      text: 'You beat Vesper. Yes, she was mine: built, not grown.\nAdaptation is unpredictable. A champion cannot be left to chance.\n\n[Reply sent: That is why yours never learned to adapt.]' },
+    // files the drone pulls out of a level: each arrives once that level's boss is down, so they never reveal places the player cannot reach
+    { id: 'logCold', from: 'drone', kind: 'FILE', title: 'RECOVERED: FREEZER LOG', col: '#9ad8ff', when: d => cleared(d, 1),
+      text: 'Freezer 9, week 40. The rejects were meant to be dead. Reduced metabolism kept them alive in the ice.\nThe board has been told they were destroyed.' },
+    { id: 'logHatch', from: 'drone', kind: 'FILE', title: 'RECOVERED: HATCHERY NOTE', col: '#d0a0ff', when: d => cleared(d, 2),
+      text: 'She lays without being fed and without a mate. Director Voss wants the process, not the animal.\nSeal the wing. Do not seal it with anyone you like inside.' },
+    { id: 'logVault', from: 'drone', kind: 'FILE', title: 'RECOVERED: VAULT MEMO', col: '#ff8a6a', when: d => cleared(d, 3),
+      text: 'Project 007 was not a failure. It was the only one that kept changing.\nTerminate the program on paper. Let the researcher keep it. We will collect what it becomes.' }
   ];
 })();

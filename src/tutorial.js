@@ -1,7 +1,8 @@
 /* First-time tutorial, built into the real campaign (no separate mode). It is a flag machine: every step has a flag that is set by a REAL event
    (inspected the chamber, sent the drone, drove it, harvested, stunned, extracted, fed the specimen, evolved, read the invitation, trained).
    The current step is the first one whose flag is not set, and setting a flag also sets every earlier one, so doing things out of order never traps the player.
-   Nothing is granted and no control is ever disabled: the tutorial only shows prompts. State: save.tut = { on, flags:{}, legacy? }. Old saves get { on:false, legacy:1 }. */
+   Nothing is granted. While a step has something to point at, the screen dims around it and only it answers (plus closing a panel, the menu and SKIP);
+   if the thing is not on screen, nothing is blocked. State: save.tut = { on, f:{}, brief, legacy? }. Old saves get { on:false, legacy:1 }. */
 (function () {
   const B = window.BTK, R = B.Render, K = B.K, U = B.UI, In = B.Input, L = B.Lab, T = B.Tutorial = {};
   const ORDER = ['opened', 'read', 'hunting', 'moved', 'collected', 'pulsed', 'extracted', 'treated', 'fed', 'invested', 'evolved', 'invited', 'trained', 'briefed'];
@@ -13,24 +14,25 @@
   T.mark = (d, flag) => { const t = T.ensure(d), i = ORDER.indexOf(flag); if (i < 0) return; for (let k = 0; k <= i; k++) t.f[ORDER[k]] = 1; if (T.cur(d) === null) { t.on = false; t.done = 1; } B.Save.save(); };
   T.cur = d => { const t = T.ensure(d); return ORDER.find(k => !t.f[k]) || null; };
   /** called by the Game when the campaign starts or the lab is entered after the intro cinematic: the lab begins mostly powered down and comes up over a few seconds */
-  T.enterLab = g => { if (!T.active(L.d())) return; L.power = 0.16; L.powerTarget = 1; L.ui.t0 = g.t; B.sound('power'); };
+  T.enterLab = g => { if (!T.active(L.d())) return; if (B.Cine && B.Cine.img) B.Cine.img('assets/expedition/robot.png'); L.power = 0.16; L.powerTarget = 1; L.ui.t0 = g.t; B.sound('power'); };
   T.prompt = (key) => '[' + In.label(key).replace(/Shift(Left|Right)/g, 'SHIFT').replace('SHIFT/SHIFT', 'SHIFT') + ']';
-  /** the one-line text for the current step: { where:'lab'|'hunt', text, obj } */
+  /** is any genetic upgrade within reach right now */
+  T.canInvest = () => B.LAB.adapt.some(a => { const q = L.adaptState(a); return q.s === 'buy' && L.afford(q.cost); });
   T.info = d => {
     if (!T.active(d)) return null; const s = T.cur(d); if (!s) return null;
     switch (s) {
       case 'opened': return { where: 'lab', obj: 'Inspect Specimen 007. Click the containment chamber.', target: 'chamber', tab: 'status' };
       case 'read': return { where: 'chamber', obj: 'Inspect Specimen 007. Close the panel when you are done.' };
-      case 'hunting': return { where: 'lab', obj: 'Obtain nutrients. Use the terminal and send the drone into Cold Storage.', target: 'terminal', tab: 'hunt', text: '007 is too valuable to risk on sample runs. Send the salvage drone from the EXPLORE tab.' };
+      case 'hunting': return { where: 'lab', obj: 'Obtain nutrients. Use the terminal and send the drone into Cold Storage.', target: 'terminal', tab: 'hunt' };
       // the drone lessons are shown inside the practice expedition itself (src/expedition_ui.js)
       case 'moved': case 'collected': case 'pulsed': case 'extracted': return { where: 'lab', obj: 'Finish the drone practice run. Send the drone into Cold Storage again.', target: 'terminal', tab: 'hunt' };
-      case 'treated': return { where: 'lab', obj: 'Visit the medical station. Basic recovery is free; complete recovery costs funds.', target: 'medical', text: 'The medical station restores health between expeditions and fights. Basic recovery is free and brings health to ' + Math.round(B.LAB.medical.basicFloor * 100) + '%. Nothing is charged unless you choose complete recovery.' };
-      case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed', text: 'You choose the feed. Nothing is given automatically.' };
-      case 'invested': return { where: 'lab', obj: 'Strengthen the specimen. Open the genetic analyzer and buy an upgrade.', target: 'analyzer', text: 'MARA: "We cannot dictate exactly what it becomes. But we can influence its development. Strengthen the traits you believe will help it survive. Its biology will take care of the rest." Upgrades are permanent.' };
+      case 'treated': return { where: 'lab', obj: 'Visit the medical station. Basic recovery is free; complete recovery costs funds.', target: 'medical' };
+      case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed' };
+      case 'invested': return !T.canInvest() ? { where: 'lab', obj: null } : { where: 'lab', obj: 'Strengthen the specimen. Open the genetic analyzer and buy an upgrade.', target: 'analyzer' };
       case 'evolved': return { where: 'lab', obj: null };      // the regular objective already says what the next evolution needs
       case 'invited': return { where: 'lab', obj: 'A message is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' };
-      case 'trained': return { where: 'lab', obj: 'Practise on the training worm: computer terminal, TRAINING tab.', target: 'terminal', tab: 'train', text: 'MARA: "Before it bleeds for money, let it hit something that cannot kill it." Open TRAINING on the terminal.' };
-      case 'briefed': return { where: 'lab', obj: 'Enter The Pit from the computer terminal.', target: 'terminal', tab: 'champ', text: 'MARA: "Your specimen is registered. The rules are simple: survive, win, get paid." A knockout means medical treatment before the next deployment; nothing else is taken from you.' };
+      case 'trained': return { where: 'lab', obj: 'Practise on the training worm: computer terminal, TRAINING tab.', target: 'terminal', tab: 'train' };
+      case 'briefed': return { where: 'lab', obj: 'Enter The Pit from the computer terminal.', target: 'terminal', tab: 'champ' };
     }
   };
   const TIPS = ['HEALTH: how much punishment he survives.', 'GROWTH: fills as he eats. It brings evolution closer.', 'FEEDING: hunted materials become growth.'];
@@ -47,13 +49,77 @@
     }
   };
   T.input = function () {};      // the old hunt reported key presses here; the drone lessons read the run itself
-  /** drawn on top of the lab or hunt */
-  T.draw = function (ctx, g, where) {
-    const d = L.d(), inf = T.info(d); if (!inf || !inf.text) return; if (inf.where !== where && !(where === 'lab' && inf.where === 'chamber' && L.ui.open === 'chamber') && !(where === 'lab' && inf.where === 'lab' && !L.ui.open)) return;
-    const lines = U.wrapLines(inf.text, 300), w = 316, h = 17 + lines.length * 10, x = 240 - w / 2, y = where === 'hunt' ? 110 : K.H - h - 8;
-    ctx.fillStyle = 'rgba(8,16,12,0.9)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#2f8a60'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
-    R.text(ctx, 'TUTORIAL', x + 6, y + 3, '#6fd8a0', { shadow: false }); lines.forEach((l, i) => R.text(ctx, l, x + 6, y + 13 + i * 10 - 10 + 10, '#d8f0e0', { shadow: false }));
-    const bw = 62; if (where === 'lab') U.btn(ctx, x + w - bw - 4, y + 2, bw, 11, 'SKIP', () => T.skip(d));
+  // ---------------------------------------------------------------- the guide: what to click next, said in one line
+  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, treated: 3, fed: 4, invested: 5, evolved: 6, invited: 7, trained: 8, briefed: 9 }, STEPS = 9;
+  /** { say, st: station id } or { say, ids: [button ids] }, or null when the player is free to do as they like */
+  T.guide = (d, ui) => {
+    if (!T.active(d)) return null; const s = T.cur(d), o = ui.open; if (!s || o === 'menu') return null;
+    const at = (station, say) => o === station ? null : o ? { say: 'Close this panel first.', ids: ['close'] } : { say, st: station };
+    const btn = (say, ...ids) => ({ say, ids });
+    const term = (tab, say, then) => at('terminal', say) || (ui.tab.terminal !== tab ? btn('Open the ' + { hunt: 'EXPLORE', msgs: 'MAIL', train: 'TRAINING', champ: 'THE PIT' }[tab] + ' tab.', 'tab:' + tab) : then);
+    const send = say => term('hunt', say, btn('Send the drone into Cold Storage.', 'send1'));
+    const out = (() => {
+      switch (s) {
+        case 'opened': return at('chamber', 'Click the tank and meet your specimen.');
+        case 'read': return o === 'chamber' ? btn('Its health and growth. Now close the panel.', 'close') : at('chamber', 'Click the tank again.');
+        case 'hunting': case 'moved': case 'collected': case 'pulsed': case 'extracted': return send('It is starving. Open the computer terminal.');
+        case 'treated': return at('medical', 'The medical station heals it. Take a look.');
+        case 'fed': if (!B.MAT_ORDER.some(m => (L.inv()[m] || 0) > 0)) return send('Nothing to feed it. Open the terminal.');
+          return at('chamber', 'Feed it what the drone brought back.') || (ui.tab.chamber !== 'feed' ? btn('Open the FEED tab.', 'tab:feed') : btn('Choose a material and feed it.', 'feed'));
+        case 'invested': if (!T.canInvest()) return null;      // nothing affordable yet: play on
+          return at('analyzer', 'Open the genetic analyzer.') || btn('Buy one upgrade. It is permanent.', 'buy');
+        case 'evolved': if (!L.evoStatus().ok) return null;
+          return at('chamber', 'It is ready. Go to the tank.') || (ui.tab.chamber !== 'evolve' ? btn('Open the EVOLVE tab.', 'tab:evolve') : btn('EVOLVE it.', 'evolve'));
+        case 'invited': if (!d.msgs || !d.msgs.invitePit) return null;
+          return term('msgs', 'You have mail. Open the terminal.', ui.mailOpen && ui.mailOpen !== 'invitePit' ? btn('Back to the inbox.', 'mailback') : btn('Read the letter from the Pit.', 'mail:invitePit'));
+        case 'trained': return term('train', 'Let it practise first. Open the terminal.', btn('Practise on the training worm.', 'train'));
+        case 'briefed': if (!L.canEnter(B.LAB.champ[0])) return null; return term('champ', 'Time to fight. Open the terminal.', btn('Enter The Pit. Survive, win, get paid.', 'fight:leech'));
+      }
+      return null;
+    })();
+    if (out) out.n = NUM[s];
+    return out;
+  };
+  const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+  /** dims everything but the target, frames it, points at it and says what to do. Returns the rectangles that may be clicked (null = block nothing) */
+  T.coach = function (ctx, g, ui, ST) {
+    const q = ui.guide, panel = !!ui.open, rs = q.st ? [ST[q.st]] : ui.btns.filter(b => b.on !== false && q.ids.indexOf(b.id) >= 0), t = ui.t, no = ui.nope > 0 ? ui.nope-- : 0;
+    if (rs.length) {
+      const x0 = Math.min(...rs.map(r => r.x)) - 2, y0 = Math.max(0, Math.min(...rs.map(r => r.y)) - 2), x1 = Math.max(...rs.map(r => r.x + r.w)) + 2, y1 = Math.max(...rs.map(r => r.y + r.h)) + 2, dim = 'rgba(4,2,4,' + (panel ? 0.42 : 0.5) + ')';
+      rect(ctx, dim, 0, 0, K.W, y0); rect(ctx, dim, 0, y1, K.W, K.H - y1); rect(ctx, dim, 0, y0, x0, y1 - y0); rect(ctx, dim, x1, y0, K.W - x1, y1 - y0);
+      const col = no ? '#ff5a40' : (t >> 4) % 2 ? '#ffe08a' : '#f5b53a';
+      rect(ctx, col, x0, y0, x1 - x0, 1); rect(ctx, col, x0, y1 - 1, x1 - x0, 1); rect(ctx, col, x0, y0, 1, y1 - y0); rect(ctx, col, x1 - 1, y0, 1, y1 - y0);
+      // a bouncing arrow above the target (below it when there is no room above)
+      const up = y0 < 40, ax = Math.round((x0 + x1) / 2), bob = Math.round(Math.sin(t * 0.14) * 2), ay = up ? y1 + 4 + bob : y0 - 12 - bob;
+      for (let i = 0; i < 6; i++) { const w = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, '#0a0608', ax - (w >> 1) - 1, ay + i, w + 2, 2); } for (let i = 0; i < 6; i++) { const w = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, col, ax - (w >> 1), ay + i, w, 1); }
+    }
+    const sx = no ? Math.round(Math.sin(no * 1.6) * 3) : 0, skip = () => T.skip(L.d());
+    if (panel) {      // inside a panel: the strip at its foot, which no panel draws into
+      const x = 63 + sx, y = 244; rect(ctx, '#0a0608', x, y, 354, 15); rect(ctx, no ? '#4a1410' : '#2c2008', x + 1, y + 1, 352, 13); rect(ctx, '#f5b53a', x + 1, y + 1, 2, 13);
+      R.text(ctx, q.say, x + 9, y + 4, '#ffe9b8', { shadow: false }); U.btn(ctx, x + 354 - 42, y + 2, 40, 11, 'SKIP', skip, { id: 'skip' });
+    } else {          // in the room: a card along the floor, under every station
+      const w = 372, x = 240 - w / 2 + sx, y = 224; rect(ctx, '#0a0608', x, y, w, 40); rect(ctx, no ? '#3a100c' : '#1c1408', x + 1, y + 1, w - 2, 38); rect(ctx, '#f5b53a', x + 1, y + 1, w - 2, 1);
+      R.text(ctx, 'STEP ' + q.n + ' OF ' + STEPS, x + 10, y + 7, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 10, y + 22, '#fff0cc', { shadow: false });
+      U.btn(ctx, x + w - 90, y + 6, 82, 13, 'SKIP TUTORIAL', skip, { id: 'skip' });
+    }
+    return rs.length ? rs.map(r => ({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 })) : null;
+  };
+  // ---------------------------------------------------------------- the quick intro: the whole game on one card, once
+  T.briefing = (d, ui) => T.active(d) && !d.tut.brief && !ui.naming && !ui.open && T.cur(d) === 'opened';
+  T.closeBriefing = (d, ui) => { d.tut.brief = 1; ui.briefing = false; B.Save.save(); B.sound('ok'); };
+  const PLAN = [['1  SALVAGE', 'Your drone brings', 'back food and scrap', 'from the levels below.'], ['2  BREED', 'Feed the specimen,', 'upgrade its genes', 'and evolve it.'], ['3  FIGHT', 'Win in The Pit.', 'The prize money', 'keeps you alive.']];
+  T.drawBriefing = function (ctx, g, ui) {
+    ui.modalAt = ui.btns.length; rect(ctx, 'rgba(3,2,4,0.8)', 0, 0, K.W, K.H); R.panel(ctx, 30, 36, 420, 198);
+    R.text(ctx, 'HOW YOU STAY ALIVE', 240, 46, '#f5b53a', { align: 'center', font: 'font_big', outline: true });
+    const pic = [(x, y) => { const im = B.Cine && B.Cine.img('assets/expedition/robot.png'), S = B.EXPEDITION_ROBOT; if (im && S) ctx.drawImage(im, 0, 4 * S.h, S.w, S.h, x - S.w / 2, y - 6, S.w, S.h); },
+      (x, y) => { const def = B.STAGES[L.stage()], sh = def.sheets && def.sheets.idle; if (!sh) return; const a = def.anims.idle, fi = Math.floor(ui.t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(x - def.anchor[0]), Math.round(y + 54 - def.anchor[1]), cw, ch); },
+      (x, y) => { const im = R.face && R.face('leech', true); if (im) ctx.drawImage(im, x - 32, y - 2); }];
+    PLAN.forEach((p, i) => {
+      const x = 40 + i * 136, cx = x + 64, on = ui.t % 150 >= i * 50 && ui.t % 150 < i * 50 + 50;
+      U.inset(ctx, x, 68, 128, 130, on ? '#2a1e10' : '#181012'); pic[i](cx, 74);
+      R.text(ctx, p[0], cx, 146, '#ffe08a', { align: 'center' }); for (let k = 1; k < 4; k++) R.text(ctx, p[k], cx, 148 + k * 12, '#d8ccb4', { align: 'center', shadow: false });
+    });
+    U.btn(ctx, 180, 205, 120, 21, 'START', () => T.closeBriefing(L.d(), ui), { kind: 'primary', id: 'brief' });
   };
   // ---------------------------------------------------------------- first evolution: anticipation and the analysis report
   T.anticipate = function (g) {            // called each lab tick: fires once when the real Stage II requirements are first met

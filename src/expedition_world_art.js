@@ -49,6 +49,9 @@
           const horiz = eW && wW && !(nS && sS), vert = nS && sS && !(eW && wW);
           if (horiz && hash(tx >> 3, ty, seed + 5) < 0.4 && v >= 11 && v <= 19) { const q = v - 11, pc = [[14, 11, 12], [150, 112, 70], [118, 84, 52], [96, 66, 40], [74, 50, 32], [56, 38, 26], [44, 30, 22], [14, 11, 12], [14, 11, 12]][q]; r = pc[0]; g = pc[1]; b = pc[2]; if ((tx * TP + u) % 96 > 44 && (tx * TP + u) % 96 < 50 && q > 0 && q < 7) { r *= 1.25; g *= 1.25; b *= 1.2; } }
           if (vert && hash(tx, ty >> 3, seed + 6) < 0.4 && u >= 11 && u <= 19) { const q = u - 11, pc = [[14, 11, 12], [150, 112, 70], [118, 84, 52], [96, 66, 40], [74, 50, 32], [56, 38, 26], [44, 30, 22], [14, 11, 12], [14, 11, 12]][q]; r = pc[0]; g = pc[1]; b = pc[2]; if ((ty * TP + v) % 96 > 44 && (ty * TP + v) % 96 < 50 && q > 0 && q < 7) { r *= 1.25; g *= 1.25; b *= 1.2; } }
+          { const mh = hash(Math.floor(X0 / 64), Math.floor(Y0 / 64), seed + 40), tn = 0.93 + mh * 0.14; r *= tn; g *= tn; b *= tn;   // each 2x2-tile module is a slightly different plate; some carry an inset service hatch
+            if (mh > 0.74 && !(horiz || vert) && mu >= 14 && mu < 50 && mv >= 14 && mv < 50) { const e = mu === 14 || mu === 49 || mv === 14 || mv === 49, i1 = mu === 15 || mv === 15; if (e) { r *= 0.5; g *= 0.5; b *= 0.5; } else if (i1) { r *= 1.22; g *= 1.2; b *= 1.18; } else if (mu === 48 || mv === 48) { r *= 0.8; g *= 0.8; b *= 0.8; } else if ((mu + mv) % 8 < 2) { r *= 0.84; g *= 0.84; b *= 0.84; } if (((mu === 18 || mu === 45) && (mv === 18 || mv === 45))) { r = 150; g = 120; b = 88; } }
+            const nz = hash(X0, Y0, seed + 41); if (nz < 0.05) { r *= 0.88; g *= 0.88; b *= 0.88; } else if (nz > 0.975) { r *= 1.12; g *= 1.1; b *= 1.08; } }
           put(X0, Y0, r, g, b, 1);
         } else {   // ---- vertical face: lip, recessed panel with module seams, skirting, continuous pipe run
           let c = tex('texF' + swF, X0, Y0 - 2), f = 1, r, g, b;
@@ -79,7 +82,7 @@
       let k = null; const fv = D.faceVariant(tx, ty, seed); if (fv === 2) k = 'wLamp'; else if (h < 0.05) k = 'wCabinet'; else if (h < 0.09 && !pipe) k = 'wManifold'; else if (h < 0.13) k = 'wGrille'; else if (h < 0.155) k = 'wMonitor'; else if (h < 0.19) k = 'wHole'; else if (h < 0.215) k = 'wCables'; else if (h < 0.23) k = 'wHatch';
       if (!k) { if (pipe && dens(tx, ty) > 0.3 && hash(tx, ty, seed + 12) < dens(tx, ty) * 0.5) blit('oPipeWrap', x0 + (TP - R.oPipeWrap[2]) / 2 | 0, y0 + 9); continue; } const r = R[k]; occ[ty * cols + tx] = 1; if (k === 'wLamp') { blit(k, x0 + (TP - r[2]) / 2 | 0, y0 + 7); lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 3, kind: 'amber' }); } else { blit(k, x0 + (TP - r[2]) / 2 | 0, y0 + Math.max(6, 28 - r[3])); if (k === 'wMonitor') lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 2, kind: 'cyan' }); }
       if (k === 'wHole' && dens(tx, ty) > 0.15) blit('oCrackGrowth', x0 + (TP - R.oCrackGrowth[2]) / 2 | 0, y0 + 2);
-      else if (dens(tx, ty) > 0.35 && h > 0.9) blit('oMembrane', x0 + (TP - R.oMembrane[2]) / 2 | 0, y0 + 2);
+      else if (dens(tx, ty) > 0.3 && h > 0.82) blit('oMembrane', x0 + (TP - R.oMembrane[2]) / 2 | 0, y0 + 2);
     }
     // ------------------------------------------------------------ 3. ONE continuous outline around the whole structure (3 px, darkest on the edge) + rim highlight
     const dil = (src, rad) => { const t = new Uint8Array(W * H), o = new Uint8Array(W * H); for (let y = 0; y < H; y++) { let last = -1e9; for (let x = 0; x < W; x++) { if (src[y * W + x]) last = x; if (x - last <= rad) t[y * W + x] = 1; } last = 1e9; for (let x = W - 1; x >= 0; x--) { if (src[y * W + x]) last = x; if (last - x <= rad) t[y * W + x] = 1; } }

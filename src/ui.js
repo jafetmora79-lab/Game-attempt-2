@@ -125,7 +125,7 @@
   U.notify = (text, col, icon) => { notes.push({ text, col: col || C.amb, icon, t: 0 }); if (notes.length > 3) notes.shift(); };
   U.drawNotes = function (ctx) {
     const n = notes[0]; if (!n) return; n.t++; const life = 190, a = n.t < 10 ? n.t / 10 : n.t > life - 25 ? Math.max(0, (life - n.t) / 25) : 1; if (n.t > life) { notes.shift(); return; }
-    const w = Math.min(330, R.textW(n.text) + 34), x = (K.W - w) >> 1, y = 252 + Math.round((1 - Math.min(1, n.t / 8)) * 12);
+    const w = Math.min(330, R.textW(n.text) + 34), x = (K.W - w) >> 1, y = 255 + Math.round((1 - Math.min(1, n.t / 8)) * 12);
     ctx.globalAlpha = a; R.panel(ctx, x, y, w, 15); if (n.icon) ctx.drawImage(U.icon(n.icon), x + 7, y + 3); T(ctx, n.text, x + (n.icon ? 21 : 10), y + 4, n.col); ctx.globalAlpha = 1;
   };
   // ---------------------------------------------------------------- confirmation dialog: owner keeps ui.confirm = { text, ok, fn }

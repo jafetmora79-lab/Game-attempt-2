@@ -88,7 +88,7 @@
     [['RESET TO DEFAULTS', acts.length, In.isDefault()], ['BACK', acts.length + 1, false]].forEach(([t, i, dis]) => { const sel = this.sel === i; this.hits.push({ x: x + 6, y: cy - 3, w: w - 12, h: rh, i }); if (sel) R.panel(ctx, x + 6, cy - 3, w - 12, rh, 'sel'); T(ctx, t, x + w / 2, cy, sel ? C.hi : dis ? C.mute : C.dim, { align: 'center' }); cy += rh; });
     ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + h - 24, w - 20, 1);
     const msg = !cap ? 'ENTER: CHANGE KEY    ESC: BACK    ARROWS: SELECT' : cap.stage === 'conflict' ? In.pretty(cap.code) + ' IS USED BY ' + B.ACTION_LABEL[cap.other] : cap.msg || 'PRESS THE NEW KEY FOR ' + B.ACTION_LABEL[cap.action];
-    const sub = !cap ? 'SAVED AUTOMATICALLY - SEPARATE FROM YOUR GAME SAVE' : cap.stage === 'conflict' ? 'ENTER: SWAP THE TWO     ESC: CANCEL' : 'ESC: CANCEL     (ENTER AND ESC ARE RESERVED)';
+    const sub = !cap ? 'AUTO-SAVED. IN FIGHTS, DOUBLE-TAP A DIRECTION TO RUN' : cap.stage === 'conflict' ? 'ENTER: SWAP THE TWO     ESC: CANCEL' : 'ESC: CANCEL     (ENTER AND ESC ARE RESERVED)';
     T(ctx, msg, x + w / 2, y + h - 20, cap ? C.hi : C.mute, { align: 'center', shadow: false }); T(ctx, sub, x + w / 2, y + h - 11, C.mute, { align: 'center', shadow: false });
   };
   // ------------------------------------------------------------------------------------------------ EVOLUTION CARD

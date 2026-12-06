@@ -13,7 +13,8 @@ def cells(path, cols, strict=False):
         pc = m[y0:y1].sum(0); cu = [0] + [int(np.argmin(pc[k * W // cols - d:k * W // cols + d]) + k * W // cols - d) for k in range(1, cols)] + [W]
         for c in range(cols):
             mm = m[y0:y1, cu[c]:cu[c + 1]]
-            lab, n = ndi.label(ndi.binary_dilation(mm, iterations=2)); sz = ndi.sum(mm, lab, range(1, n + 1)); keep = [1 + int(np.argmax(sz))] if strict else [i + 1 for i, s in enumerate(sz) if s > 0.004 * sz.max()]   # strict: only the body (drops slivers of the neighbouring frame)
+            lab, n = ndi.label(ndi.binary_dilation(mm, iterations=2)); sz = ndi.sum(mm, lab, range(1, n + 1)); big = 1 + int(np.argmax(sz)); edge = set(np.unique(lab[:, [0, -1]])) - {0}
+            keep = [big] if strict else [i + 1 for i, s in enumerate(sz) if i + 1 == big or (s > 0.004 * sz.max() and (i + 1) not in edge)]   # FX pieces are kept unless they touch the cut edge (those are neighbour slivers)   # strict: only the body (drops slivers of the neighbouring frame)
             mm = mm & np.isin(lab, keep); ys, xs = np.where(mm); sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
             out.append((a[y0:y1, cu[c]:cu[c + 1]][sl], mm[sl]))
     return out

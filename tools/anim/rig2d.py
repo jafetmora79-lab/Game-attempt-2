@@ -69,24 +69,30 @@ class Rig:
         def bt(p):        # body transform of a rest point (translate + roll about the body centre)
             x, y = p[0] - bx, p[1] - by; c, s = math.cos(broll), math.sin(broll); return (bx + bdx + x * c - y * s, by + bdy + x * s + y * c)
         out = Image.new('RGBA', (self.W, self.H), (0, 0, 0, 0))
+        front = [n for n in pose.get('front', ())]; late = []
         for name in pose.get('order', list(self.chains)):
             if name in pose.get('hide', ()): continue
-            js = self.rest[name]; hip = bt(js[0])
+            if name in front: late.append(name); continue
+            self._draw_chain(out, name, pose, bt, broll)
+        out.alpha_composite(self._xf(self.body_layer, (bx, by), (bx + bdx, by + bdy), broll))
+        for name in late: self._draw_chain(out, name, pose, bt, broll)
+        return out
+    def _draw_chain(self, out, name, pose, bt, broll):
+        if True:
+            js = self.rest[name]; hip = pose['hips'][name] if name in pose.get('hips', {}) else bt(js[0])
             if 'tips' in pose and name in pose['tips']: angs = self.ik2(name, hip, pose['tips'][name])
             elif 'angs' in pose and name in pose['angs']: angs = pose['angs'][name]
             else: angs = [a + broll for a in self.ang0[name]]
             pts = self.chain_pts(name, hip, angs)
             for i in reversed(range(len(js) - 1)):
                 out.alpha_composite(self._xf(self.layers[(name, i)], js[i], pts[i], angs[i] - self.ang0[name][i]))
-        out.alpha_composite(self._xf(self.body_layer, (bx, by), (bx + bdx, by + bdy), broll))
-        return out
     def joints(self, pose):
         """joint positions of a pose for the preview overlay: {chain: [(x, y)...]}"""
         bdx, bdy, broll = pose.get('body', (0, 0, 0)); bx, by = self.body[0], self.body[1]; broll = math.radians(broll); res = {}
         def bt(p):
             x, y = p[0] - bx, p[1] - by; c, s = math.cos(broll), math.sin(broll); return (bx + bdx + x * c - y * s, by + bdy + x * s + y * c)
         for name, js in self.rest.items():
-            hip = bt(js[0])
+            hip = pose['hips'][name] if name in pose.get('hips', {}) else bt(js[0])
             if 'tips' in pose and name in pose['tips']: angs = self.ik2(name, hip, pose['tips'][name])
             elif 'angs' in pose and name in pose['angs']: angs = pose['angs'][name]
             else: angs = [a + broll for a in self.ang0[name]]

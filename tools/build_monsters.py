@@ -117,13 +117,6 @@ def grime(im, kind):
     return out
 
 
-def crumple(im, angle):
-    """a side pose that has given way: flattened, spread and tipped onto its face"""
-    pic = Image.fromarray(im, 'RGBA')
-    pic = pic.resize((int(pic.width * 1.08), int(pic.height * 0.74)), Image.NEAREST).rotate(-angle, Image.NEAREST, expand=True)
-    return np.array(pic.crop(pic.getbbox()))
-
-
 def build():
     frames, meta = [], {}
     for level, path in LEVELS.items():
@@ -137,18 +130,10 @@ def build():
             f = px / float(ref.shape[1] if axis == 'w' else ref.shape[0])
             def add(name, im):
                 frames.append((level, kind, name, grime(shrink(im, f, pal), kind)))
-            for col, pose in enumerate(POSES[:5]):                    # the sheet's own "stunned" column is not used: it looks like napping
+            for col, pose in enumerate(POSES):
                 for left in ((3, 2, 1, 0) if kind == 'boss' else (None,)):
                     if left is None: add(pose, cells[(row, col)])
                     else: add(pose + str(left), damaged(cells[(row, col)], left, pose))
-            if kind == 'boss':
-                for left in (3, 2, 1, 0):                             # knocked down: crumpled nose first, maw gaping, then a gasp
-                    add('stun' + str(left), crumple(damaged(cells[(row, 4)], left, 'attack'), 11))
-                    add('gasp' + str(left), crumple(damaged(cells[(row, 1)], left, 'a'), 8))
-                add('dead', np.flipud(damaged(cells[(row, 1)], 0, 'a')))
-            else:                                                     # knocked onto its back, legs kicking
-                add('stun', np.flipud(cells[(row, 1)]))
-                add('gasp', np.flipud(cells[(row, 2)]))
     W = 512; x = y = rowh = 0; place = []
     for fr in frames:
         h, w = fr[3].shape[:2]

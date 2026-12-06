@@ -137,7 +137,7 @@
   const twitch = (t, id) => ((t + id * 17) % 34 < 10 ? ((t >> 1) % 2 ? 1 : -1) : 0);
   function drawCreature(ctx, e, robot, x, y, t, near) {
     const m = heading(e, robot), st = e.stun > 0, hunter = e.kind === 'predator', wind = e.state === 'attack', walking = m.still < 4, v = view(m.dx, m.dy), step = Math.floor(m.dist / (hunter ? 6 : 3)) % 2;
-    const kick = (t + (e.id | 0) * 17) % 34, pose = st ? (kick < 10 && (kick >> 2) % 2 ? 'gasp' : 'stun') : v !== 'side' ? v : wind ? 'attack' : walking && step ? 'b' : 'a', bob = walking && !st && v !== 'side' ? step * 0.5 : 0;
+    const pose = st ? 'stun' : v !== 'side' ? v : wind ? 'attack' : walking && step ? 'b' : 'a', bob = walking && !st && v !== 'side' ? step * 0.5 : 0;
     shadow(ctx, x, y + 7, hunter ? 10 : 7, hunter ? 3.5 : 2.5); shadow(ctx, x, y + 8, hunter ? 8 : 6, hunter ? 3 : 2);
     if (st) pool(ctx, x, y + 8, hunter ? 15 : 10);
     const h = monster(ctx, e.kind, pose, x + (wind ? ((t >> 1) % 2) - 0.5 : st ? twitch(t, e.id | 0) * 0.5 : 0), y + 10 - bob, m.side < 0 && (st || v === 'side'));
@@ -150,11 +150,11 @@
     const b = run.boss, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', rush = b.state === 'charge', walk = rush || b.state === 'stalk';
     if (Math.abs(b.dx) > 0.2) b.side = b.dx > 0 ? 1 : -1;
     const v = b.state === 'sleep' ? 'down' : view(b.dx, b.dy), step = (t >> (rush ? 2 : 4)) % 2;
-    const pose = down ? 'dead' : stun ? (b.t % 40 < 26 ? 'stun' : 'gasp') : v !== 'side' ? v : wind || rush ? (rush && step ? 'b' : 'attack') : walk && step ? 'b' : 'a';
+    const pose = down || stun ? 'stun' : v !== 'side' ? v : wind || rush ? (rush && step ? 'b' : 'attack') : walk && step ? 'b' : 'a';
     const bob = walk && v !== 'side' ? step * 0.5 : !down && !stun && !walk ? Math.round(Math.sin(t / 14)) * 0.5 : 0, shake = wind ? ((t >> 1) % 2) - 0.5 : stun ? twitch(t, 0) * 0.5 : 0;
     shadow(ctx, x, y + 11, 18, 7); shadow(ctx, x, y + 12, 15, 5);
     if (down || stun) pool(ctx, x + (b.side < 0 ? -8 : 8), y + 12, down ? 30 : 23);
-    const h = monster(ctx, 'boss', down ? 'dead' : pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 15 - bob, b.side < 0 && (down || stun || v === 'side'));
+    const h = monster(ctx, 'boss', pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 15 - bob, b.side < 0 && (down || stun || v === 'side'));
     if (!down && b.plates) glow(ctx, x, y - 10, 22, '90,210,255', 0.05 + 0.03 * Math.sin(t / 16));
     if (stun) { spurt(ctx, x + (b.side < 0 ? -12 : 12), y + 4, t, 16, 17); bar(ctx, x - 14, y + 5 - h, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
   }

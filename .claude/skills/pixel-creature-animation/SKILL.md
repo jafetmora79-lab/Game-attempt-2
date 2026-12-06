@@ -23,3 +23,21 @@ Source of truth is the APPROVED sprite and `data/forms.js`. Never regenerate art
 - Do not add, duplicate or remove limbs. Never stretch a limb: reach comes from body lunge + straightening the chain.
 - Sprites natively face LEFT (`nativeFacing: -1`): forward = -x; hitbox `x` is forward distance from the feet anchor.
 - Known limit: with constant limb lengths the visible reach is shorter than the old stretched art. If a box reaches past the art, shrink the box (needs the owner's approval) rather than stretching limbs.
+
+## Approved methodology (evolution line + championship opponents)
+- **Joint-chain creatures** (spiders, quadrupeds, tentacled forms): `tools/anim/rig2d.py` + `common.py` (`Kit`: FK swing chains, `prof` intensity-curve attacks, `foot_target` gait). Examples: `stage2.py`..`stage6.py`.
+- **Worm/segmented creatures** (the Leech): `tools/anim/segrig.py` cuts the art into rigid vertical segments at the ring grooves and moves each by whole pixels with a margin of neighbouring texture so gaps stay closed. Locomotion is a wave (head leads forward, tail leads in retreat), attacks coil then drive the segments forward in sequence. Example: `leech.py`.
+- **Tentacle strikes**: arc a constant-length chain from a sliding root toward a target (`arc_angs`/`strike` in `stage6.py`), drawn in FRONT of the body via `pose['front']`; roots may slide with `pose['hips']`. Tentacles are short, so reach is limited by length: choose targets inside it, never stretch.
+- **Source conversion for new concept art**: `tools/anim/make_final_form.py` (transparent background -> game density, BOX downscale, 48-colour median-cut, hard alpha). No AI.
+- **Review**: dev room "Animation review" panel (stage selector; hitbox, joint and ground overlays; original / previous / improved).
+- **Timing**: keep `seq`, `ticks`, `active` from the data; contact frame = the middle active frame. Walk cycle ticks chosen so stride = speed x cycle length.
+- **Known limits**: art with a fixed open mouth cannot open/close a jaw without new art; tentacle length caps strike reach; rigid armour plates stay rigid (never rotated apart from their limb).
+
+## Championship opponent coverage matrix (implemented opponents only)
+| Opponent | Anatomy / identity | Existing states | Status |
+|---|---|---|---|
+| THE LEECH (also first-fight Leech, same art) | segmented grub, ringed mouth at right, leg spurs | idle, walk, crouch, jump, attack, high, low, special1 (Parasitic Lunge), block, lowblock, hit, guardbreak, ko, victory (+ new retreat) | DONE (segment rig); mouth cannot open/close |
+| THE SPITTER | hunched quadruped with chemical sacs, no jump | idle, walk, retreat, crouch, attack (bite), high (Acid Spit, projectile), special1 (Chemical Barrage, projectile), block, lowblock, hit, guardbreak, ko, victory | TODO |
+| THE BUTCHER | heavy biped with cleavers, can jump | idle, walk, crouch, jump, attack, high, low, special1 (Crushing Charge), block, lowblock, hit, guardbreak, ko, victory | TODO |
+| SISTER VESPER | mantis-like winged blade fighter, flies/glides | idle, walk, retreat, crouch, attack (Blade Slash), high (Double Slash), special1 (Diving Strike), special2 (Wing Glide), block, lowblock, hit, guardbreak, ko, victory, intro | TODO |
+Engine states that do not exist yet (light/heavy hit, stagger, landing recovery, movement start/stop, entrance for all but Vesper) are not produced: the state machine would need new states, which is outside "no new mechanics". Flagged for the owner.

@@ -12,7 +12,7 @@
     st.face = CH ? CH.nativeFacing : -1; st.meta = CH ? { cell: CH.cell, anchor: CH.anchor, anims: {} } : await fetch('assets/source/' + T + '_rig_meta.json?t=' + Date.now()).then(r => r.json());
     CELL = st.meta.cell; AX = st.meta.anchor[0]; AY = st.meta.anchor[1]; CROP = [Math.max(0, AX - 80), 0, Math.min(CELL[0], AX + 80), Math.min(CELL[1], AY + 8)]; KEYS = CH ? Object.keys(CH.anims) : Object.keys(st.meta.anims);
     SRC.idle = await img('assets/source/' + T + '_idle_approved.png');
-    for (const k of KEYS) { SRC['old_' + k] = await img('assets/source/' + T + '_' + k + (CH ? '_rig.png' : '_painted.png')); SRC['new_' + k] = await img(CH ? CH.dir + k + '.png' : 'assets/sprites/' + (st.stage === 6 ? 'specimen007' : T) + '/' + k + '.png'); }
+    for (const k of KEYS) { SRC['old_' + k] = await img('assets/source/' + T + '_' + k + (CH && !(T === 'vesper' && !['walk', 'retreat', 'special1', 'special2'].includes(k)) ? '_rig.png' : '_painted.png')); SRC['new_' + k] = await img(CH ? CH.dir + k + '.png' : 'assets/sprites/' + (st.stage === 6 ? 'specimen007' : T) + '/' + k + '.png'); }
     const sel = $('anSel'); if (sel) sel.innerHTML = KEYS.map(k => '<option>' + k + '</option>').join(''); st.an = KEYS[0]; st.f = 0; st.acc = 0;
     st.ready = true;
   }

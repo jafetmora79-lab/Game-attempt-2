@@ -7,7 +7,7 @@ from scipy import ndimage
 
 LEVELS = {1: 'assets/source/chatgpt/monsters_l1.webp'}
 POSES = ['down', 'a', 'b', 'up', 'attack', 'stun']
-SIZE = {'boss': ('w', 84), 'predator': ('h', 54), 'scavenger': ('w', 32)}   # screen px of the first side pose; every pose of a monster uses the same factor
+SIZE = {'boss': ('w', 74), 'predator': ('h', 46), 'scavenger': ('w', 27)}   # screen px of the first side pose; every pose of a monster uses the same factor
 OUTLINE = (10, 8, 10)
 
 
@@ -81,6 +81,49 @@ def shrink(im, f, pal):
     return out
 
 
+def grime(im, kind):
+    """the horror pass on a finished frame: colder and darker, lit from above, a dark inner edge, and blood. The glowing organs stay bright.
+    The blood pattern is seeded per monster and placed relative to the frame, so it stays put between poses."""
+    h, w = im.shape[:2]
+    solid = im[:, :, 3] > 0
+    c = im[:, :, :3].astype(float)
+    glow = solid & (c[:, :, 2] - c[:, :, 0] > 70) & (c[:, :, 2] > 150)
+    line = solid & (c.sum(2) < 60)
+    skin = solid & ~line & ~glow
+    pale = skin & (c[:, :, 0] > 215) & (c[:, :, 1] > 185)                                      # eyes, teeth and claw tips keep their shine
+    lum = c.mean(2, keepdims=True)
+    c = np.where(skin[:, :, None], lum + (c - lum) * np.where(c[:, :, :1] - c[:, :, 2:] > 50, 1.0, 0.7), c)      # drain the pale skin, keep the reds
+    c[skin] *= (0.86, 0.82, 0.86)
+    rng = np.random.RandomState({'boss': 7, 'predator': 11, 'scavenger': 23}[kind])
+    blood = np.zeros((h, w), int)
+    for _ in range({'boss': 34, 'predator': 16, 'scavenger': 8}[kind]):
+        u, v, size, drip = rng.rand(), rng.rand() * 0.85, rng.randint(0, 3), rng.randint(0, 5)
+        x, y, tone = int(u * (w - 1)), int(v * (h - 1)), 1 + rng.randint(0, 2)
+        blood[y, x] = tone
+        for _ in range(size * 3):
+            blood[min(h - 1, max(0, y + rng.randint(-1, 2))), min(w - 1, max(0, x + rng.randint(-1, 2)))] = tone
+        if size == 2: blood[y:min(h, y + drip + 1), x] = tone
+    for tone, col in ((1, (112, 8, 16)), (2, (66, 2, 10))):
+        c[skin & (blood == tone)] = col
+    grain = rng.rand(h, w)
+    c[skin & (grain < 0.07)] *= 0.62                                                              # pitted, frostbitten skin
+    shade = np.linspace(1.1, 0.68, h)[:, None]                                                   # light from above
+    c[skin] *= np.repeat(shade, w, 1)[skin][:, None]
+    edge = skin & ndimage.binary_dilation(line | ~solid)
+    c[edge & ~np.roll(~solid | line, 1, 0)] *= 0.74
+    c[pale & (blood == 0)] = im[:, :, :3][pale & (blood == 0)] * np.array((0.95, 0.86, 0.74))
+    out = im.copy()
+    out[:, :, :3] = np.clip(c, 0, 255).astype(np.uint8)
+    return out
+
+
+def crumple(im, angle):
+    """a side pose that has given way: flattened, spread and tipped onto its face"""
+    pic = Image.fromarray(im, 'RGBA')
+    pic = pic.resize((int(pic.width * 1.08), int(pic.height * 0.74)), Image.NEAREST).rotate(-angle, Image.NEAREST, expand=True)
+    return np.array(pic.crop(pic.getbbox()))
+
+
 def build():
     frames, meta = [], {}
     for level, path in LEVELS.items():
@@ -92,11 +135,20 @@ def build():
             axis, px = SIZE[kind]
             ref = cells[(row, 1)]
             f = px / float(ref.shape[1] if axis == 'w' else ref.shape[0])
-            for col, pose in enumerate(POSES):
+            def add(name, im):
+                frames.append((level, kind, name, grime(shrink(im, f, pal), kind)))
+            for col, pose in enumerate(POSES[:5]):                    # the sheet's own "stunned" column is not used: it looks like napping
                 for left in ((3, 2, 1, 0) if kind == 'boss' else (None,)):
-                    im = cells[(row, col)] if left is None else damaged(cells[(row, col)], left, pose)
-                    name = pose if left is None else pose + str(left)
-                    frames.append((level, kind, name, shrink(im, f, pal)))
+                    if left is None: add(pose, cells[(row, col)])
+                    else: add(pose + str(left), damaged(cells[(row, col)], left, pose))
+            if kind == 'boss':
+                for left in (3, 2, 1, 0):                             # knocked down: crumpled nose first, maw gaping, then a gasp
+                    add('stun' + str(left), crumple(damaged(cells[(row, 4)], left, 'attack'), 11))
+                    add('gasp' + str(left), crumple(damaged(cells[(row, 1)], left, 'a'), 8))
+                add('dead', np.flipud(damaged(cells[(row, 1)], 0, 'a')))
+            else:                                                     # knocked onto its back, legs kicking
+                add('stun', np.flipud(cells[(row, 1)]))
+                add('gasp', np.flipud(cells[(row, 2)]))
     W = 512; x = y = rowh = 0; place = []
     for fr in frames:
         h, w = fr[3].shape[:2]

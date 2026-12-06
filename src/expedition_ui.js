@@ -130,28 +130,33 @@
   function heading(e, robot) { const m = e.look || (e.look = { x: e.x, y: e.y, dx: 0, dy: 1, side: 1, dist: 0, still: 99 }), mx = e.x - m.x, my = e.y - m.y, l = Math.hypot(mx, my);
     if (e.state === 'attack') { m.dx = robot.x - e.x; m.dy = robot.y - e.y; m.still = 99; } else if (l > 0.08 && e.stun <= 0) { m.dx = mx; m.dy = my; m.dist += l; m.still = 0; } else m.still++;
     if (Math.abs(m.dx) > 0.05) m.side = m.dx > 0 ? 1 : -1; m.x = e.x; m.y = e.y; return m; }
+  /** blood under and out of something that is down: a pool that has spread on the floor, and (while it still lives) spurts */
+  function pool(ctx, x, y, r) { disc(ctx, x, y, r, r * 0.38, 'rgba(70,0,8,0.75)'); disc(ctx, x - r * 0.45, y + r * 0.16, r * 0.5, r * 0.2, 'rgba(70,0,8,0.75)'); disc(ctx, x + r * 0.1, y - r * 0.04, r * 0.55, r * 0.18, 'rgba(120,8,18,0.7)'); }
+  function spurt(ctx, x, y, t, n, reach) { for (let i = 0; i < n; i++) { const c = (t + i * 37 / n * 3) / 26, k = c - Math.floor(c), s = Math.floor(c), vx = (hash(s, i, 21) - 0.5) * reach * 2, up = reach * (0.5 + hash(s, i, 22)); rect(ctx, i % 3 ? '#9c0c18' : '#5a040c', x + vx * k, y - up * 4 * k * (1 - k) + k * 5, k < 0.5 ? 2 : 1, 1); } }
+  /** convulsions: still for a moment, then a short violent twitch */
+  const twitch = (t, id) => ((t + id * 17) % 34 < 10 ? ((t >> 1) % 2 ? 1 : -1) : 0);
   function drawCreature(ctx, e, robot, x, y, t, near) {
     const m = heading(e, robot), st = e.stun > 0, hunter = e.kind === 'predator', wind = e.state === 'attack', walking = m.still < 4, v = view(m.dx, m.dy), step = Math.floor(m.dist / (hunter ? 6 : 3)) % 2;
-    const pose = st ? 'stun' : v !== 'side' ? v : wind ? 'attack' : walking && step ? 'b' : 'a', bob = walking && !st && v !== 'side' ? step * 0.5 : 0;
-    shadow(ctx, x, y + 5, hunter ? 10 : 7, hunter ? 3.5 : 2.5);
-    const h = monster(ctx, e.kind, pose, x + (wind ? ((t >> 1) % 2) - 0.5 : 0), y + 7 - bob, m.side < 0 && (st || v === 'side'));
+    const kick = (t + (e.id | 0) * 17) % 34, pose = st ? (kick < 10 && (kick >> 2) % 2 ? 'gasp' : 'stun') : v !== 'side' ? v : wind ? 'attack' : walking && step ? 'b' : 'a', bob = walking && !st && v !== 'side' ? step * 0.5 : 0;
+    shadow(ctx, x, y + 7, hunter ? 10 : 7, hunter ? 3.5 : 2.5); shadow(ctx, x, y + 8, hunter ? 8 : 6, hunter ? 3 : 2);
+    if (st) pool(ctx, x, y + 8, hunter ? 15 : 10);
+    const h = monster(ctx, e.kind, pose, x + (wind ? ((t >> 1) % 2) - 0.5 : st ? twitch(t, e.id | 0) * 0.5 : 0), y + 10 - bob, m.side < 0 && (st || v === 'side'));
     if (wind) glow(ctx, x, y - 4, 16, '255,80,50', 0.18);
-    if (e.state === 'chase') R.text(ctx, '!', x, y + 7 - h - 9, '#ffe040', { align: 'center', outline: true });
-    if (st) for (let i = 0; i < 3; i++) { const a = t / 8 + i * 2.1; rect(ctx, '#ffe08a', x + Math.round(Math.cos(a) * 7) - 1, y + 5 - h + Math.round(Math.sin(a) * 2), 2, 2); }
+    if (e.state === 'chase') R.text(ctx, '!', x, y + 10 - h - 9, '#ffe040', { align: 'center', outline: true });
+    if (st) spurt(ctx, x, y + 9 - h * 0.5, t + (e.id | 0) * 11, hunter ? 7 : 5, hunter ? 9 : 7);
     if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 11.5, 21, 21); }
   }
   function drawBossSprite(ctx, run, x, y, t) {
     const b = run.boss, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', rush = b.state === 'charge', walk = rush || b.state === 'stalk';
     if (Math.abs(b.dx) > 0.2) b.side = b.dx > 0 ? 1 : -1;
     const v = b.state === 'sleep' ? 'down' : view(b.dx, b.dy), step = (t >> (rush ? 2 : 4)) % 2;
-    const pose = down || stun ? 'stun' : v !== 'side' ? v : wind || rush ? (rush && step ? 'b' : 'attack') : walk && step ? 'b' : 'a';
-    const bob = walk && v !== 'side' ? step * 0.5 : !down && !stun && !walk ? Math.round(Math.sin(t / 14)) * 0.5 : 0, shake = wind ? ((t >> 1) % 2) - 0.5 : 0;
-    shadow(ctx, x, y + 8, 19, 8);
-    if (down) ctx.globalAlpha = 0.75;
-    const h = monster(ctx, 'boss', pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 11 - bob, b.side < 0 && (down || stun || v === 'side'));
-    ctx.globalAlpha = 1;
+    const pose = down ? 'dead' : stun ? (b.t % 40 < 26 ? 'stun' : 'gasp') : v !== 'side' ? v : wind || rush ? (rush && step ? 'b' : 'attack') : walk && step ? 'b' : 'a';
+    const bob = walk && v !== 'side' ? step * 0.5 : !down && !stun && !walk ? Math.round(Math.sin(t / 14)) * 0.5 : 0, shake = wind ? ((t >> 1) % 2) - 0.5 : stun ? twitch(t, 0) * 0.5 : 0;
+    shadow(ctx, x, y + 11, 18, 7); shadow(ctx, x, y + 12, 15, 5);
+    if (down || stun) pool(ctx, x + (b.side < 0 ? -8 : 8), y + 12, down ? 30 : 23);
+    const h = monster(ctx, 'boss', down ? 'dead' : pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 15 - bob, b.side < 0 && (down || stun || v === 'side'));
     if (!down && b.plates) glow(ctx, x, y - 10, 22, '90,210,255', 0.05 + 0.03 * Math.sin(t / 16));
-    if (stun) { for (let i = 0; i < 4; i++) { const a = t / 9 + i * 1.57; rect(ctx, '#ffe08a', x + Math.cos(a) * (R0 + 2) - 1, y + 7 - h + Math.sin(a) * 3, 3, 3); } bar(ctx, x - 14, y + 1 - h, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
+    if (stun) { spurt(ctx, x + (b.side < 0 ? -12 : 12), y + 4, t, 16, 17); bar(ctx, x - 14, y + 5 - h, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
   }
   function drawEnemy(ctx, e, ox, oy, t, near, robot) {
     const x = Math.round(e.x - ox), y = Math.round(e.y - oy), st = e.stun > 0; if (MS && MS.ok) return drawCreature(ctx, e, robot, x, y, t, near); rect(ctx, 'rgba(0,0,0,0.4)', x - 6, y + 4, 12, 3);
@@ -218,6 +223,8 @@
     run.enemies.forEach(e => { if (!e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)] && e.x > ox - 24 && e.x < ox + VW + 24 && e.y > oy - 28 && e.y < oy + VH + 24) list.push({ y: e.y, f: () => drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e, run.robot) }); });
     run.eggs.forEach(g => { if (!run.vis[Math.floor(g.y / T) * w.cols + Math.floor(g.x / T)]) return; list.push({ y: g.y, f: () => { const late = run.boss.def.eggs.hatch - g.t < 90, wob = late ? ((t >> 2) % 2) - 0.5 : 0; shadow(ctx, g.x - ox, g.y - oy + 4, 7, 2.5); spr(ctx, 'orgEggs', g.x - ox + wob, g.y - oy + 6); if (late) glow(ctx, g.x - ox, g.y - oy, 10, '255,90,70', 0.16); } }); });
     { const b = run.boss; if (b && b.x > ox - 60 && b.x < ox + VW + 60 && b.y > oy - 60 && b.y < oy + VH + 60 && run.vis[Math.floor(b.y / T) * w.cols + Math.floor(b.x / T)]) list.push({ y: b.dead ? b.y - 30 : b.y, f: () => drawBoss(ctx, run, ox, oy, t) }); }
+    /* walls are painted into the floor layer, so the ones with open ground behind them are painted again in the sorted pass: anything standing north of a wall is partly hidden by it */
+    for (let ty = Math.max(1, y0); ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.WALL && w.tile[(ty - 1) * w.cols + tx] !== TL.WALL) list.push({ y: ty * T, f: () => ctx.drawImage(L.img, tx * T * LK, ty * T * LK, T * LK, T * LK, tx * T - ox, ty * T - oy, T, T) });
     list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     drawPulse(ctx, run, ox, oy);
     // lighting: warm amber wall lamps, cyan monitors, purple glow from infestation, a little cyan around the robot's scanner; additive and local, the rest of the room is untouched
@@ -319,7 +326,31 @@
   };
 
   // ------------------------------------------------------------------ screens
-  G.drawExpedition = function (ctx) { this.drawExpWorld(ctx); this.drawExpHud(ctx); };
+  /* THE MONITOR: the whole expedition is seen on a lab screen fed by the drone's camera. The still parts (green cast, scan lines, darkened rounded tube edges) are one pre-built overlay;
+     on top of it a slow rolling band, a little static, a LIVE lamp, and picture tearing for a moment when the drone is hit. Nothing flashes. */
+  let TUBE = null;
+  function buildTube() {
+    const data = new Uint8ClampedArray(W * H * 4);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4, nx = x / (W - 1) * 2 - 1, ny = y / (H - 1) * 2 - 1;
+      const vig = Math.max(0, Math.min(1, (nx * nx * nx * nx + ny * ny * ny * ny - 0.45) * 0.45)), scan = y % 2 ? 0.16 : 0;
+      const cx = Math.max(0, 9 - Math.min(x, W - 1 - x)), cy = Math.max(0, 9 - Math.min(y, H - 1 - y)), corner = Math.hypot(cx, cy) > 9 || Math.min(x, W - 1 - x, y, H - 1 - y) < 2;
+      const dark = corner ? 1 : 1 - (1 - vig) * (1 - scan), tint = corner ? 0 : 0.045 * (1 - dark), a = dark + tint;
+      data[i] = a ? Math.round(30 * tint / a) : 0; data[i + 1] = a ? Math.round(255 * tint / a) : 0; data[i + 2] = a ? Math.round(150 * tint / a) : 0; data[i + 3] = Math.round(255 * a);
+    }
+    if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !(ART.im && ART.im.data)) { const cv = document.createElement('canvas'); cv.width = W; cv.height = H; cv.getContext('2d').putImageData(new ImageData(data, W, H), 0, 0); return cv; }
+    return { data, width: W, height: H };
+  }
+  G.drawExpMonitor = function (ctx) {
+    const t = this.t, cv = ctx.canvas;
+    if (this.expShake > 0 && cv) { const k = cv.width / W; for (let i = 0; i < 4; i++) { const y = Math.floor(hash(t >> 1, i, 3) * (H - 14)), h = 3 + Math.floor(hash(t >> 1, i, 4) * 9), dx = Math.round((hash(t >> 1, i, 5) - 0.5) * Math.min(14, this.expShake * 2)); ctx.drawImage(cv, 0, y * k, cv.width, h * k, dx, y, W, h); } }
+    ctx.drawImage(TUBE || (TUBE = buildTube()), 0, 0, W, H, 0, 0, W, H);
+    const band = (t * 0.6) % (H + 60) - 30; for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(160,255,200,0.018)'; ctx.fillRect(0, Math.round(band) + i * 4, W, 24 - i * 8); }
+    for (let i = 0; i < (this.expShake > 0 ? 140 : 40); i++) { ctx.fillStyle = i % 3 ? 'rgba(210,255,225,0.16)' : 'rgba(0,0,0,0.35)'; ctx.fillRect(Math.floor(hash(t, i, 1) * W), Math.floor(hash(t, i, 2) * H), i % 7 ? 1 : 3, 1); }
+    if ((t >> 5) % 2 === 0) { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(10, 48, 4, 4); }
+    R.text(ctx, 'LIVE  DRONE CAM 0' + this.exp.world.level, 18, 46, '#9fe8b8', { outline: true });
+  };
+  G.drawExpedition = function (ctx) { this.drawExpWorld(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); };
   /** the result screen: what was banked into the laboratory, or what was lost */
   G.drawExpSum = function (ctx) {
     const u = this.sum, res = u.res, t = u.t, a = Math.min(1, t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#12100e'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);

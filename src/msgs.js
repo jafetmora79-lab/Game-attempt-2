@@ -7,8 +7,12 @@
   M.read = (d, id) => { const e = d.msgs && d.msgs[id]; if (e && !e.r) { e.r = 1; B.Save.save(); if (id === 'invitePit' && B.Tutorial) B.Tutorial.mark(d, 'invited'); } };
   M.check = function () {
     const d = L.d(), legacy = !d.msgs; if (legacy) d.msgs = {}; let n = Object.keys(d.msgs).length, fresh = [];
-    B.MESSAGES.forEach(m => { if (d.msgs[m.id]) return; let ok = false; try { ok = !!m.when(d, L); } catch (e) {} if (ok) { d.msgs[m.id] = { n: ++n, r: legacy ? 1 : 0 }; fresh.push(m); } });
-    if (fresh.length) { B.Save.save(); if (!legacy) fresh.forEach(m => { B.UI.notify('NEW MESSAGE: ' + m.title, m.col, null); B.sound(m.kind === 'INVITATION' ? 'invite' : 'msg'); }); }
+    B.MESSAGES.forEach(m => {
+      if (d.msgs[m.id]) return; let ok = false; try { ok = !!m.when(d, L); } catch (e) {} if (!ok) return;
+      if (m.early && !legacy && ((d.extractions || 0) > 0 || (d.stage || 1) > 1)) { d.msgs[m.id] = { n: 0, r: 1 }; B.Save.save(); return; }      // an opening letter added to a campaign already under way files itself at the bottom, read
+      d.msgs[m.id] = { n: ++n, r: legacy ? 1 : 0 }; fresh.push(m);
+    });
+    if (fresh.length) { B.Save.save(); if (!legacy) { const m = fresh[fresh.length - 1]; B.UI.notify(fresh.length > 1 ? fresh.length + ' NEW MAILS' : 'MAIL FROM ' + B.SENDERS[m.from].short + ': ' + m.title, m.col, null); B.sound(fresh.some(x => x.kind === 'INVITATION') ? 'invite' : 'msg'); } }
     return fresh;
   };
 })();

@@ -7,7 +7,7 @@ const B = window.BTK; B.K = B.K || { W: 480, H: 270 }; let played = []; B.sound 
 B.Render = { img: {}, panel: noop, text: noop, textW: s => String(s).length * 6, tinted: noop, slice: noop, portrait: noop };
 B.Audio = { crowd: noop }; B.Input = { label: a => a.toUpperCase() };
 const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; }, removeItem: k => delete st[k] };
-require('../src/save.js'); require('../src/lab.js'); require('../src/ui.js'); require('../src/labui.js'); require('../data/messages.js'); require('../src/msgs.js'); require('../src/tutorial.js');
+require('../src/save.js'); require('../src/lab.js'); require('../src/ui.js'); require('../src/labui.js'); require('../data/messages.js'); require('../src/msgs.js'); require('../src/mailui.js'); require('../src/tutorial.js');
 B.Game = function () {}; B.Game.prototype = {}; B.UI.notify = noop; require('../src/cine.js'); require('../data/cinematics.js');
 const L = B.Lab, T = B.Tutorial, M = B.Msgs; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 
@@ -26,7 +26,9 @@ played = []; M.check(); ok(played.length === 0, 'second check unlocks nothing');
 // --- new campaign: tutorial runs, diagnostic message arrives
 B.Save.reset(); d = L.d(); T.begin(d); ok(T.active(d) && T.cur(d) === 'opened', 'tutorial starts at the inspect step');
 fresh = M.check(); ok(fresh.some(m => m.id === 'diag007') && played.includes('msg'), 'diagnostic report arrives with a message sound');
-ok(M.unread(d) === 1, 'it is unread until opened'); M.read(d, 'diag007'); ok(M.unread(d) === 0, 'reading clears the indicator');
+ok(M.list(d).map(m => m.id).join() === 'maraHello,diag007,termination' && M.unread(d) === 3, 'the campaign opens with the dismissal, the report and the offer, all unread');
+M.list(d).forEach(m => M.read(d, m.id)); ok(M.unread(d) === 0, 'reading clears the indicator');
+ok(B.MESSAGES.every(m => B.SENDERS[m.from] && /@/.test(B.SENDERS[m.from].email) && B.SENDERS[m.from].sig.length), 'every letter has a sender with an address and a signature');
 
 // --- flag machine: out-of-order play never traps, later flags complete earlier steps
 T.mark(d, 'hunting'); ok(T.cur(d) === 'moved', 'starting a hunt completes inspect/read/terminal');
@@ -58,7 +60,7 @@ d.beaten = ['leech']; M.check(); ok(d.msgs.winDebut, 'winning the debut unlocks 
 
 // --- cinematic definition
 const def = B.Cine.defs.intro, total = B.Cine.total(def) / 60;
-ok(def.scenes.length === 5, 'intro has five scenes'); ok(total >= 30 && total <= 40, 'intro runs ' + total.toFixed(1) + ' s (30-40 s)');
+ok(def.scenes.length === 8, 'intro has eight scenes'); ok(total >= 38 && total <= 48, 'intro runs ' + total.toFixed(1) + ' s (38-48 s)');
 ok(def.scenes.every(s => (s.sfx || []).every(e => e.t < s.dur) && (s.text || []).every(x => x.t0 < s.dur)), 'every sound and text event falls inside its scene');
 ok(def.scenes.every(s => (s.layers || []).every(l => !l.def || ['leech', 'stage'].includes(l.def))), 'only approved art: the Leech and the Stage I specimen');
 let done = null; const gm = Object.create(B.Game.prototype); gm.state = 'x'; gm.t = 0; gm.beginCine('intro', s => { done = s; }); ok(gm.state === 'cine', 'cinematic starts'); gm.skipCine(); ok(done === true && !gm.cine, 'skip ends it immediately and reports skipped');

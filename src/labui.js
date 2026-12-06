@@ -305,18 +305,18 @@
     ctx.drawImage(U.icon('stage'), 70, 5); T(ctx, 'STAGE ' + ROMAN[s], 83, 7, UC.txt); U.tipAt(68, 2, 76, 17, 'Evolutionary stage: ' + def.title + '. Evolve at the containment chamber.');
     ctx.drawImage(U.icon('heart'), 150, 5); U.bar(ctx, 163, 7, 44, 7, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'hdrhp' }); T(ctx, cur + '/' + mx, 211, 7, hp < 0.35 ? UC.red : UC.txt); U.tipAt(148, 2, 100, 17, 'Health of your specimen: ' + cur + ' of ' + mx + '. Heal at the medical station.');
     B.MAT_ORDER.forEach((m, i) => { const x = 254 + i * 39; ctx.drawImage(U.icon(m), x, 5); T(ctx, String(inv[m] || 0), x + 12, 7, inv[m] ? UC.txt : UC.mute); U.tipAt(x - 2, 2, 38, 17, matTip(m)); });
-    U.btn(ctx, 452, 3, 22, 15, '=', () => { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); });
+    U.btn(ctx, 452, 3, 22, 15, '=', () => { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); }, { id: 'menu' });
   }
   function objectiveBar(ctx) {
-    if (ui.open) return; const o = objective(), lines = U.wrapLines(o.text, 212), h = 18 + lines.length * 10; R.panel(ctx, 4, 24, 230, h); T(ctx, 'OBJECTIVE', 12, 30, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 12, 40 + i * 10, UC.txt, { shadow: false }));
+    if (ui.open || ui.guide || ui.briefing) return; const o = objective(), lines = U.wrapLines(o.text, 212), h = 18 + lines.length * 10; R.panel(ctx, 4, 24, 230, h); T(ctx, 'OBJECTIVE', 12, 30, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 12, 40 + i * 10, UC.txt, { shadow: false }));
     if (o.target) { const s = ST[o.target], bob = Math.round(Math.sin(ui.t * 0.12) * 2), ax = s.x + (s.w >> 1), ay = Math.max(24, s.y - 14) + bob; ctx.fillStyle = UC.ink; ctx.fillRect(ax - 5, ay - 1, 11, 3); ctx.fillRect(ax - 3, ay + 2, 7, 3); ctx.fillRect(ax - 1, ay + 5, 3, 3); ctx.fillStyle = UC.amb; ctx.fillRect(ax - 4, ay, 9, 1); ctx.fillRect(ax - 2, ay + 2, 5, 1); ctx.fillRect(ax, ay + 4, 1, 2); glow(ctx, ax, s.y + (s.h >> 1), 34, '245,181,58', 0.1 + 0.05 * Math.sin(ui.t * 0.12)); }
   }
   function frame(ctx, id) {
     const d = L.d(), open = Math.min(1, ui.openT); const p = U.panelBox(ctx, P.x, P.y, P.w, P.h, TITLES[id] || id.toUpperCase(), closePanel, open); p.x = IN.x; p.w = IN.w; p.top = IN.y;
-    d.seen = d.seen || {}; const tt = id === 'chamber' && B.Tutorial ? B.Tutorial.tip(d, ui.openT2 = (ui.openT2 || 0) + 1) : null; if (tt || (id !== 'menu' && !d.seen[id])) { U.inset(ctx, P.x + 8, P.y + P.h - 20, P.w - 16, 13, tt ? '#0f2a1c' : '#2a2010'); ctx.drawImage(U.icon('stage'), P.x + 12, P.y + P.h - 18); T(ctx, tt || STATION_TIP[id], P.x + 26, P.y + P.h - 16, tt ? '#9affc4' : UC.hi, { shadow: false }); }
+    d.seen = d.seen || {}; const tt = id === 'chamber' && B.Tutorial ? B.Tutorial.tip(d, ui.openT2 = (ui.openT2 || 0) + 1) : null; if (!ui.guide && (tt || (id !== 'menu' && !d.seen[id]))) { U.inset(ctx, P.x + 8, P.y + P.h - 20, P.w - 16, 13, tt ? '#0f2a1c' : '#2a2010'); ctx.drawImage(U.icon('stage'), P.x + 12, P.y + P.h - 18); T(ctx, tt || STATION_TIP[id], P.x + 26, P.y + P.h - 16, tt ? '#9affc4' : UC.hi, { shadow: false }); }
     return p;
   }
-  const tabs = (ctx, list, cur, set, y) => { y = y || P.y + 26; let x = IN.x; const w = Math.floor((IN.w - (list.length - 1) * 3) / list.length); list.forEach(([id, lab]) => { U.tab(ctx, x, y, w, 13, lab, cur === id, () => { set(id); B.sound('ui'); ui.confirm = null; }); x += w + 3; }); };
+  const tabs = (ctx, list, cur, set, y) => { y = y || P.y + 26; let x = IN.x; const w = Math.floor((IN.w - (list.length - 1) * 3) / list.length); list.forEach(([id, lab]) => { U.tab(ctx, x, y, w, 13, lab, cur === id, () => { set(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); x += w + 3; }); };
   const feed = (g, m, n) => { let got = 0, used = 0; for (let i = 0; i < n && (L.inv()[m] || 0) > 0; i++) { got += L.feed(m); used++; } if (!used) return; if (B.Tutorial) B.Tutorial.mark(L.d(), 'fed'); got = Math.round(got * 10) / 10; B.sound('feed'); setTimeout(() => B.sound('grow'), 260); ui.flash = 18; ui.pulse.feed = 90; ui.fx.push({ txt: '+' + got + ' GROWTH', x: 245, y: 118, t: 0 }); U.notify('Fed ' + used + ' ' + B.MATERIALS[m].short.toLowerCase() + ': +' + got + ' growth', UC.grn, m); for (let i = 0; i < 8; i++) bubble(); };
   const nice = n => n.split(' ').map(cap1).join(' ');
   const hintFor = it => it.gene ? 'Buy upgrades at the genetic analyzer. Hoarded materials do not count.' : it.unavailable ? 'This opponent is not built yet.' : it.beat ? 'Win the championship fight at the terminal.' : it.lab ? 'Upgrade the lab (lab station).' : it.label === 'GROWTH' ? 'Feed the specimen (Feed tab).' : 'Need ' + (it.need - it.have) + ' more: send the drone exploring.';
@@ -337,14 +337,14 @@
       C.adapt.forEach(a => { const l = L.lvl(a.id), ax = rx + n * 30; U.socket(ctx, U.adaptIcon(a.id), ax, y, 18, !l); if (l) T(ctx, 'L' + l, ax + 9, y + 20, UC.grn, { align: 'center', shadow: false }); U.tipAt(ax, y, 18, 18, a.name.charAt(0) + a.name.slice(1).toLowerCase() + (l ? ': level ' + l + ', +' + Math.round(a.val[l - 1] * 100) + '% ' + a.fx.toLowerCase() + '.' : ': not installed. See the genetic analyzer.')); n++; }); y += 32;
       // next objective
       U.inset(ctx, rx, y, rw, 40, '#241a10'); T(ctx, 'NEXT FORM', rx + 6, y + 5, UC.dim, { shadow: false });
-      if (ev.final) T(ctx, ev.later ? 'Next form not available yet.' : 'Final form reached.', rx + 6, y + 18, UC.amb); else { T(ctx, 'Stage ' + ROMAN[ev.next] + ' (unknown form)', rx + 6, y + 16, UC.hi); const miss = ev.items.filter(i => !i.ok)[0]; if (ev.ok) U.btn(ctx, rx + rw - 76, y + 22, 70, 14, 'EVOLVE', () => { ui.tab.chamber = 'evolve'; B.sound('ui'); }, { kind: 'primary' }); else { U.wrap(ctx, hintFor(miss), rx + 6, y + 27, rw - 12, UC.mute, 9); } }
+      if (ev.final) T(ctx, ev.later ? 'Next form not available yet.' : 'Final form reached.', rx + 6, y + 18, UC.amb); else { T(ctx, 'Stage ' + ROMAN[ev.next] + ' (unknown form)', rx + 6, y + 16, UC.hi); const miss = ev.items.filter(i => !i.ok)[0]; if (ev.ok) U.btn(ctx, rx + rw - 76, y + 22, 70, 14, 'EVOLVE', () => { ui.tab.chamber = 'evolve'; B.sound('ui'); }, { kind: 'primary', id: 'tab:evolve' }); else { U.wrap(ctx, hintFor(miss), rx + 6, y + 27, rw - 12, UC.mute, 9); } }
     } else if (tab === 'feed') {
       let y = IN.y; U.heading(ctx, 'FEED MATERIALS TO GROW', x0, y, IN.w); y += 15; let prev = 0;
       B.MAT_ORDER.forEach(m => {
         const n = L.inv()[m] || 0, gv = Math.round(C.growth[m] * L.growthMul() * 10) / 10; U.inset(ctx, x0, y - 2, IN.w, 21, n ? '#241a16' : '#1a1210'); U.socket(ctx, m, x0 + 3, y, 15, !n); T(ctx, NAMES[m], x0 + 23, y + 2, n ? UC.txt : UC.mute); T(ctx, 'x' + n, x0 + 150, y + 2, n ? UC.hi : UC.mute); T(ctx, '+' + gv + ' growth', x0 + 182, y + 2, n ? UC.grn : UC.mute);
         U.tipAt(x0, y - 2, 170, 21, matTip(m));
         const b1 = IN.w - 108; const h1 = n > 0 && U.hover(x0 + b1, y - 1, 52, 17), h2 = n > 0 && U.hover(x0 + b1 + 56, y - 1, 52, 17); if (h1) prev += gv; if (h2) prev += gv * n;
-        U.btn(ctx, x0 + b1, y - 1, 52, 17, 'FEED 1', () => feed(g, m, 1), { on: n > 0, kind: 'primary', why: 'You have none to feed.' }); U.btn(ctx, x0 + b1 + 56, y - 1, 52, 17, 'ALL', () => feed(g, m, 999), { on: n > 0 }); y += 23; });
+        U.btn(ctx, x0 + b1, y - 1, 52, 17, 'FEED 1', () => feed(g, m, 1), { on: n > 0, kind: 'primary', why: 'You have none to feed.', id: 'feed' }); U.btn(ctx, x0 + b1 + 56, y - 1, 52, 17, 'ALL', () => feed(g, m, 999), { on: n > 0, id: 'feed' }); y += 23; });
       y += 4; const cur = lab.growth, after = Math.min(gn, cur + prev); T(ctx, 'Growth', x0, y, UC.dim); U.bar(ctx, x0 + 54, y + 1, 190, 7, ev.final ? 1 : cur / gn, U.BLUE, { key: 'fdgrow', ghost: prev ? after / gn : undefined, ticks: gn }); T(ctx, ev.final ? 'MAX' : prev ? Math.floor(cur) + ' > ' + Math.floor(cur + prev) + ' / ' + gn : Math.floor(cur) + ' / ' + gn, x0 + IN.w, y, prev ? UC.hi : UC.txt, { align: 'right' });
       T(ctx, prev ? 'Preview: feeding this adds ' + Math.round(prev * 10) / 10 + ' growth.' : 'Hover a button to preview the growth. Feeding is permanent.', x0, y + 14, UC.mute, { shadow: false });
     } else {
@@ -354,7 +354,7 @@
       U.wrap(ctx, 'What it becomes stays unknown until it evolves.', lx, y + 152, 172, UC.mute, 9);
       const rx = x0 + 182, rw = IN.w - 182; let ry = IN.y; U.heading(ctx, 'REQUIREMENTS', rx, ry, rw); ry += 15;
       ev.items.forEach(it => { ry += U.req(ctx, rx, ry, rw, it.ok, reqLabel(it), it.lab ? undefined : it.have, it.lab ? undefined : it.need, hintFor(it), it.mat); });
-      U.btn(ctx, rx, LIMIT - 24, rw, 22, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = B.Lineage && B.Lineage.pending() ? { title: 'GENETIC STABILIZATION', text: 'This mutation is irreversible. The specimen will develop along the line its own biology favours, and it cannot be undone. The growth and materials listed are consumed.', ok: 'BEGIN', fn: () => g.beginEvolution() } : { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.' });
+      U.btn(ctx, rx, LIMIT - 24, rw, 22, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = B.Lineage && B.Lineage.pending() ? { title: 'GENETIC STABILIZATION', text: 'This mutation is irreversible. The specimen will develop along the line its own biology favours, and it cannot be undone. The growth and materials listed are consumed.', ok: 'BEGIN', fn: () => g.beginEvolution() } : { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.', id: 'evolve' });
     }
     p.done();
   }
@@ -371,7 +371,7 @@
       if (s.s === 'form') { ctx.drawImage(U.icon('lock'), cx + 8, cy + 30); T(ctx, 'Needs ' + s.text.replace('NEEDS ', '').replace('STAGE', 'Stage'), cx + 22, cy + 32, UC.mute); }
       else if (s.s === 'lab') { ctx.drawImage(U.icon('lock'), cx + 8, cy + 30); T(ctx, 'Needs lab level ' + (L.level() + 1), cx + 22, cy + 32, UC.mute); }
       else if (s.s === 'max') { ctx.drawImage(U.icon('check'), cx + 8, cy + 30); T(ctx, 'Fully developed', cx + 22, cy + 32, UC.amb); }
-      else { const c = s.cost; let x = cx + 8; ctx.drawImage(U.icon('money'), x, cy + 30); T(ctx, '$' + c.money, x + 12, cy + 32, d_(c.money, L.d().money)); x += 14 + R.textW('$' + c.money) + 6; Object.keys(c.mats).forEach(k => { ctx.drawImage(U.icon(k), x, cy + 30); T(ctx, String(c.mats[k]), x + 12, cy + 32, d_(c.mats[k], L.inv()[k] || 0)); x += 14 + R.textW(String(c.mats[k])) + 5; }); const aff = L.afford(c); U.btn(ctx, cx + cw - 46, cy + 30, 42, 13, 'BUY', () => { if (L.buyAdapt(a.id)) { B.sound('ok'); U.notify(a.name.charAt(0) + a.name.slice(1).toLowerCase() + ' level ' + L.lvl(a.id) + ' installed', UC.grn, U.adaptIcon(a.id)); ui.flash = 14; } else B.sound('ui'); }, { on: aff, kind: 'primary', why: 'Not enough money or materials.' }); }
+      else { const c = s.cost; let x = cx + 8; ctx.drawImage(U.icon('money'), x, cy + 30); T(ctx, '$' + c.money, x + 12, cy + 32, d_(c.money, L.d().money)); x += 14 + R.textW('$' + c.money) + 6; Object.keys(c.mats).forEach(k => { ctx.drawImage(U.icon(k), x, cy + 30); T(ctx, String(c.mats[k]), x + 12, cy + 32, d_(c.mats[k], L.inv()[k] || 0)); x += 14 + R.textW(String(c.mats[k])) + 5; }); const aff = L.afford(c); U.btn(ctx, cx + cw - 46, cy + 30, 42, 13, 'BUY', () => { if (L.buyAdapt(a.id)) { B.sound('ok'); U.notify(a.name.charAt(0) + a.name.slice(1).toLowerCase() + ' level ' + L.lvl(a.id) + ' installed', UC.grn, U.adaptIcon(a.id)); ui.flash = 14; } else B.sound('ui'); }, { on: aff, kind: 'primary', why: 'Not enough money or materials.', id: 'buy' }); }
     });
     // genetic development of the current stage + what the laboratory notices (never a lineage, a form or a score)
     const y = top + 3 * (ch + 3) + 1; if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest); T(ctx, 'GENETIC DEVELOPMENT', IN.x, y, UC.dim); U.bar(ctx, IN.x + 118, y + 1, 140, 5, have / req.invest, have >= req.invest ? U.GREEN : U.AMBER, { key: 'gdev' }); T(ctx, have + ' / ' + req.invest + (have >= req.invest ? '  READY' : ''), IN.x + 264, y, have >= req.invest ? UC.grn : UC.txt, { shadow: false }); }
@@ -428,10 +428,10 @@
     U.inset(ctx, x0, y, w, 18 + list.length * 12, '#161c16'); T(ctx, 'MOVES AND COMBOS OF THIS FORM', x0 + 8, y + 5, UC.amb); y += 18;
     list.forEach(mv => { T(ctx, mv.text, x0 + 8, y, UC.txt, { shadow: false }); T(ctx, mv.keys, x0 + w - 8, y, UC.amb, { align: 'right', shadow: false }); y += 12; });
     y += 6; if (L.d().stage < 5) { T(ctx, 'Evolution adds more moves.', x0, y, UC.mute, { shadow: false }); y += 12; }
-    U.btn(ctx, x0 + (w - 130) / 2, y, 130, 20, 'START TRAINING', () => g.beginPractice(), { kind: 'primary' });
+    U.btn(ctx, x0 + (w - 130) / 2, y, 130, 20, 'START TRAINING', () => g.beginPractice(), { kind: 'primary', id: 'train' });
   }
   function pTerminal(ctx, g) {
-    const p = frame(ctx, 'terminal'); tabs(ctx, [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], ui.tab.terminal, id => { ui.tab.terminal = id; });
+    const p = frame(ctx, 'terminal'); tabs(ctx, [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], ui.tab.terminal, id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; });
     const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y; ctx.drawImage(U.icon('money'), P.x + P.w - 70, P.y + 6); T(ctx, '$' + d.money, P.x + P.w - 56, P.y + 8, UC.amb);
     if (tab === 'market') {
       // the market only buys: everything the specimen needs has to be brought up by the drone or won in The Pit
@@ -475,7 +475,7 @@
         Object.keys(LV.mix).map(k => X.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 17); U.tipAt(rx + i * 14, y + 17, 10, 10, m === 'scrap' ? 'Scrap: builds drone upgrades' : B.MATERIALS[m].name); });
         T(ctx, 'Danger', rx + 70, y + 19, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 20, LV.danger, 5, UC.red);
         T(ctx, home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 32, home ? UC.dim : UC.mute, { shadow: false });
-        U.btn(ctx, x0 + w - 114, y + 20, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id, intro: true }), { kind: 'primary' }); y += 47;
+        U.btn(ctx, x0 + w - 114, y + 20, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id, intro: true }), { kind: 'primary', id: 'send' + LV.id }); y += 47;
       });
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
@@ -484,18 +484,15 @@
         if (won && idx < nextIdx) { U.inset(ctx, x0, y, w, 22, '#1a1412'); ctx.drawImage(U.icon('check'), x0 + 8, y + 7); T(ctx, num + '  ' + nm, x0 + 24, y + 3, UC.txt); T(ctx, 'Defeated' + '  ' + (e.ratings ? '' : ''), x0 + 24, y + 12, UC.grn, { shadow: false }); U.btn(ctx, x0 + w - 70, y + 2, 64, 18, 'REMATCH', () => g.startFight(e)); y += 24; return; }
         if (cls && idx > nextIdx && slots.slice(idx).every(q => q.future || !q.available || !L.beaten(q.id))) { if (!slots.merged) { slots.merged = 1; U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, 'FIGHT 0' + (idx + 1) + ' - 0' + slots.length + '  CLASSIFIED', x0 + 28, y + 3, UC.mute); T(ctx, 'OPPONENT DATA CLASSIFIED', x0 + 28, y + 14, UC.mute, { shadow: false }); y += 27; } return; }
         if (cls || (!ok && !won)) { U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, num + '  ' + nm, x0 + 28, y + 3, UC.mute); T(ctx, cls ? 'OPPONENT DATA CLASSIFIED' : why + '.', x0 + 28, y + 14, UC.mute, { shadow: false }); y += 27; return; }
-        U.inset(ctx, x0, y, w, 52, '#201614'); const pk = 'portrait_' + (e.creature === 'leechFirst' ? 'leech' : e.id), pi = R.img[pk]; if (!pi && !R.img['_ld' + pk]) { R.img['_ld' + pk] = 1; const im = new Image(); im.onload = () => { R.img[pk] = im; }; im.src = 'assets/ui/' + pk + '.png?v=' + B.VERSION; } ctx.fillStyle = UC.ink; ctx.fillRect(x0 + 4, y + 4, 44, 44); if (pi) ctx.drawImage(pi, 0, 0, 32, 32, x0 + 10, y + 10, 32, 32);
+        U.inset(ctx, x0, y, w, 52, '#201614'); const pi = R.face(e.creature === 'leechFirst' ? 'leech' : e.id); ctx.fillStyle = UC.ink; ctx.fillRect(x0 + 4, y + 4, 44, 44); if (pi) ctx.drawImage(pi, 0, 0, 32, 32, x0 + 10, y + 10, 32, 32);
         T(ctx, num + '  ' + nm, x0 + 56, y + 5, UC.txt); T(ctx, 'Difficulty', x0 + 56, y + 17, UC.mute, { shadow: false }); U.pips(ctx, x0 + 112, y + 18, (e.ratings || {}).diff || 2, 5, UC.red); T(ctx, 'Entry $' + e.fee, x0 + 160, y + 17, UC.dim, { shadow: false });
         T(ctx, 'Prize $' + L.prize(e) + (won ? ' (rematch)' : ' on first win'), x0 + 56, y + 30, UC.amb, { shadow: false }); if (won) { ctx.drawImage(U.icon('check'), x0 + 56, y + 40); T(ctx, 'Defeated: counts once', x0 + 70, y + 41, UC.grn, { shadow: false }); }
-        U.btn(ctx, x0 + w - 70, y + 16, 64, 20, won ? 'REMATCH' : 'FIGHT', () => g.startFight(e), { kind: 'primary' });
+        U.btn(ctx, x0 + w - 70, y + 16, 64, 20, won ? 'REMATCH' : 'FIGHT', () => g.startFight(e), { kind: 'primary', id: 'fight:' + e.id });
         y += 55; });
       T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, y + 2, UC.dim);
     } else if (tab === 'train') { trainingTab(ctx, g, y);
     } else if (tab === 'msgs') {
-      const list = B.Msgs.list(d).slice(0, 5); if (!list.length) T(ctx, 'No messages.', x0, y + 4, UC.mute);
-      if (!ui.msgSel || !list.some(m => m.id === ui.msgSel)) { const u = list.find(m => !d.msgs[m.id].r); ui.msgSel = (u || list[0] || {}).id; }
-      list.forEach((m, i) => { const sel = m.id === ui.msgSel, un = !d.msgs[m.id].r, yy = y + i * 14; U.btn(ctx, x0, yy, w, 13, (un ? '* ' : '') + m.kind + ': ' + m.title, () => { ui.msgSel = m.id; B.sound('ui'); }, { kind: sel ? 'primary' : undefined }); });
-      const cur = list.find(m => m.id === ui.msgSel); if (cur) { B.Msgs.read(d, cur.id); const yy = y + list.length * 14 + 6; U.inset(ctx, x0, yy, w, LIMIT - yy - 2, '#0f2a1c'); U.wrapLines(cur.text, w - 14).forEach((ln, k) => T(ctx, ln, x0 + 7, yy + 6 + k * 10, UC.txt, { shadow: false })); }
+      if (B.MailUI) B.MailUI.draw(ctx, d, ui, x0, y, w, LIMIT - y, (station, t) => { ui.open = station; if (t) ui.tab[station] = t; B.sound('door'); });
     }
     p.done();
   }
@@ -533,12 +530,15 @@
     ui.hover = null; if (!ui.open && !ui.confirm) Object.keys(ST).forEach(id => { const s = ST[id]; if (ui.mx >= s.x && ui.mx < s.x + s.w && ui.my >= s.y && ui.my < s.y + s.h) ui.hover = id; });
     Object.keys(ST).forEach(id => { const tgt = id === ui.hover || id === ui.open ? 1 : 0; ui.heat[id] = (ui.heat[id] || 0) + (tgt - (ui.heat[id] || 0)) * 0.15; });
     if (ui.hover) { const s = ST[ui.hover], lw = R.textW(s.label) + 12, lx = Math.max(2, Math.min(K.W - lw - 2, s.x + s.w / 2 - lw / 2)), ly = Math.max(24, s.y - 15); R.panel(ctx, lx, ly, lw, 14); T(ctx, s.label, lx + 6, ly + 4, UC.amb); }
+    ui.briefing = !!(B.Tutorial && B.Tutorial.briefing(L.d(), ui)); ui.guide = B.Tutorial && !ui.briefing && !ui.naming ? B.Tutorial.guide(L.d(), ui) : null;
     objectiveBar(ctx); ui.alerts = (L.d().claim || []).length > 0;
     { const un = B.Msgs ? B.Msgs.unread(L.d()) : 0; if (un && !(ui.open === 'terminal')) { const on = (g.t >> 4) % 2; ctx.fillStyle = on ? '#ff5a40' : '#7a2a20'; ctx.fillRect(468, 118, 4, 4); if (on) { ctx.fillStyle = 'rgba(255,90,64,0.25)'; ctx.fillRect(466, 116, 8, 8); } } }
-    if (B.Tutorial) { if (!ui.open || ui.open === 'chamber') B.Tutorial.draw(ctx, g, 'lab'); B.Tutorial.drawAnt(ctx); B.Tutorial.drawAnalysis(ctx); }
+    if (B.Tutorial) { B.Tutorial.drawAnt(ctx); B.Tutorial.drawAnalysis(ctx); }
     const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
-    U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx);
+    ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
+    U.notePos = ui.open && ui.open !== 'menu' ? { x: 240, y: P.y + 5, max: 220 } : ui.guide ? { x: 240, y: 204, max: 330 } : null;
+    U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);
   };
   // ---- EVOLUTION: charge (arcs, heartbeat), morph (helix, light column, a shock ring and a crunch on every frame change, climax flash), reveal (sparkles, chord, title)
   const EV_PRE = 110, EV_POST = 110;
@@ -590,11 +590,16 @@
     if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
   };
   L.click = function (g, x, y) {
-    ui.mx = x; ui.my = y; for (let i = ui.btns.length - 1; i >= (ui.naming ? ui.modalAt || 0 : 0); i--) { const b = ui.btns[i]; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { if (b.on) b.fn(); else B.sound('ui'); return; } }
-    if (ui.confirm || ui.naming) return;
+    ui.mx = x; ui.my = y; const inside = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+    if (ui.gate && !ui.confirm && !ui.naming && ui.open !== 'menu') {      // the tutorial is pointing at something: only that, the exits and SKIP answer
+      const hit = ui.btns.slice().reverse().find(inside), exit = hit && (hit.id === 'skip' || hit.id === 'menu' || hit.id === 'close');
+      if (!exit && !ui.gate.some(inside)) { ui.nope = 24; B.sound('ui'); return; }
+    }
+    for (let i = ui.btns.length - 1; i >= (ui.naming || ui.briefing ? ui.modalAt || 0 : 0); i--) { const b = ui.btns[i]; if (inside(b)) { if (b.on) b.fn(); else B.sound('ui'); return; } }
+    if (ui.confirm || ui.naming || ui.briefing) return;
     if (ui.open) { const p = panelRect(ui.open); if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) return; }
     const id = Object.keys(ST).find(k => { const s = ST[k]; return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h; }); if (id) { ui.open = id; B.sound('door'); } else ui.open = null;
   };
   L.move = (x, y) => { ui.mx = x; ui.my = y; };
-  L.key = function (g, k) { if (ui.naming) return; if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
+  L.key = function (g, k) { if (ui.naming) return; if (ui.briefing && k !== 'back') { B.Tutorial.closeBriefing(L.d(), ui); return; } if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
 })();

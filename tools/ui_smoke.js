@@ -6,7 +6,7 @@ require('../data/creatures.js'); require('../data/forms.js'); require('../data/r
 const B = window.BTK; B.K = B.K || { W: 480, H: 270 }; B.sound = noop;
 B.Render = { img: {}, panel: noop, text: (c, s) => String(s).length * 6, textW: s => String(s).length * 6, tinted: noop, slice: noop, portrait: noop };
 const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; }, removeItem: k => delete st[k] };
-require('../src/save.js'); require('../src/lab.js'); require('../src/ui.js'); require('../src/labui.js'); require('../data/messages.js'); require('../src/msgs.js'); require('../src/tutorial.js');
+require('../src/save.js'); require('../src/lab.js'); require('../src/ui.js'); require('../src/labui.js'); require('../data/messages.js'); require('../src/msgs.js'); require('../src/mailui.js'); require('../src/tutorial.js');
 B.STAGES.forEach(d => { if (d) { d.sheets = d.sheets || {}; d.sheets.idle = d.sheets.idle || {}; } });
 const L = B.Lab, ui = L.ui, ctx = mkctx(); let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 B.Save.reset && B.Save.reset(); const g = { t: 0, state: 'lab', startHunt() {}, startFight() {}, beginEvolution() {}, toTitle() {} };

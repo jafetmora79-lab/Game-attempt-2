@@ -49,7 +49,7 @@ g.state = 'exped'; ok(g.musicFor('exped') === 'hunt' && g.musicFor('expsum') ===
 
 // ---- laboratory entry: the launch button sits inside the terminal's Feeding Grounds tab without overlapping anything, and starts the expedition
 {
-  ['src/ui.js', 'src/labui.js', 'data/messages.js', 'src/msgs.js', 'src/tutorial.js'].forEach(f => require('../' + f)); B.STAGES.forEach(dd2 => { if (dd2) { dd2.sheets = dd2.sheets || {}; dd2.sheets.idle = dd2.sheets.idle || {}; } });
+  ['src/ui.js', 'src/labui.js', 'data/messages.js', 'src/msgs.js', 'src/mailui.js', 'src/tutorial.js'].forEach(f => require('../' + f)); B.STAGES.forEach(dd2 => { if (dd2) { dd2.sheets = dd2.sheets || {}; dd2.sheets.idle = dd2.sheets.idle || {}; } });
   const gc = mkctx;
   const L = B.Lab, ui = L.ui, c2 = gc(); let started = 0, fake = { t: 0, state: 'lab', startHunt() {}, startFight() {}, startExpedition() { started++; }, toTitle() {} };
   B.Save.reset(); [0.2, 1].forEach(hp => { L.lab().hp = hp; ui.open = 'terminal'; ui.tab.terminal = 'hunt'; let e = null; try { for (let i = 0; i < 12; i++) { fake.t++; L.draw(c2, fake); } } catch (x) { e = x; } ok(!e, 'the terminal Feeding Grounds tab draws (hp ' + hp + ')' + (e ? e.stack : ''));

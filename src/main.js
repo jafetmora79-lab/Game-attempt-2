@@ -281,7 +281,7 @@
         const D = this.debug; if (D && (D.hit || D.hurt || D.push || D.anchor || D.terrain || D.cam)) { { const od = this.debug; this.debug = Object.assign({}, od, { cam: false }); this.drawDebug(c, [f], null); this.debug = od; }
           if (D.terrain) { c.strokeStyle = '#f0c030'; h.platforms.forEach(p => c.strokeRect(p.x0 + 0.5, p.top + 0.5, p.x1 - p.x0, 3)); c.strokeStyle = '#ff8040'; c.beginPath(); c.moveTo(0, h.lv.ground + 0.5); c.lineTo(h.lv.width, h.lv.ground + 0.5); c.stroke(); if (!h.gateOpen) c.strokeRect(h.lv.solids[0].x + 0.5, h.lv.ground - 80 + 0.5, h.lv.solids[0].w, 80); c.strokeStyle = '#4ed08a'; c.strokeRect(h.bounds.l + 0.5, 4.5, h.bounds.r - h.bounds.l, 10); }
           if (D.cam) { c.strokeStyle = '#f0c030'; c.strokeRect(h.cam.x + 0.5, h.cam.y + 0.5, K.W - 1, K.H - 1); c.strokeStyle = '#a06020'; c.strokeRect(h.cam.x + K.W / 2 - h.cam.dead + 0.5, h.cam.y + 20.5, h.cam.dead * 2, K.H - 40); } } }] });
-      ctx.restore(); R.huntHud(ctx, this); if (this.state === "hunt" && B.Tutorial) B.Tutorial.draw(ctx, this, "hunt");
+      ctx.restore(); R.huntHud(ctx, this);
     }
     drawTraining(ctx) {
       const tr = this.train, f = tr.f, o = tr.org, cx = this.cam.ix; let ox = 0, oy = 0; if (tr.shakeT > 0 && tr.shakeAmp) { ox = (tr.frame * 7) % (tr.shakeAmp * 2 + 1) - tr.shakeAmp; oy = (tr.frame * 5) % (tr.shakeAmp * 2 + 1) - tr.shakeAmp; }
@@ -336,12 +336,9 @@
       }
     }
     drawTitle(ctx) {
-      const T = this.t, W = K.W, H = K.H; this.cam.snap(this.title.fighters); this.drawScene(ctx, this.title, false);
-      // darkening: heavy at top and bottom, the pit stays visible in the middle; slow red flicker behind the logo
-      let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(8,4,6,0.92)'); g.addColorStop(0.42, 'rgba(8,4,6,0.55)'); g.addColorStop(0.7, 'rgba(8,4,6,0.45)'); g.addColorStop(1, 'rgba(8,4,6,0.94)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      const fl = 0.16 + 0.05 * Math.sin(T / 23) + 0.03 * Math.sin(T / 7.3); g = ctx.createRadialGradient(240, 48, 8, 240, 48, 190); g.addColorStop(0, 'rgba(190,28,20,' + fl + ')'); g.addColorStop(1, 'rgba(190,28,20,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-      for (let i = 0; i < 30; i++) { const x = (i * 71 + T * (0.15 + (i % 5) * 0.06)) % 480, y = (i * 53 - T * (0.1 + (i % 3) * 0.05) + 2700) % 270; ctx.fillStyle = 'rgba(255,190,110,' + (0.18 + 0.16 * Math.sin(T * 0.03 + i)).toFixed(2) + ')'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); }
-      this.drawLogo(ctx, 22, T);
+      const T = this.t, W = K.W, H = K.H;
+      if (B.TitleArt) B.TitleArt.back(ctx, T); else { ctx.fillStyle = '#080406'; ctx.fillRect(0, 0, W, H); }
+      this.drawLogo(ctx, 14, T);
       if (this.tsub === 'splash') {
         if (Math.floor(T / 30) % 2 === 0) R.text(ctx, 'PRESS ANY KEY', 240, 178, '#ffe08a', { align: 'center', outline: true });
         R.text(ctx, "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, 206, '#a8905a', { align: 'center' });
@@ -355,7 +352,7 @@
           if (sel) { const w = R.textW(s) + 40, a = 0.35 + 0.1 * Math.sin(T / 9); ctx.fillStyle = 'rgba(150,24,18,' + a + ')'; ctx.fillRect(240 - w / 2, y - 4, w, 15); ctx.fillStyle = 'rgba(255,200,90,0.5)'; ctx.fillRect(240 - w / 2, y - 4, w, 1); ctx.fillRect(240 - w / 2, y + 10, w, 1); const o = Math.floor(2 + Math.sin(T / 8) * 1.5); R.text(ctx, '>', 240 - w / 2 + 8 - o, y, '#ff6a3a'); R.text(ctx, '<', 240 + w / 2 - 14 + o, y, '#ff6a3a'); }
           R.text(ctx, s, 240, y, col, { align: 'center' });
         });
-        R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : this.tsub === 'options' ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 232, '#6a5a50', { align: 'center' });
+        R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : this.tsub === 'options' ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 236, '#a89478', { align: 'center', outline: true });
       }
       R.text(ctx, 'V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
@@ -372,6 +369,7 @@
       ctx.drawImage(this._lk.gold, x, y, dw, dh);
       const sw = ((T * 1.6) % 360) - 60; ctx.save(); ctx.beginPath(); ctx.rect(x + sw, y, 26, dh); ctx.clip(); ctx.globalAlpha = 0.55; ctx.drawImage(this._lk.hi, x, y, dw, dh); ctx.restore();
       ctx.fillStyle = '#8a1410'; ctx.fillRect(x + 8, y + dh + 10, dw - 16, 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(x + dw / 2 - 20, y + dh + 10, 40, 2);
+      if (B.TitleArt) B.TitleArt.drips(ctx, x + 8, y + dh + 12, dw - 16, T);
     }
     drawExtSum(ctx) {
       const u = this.sum, a = Math.min(1, u.t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, 480, 270); ctx.globalAlpha = a;

@@ -71,7 +71,7 @@
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
     R.panel(ctx, x, y, w, h); ctx.fillStyle = '#2a1618'; ctx.fillRect(x + 4, y + 4, w - 8, 17); ctx.fillStyle = '#4a2a22'; ctx.fillRect(x + 4, y + 4, w - 8, 1); ctx.fillStyle = C.ink; ctx.fillRect(x + 4, y + 21, w - 8, 1); ctx.fillStyle = '#6a4a30'; ctx.fillRect(x + 4, y + 22, w - 8, 1);
-    T(ctx, title, x + 10, y + 8, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 21, y + 5, 14, 13, 'X', close, { kind: 'danger', clip: true });
+    T(ctx, title, x + 10, y + 8, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 21, y + 5, 14, 13, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons
@@ -85,14 +85,14 @@
     const iw = o.icon ? 12 : 0, tw = R.textW(label), tx = x + Math.round((w - tw - iw) / 2) + iw, ty = y + oy + Math.round((h - 7) / 2);
     if (o.icon) ctx.drawImage(U.icon(o.icon, !on), tx - 12, y + oy + Math.round((h - 10) / 2));
     T(ctx, label, tx, ty, col, { shadow: on });
-    S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why });
+    S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id });
     if (!on && o.why) U.tipAt(x, y, w, h, o.why); else if (o.tip) U.tipAt(x, y, w, h, o.tip);
     return hov;
   };
-  U.tab = function (ctx, x, y, w, h, label, cur, fn) {
+  U.tab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);
     if (cur) { R.panel(ctx, x, y, w, h + 2, 'sel'); ctx.fillStyle = C.amb; ctx.fillRect(x + 3, y + h, w - 6, 1); } else { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = hov ? '#3a2620' : '#2a1c1a'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); }
-    T(ctx, label, x + Math.round((w - R.textW(label)) / 2), y + Math.round((h - 7) / 2) + 1, cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true });
+    T(ctx, label, x + Math.round((w - R.textW(label)) / 2), y + Math.round((h - 7) / 2) + 1, cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
   };
   // ---------------------------------------------------------------- bars
   const anim = {};
@@ -126,7 +126,7 @@
   U.notify = (text, col, icon) => { notes.push({ text, col: col || C.amb, icon, t: 0 }); if (notes.length > 3) notes.shift(); };
   U.drawNotes = function (ctx) {
     const n = notes[0]; if (!n) return; n.t++; const life = 190, a = n.t < 10 ? n.t / 10 : n.t > life - 25 ? Math.max(0, (life - n.t) / 25) : 1; if (n.t > life) { notes.shift(); return; }
-    const w = Math.min(330, R.textW(n.text) + 34), x = (K.W - w) >> 1, y = 255 + Math.round((1 - Math.min(1, n.t / 8)) * 12);
+    const at = U.notePos || { x: K.W / 2, y: 255, max: 330 }, w = Math.min(at.max, R.textW(n.text) + 34), x = Math.round(at.x - w / 2), y = at.y + (at.y > 250 ? Math.round((1 - Math.min(1, n.t / 8)) * 12) : 0);
     ctx.globalAlpha = a; R.panel(ctx, x, y, w, 15); if (n.icon) ctx.drawImage(U.icon(n.icon), x + 7, y + 3); T(ctx, n.text, x + (n.icon ? 21 : 10), y + 4, n.col); ctx.globalAlpha = 1;
   };
   // ---------------------------------------------------------------- confirmation dialog: owner keeps ui.confirm = { text, ok, fn }

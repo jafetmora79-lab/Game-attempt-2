@@ -6,7 +6,7 @@
   const ST = {
     analyzer: { x: 8, y: 60, w: 130, h: 116, label: 'GENETIC ANALYZER', side: 'right' }, medical: { x: 140, y: 118, w: 34, h: 58, label: 'MEDICAL STATION', side: 'right' },
     chamber: { x: 174, y: 10, w: 136, h: 180, label: 'CONTAINMENT CHAMBER', side: 'right' }, lab: { x: 324, y: 105, w: 42, h: 78, label: 'LAB UPGRADES', side: 'left' },
-    terminal: { x: 368, y: 98, w: 102, h: 86, label: 'COMPUTER TERMINAL', side: 'left' } };
+    terminal: { x: 368, y: 98, w: 102, h: 86, label: 'COMPUTER TERMINAL', side: 'left' }, training: { x: 96, y: 180, w: 46, h: 88, label: 'TRAINING DUMMY', side: 'right' } };
   const ST1 = JSON.parse(JSON.stringify(ST)), BGS = {}; let BGK = null;
   function syncScene() {
     const n = (L.level && L.level() >= 2) ? 2 : 1, sc = SCENES[n]; if (n === SCN && BGK) return; SCN = n; BGK = sc.bg; BG = null; Object.assign(tankRect, sc.tank); TCX = sc.cx; TBASE = sc.base; ui.bub = [];
@@ -229,7 +229,7 @@
     if (Math.random() < (evo ? 0.5 : 0.08) && ui.bub.length < (evo ? 60 : 16)) bubble(); ui.bub = ui.bub.filter(b => (b.y -= b.v * (evo ? 3 : 1)) > tankRect.y + 2);
     if (ui.flash > 0) ui.flash--;
     const lv = L.level(), flick = (t % 400 > 380 && (t >> 1) % 2) ? 0.1 : 1; { const lp = SCENES[SCN].lamps; glow(ctx, lp[0][0], lp[0][1], 48, '245,181,58', 0.22 * flick); glow(ctx, lp[1][0], lp[1][1], 48, '245,181,58', 0.22 * (t % 530 > 515 ? 0.1 : 1)); }
-    if (SCN === 1) equipment(ctx, t, lv); chamber(ctx, g, t, evo, def); if (SCN === 1) reacts(ctx, t, evo); else reacts2(ctx, t, evo); L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
+    if (SCN === 1) equipment(ctx, t, lv); chamber(ctx, g, t, evo, def); if (SCN === 1) reacts(ctx, t, evo); else reacts2(ctx, t, evo); drawDummy(ctx, t, ui.hover === 'training'); L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
   };
   // sparse dust drifting through the lamp light (hard pixels, 14 motes); the lamps are at x 64 and x 380
   L.dust = function (ctx, t) {
@@ -270,8 +270,8 @@
   const NAMES = { biomass: 'Common biomass', muscle: 'Muscle tissue', bone: 'Bone fragments', neural: 'Neural tissue', rare: 'Rare organic sample' };
   const matTip = m => { const M = B.MATERIALS[m], from = B.EXPEDITION.levels.slice(1).filter(l => Object.keys(l.mix).some(k => B.EXPEDITION.resources[k].lab === m)).map(l => l.id); return M.name + ': found by the drone in level ' + from.join(' and ') + '. ' + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
   const STAT_TIP = { health: 'Health: damage the specimen can take before it is knocked out.', strength: 'Strength: damage of its basic attack.', armor: 'Armor: share of incoming damage that is blocked.', agility: 'Agility: how fast it moves.', growth: 'Growth: fed materials become growth. Fill the bar to evolve.' };
-  const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Upgrades are permanent and shape how it evolves.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, hunt or fight.' };
-  const TITLES = { chamber: 'CONTAINMENT CHAMBER', analyzer: 'GENETIC ANALYZER', medical: 'MEDICAL STATION', lab: 'LABORATORY UPGRADES', terminal: 'COMPUTER TERMINAL', menu: 'LABORATORY' };
+  const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Upgrades are permanent and shape how it evolves.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, hunt or fight.', training: 'Practise moves and combos. Nothing is at stake.' };
+  const TITLES = { chamber: 'CONTAINMENT CHAMBER', analyzer: 'GENETIC ANALYZER', medical: 'MEDICAL STATION', lab: 'LABORATORY UPGRADES', terminal: 'COMPUTER TERMINAL', training: 'TRAINING DUMMY', menu: 'LABORATORY' };
   const closePanel = () => { const d = L.d(); if (ui.open && ui.open !== 'menu') { d.seen = d.seen || {}; if (!d.seen[ui.open]) { d.seen[ui.open] = 1; L.save(); } } ui.open = null; ui.confirm = null; B.sound('ui'); };
   const spriteOf = (ctx, def, cx, base, t) => { const sh = def.sheets.idle, a = def.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(cx - def.anchor[0]), Math.round(base - def.anchor[1]), cw, ch); };
   /** specimen window: dark glass, floor line, the real idle sprite clipped inside */
@@ -289,7 +289,7 @@
     const d = L.d(), ev = L.evoStatus(), inv = L.inv(), st = L.stage(), lab = L.lab();
     { const ti = B.Tutorial && B.Tutorial.info(d); if (ti && ti.obj) return { text: ti.obj, target: ti.target || null, tab: ti.tab }; if (B.Msgs && B.Msgs.unread(d) && d.msgs && d.msgs.invitePit && !d.msgs.invitePit.r) return { text: 'A championship invitation is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' }; }
     if (!d.hunts) return { text: 'Use the computer terminal to send the salvage drone into Cold Storage for materials.', target: 'terminal', tab: 'hunt' };
-    if ((d.claim || []).length) return { text: 'A research contract is complete. Claim it at the terminal.', target: 'terminal', tab: 'contracts' };
+    if (L.claimable().length) return { text: 'A research contract is complete. Claim it at the terminal.', target: 'terminal', tab: 'contracts' };
     if (!ev.final && ev.ok) return { text: 'Everything is ready. Open the containment chamber and evolve.', target: 'chamber', tab: 'evolve' };
     if (!ev.final && ev.items.some(i => i.gene && !i.ok) && ev.items.filter(i => !i.ok).length === 1) return { text: 'Spend harvested materials at the genetic analyzer: the specimen needs more genetic development.', target: 'analyzer' };
     if (st === 1) { const have = B.MAT_ORDER.some(m => (inv[m] || 0) > 0); if (have && !ev.final && lab.growth < ev.req.growth) return { text: 'Feed your materials to the specimen in the containment chamber.', target: 'chamber', tab: 'feed' }; return { text: 'Send the drone back into Cold Storage for more materials. Extract safely.', target: 'terminal', tab: 'hunt' }; }
@@ -419,46 +419,73 @@
   }
   // ------------------------------------------------------------------------------------------------ COMPUTER TERMINAL
   const PURPOSE = { biomass: 'Basic growth feed', muscle: 'Strike damage and growth', bone: 'Evolution catalyst', neural: 'Reflexes and evolution', rare: 'Strongest growth feed' };
+  /** the dummy standing on the laboratory floor (drawn from its own idle strip, loaded the first time the lab is shown) */
+  function drawDummy(ctx, t, hot) {
+    const d = B.creatures && B.creatures.dummy; if (!d) return; let im = R.img.dummy_lab;
+    if (!im) { if (!R.img._lddummy && typeof Image !== 'undefined') { R.img._lddummy = 1; const i = new Image(); i.onload = () => { R.img.dummy_lab = i; }; i.src = d.dir + 'idle.png?v=' + B.VERSION; } return; }
+    const s = ST.training, [cw, ch] = d.cell, [ax, ay] = d.anchor, x = s.x + (s.w >> 1) - ax, y = s.y + s.h - 4 - ay, f = Math.floor(t / 14) % d.anims.idle.frames;
+    ctx.fillStyle = 'rgba(6,3,4,0.5)'; ctx.fillRect(s.x + 2, s.y + s.h - 7, s.w - 4, 5);
+    if (hot) glow(ctx, s.x + s.w / 2, s.y + 40, 34, '255,190,90', 0.3);
+    ctx.drawImage(im, f * cw, 0, cw, ch, x, y, cw, ch);
+  }
+  function pTraining(ctx, g) {
+    const p = frame(ctx, 'training'), x0 = IN.x, w = IN.w; let y = P.y + 30; const def = g.heroDef ? g.heroDef(L.d().stage) : B.STAGES[L.d().stage || 1];
+    T(ctx, 'A stitched sack on a post. It stands, blocks or hits back, your choice.', x0, y, UC.dim, { shadow: false }); y += 16;
+    if (B.tuneDef) B.tuneDef(def);
+    const list = B.Practice ? B.Practice.moveList(def) : [];
+    U.inset(ctx, x0, y, w, 18 + list.length * 12, '#161c16'); T(ctx, 'MOVES AND COMBOS OF THIS FORM', x0 + 8, y + 5, UC.amb); y += 18;
+    list.forEach(mv => { T(ctx, mv.text, x0 + 8, y, UC.txt, { shadow: false }); T(ctx, mv.keys, x0 + w - 8, y, UC.amb, { align: 'right', shadow: false }); y += 12; });
+    y += 6; if (L.d().stage < 5) { T(ctx, 'Evolution adds more moves.', x0, y, UC.mute, { shadow: false }); y += 12; }
+    U.btn(ctx, x0 + (w - 130) / 2, y, 130, 20, 'START TRAINING', () => g.beginPractice(), { kind: 'primary' });
+    p.done();
+  }
   function pTerminal(ctx, g) {
     const p = frame(ctx, 'terminal'); tabs(ctx, [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'HUNT'], ['champ', 'THE PIT'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], ui.tab.terminal, id => { ui.tab.terminal = id; });
     const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y; ctx.drawImage(U.icon('money'), P.x + P.w - 70, P.y + 6); T(ctx, '$' + d.money, P.x + P.w - 56, P.y + 8, UC.amb);
     if (tab === 'market') {
-      const sell = ui.tab.mkt === 'sell'; U.tab(ctx, x0, y, 70, 13, 'SELL', sell, () => { ui.tab.mkt = 'sell'; B.sound('ui'); }); U.tab(ctx, x0 + 74, y, 70, 13, 'BUY', !sell, () => { ui.tab.mkt = 'buy'; B.sound('ui'); });
+      // the market only buys: everything the specimen needs has to be brought up by the drone or won in The Pit
       const total = B.MAT_ORDER.reduce((a, m) => a + (L.inv()[m] || 0) * B.MATERIALS[m].price, 0);
-      if (sell) U.btn(ctx, x0 + w - 130, y - 1, 130, 15, 'SELL EVERYTHING $' + total, () => { ui.confirm = { title: 'SELL EVERYTHING', text: 'Sell all carried materials for $' + total + '? Materials needed for feeding or evolution will be gone.', ok: 'SELL ALL', fn: () => { const v = L.sellAll(); if (v) { B.sound('loot'); U.notify('Sold everything for $' + v, UC.amb, 'money'); } } }; B.sound('ui'); }, { on: total > 0, why: 'You have nothing to sell.' });
-      y += 20; T(ctx, sell ? 'Selling pays full market value.' : 'Buying costs more than selling, so buying to resell never pays.', x0, y, UC.dim, { shadow: false }); y += 13;
+      U.btn(ctx, x0 + w - 130, y - 1, 130, 15, 'SELL EVERYTHING $' + total, () => { ui.confirm = { title: 'SELL EVERYTHING', text: 'Sell all carried materials for $' + total + '? Materials needed for feeding or evolution will be gone.', ok: 'SELL ALL', fn: () => { const v = L.sellAll(); if (v) { B.sound('loot'); U.notify('Sold everything for $' + v, UC.amb, 'money'); } } }; B.sound('ui'); }, { on: total > 0, why: 'You have nothing to sell.' });
+      T(ctx, 'The market buys. It sells nothing.', x0, y + 3, UC.dim, { shadow: false }); y += 33;
       B.MAT_ORDER.forEach(m => {
-        const n = L.inv()[m] || 0, price = sell ? B.MATERIALS[m].price : L.buyPrice(m); U.inset(ctx, x0, y - 2, w, 24, '#201614'); U.socket(ctx, m, x0 + 3, y + 1, 17, !n && sell); T(ctx, NAMES[m], x0 + 25, y + 2, UC.txt); T(ctx, PURPOSE[m], x0 + 25, y + 12, UC.mute, { shadow: false }); U.tipAt(x0, y - 2, 200, 24, matTip(m));
+        const n = L.inv()[m] || 0, price = B.MATERIALS[m].price; U.inset(ctx, x0, y - 2, w, 24, '#201614'); U.socket(ctx, m, x0 + 3, y + 1, 17, !n); T(ctx, NAMES[m], x0 + 25, y + 2, UC.txt); T(ctx, PURPOSE[m], x0 + 25, y + 12, UC.mute, { shadow: false }); U.tipAt(x0, y - 2, 200, 24, matTip(m));
         T(ctx, 'Owned ' + n, x0 + 190, y + 2, n ? UC.hi : UC.mute); T(ctx, '$' + price, x0 + 190, y + 12, UC.amb, { shadow: false });
-        if (sell) { U.btn(ctx, x0 + w - 98, y, 44, 18, 'SELL 1', () => { const v = L.sell(m, 1); if (v) { B.sound('loot'); U.notify('Sold 1 ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } }, { on: n > 0, why: 'You have none to sell.' }); U.btn(ctx, x0 + w - 50, y, 50, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' }); }
-        else U.btn(ctx, x0 + w - 74, y, 74, 18, 'BUY 1  $' + price, () => { if (L.buy(m)) { B.sound('buy'); U.notify('Bought 1 ' + B.MATERIALS[m].short.toLowerCase(), UC.grn, m); } else B.sound('ui'); }, { on: d.money >= price, why: 'Need $' + price + ' (you have $' + d.money + ').' });
+        U.btn(ctx, x0 + w - 98, y, 44, 18, 'SELL 1', () => { const v = L.sell(m, 1); if (v) { B.sound('loot'); U.notify('Sold 1 ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } }, { on: n > 0, why: 'You have none to sell.' });
+        U.btn(ctx, x0 + w - 50, y, 50, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' });
         y += 26; });
     } else if (tab === 'contracts') {
-      T(ctx, 'One active contract at a time. Finish it during a single hunt.', x0, y, UC.dim, { shadow: false }); y += 14; const list = L.contractList();
+      T(ctx, 'One active contract at a time. Finish it in a single expedition.', x0, y, UC.dim, { shadow: false }); y += 14; const list = L.contractList();
       list.forEach(c => {
         const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 28, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 5, 18, done);
         T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 15, UC.dim, { shadow: false });
         ctx.drawImage(U.icon('money'), x0 + 190, y + 9); T(ctx, '$' + c.bonus, x0 + 203, y + 11, done ? UC.mute : UC.amb);
         const tag = { open: 'Open', active: 'Active', ready: 'Complete', done: 'Claimed' }[st]; T(ctx, tag, x0 + 240, y + 11, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
-        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !d.contract, why: 'Finish your active contract first.' });
+        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !L.activeContract(), why: 'Finish your active contract first.' });
         else if (st === 'ready') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary' });
         else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 9); }
         y += 31; });
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
-      // the lab's field run is the drone expedition (007 stays in the tank): one card per level; the platformer stays reachable as a secondary button until it is removed
-      const done = (d.expedition || {}).cleared || {}, nice = n => n.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()), rx = x0 + 10;
-      B.EXPEDITION.levels.slice(1).forEach(LV => {
-        const open = !LV.needs || !!done[LV.needs];
-        U.inset(ctx, x0, y, w, 50, open ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 5, open ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 5, UC.grn, { align: 'right', shadow: false });
-        if (!open) { ctx.drawImage(U.icon('lock'), rx, y + 22); T(ctx, 'Needs the keycard from level ' + LV.needs + '.', rx + 18, y + 25, UC.mute, { shadow: false }); y += 52; return; }
-        Object.keys(LV.mix).map(k => B.EXPEDITION.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 18); U.tipAt(rx + i * 14, y + 18, 10, 10, m === 'money' ? 'Scrap, sold for money' : B.MATERIALS[m].name); });
-        T(ctx, 'Danger', rx + 70, y + 20, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 21, LV.danger, 5, UC.red);
-        T(ctx, 'Boss: ' + nice(B.EXPEDITION.boss[LV.boss].name), rx, y + 35, UC.dim, { shadow: false });
-        U.btn(ctx, x0 + w - 114, y + 22, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id }), { kind: 'primary' }); y += 52;
+      // the lab's field run is the drone expedition (007 stays in the tank): the drone bay on top, one card per level under it
+      const X = B.EXPEDITION, done = (d.expedition || {}).cleared || {}, nice = n => n.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()), rx = x0 + 10;
+      const price = c => '$' + c.money + ' + ' + c.scrap + ' scrap', short = c => 'Costs ' + price(c) + '. You have $' + d.money + ' and ' + L.scrap() + ' scrap.';
+      const dr = L.drone(), cur = X.drones[dr.tier], nx = L.nextDrone();
+      U.inset(ctx, x0, y, w, 33, '#161c16'); T(ctx, 'DRONE ' + cur.name, rx, y + 5, UC.amb);
+      T(ctx, 'Hull ' + cur.hull + '  Battery ' + cur.battery + '  Cargo ' + cur.cargo, rx, y + 19, UC.dim, { shadow: false });
+      ctx.drawImage(U.icon('scrap'), rx + 90, y + 4); T(ctx, String(L.scrap()), rx + 103, y + 5, UC.txt); U.tipAt(rx + 90, y + 4, 36, 10, 'Scrap: salvaged by the drone. It builds drone upgrades.');
+      if (nx) { U.btn(ctx, x0 + w - 84, y + 3, 80, 13, 'BUILD ' + nx.def.name, () => { if (L.buyDrone()) { B.sound('buy'); U.notify('Drone ' + nx.def.name + ' assembled', UC.grn, 'scrap'); } }, { on: !nx.why, why: nx.why ? nx.why + ' (' + price(nx.def.cost) + ')' : '' }); U.tipAt(x0 + w - 84, y + 3, 80, 13, nx.def.name + ': hull ' + nx.def.hull + ', battery ' + nx.def.battery + ', cargo ' + nx.def.cargo + '. Costs ' + price(nx.def.cost) + '.'); }
+      if (!dr.saw) { U.btn(ctx, x0 + w - 84, y + 18, 80, 13, 'BONE SAW', () => { if (L.buySaw()) { B.sound('buy'); U.notify('Bone saw fitted', UC.grn, 'scrap'); } }, { on: L.canPay(X.saw.cost), why: short(X.saw.cost) }); U.tipAt(x0 + w - 84, y + 18, 80, 13, 'Cuts the organs out of a boss. Costs ' + price(X.saw.cost) + '.'); }
+      else { ctx.drawImage(U.icon('check'), x0 + w - 78, y + 19); T(ctx, 'Bone saw', x0 + w - 64, y + 20, UC.grn, { shadow: false }); }
+      y += 35;
+      X.levels.slice(1).forEach(LV => {
+        const why = L.levelWhy(LV), home = L.bossHome(LV.id);
+        U.inset(ctx, x0, y, w, 45, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
+        if (why) { ctx.drawImage(U.icon('lock'), rx, y + 20); T(ctx, why, rx + 18, y + 23, UC.mute, { shadow: false }); y += 47; return; }
+        Object.keys(LV.mix).map(k => X.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 17); U.tipAt(rx + i * 14, y + 17, 10, 10, m === 'scrap' ? 'Scrap: builds drone upgrades' : B.MATERIALS[m].name); });
+        T(ctx, 'Danger', rx + 70, y + 19, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 20, LV.danger, 5, UC.red);
+        T(ctx, home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 32, home ? UC.dim : UC.mute, { shadow: false });
+        U.btn(ctx, x0 + w - 114, y + 20, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id }), { kind: 'primary' }); y += 47;
       });
-      U.btn(ctx, x0 + w - 100, y, 94, 14, 'OLD HUNT', () => g.startHunt()); U.tipAt(x0 + w - 100, y, 94, 14, 'The Feeding Grounds platformer, kept until the expeditions replace it.');
-      T(ctx, 'Cargo is kept only if you extract.', rx, y + 4, UC.mute, { shadow: false });
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
       slots.merged = 0; slots.forEach((e, idx) => {
@@ -517,7 +544,7 @@
     objectiveBar(ctx); ui.alerts = (L.d().claim || []).length > 0;
     { const un = B.Msgs ? B.Msgs.unread(L.d()) : 0; if (un && !(ui.open === 'terminal')) { const on = (g.t >> 4) % 2; ctx.fillStyle = on ? '#ff5a40' : '#7a2a20'; ctx.fillRect(468, 118, 4, 4); if (on) { ctx.fillStyle = 'rgba(255,90,64,0.25)'; ctx.fillRect(466, 116, 8, 8); } } }
     if (B.Tutorial) { if (!ui.open || ui.open === 'chamber') B.Tutorial.draw(ctx, g, 'lab'); B.Tutorial.drawAnt(ctx); B.Tutorial.drawAnalysis(ctx); }
-    const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);
+    const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'training') pTraining(ctx, g); else if (o === 'menu') pMenu(ctx, g);
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx);
   };
@@ -574,7 +601,7 @@
     ui.mx = x; ui.my = y; for (let i = ui.btns.length - 1; i >= (ui.naming ? ui.modalAt || 0 : 0); i--) { const b = ui.btns[i]; if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h) { if (b.on) b.fn(); else B.sound('ui'); return; } }
     if (ui.confirm || ui.naming) return;
     if (ui.open) { const p = panelRect(ui.open); if (x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) return; }
-    const id = Object.keys(ST).find(k => { const s = ST[k]; return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h; }); if (id) { ui.open = id; B.sound('door'); } else ui.open = null;
+    const id = ['training'].concat(Object.keys(ST)).find(k => { const s = ST[k]; return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h; }); if (id) { ui.open = id; B.sound('door'); } else ui.open = null;
   };
   L.move = (x, y) => { ui.mx = x; ui.my = y; };
   L.key = function (g, k) { if (ui.naming) return; if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };

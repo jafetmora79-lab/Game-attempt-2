@@ -1,12 +1,12 @@
 /* First-time tutorial, built into the real campaign (no separate mode). It is a flag machine: every step has a flag that is set by a REAL event
-   (inspected the chamber, started a hunt, moved, jumped, attacked, collected a drop, extracted, fed the specimen, evolved, read the invitation).
+   (inspected the chamber, sent the drone, drove it, harvested, stunned, extracted, fed the specimen, evolved, read the invitation, trained).
    The current step is the first one whose flag is not set, and setting a flag also sets every earlier one, so doing things out of order never traps the player.
    Nothing is granted and no control is ever disabled: the tutorial only shows prompts. State: save.tut = { on, flags:{}, legacy? }. Old saves get { on:false, legacy:1 }. */
 (function () {
   const B = window.BTK, R = B.Render, K = B.K, U = B.UI, In = B.Input, L = B.Lab, T = B.Tutorial = {};
-  const ORDER = ['opened', 'read', 'hunting', 'moved', 'jumped', 'attacked', 'collected', 'extracted', 'treated', 'fed', 'invested', 'evolved', 'invited', 'briefed'];
+  const ORDER = ['opened', 'read', 'hunting', 'moved', 'collected', 'pulsed', 'extracted', 'treated', 'fed', 'invested', 'evolved', 'invited', 'trained', 'briefed'];
   T.ORDER = ORDER;
-  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.evolved && !f.invested) f.invested = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
+  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.evolved && !f.invested) f.invested = 1; if (f.extracted) f.pulsed = 1; if (f.briefed) f.trained = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
   T.begin = d => { d.tut = { on: true, f: {} }; d.msgs = {}; d.anticipated = 0; };
   T.active = d => { const t = T.ensure(d); return t.on; };
   T.skip = d => { const t = T.ensure(d); t.on = false; t.skipped = 1; B.Save.save(); U.notify('Tutorial skipped. Objectives still guide you.', U.C.dim, null); };
@@ -22,17 +22,15 @@
       case 'opened': return { where: 'lab', obj: 'Inspect Specimen 007. Click the containment chamber.', target: 'chamber', tab: 'status' };
       case 'read': return { where: 'chamber', obj: 'Inspect Specimen 007. Close the panel when you are done.' };
       case 'hunting': return { where: 'lab', obj: 'Obtain nutrients. Use the terminal and send the drone into Cold Storage.', target: 'terminal', tab: 'hunt', text: '007 is too valuable to risk on sample runs. Send the salvage drone from the HUNT tab.' };
-      case 'moved': return { where: 'hunt', text: 'MOVE with ' + T.prompt('left') + ' and ' + T.prompt('right') + '. Hold ' + T.prompt('sprint') + ' to sprint.' };
-      case 'jumped': return { where: 'hunt', text: 'JUMP with ' + T.prompt('jump') + '. Climb onto ledges to reach more.' };
-      case 'attacked': return { where: 'hunt', text: 'A creature is near. BITE with ' + T.prompt('atk') + ', LASH ' + T.prompt('high') + ', LUNGE ' + T.prompt('low') + '. Start with the bite.' };
-      case 'collected': return { where: 'hunt', text: 'Defeated creatures drop materials. Walk over them to collect.' };
-      case 'extracted': return { where: 'hunt', text: 'Reach the glowing EXTRACTION POINT and press ' + T.prompt('evolve') + ' to bank your materials. Nothing is kept if you fall.' };
+      // the drone lessons are shown inside the practice expedition itself (src/expedition_ui.js)
+      case 'moved': case 'collected': case 'pulsed': case 'extracted': return { where: 'lab', obj: 'Finish the drone practice run. Send the drone into Cold Storage again.', target: 'terminal', tab: 'hunt' };
       case 'treated': return { where: 'lab', obj: 'Visit the medical station. Basic recovery is free; complete recovery costs funds.', target: 'medical', text: 'The medical station restores health between hunts and fights. Basic recovery is free and brings health to ' + Math.round(B.LAB.medical.basicFloor * 100) + '%. Nothing is charged unless you choose complete recovery.' };
       case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed', text: 'You choose the feed. Nothing is given automatically.' };
       case 'invested': return { where: 'lab', obj: 'Strengthen the specimen. Open the genetic analyzer and buy an upgrade.', target: 'analyzer', text: 'MARA: "We cannot dictate exactly what it becomes. But we can influence its development. Strengthen the traits you believe will help it survive. Its biology will take care of the rest." Upgrades are permanent.' };
       case 'evolved': return { where: 'lab', obj: null };      // the regular objective already says what the next evolution needs
       case 'invited': return { where: 'lab', obj: 'A message is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' };
-      case 'briefed': return { where: 'lab', obj: 'Enter The Pit from the computer terminal.', target: 'terminal', tab: 'champ', text: 'MARA: "Your specimen is registered. The rules are simple: survive, win, get paid." Practice first with COMBAT TRAINING in The Pit tab if you like. A knockout means medical treatment before the next deployment; nothing else is taken from you.' };
+      case 'trained': return { where: 'lab', obj: 'Practise on the training dummy, on the laboratory floor.', target: 'training', text: 'MARA: "Before it bleeds for money, let it hit something that cannot kill it." Click the dummy.' };
+      case 'briefed': return { where: 'lab', obj: 'Enter The Pit from the computer terminal.', target: 'terminal', tab: 'champ', text: 'MARA: "Your specimen is registered. The rules are simple: survive, win, get paid." A knockout means medical treatment before the next deployment; nothing else is taken from you.' };
     }
   };
   const TIPS = ['HEALTH: how much punishment he survives.', 'GROWTH: fills as he eats. It brings evolution closer.', 'FEEDING: hunted materials become growth.'];
@@ -43,20 +41,12 @@
     if (g.state === 'lab') {
       L.stepPower();
       const o = L.ui.open; if (o === 'chamber') { t.openT = (t.openT || 0) + 1; T.mark(d, 'opened'); } else if (t.openT) { if (t.f.opened) T.mark(d, 'read'); t.openT = 0; }
-      if (o === 'medical' && T.cur(d) === 'treated') T.mark(d, 'treated');
+      if (T.cur(d) === 'treated' && (o === 'medical' || L.hp() >= 0.999)) T.mark(d, 'treated');      // an unhurt specimen has nothing to learn there yet
       if (L.stageInvest(1) > 0 || L.totalInvest() > 0) T.mark(d, 'invested');
       if (L.stage() >= 2) T.mark(d, 'evolved');
-    } else if (g.state === 'hunt' && g.hunt) {
-      const h = g.hunt, f = h.f; if (!t.f.hunting) T.mark(d, 'hunting'); if (t.hx == null) t.hx = f.x;
-      if (!t.f.moved && Math.abs(f.x - t.hx) > 36) T.mark(d, 'moved');
-      if (h.heldCount > 0) T.mark(d, 'collected');
     }
   };
-  T.input = function (g, inp) {          // hunt only
-    const d = L.d(); if (!T.active(d)) return;
-    if (inp.pressed.jump && L.stage() >= 1 && T.cur(d) === 'jumped') T.mark(d, 'jumped');
-    if ((inp.pressed.atk || inp.pressed.high || inp.pressed.low) && ORDER.indexOf(T.cur(d)) >= ORDER.indexOf('attacked')) T.mark(d, 'attacked');
-  };
+  T.input = function () {};      // the old hunt reported key presses here; the drone lessons read the run itself
   /** drawn on top of the lab or hunt */
   T.draw = function (ctx, g, where) {
     const d = L.d(), inf = T.info(d); if (!inf || !inf.text) return; if (inf.where !== where && !(where === 'lab' && inf.where === 'chamber' && L.ui.open === 'chamber') && !(where === 'lab' && inf.where === 'lab' && !L.ui.open)) return;

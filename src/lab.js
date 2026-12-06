@@ -41,8 +41,19 @@
     pay(cost) { const d = this.d(), inv = this.inv(); d.money -= cost.money || 0; Object.keys(cost.mats || {}).forEach(k => { inv[k] -= cost.mats[k]; }); },
     sell(m, n) { const inv = this.inv(), q = Math.min(n, inv[m] || 0); if (q <= 0) return 0; inv[m] -= q; const v = q * B.MATERIALS[m].price; this.d().money += v; this.save(); return v; },
     sellAll() { let v = 0; B.MAT_ORDER.forEach(m => { v += this.sell(m, 99999); }); return v; },
-    buyPrice(m) { return Math.ceil(B.MATERIALS[m].price * C.buyMul); },
-    buy(m) { const p = this.buyPrice(m), d = this.d(); if (d.money < p) return false; d.money -= p; const inv = this.inv(); inv[m] = (inv[m] || 0) + 1; this.save(); return true; },
+    // ------------------------------------------------------------ the drone: tier and bone saw, paid in money and scrap (the market sells nothing: materials only come from the floors)
+    scrap() { return this.d().scrap || 0; },
+    drone() { const d = this.d(); if (!d.drone) { const done = (d.expedition || {}).cleared || {}; d.drone = { tier: done[2] ? 3 : done[1] ? 2 : 1, saw: !!done[1] }; } return d.drone; },
+    canPay(c) { return this.d().money >= c.money && this.scrap() >= c.scrap; },
+    spend(c) { const d = this.d(); d.money -= c.money; d.scrap = this.scrap() - c.scrap; this.save(); },
+    /** the next drone and why it cannot be bought yet (null = it can) */
+    nextDrone() { const X = B.EXPEDITION, t = this.drone().tier, next = X.drones[t + 1]; if (!next) return null; const done = (this.d().expedition || {}).cleared || {}; return { def: next, tier: t + 1, why: !done[t] ? 'Needs the keycard from level ' + t + '.' : !this.canPay(next.cost) ? 'Needs $' + next.cost.money + ' and ' + next.cost.scrap + ' scrap.' : null }; },
+    buyDrone() { const n = this.nextDrone(); if (!n || n.why) return false; this.spend(n.def.cost); this.drone().tier = n.tier; this.save(); return true; },
+    buySaw() { const c = B.EXPEDITION.saw.cost, r = this.drone(); if (r.saw || !this.canPay(c)) return false; this.spend(c); r.saw = true; this.save(); return true; },
+    /** may the drone go down to this level? (null = yes) */
+    levelWhy(LV) { const done = (this.d().expedition || {}).cleared || {}; if (LV.needs && !done[LV.needs]) return 'Needs the keycard from level ' + LV.needs + '.'; if (this.drone().tier < LV.id) return 'Needs the ' + B.EXPEDITION.drones[LV.id].name + ' drone.'; return null; },
+    /** a slain boss is only back after another win in The Pit */
+    bossHome(level) { const s = ((this.d().expedition || {}).slain || {})[level]; return s == null || (this.d().wins || 0) > s; },
     // ------------------------------------------------------------ chamber: feeding
     feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; if (B.Lineage) B.Lineage.fed(); this.save(); return g; },
     // ------------------------------------------------------------ evolution
@@ -69,6 +80,7 @@
       if (st < a.minStage) return { s: 'form', text: 'NEEDS STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][a.minStage] };
       if (l >= a.val.length) return { s: 'max', text: 'FULLY DEVELOPED' };
       if (l >= C.levels[this.level()].adaptMax) return { s: 'lab', text: 'NEEDS LAB LEVEL ' + (this.level() + 1) };
+      if (this.totalInvest() >= C.adaptCap[st]) return { s: 'form', text: 'BODY AT ITS LIMIT. EVOLVE.' };
       return { s: 'buy', cost: a.cost[l] };
     },
     buyAdapt(id) { const a = C.adapt.find(x => x.id === id); if (!a) return false; const s = this.adaptState(a); if (s.s !== 'buy' || !this.afford(s.cost)) return false; this.pay(s.cost); const lab = this.lab(), st = this.stage(); lab.adapt[id] = this.lvl(id) + 1; lab.invest = lab.invest || {}; lab.invest[st] = (lab.invest[st] || 0) + 1; this.save(); return true; },
@@ -83,9 +95,10 @@
     completeCost() { return C.medical.completeCostPerStage * this.stage(); },
     completeHeal() { const lab = this.lab(), d = this.d(), c = this.completeCost(); if (lab.hp >= 0.999 || d.money < c) return false; d.money -= c; lab.hp = 1; this.save(); return true; },
     // ------------------------------------------------------------ research contracts (the existing B.CONTRACTS list)
+    claimable() { return (this.d().claim || []).filter(id => B.CONTRACTS.some(c => c.id === id)); },      // saves can still hold orders from the old hunt
     contractList() { const st = this.stage(); return B.CONTRACTS.filter(c => c.minStage <= st && (c.needs || []).every(a => (B.FORM_ABILITIES[st] || []).includes(a))); },
     contractState(c) { const d = this.d(); return (d.claim || []).includes(c.id) ? 'ready' : d.contract === c.id ? 'active' : (d.contractsDone || []).includes(c.id) ? 'done' : 'open'; },
-    accept(id) { const d = this.d(); if (d.contract) return false; d.contract = id; this.save(); return true; },
+    accept(id) { const d = this.d(); if (this.activeContract()) return false; d.contract = id; this.save(); return true; },
     claim(id) { const d = this.d(), c = B.CONTRACTS.find(x => x.id === id); if (!c || !(d.claim || []).includes(id)) return 0; d.claim = d.claim.filter(x => x !== id); d.money += c.bonus; this.save(); return c.bonus; },
     activeContract() { const id = this.d().contract; return id ? B.CONTRACTS.find(c => c.id === id) || null : null; },
     // ------------------------------------------------------------ championship

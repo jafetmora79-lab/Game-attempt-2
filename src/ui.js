@@ -13,6 +13,7 @@
     bone: ['..........', '.kk....kk.', 'kaak..kaak', 'kaaakkkaak', '.kaaaaaabk', '.kaaaaaabk', 'kaaakkkbbk', 'kaak..kbbk', '.kk....kk.', '..........'],
     neural: ['..kkkkkk..', '.kaahaaak.', 'kahaakaaak', 'kaakaaabak', 'kaaaakaabk', 'kakaaabaak', 'kaaakaaabk', '.kabaakabk', '..kkbbbk..', '....kk....'],
     rare: ['..........', '..kkkkkk..', '.khhhaaak.', 'kahhaaaabk', 'kkkkkkkkkk', '.kaaaaabk.', '..kaaabk..', '...kabk...', '....kk....', '..........'],
+    scrap: ['...kkkk...', '.k.khak.k.', 'khkkaakkak', '.kaaaaaak.', '.kaakkaak.', '.kaakkabk.', '.kaaaaabk.', 'kakkabkkbk', '.k.kbbk.k.', '...kkkk...'],
     money: ['..kkkkkk..', '.khhhhhhak', 'khaaaaaabk', 'khaakkaabk', 'khaakaaabk', 'khaaakkabk', 'khaaaakabk', 'khaakkaabk', '.kbbbbbbk.', '..kkkkkk..'],
     heart: ['..........', '.kkk..kkk.', 'kahhakaaak', 'kahaaaaabk', 'kaaaaaaabk', '.kaaaaabk.', '..kaaabk..', '...kabk...', '....kk....', '..........'],
     stage: ['....kk....', '...kaak...', '..kahaak..', '.kahaaabk.', 'kahaaaaabk', 'kkkaaabkkk', '..kaaabk..', '..kaaabk..', '..kaaabk..', '..kkkkkk..'],
@@ -29,7 +30,7 @@
   };
   const PAL = {
     biomass: ['#c8553a', '#8a2a20', '#f09070'], muscle: ['#d4607a', '#8a2a48', '#f0a0b0'], bone: ['#e8dcc0', '#a89878', '#fff8e8'], neural: ['#9a6ad0', '#5a3a90', '#d0b0f0'], rare: ['#f5d060', '#b88a20', '#fff4b0'],
-    money: ['#f5b53a', '#a8701a', '#ffe08a'], heart: ['#e04040', '#901c1c', '#ff9090'], stage: ['#f5b53a', '#a8701a', '#ffe08a'],
+    money: ['#f5b53a', '#a8701a', '#ffe08a'], scrap: ['#9aa4ae', '#59616a', '#d8e0e8'], heart: ['#e04040', '#901c1c', '#ff9090'], stage: ['#f5b53a', '#a8701a', '#ffe08a'],
     carapace: ['#9ab0b8', '#5a7078', '#e0f0f4'], muscleAd: ['#f08a3a', '#a8501a', '#ffc080'], reflex: ['#f5e03a', '#a89a1a', '#fffab0'], tendril: ['#b07ae0', '#6a3aa0', '#e0c0ff'], regen: ['#5fcf8a', '#2a8a58', '#c8ffd8'], metab: ['#4fc8c0', '#2a8a88', '#b8f8f0'],
     lock: ['#8a7660', '#5a4a3a', '#b0a088'], check: ['#78dc98', '#2a8a58', '#c8ffd8'], cross: ['#ff6a58', '#901c1c', '#ffb0a0'], kill: ['#e04040', '#901c1c', '#ff9090']
   };

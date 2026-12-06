@@ -29,8 +29,17 @@ BTK.EXPEDITION = {
     extractTime: 80,                      // ticks standing on the pad with the extract key held
     hurtGrace: 40                         // invulnerable ticks after being hit
   },
-  // battery use per SECOND (applied per tick / 60): the clock of the whole run (~5 minutes of continuous movement)
-  drain: { idle: 0.12, move: 0.2, harvest: 0.15 },
+  // battery use per SECOND (applied per tick / 60): the clock of the whole run (about 1 battery per second of driving)
+  drain: { idle: 0.35, move: 0.65, harvest: 0.4 },
+  // THE DRONE comes in three builds (bought at the HUNT tab with money and scrap). Its battery number is also its seconds of steady driving.
+  drones: [null,
+    { name: 'MK I', hull: 60, battery: 100, cargo: 10 },
+    { name: 'MK II', hull: 100, battery: 150, cargo: 14, cost: { money: 300, scrap: 10 } },
+    { name: 'MK III', hull: 150, battery: 200, cargo: 20, cost: { money: 800, scrap: 20 } }],
+  saw: { name: 'BONE SAW', cost: { money: 150, scrap: 5 } },          // without it nothing can be cut from a boss
+  cells: { count: 2, charge: 30 },                                       // spare battery cells lying in side rooms
+  relayTime: 150, relayNoise: 260,                                       // starting a power relay takes this long and draws every hunter this close
+  repeatPay: 0.5,                                                        // a boss killed again gives this share of its haul
   // collectible resources: weight = cargo units used by one unit, value = lab value shown on the HUD
   resources: {
     biomass: { name: 'BIOMASS', short: 'BIO', weight: 1, col: '#c8553a', lab: 'biomass', amount: [3, 5] },
@@ -38,15 +47,15 @@ BTK.EXPEDITION = {
     bone: { name: 'BONE', short: 'BONE', weight: 2, col: '#e0d4b0', lab: 'bone', amount: [1, 3] },
     genetic: { name: 'NEURAL TISSUE', short: 'NEU', weight: 2, col: '#8fd0f0', lab: 'neural', amount: [1, 2] },     // level 2 only
     sample: { name: 'RARE SAMPLE', short: 'RARE', weight: 3, col: '#f0d060', lab: 'rare', amount: [1, 1] },     // level 3 only
-    scrap: { name: 'SCRAP METAL', short: 'SCR', weight: 2, col: '#9aa4b0', lab: 'money', moneyPer: 14, amount: [1, 3] }
+    scrap: { name: 'SCRAP METAL', short: 'SCR', weight: 1, col: '#9aa4b0', lab: 'scrap', amount: [1, 3] }          // builds and upgrades the drone
   },
   // level 1: what lies on the floor (weights), what the hidden chambers hold, and which boss waits at the far end
-  levels: [null, { id: 1, name: 'COLD STORAGE', mix: { biomass: 0.4, muscle: 0.24, bone: 0.2, scrap: 0.16 }, chamberMix: { muscle: 0.4, bone: 0.4, scrap: 0.2 }, boss: 'frostback', part: 'FROZEN ORGAN', danger: 2 },
+  levels: [null, { id: 1, name: 'COLD STORAGE', mix: { biomass: 0.4, muscle: 0.24, bone: 0.2, scrap: 0.16 }, chamberMix: { muscle: 0.4, bone: 0.4, scrap: 0.2 }, boss: 'frostback', part: 'FROZEN ORGAN', danger: 2, lock: { relays: 2 } },
     // level 2: neural tissue; more toxic rooms; the drone needs level 1's keycard (`needs`)
-    { id: 2, name: 'INCUBATION WING', mix: { biomass: 0.36, genetic: 0.4, scrap: 0.24 }, chamberMix: { genetic: 0.75, scrap: 0.25 }, boss: 'broodmother', part: 'EGG SAC', danger: 3, needs: 1,
+    { id: 2, name: 'INCUBATION WING', mix: { biomass: 0.36, genetic: 0.4, scrap: 0.24 }, chamberMix: { genetic: 0.75, scrap: 0.25 }, boss: 'broodmother', part: 'EGG SAC', danger: 3, needs: 1, lock: { elite: true },
       filler: { standard: 0.3, resource: 0.25, hazard: 0.3, hostile: 0.15 } },
     // level 3: rare samples; hunters (predators that see further, run faster and give up late) and a battery that drains faster; clearing it ends the expeditions
-    { id: 3, name: "VOSS'S VAULT", mix: { biomass: 0.45, sample: 0.2, scrap: 0.35 }, chamberMix: { sample: 0.55, scrap: 0.45 }, boss: 'warden', part: 'ARMOUR PLATE', danger: 5, needs: 2,
+    { id: 3, name: "VOSS'S VAULT", mix: { biomass: 0.45, sample: 0.2, scrap: 0.35 }, chamberMix: { sample: 0.55, scrap: 0.45 }, boss: 'warden', part: 'ARMOUR PLATE', danger: 5, needs: 2, lock: { relays: 2, elite: true, alarm: true },
       filler: { standard: 0.25, resource: 0.2, hazard: 0.15, hostile: 0.4 }, predator: { detect: 108, giveUp: 180, leash: 240, chaseSpeed: 1.35 }, drain: 1.5 }],
   /* THE FROSTBACK: the robot cannot hurt it head on. It lines up and charges; a charge that ends in a wall or pillar leaves it stunned, and the robot cuts one piece off (harvest key: level 1's are the frozen organs in its back; `plates` counts them). Three cuts kill it.
      `plate` goes into the haul for every plate, `core` on the kill, `first` only the first time the level is ever cleared (with the keycard to the next level). */

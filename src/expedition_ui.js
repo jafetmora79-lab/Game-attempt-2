@@ -12,12 +12,17 @@
   let ART = SETS[1].art, KIT = SETS[1].kit;
   function loadImg(o) { if (o.im || typeof Image === 'undefined') return; const i = o.im = new Image(); i.onload = () => { o.ok = true; }; i.src = 'assets/expedition/' + o.file + '.png?v=' + (B.VERSION || 1); if (i.complete && i.width) o.ok = true; }
   function loadArt(level) { const s = SETS[level] || SETS[1]; ART = s.art; KIT = s.kit; if (!Object.keys(ART.r).length) return; loadImg(KIT); loadImg(ART); }
-  /* the robot sheet (assets/expedition/robot.png): 8 direction rows x 5 frames (0 = idle, 1-4 = driving), one anchor pixel = the centre of the track footprint */
-  const RB = { im: null, ok: false, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
-  function loadRobot() { if (RB.im || !RB.m || typeof Image === 'undefined') return; const i = RB.im = new Image(); i.onload = () => { RB.ok = true; }; i.src = 'assets/expedition/robot.png?v=' + (B.VERSION || 1); if (i.complete && i.width) RB.ok = true; }
+  /* the drone sheets (assets/expedition/robot*.png, one per tier): 8 direction rows x 5 frames (0 = idle, 1-4 = driving), one anchor pixel = the centre of the track footprint */
+  const RB = { im: null, ok: false, tier: 1, sheets: {}, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
+  function loadRobot(tier) {
+    if (!RB.m || typeof Image === 'undefined') return; RB.tier = tier = RB.m.tiers[tier - 1] ? tier : 1;
+    let s = RB.sheets[tier]; if (!s) { s = RB.sheets[tier] = { im: new Image(), ok: false }; s.im.onload = () => { s.ok = true; if (RB.tier === tier) { RB.im = s.im; RB.ok = true; } }; s.im.src = 'assets/expedition/' + RB.m.tiers[tier - 1].img + '.png?v=' + (B.VERSION || 1); if (s.im.complete && s.im.width) s.ok = true; }
+    RB.im = s.im; RB.ok = s.ok;
+  }
   /** screen-space direction -> sheet row. 0 = north (up), clockwise in 45 degree steps. Hysteresis: the current sector only changes once the heading is clearly (>= 29 deg, not 22.5) inside another one. */
   const DIR_HYST = 29 * Math.PI / 180;
   function pickDir(cur, vx, vy) { const a = Math.atan2(vx, -vy), sector = (((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8); if (cur == null) return sector; let d = a - cur * Math.PI / 4; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) > DIR_HYST ? sector : cur; }
+  const F = B.RobotFX, OUTRO = 54;
   const BOT_STRIDE = 4;   // logical px of real travel per driving frame (the cycle has 4 frames)
   const D = B.ExpeditionDecor;
   const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -34,18 +39,21 @@
   // ------------------------------------------------------------------ starting and finishing
   /** start an expedition from the laboratory (or from the URL / dev room with a fixed seed). Nothing is saved until it ends. */
   G.startExpedition = function (o) {
-    o = o || {}; const level = X.levels[o.level] ? o.level : 1, run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies });
+    o = o || {}; const level = X.levels[o.level] ? o.level : 1, lab = B.Lab && this.S() ? B.Lab : null, dr = lab ? lab.drone() : { tier: 1, saw: true }, T1 = X.drones[dr.tier], home = !lab || lab.bossHome(level);
+    const tut = !!(B.Tutorial && this.S() && o.seed == null && level === 1 && B.Tutorial.active(this.S()) && !this.S().tut.f.extracted); if (tut) o.seed = 4242;
+    const run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies, tutorial: tut, robot: { hull: T1.hull, battery: T1.battery, cargo: T1.cargo }, saw: dr.saw, locks: true, cells: true, noBoss: !home });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
     run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
-    loadArt(level); loadRobot(); MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
-    this.snapExpCam();
-    if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) ['hunting', 'moved', 'jumped', 'attacked'].forEach(k => B.Tutorial.mark(d, k)); }     // the platformer's movement lessons do not apply to the drone
+    run.on('lock', e => { const k = run.lock; if (e === 'relay') this.expMsg('RELAY ' + run.relaysOn() + '/' + k.relays + ' ONLINE. THE NOISE CARRIES.', C.warn); else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
+    loadArt(level); loadRobot(dr.tier); run.tier = dr.tier; this.expOut = null; this.expTool = { kind: null, t: 0 }; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    this.snapExpCam(); const job = lab && lab.activeContract(); if (job && !tut) this.expMsg('ORDER: ' + job.text, C.warn); if (!home && !tut) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim);
+    if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) B.Tutorial.mark(d, 'hunting'); }
   };
   G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
   /** the run ended (extracted, hull lost, battery empty or abandoned): settle it once and show the result */
   G.finishExpedition = function () {
-    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason };
+    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Lab && d.lab) B.Lab.commit(B.Lab.newTele(), { alive: true, extracted: true }); if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason };
     this.state = 'expsum'; this.menuSel = 0; this.exp = null; B.sound(res.ok ? 'extract' : 'defeat');
   };
   G.expInput = function (inp) {
@@ -53,14 +61,24 @@
   };
   G.stepExpedition = function () {
     const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false;
-    const run = this.exp; run.step(this.expInput(inp)); if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
+    if (this.expOut) { this.expMsgs.forEach(m => m.t++); if (++this.expOut.t >= OUTRO) { this.expOut = null; this.finishExpedition(); } return; }      // the drone is being pulled up: the world holds still
+    const run = this.exp; run.step(this.expInput(inp));
+    if (run.tutorial && B.Tutorial && B.Tutorial.active(this.S())) { const d = this.S(), f = d.tut.f; if (!f.moved && Math.hypot(run.robot.x - run.world.spawn.x, run.robot.y - run.world.spawn.y) > 28) B.Tutorial.mark(d, 'moved'); if (!f.pulsed && run.hunterOut && run.stat.pulses > 0) B.Tutorial.mark(d, 'pulsed'); } if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
     this.trackBot(run); this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
-    if (run.status !== 'run') this.finishExpedition();
+    this.stepTool(run);
+    if (run.status === 'success') { this.expOut = { t: 0 }; B.sound('power'); } else if (run.status !== 'run') this.finishExpedition();
+  };
+  /** the arm: which tool is out, for how long, and the noise it makes */
+  G.stepTool = function (run) {
+    const h = run.harvest, kind = h.target && h.p > 0 ? F.toolFor(h.target, run.saw) : null, a = this.expTool || (this.expTool = { kind: null, t: 0 });
+    if (kind) { if (a.kind !== kind) a.t = 0; a.kind = kind; a.target = h.target; a.t++; a.p = h.p; if (!this.muteSfx && a.t > 8 && (kind === 'saw' ? a.t % 12 === 0 : kind === 'probe' && a.t % 34 === 0)) B.sound(kind === 'saw' ? 'hit' : 'bubbles'); }
+    else a.kind = null;
   };
   /** which way the robot drives and how far it really moved this tick (blocked = no movement = no animation, no turning) */
   G.trackBot = function (run) {
     const b = this.expBot, r = run.robot, dx = r.x - b.lx, dy = r.y - b.ly, mv = Math.hypot(dx, dy); b.lx = r.x; b.ly = r.y;
     if (mv > 0.12) { b.idle = 0; b.dist += mv; b.hx += (dx / mv - b.hx) * 0.3; b.hy += (dy / mv - b.hy) * 0.3; if (Math.hypot(b.hx, b.hy) > 0.3) b.dir = pickDir(b.dir, b.hx, b.hy); } else b.idle++;
+    const h = run.harvest; if (h.target && h.p > 0) { const q = h.target.ref; b.dir = pickDir(null, q.x - r.x, q.y - r.y); }      // it turns to face what it is working on
   };
   G.snapExpCam = function () { this.followExpCam(true); };
   /** smooth follow with a little look-ahead in the direction of travel, clamped to the map */
@@ -74,7 +92,7 @@
   /** build (once per seed) the static world layer from the atlas pixels: an RGBA array for the whole map at 32 px per tile */
   function worldLayer(run) {
     if (run.layer) return run.layer; if (!ART.ok || !KIT.ok || !B.ExpeditionWorldArt) return null;
-    const key = run.world.level + ':' + run.seed + ':' + (B.VERSION || 0); if (WL.key === key && WL.v) return run.layer = WL.v;
+    const key = run.world.level + ':' + run.seed + ':' + (run.tutorial ? 't:' : '') + (B.VERSION || 0); if (WL.key === key && WL.v) return run.layer = WL.v;
     const im = ART.im; let atlas;
     if (im.data) atlas = { width: im.width, height: im.height, data: im.data, rects: ART.rects }; else { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height); atlas = { width: im.width, height: im.height, data: d.data, rects: ART.rects }; }
     const kim = KIT.im; let kit; if (kim.data) kit = kim; else { const c2 = document.createElement('canvas'); c2.width = kim.width; c2.height = kim.height; const x2 = c2.getContext('2d'); x2.drawImage(kim, 0, 0); const d2 = x2.getImageData(0, 0, kim.width, kim.height); kit = { width: kim.width, height: kim.height, data: d2.data }; }
@@ -195,8 +213,30 @@
   }
   function drawRobot(ctx, run, ox, oy, t) {
     const r = run.robot, x = Math.round(r.x - ox), y = Math.round(r.y - oy), blink = r.hurt > 0 && (r.hurt >> 2) % 2, horiz = Math.abs(Math.cos(r.face)) > 0.5; if (blink) return;
-    if (RB.ok) shadow(ctx, x, y + 2, 11, 6); else rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
-    if (RB.ok && RB.m) { const b = G.expBotNow || { dir: 4, dist: 0, idle: 99 }, m = RB.m, fr = b.idle > 3 ? 0 : 1 + (Math.floor(b.dist / BOT_STRIDE) % 4), row = b.dir, w = m.w / ZOOM, h = m.h / ZOOM, dx = Math.round((r.x - ox - m.ax / ZOOM) * ZOOM) / ZOOM, dy = Math.round((r.y - oy - m.ay / ZOOM) * ZOOM) / ZOOM; ctx.drawImage(RB.im, fr * m.w, row * m.h, m.w, m.h, dx, dy, w, h); return; }
+    const out = G.expOutNow, gone = out ? Math.max(0, out.t - 16) / (OUTRO - 16) : 0;
+    if (RB.ok) shadow(ctx, x, y + 2, 11 * (1 - gone), 6 * (1 - gone)); else rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
+    if (!RB.ok && RB.sheets[RB.tier] && RB.sheets[RB.tier].ok) RB.ok = true;
+    if (RB.ok && RB.m) {
+      const b = G.expBotNow || { dir: 4, dist: 0, idle: 99 }, m = RB.m, tier = RB.tier, v = m.tiers[tier - 1].views[b.dir], fr = b.idle > 3 ? 0 : 1 + (Math.floor(b.dist / BOT_STRIDE) % 4), w = m.w / ZOOM, h = m.h / ZOOM;
+      const a = G.expToolNow, working = a && a.kind && !out, lift = out ? gone * gone * 90 : 0;
+      const dx = Math.round((r.x - ox - m.ax / ZOOM) * ZOOM) / ZOOM, dy = Math.round((r.y - oy - m.ay / ZOOM - lift + (working && a.kind === 'saw' && a.t > 10 ? (t % 4 < 2 ? 0.5 : 0) : 0)) * ZOOM) / ZOOM;
+      let arm = null, behind = false;
+      if (working) {                                           // the arm starts at the drone's chin and stops at the near side of its target
+        const q = a.target.ref, ex = q.x - r.x, ey = q.y - r.y, d = Math.hypot(ex, ey) || 1, ux = ex / d, uy = ey / d, stop = a.kind === 'saw' ? 15 : 4;
+        const mount = { x: r.x - ox + ux * 8, y: r.y - oy - 8 + uy * 4 }, aim = { x: q.x - ox - ux * stop, y: q.y - oy - 5 - uy * stop }, tank = { x: dx + v.tank[0] / 2, y: dy + v.tank[1] / 2 };
+        behind = uy < -0.35; arm = () => F.tool(ctx, a.kind, mount, aim, t, Math.min(1, a.t / 10), a.p, tank, a.kind === 'probe' && a.target.type === 'node' ? X.resources[q.kind].col : null);
+      }
+      if (arm && behind) arm();
+      if (out) F.beam(ctx, x, y, t, 1);
+      ctx.globalAlpha = Math.max(0, 1 - gone * gone);
+      const squeeze = out ? 1 - gone * 0.6 : 1; ctx.drawImage(RB.im, fr * m.w, b.dir * m.h, m.w, m.h, dx + (w - w * squeeze) / 2, dy - (out ? h * gone * 0.5 : 0), w * squeeze, h * (out ? 1 + gone * 0.5 : 1));
+      if (!out || gone < 0.3) F.lights(ctx, v, dx, dy, t, { tier, low: r.battery < 25, pulse: run.pulseFx, drawing: working && a.kind === 'probe' });
+      ctx.globalAlpha = 1;
+      if (tier >= 3) glow(ctx, x, y + 2, 20, '60,180,255', 0.07 + 0.03 * Math.sin(t / 19));
+      if (arm && !behind) arm();
+      if (!out && run.extract > 0.01) F.beam(ctx, x, y, t, run.extract);
+      return;
+    }
     if (horiz) { rect(ctx, '#1a1a1c', x - 7, y - 7, 14, 3); rect(ctx, '#1a1a1c', x - 7, y + 4, 14, 3); rect(ctx, '#4a4a50', x - 6, y - 7, 12, 1); rect(ctx, '#4a4a50', x - 6, y + 4, 12, 1); } else { rect(ctx, '#1a1a1c', x - 7, y - 7, 3, 14); rect(ctx, '#1a1a1c', x + 4, y - 7, 3, 14); rect(ctx, '#4a4a50', x - 7, y - 6, 1, 12); rect(ctx, '#4a4a50', x + 6, y - 6, 1, 12); }
     rect(ctx, '#2a2418', x - 5, y - 5, 10, 10); rect(ctx, '#c9a227', x - 4, y - 5, 8, 9); rect(ctx, '#e8c84a', x - 4, y - 5, 8, 2); rect(ctx, '#8a6e18', x - 4, y + 2, 8, 2);
     const lx = Math.round(Math.cos(r.face) * 2), ly = Math.round(Math.sin(r.face) * 2); rect(ctx, '#0a1418', x - 2 + lx, y - 2 + ly, 4, 4); rect(ctx, r.battery < 25 && (t >> 3) % 2 ? '#ff6a4a' : '#5ae0f0', x - 1 + lx, y - 1 + ly, 2, 2);
@@ -208,14 +248,14 @@
   }
   G.drawExpWorld = function (ctx) {
     const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round((c.x + sh[0]) * ZOOM) / ZOOM, oy = Math.round((c.y + sh[1]) * ZOOM) / ZOOM;
-    G.expBotNow = this.expBot; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H);
+    G.expBotNow = this.expBot; G.expToolNow = this.expTool; G.expOutNow = this.expOut; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H);
     const L = worldLayer(run); if (!L) { R.text(ctx, 'LOADING', W / 2, H / 2, C.dim, { align: 'center', shadow: false }); return; }
     ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(L.img, Math.round(ox * LK), Math.round(oy * LK), Math.round(VW * LK), Math.round(VH * LK), 0, 0, VW, VH);
     const tg = run.findTarget(), w = run.world, dc = run.decor || (run.decor = D.build(w, run.seed)), p = w.pad, pr = ART.r.padLit;
     drawPoolLife(ctx, L, ox, oy, t);
     // the extraction pad: the lit ring + chevrons pulse; brighter while extracting
-    if (pr && run.seen[Math.floor(p.y / T) * w.cols + Math.floor(p.x / T)] && p.x > ox - 40 && p.x < ox + VW + 40 && p.y > oy - 30 && p.y < oy + VH + 30) { const pulse = 0.5 + 0.5 * Math.sin(t / 14), on = run.onPad(); ctx.globalAlpha = Math.min(1, 0.32 + 0.3 * pulse + (on ? 0.3 : 0) + run.extract * 0.4); spr(ctx, 'padLit', p.x - ox - pr[2] / ZOOM / 2, p.y - oy - pr[3] / ZOOM / 2, { tl: true }); ctx.globalAlpha = 1; glow(ctx, p.x - ox, p.y - oy, 20, '90,230,230', 0.05 + 0.05 * pulse + run.extract * 0.1); if (run.extract > 0.01) bar(ctx, p.x - ox - 14, p.y - oy - 22, 28, 3, run.extract, C.ok); }
+    if (pr && run.seen[Math.floor(p.y / T) * w.cols + Math.floor(p.x / T)] && p.x > ox - 40 && p.x < ox + VW + 40 && p.y > oy - 30 && p.y < oy + VH + 30) { const pulse = 0.5 + 0.5 * Math.sin(t / 14), on = run.onPad(); ctx.globalAlpha = Math.min(1, 0.32 + 0.3 * pulse + (on ? 0.3 : 0) + run.extract * 0.4); spr(ctx, 'padLit', p.x - ox - pr[2] / ZOOM / 2, p.y - oy - pr[3] / ZOOM / 2, { tl: true }); ctx.globalAlpha = 1; glow(ctx, p.x - ox, p.y - oy, 20, '90,230,230', 0.05 + 0.05 * pulse + run.extract * 0.1); if (run.extract > 0.01 && !this.expOut) bar(ctx, p.x - ox - 14, p.y - oy - 22, 28, 3, run.extract, C.ok); }
     /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): props, nodes, creatures and the robot */
     const list = [], x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T + 1));
     dc.props.forEach(q => { if (!run.seen[Math.floor(q.y / T) * w.cols + Math.floor(q.x / T)] || q.x < ox - 40 || q.x > ox + VW + 40 || q.y < oy - 20 || q.y > oy + VH + 70) return; list.push({ y: q.y, f: () => { shadow(ctx, q.x - ox, q.y - oy - 1, q.sh[0], q.sh[1]); spr(ctx, q.k, q.x - ox, q.y - oy + 1); } }); });
@@ -225,6 +265,7 @@
     { const b = run.boss; if (b && b.x > ox - 60 && b.x < ox + VW + 60 && b.y > oy - 60 && b.y < oy + VH + 60 && run.vis[Math.floor(b.y / T) * w.cols + Math.floor(b.x / T)]) list.push({ y: b.dead ? b.y - 30 : b.y, f: () => drawBoss(ctx, run, ox, oy, t) }); }
     /* walls are painted into the floor layer, so the ones with open ground behind them are painted again in the sorted pass: anything standing north of a wall is partly hidden by it */
     for (let ty = Math.max(1, y0); ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.WALL && w.tile[(ty - 1) * w.cols + tx] !== TL.WALL) list.push({ y: ty * T, f: () => ctx.drawImage(L.img, tx * T * LK, ty * T * LK, T * LK, T * LK, tx * T - ox, ty * T - oy, T, T) });
+    lockProps(ctx, run, ox, oy, t, tg, list);
     list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     drawPulse(ctx, run, ox, oy);
     // lighting: warm amber wall lamps, cyan monitors, purple glow from infestation, a little cyan around the robot's scanner; additive and local, the rest of the room is untouched
@@ -238,6 +279,20 @@
     for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(4,3,6,' + (0.1 - i * 0.02) + ')'; ctx.fillRect(0, i * 6, W, 6); ctx.fillRect(0, H - (i + 1) * 6, W, 6); ctx.fillRect(i * 6, 0, 6, H); ctx.fillRect(W - (i + 1) * 6, 0, 6, H); }
     padChip(ctx, run, ox, oy);
   };
+  /** the lair's blast doors, the power relays, battery cells and the hunter that carries the door code: all added to the depth-sorted pass */
+  function lockProps(ctx, run, ox, oy, t, tg, list) {
+    const w = run.world, seen = (x, y) => run.seen[Math.floor(y / T) * w.cols + Math.floor(x / T)], near = (x, y) => x > ox - 24 && x < ox + VW + 24 && y > oy - 30 && y < oy + VH + 30;
+    run.sealed.forEach(c => { const x = (c % w.cols) * T, y = ((c / w.cols) | 0) * T; if (!run.seen[c] || !near(x + 8, y + 8)) return; list.push({ y: y + T, f: () => { const sx = Math.round(x - ox), sy = Math.round(y - oy);
+      rect(ctx, '#0b0809', sx, sy - 5, T, T + 5); rect(ctx, '#3a3436', sx + 1, sy - 4, T - 2, T + 2); rect(ctx, '#262123', sx + 1, sy + 5, T - 2, 2);
+      for (let i = 0; i < 4; i++) rect(ctx, i % 2 ? '#14100f' : '#a8781c', sx + 1 + i * 3.5, sy + 8, 4, 4);
+      rect(ctx, (t >> 4) % 2 ? '#ff4a3a' : '#7a1c14', sx + 7, sy - 2, 2, 2); } }); });
+    run.relays.forEach(q => { if (!seen(q.x, q.y) || !near(q.x, q.y)) return; list.push({ y: q.y, f: () => { const x = Math.round(q.x - ox), y = Math.round(q.y - oy), lamp = q.on ? '#6fd08c' : (t >> 4) % 2 ? '#ff6a3a' : '#6a2414';
+      shadow(ctx, x, y + 1, 7, 2.5); rect(ctx, '#0b0809', x - 6, y - 15, 12, 16); rect(ctx, '#4a4038', x - 5, y - 14, 10, 14); rect(ctx, '#2a221e', x - 3, y - 8, 6, 6); rect(ctx, q.on ? '#d8c060' : '#5a4a20', x - 1, y - (q.on ? 8 : 5), 2, 3); rect(ctx, lamp, x - 2, y - 13, 4, 3); glow(ctx, x, y - 11, 12, q.on ? '110,220,140' : '255,100,60', tg && tg.ref === q ? 0.3 : 0.14); } }); });
+    run.cells.forEach(q => { if (q.taken || !seen(q.x, q.y) || !near(q.x, q.y)) return; list.push({ y: q.y, f: () => { const x = Math.round(q.x - ox), y = Math.round(q.y - oy);
+      shadow(ctx, x, y + 1, 5, 2); rect(ctx, '#0b0809', x - 4, y - 10, 8, 11); rect(ctx, '#5a6468', x - 3, y - 9, 6, 9); rect(ctx, '#6fe08c', x - 2, y - 7, 4, 5); rect(ctx, '#c8d0d4', x - 1, y - 11, 2, 2); glow(ctx, x, y - 5, 11, '110,230,140', tg && tg.ref === q ? 0.34 : 0.16); } }); });
+    const el = run.elite; if (el && !el.dead && !run.code && run.vis[Math.floor(el.y / T) * w.cols + Math.floor(el.x / T)] && near(el.x, el.y)) list.push({ y: el.y + 0.1, f: () => { const x = Math.round(el.x - ox), y = Math.round(el.y - oy) - 30 - ((t >> 4) % 2);
+      rect(ctx, '#0b0809', x - 4, y - 1, 8, 6); rect(ctx, '#ffd040', x - 3, y, 6, 4); rect(ctx, '#7a1c14', x - 2, y + 1, 4, 1); glow(ctx, x, el.y - oy - 8, 20, '255,170,40', 0.16); } });
+  }
   // ------------------------------------------------------------------ fog of war + minimap
   const FOGC = [3, 4, 8], FOGSEEN = 0.6; let fogStyles = null;
   /** unseen tiles are black, remembered tiles are dimmed, tiles in view are clear; the edge is feathered (bilinear over 4 px blocks) and eases in and out */
@@ -277,6 +332,8 @@
     run.nodes.forEach(n => { const tx = Math.floor(n.x / T), ty = Math.floor(n.y / T); if (!run.seen[ty * w.cols + tx] || n.depleted) return; const q = at(tx, ty); rect(ctx, X.resources[n.kind].col, q[0], q[1], S, S); });
     const pt = Math.floor(w.pad.x / T), pty = Math.floor(w.pad.y / T); if (run.seen[pty * w.cols + pt]) { const q = at(pt, pty), on = (t >> 4) % 2; rect(ctx, on ? '#ffffff' : '#5ae6e6', q[0] - 1, q[1] - 1, S + 2, S + 2); }
     { const b = run.boss; if (b && !b.dead && run.seen[Math.floor(b.hy / T) * w.cols + Math.floor(b.hx / T)]) { const q = at(Math.floor(b.x / T), Math.floor(b.y / T)); rect(ctx, (t >> 4) % 2 ? '#ff4a3a' : '#ffb0a0', q[0] - 2, q[1] - 2, S + 4, S + 4); } }
+    run.relays.forEach(k => { const tx = Math.floor(k.x / T), ty = Math.floor(k.y / T); if (!run.seen[ty * w.cols + tx]) return; const q = at(tx, ty); rect(ctx, k.on ? '#6fd08c' : '#ff8a3a', q[0] - 1, q[1] - 1, S + 2, S + 2); });
+    { const e = run.elite; if (e && !run.code && !e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)]) { const q = at(Math.floor(e.x / T), Math.floor(e.y / T)); rect(ctx, '#ffd040', q[0] - 1, q[1] - 1, S + 2, S + 2); } }
     const q = at(Math.floor(r.x / T), Math.floor(r.y / T)), pulse = (t >> 3) % 2; rect(ctx, 'rgba(90,230,230,' + (pulse ? 0.9 : 0.4) + ')', q[0] - 2, q[1] - 2, S + 4, S + 4); rect(ctx, '#ffffff', q[0], q[1], S, S);
   }
   /** guidance to the extraction pad when it is off screen: a small panel at the screen edge with a pad icon, a chevron pointing the way and the distance (hidden when the pad is in view) */
@@ -310,9 +367,18 @@
     { const hb = Object.keys(run.trophy); if (hb.length) { const s = 'BOSS HAUL: ' + hb.map(k => run.trophy[k] + ' ' + k.toUpperCase()).join('  '); R.text(ctx, s, 8, H - ph - 13, C.warn, { outline: true }); } }
     // the boss: name and the plates it still wears, while it is awake
     { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 128, x = Math.round(W / 2 - w / 2) - 12; R.panel(ctx, x, 3, w, 27); R.text(ctx, b.def.name, x + w / 2, 8, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 10 + i * 37, 20, 33, 4, i < b.plates ? 1 : 0, b.key === 'frostback' ? '#5ad0e8' : '#b8d4e0'); } }
+    // what still stands between the drone and the boss
+    { const k = run.lock, b = run.boss; let s = ''; if (k && !k.open) s = 'LAIR SEALED:' + (k.relays ? ' RELAYS ' + run.relaysOn() + '/' + k.relays : '') + (k.elite && !run.code ? (k.relays ? ',' : '') + ' TAKE THE CODE FROM THE MARKED HUNTER' : ''); else if (b && !b.dead && !run.saw) s = 'NO BONE SAW: NOTHING CAN BE CUT';
+      if (run.alarm) s = 'ALARM: GET TO THE PAD'; if (s) R.text(ctx, s, 8, 62, run.alarm ? C.bad : C.warn, { outline: true }); }
+    // the first expedition: one instruction at a time, read from what has happened in this run
+    if (run.tutorial) { const moved = Math.hypot(r.x - run.world.spawn.x, r.y - run.world.spawn.y) > 28 || used > 0, T2 = B.Tutorial;
+      const s = !moved ? ['DRIVE THE DRONE', 'Use ' + key('jump') + ' ' + key('left') + ' ' + key('crouch') + ' ' + key('right') + '.'] : used === 0 ? ['HARVEST A POD', 'Stand next to it and hold ' + key('feed') + '.'] : run.stat.pulses === 0 ? ['STUN THE HUNTER', 'Press ' + key('block') + ' when it is close.'] : ['EXTRACT', 'Harvest the rest, then hold ' + key('evolve') + ' on the pad.'];
+      const w = 208, x = 140; R.panel(ctx, x, 3, w, 29); R.text(ctx, s[0], x + w / 2, 8, C.ok, { align: 'center', shadow: false }); R.text(ctx, s[1], x + w / 2, 19, C.txt, { align: 'center', shadow: false }); }
     // contextual prompt
     const on = run.onPad(), tg = run.findTarget(); let line = '', col = C.txt;
-    if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT ' + withArticle(X.levels[run.world.level].part); col = C.warn; }
+    if (tg && tg.type === 'boss' && !run.saw) { line = 'YOU NEED A BONE SAW (DRONE BAY)'; col = C.bad; }
+    else if (tg && (tg.type === 'relay' || tg.type === 'cell' || tg.type === 'code')) { line = 'HOLD [' + key('feed') + '] TO ' + { relay: 'START THE RELAY', cell: 'TAKE THE BATTERY CELL', code: 'TAKE THE DOOR CODE' }[tg.type]; col = C.warn; }
+    else if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT ' + withArticle(X.levels[run.world.level].part); col = C.warn; }
     else if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = 'HOLD [' + key('feed') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)'); col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: EXTRACT OR DROP NOTHING'; col = C.bad; } }
     else if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
     else if (run.boss && !run.boss.dead && (run.boss.state === 'windup' || run.boss.state === 'charge')) { line = 'GET OUT OF ITS WAY'; col = C.bad; }
@@ -368,15 +434,16 @@
   /** the result screen: what was banked into the laboratory, or what was lost */
   G.drawExpSum = function (ctx) {
     const u = this.sum, res = u.res, t = u.t, a = Math.min(1, t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#12100e'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
-    ctx.globalAlpha = a; const w = 250, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) : 0, h = 142 + (res.ok ? rows * 12 : 14) + extra, y = Math.max(2, Math.min(18, (H - h) >> 1)); R.panel(ctx, x, y, w, h);
+    ctx.globalAlpha = a; const w = 250, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) + (res.contract ? 12 : 0) : 0, h = 142 + (res.ok ? rows * 12 : 14) + extra, y = Math.max(2, Math.min(18, (H - h) >> 1)); R.panel(ctx, x, y, w, h);
     const why = { hull: 'HULL INTEGRITY LOST', battery: 'BATTERY EMPTY', abandoned: 'EXPEDITION ABANDONED' }[res.reason];
     R.text(ctx, res.ok ? 'EXTRACTION COMPLETE' : 'EXPEDITION FAILED', W / 2, y + 10, res.ok ? '#f5b53a' : C.bad, { align: 'center' }); let cy = y + 26;
     if (res.ok) {
       R.text(ctx, 'BANKED INTO THE LABORATORY', x + 12, cy, C.dim, { shadow: false }); cy += 12;
       if (!res.rows.length && !res.bossDown && !Object.keys(res.trophy || {}).length) { R.text(ctx, 'NOTHING WAS COLLECTED', x + 16, cy, '#7a6a58', { shadow: false }); cy += 12; }
-      res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'money' ? 'MONEY  +$' + q.n * X.resources.scrap.moneyPer : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 14, cy + 1, 6, 6); R.text(ctx, q.name, x + 24, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
+      res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'scrap' ? 'SCRAP (DRONE BAY)' : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 14, cy + 1, 6, 6); R.text(ctx, q.name, x + 24, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
       Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 14, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 24, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
-      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
+      if (res.contract) { R.text(ctx, 'ORDER FILLED: CLAIM $' + res.contract.bonus + ' AT THE TERMINAL', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
+      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) + ' (NEEDS ' + X.drones[this.sum.level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
     } else {
       R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
       const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 14;

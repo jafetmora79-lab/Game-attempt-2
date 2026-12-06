@@ -8,7 +8,9 @@
   const ZOOM = X.zoom || 2, VW = W / ZOOM, VH = H / ZOOM;
   /* expedition art atlas (assets/expedition/atlas.png, rectangles in data/expedition_art.js). Everything falls back to the rectangle placeholders until it is loaded. */
   const ART = { im: null, ok: false, r: B.EXPEDITION_ART || {} };
-  function loadArt() { if (ART.im || typeof Image === 'undefined' || !Object.keys(ART.r).length) return; const i = ART.im = new Image(); i.onload = () => { ART.ok = true; }; i.src = 'assets/expedition/atlas.png?v=' + (B.VERSION || 1); if (i.complete && i.width) ART.ok = true; }
+  const KIT = { im: null, ok: false };
+  function loadKit() { if (KIT.im || typeof Image === 'undefined') return; const i = KIT.im = new Image(); i.onload = () => { KIT.ok = true; }; i.src = 'assets/expedition/wallkit4.png?v=' + (B.VERSION || 1); if (i.complete && i.width) KIT.ok = true; }
+  function loadArt() { loadKit(); if (ART.im || typeof Image === 'undefined' || !Object.keys(ART.r).length) return; const i = ART.im = new Image(); i.onload = () => { ART.ok = true; }; i.src = 'assets/expedition/atlas.png?v=' + (B.VERSION || 1); if (i.complete && i.width) ART.ok = true; }
   /* the robot sheet (assets/expedition/robot.png): 8 direction rows x 5 frames (0 = idle, 1-4 = driving), one anchor pixel = the centre of the track footprint */
   const RB = { im: null, ok: false, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
   function loadRobot() { if (RB.im || !RB.m || typeof Image === 'undefined') return; const i = RB.im = new Image(); i.onload = () => { RB.ok = true; }; i.src = 'assets/expedition/robot.png?v=' + (B.VERSION || 1); if (i.complete && i.width) RB.ok = true; }
@@ -67,11 +69,12 @@
   const WL = { key: null, v: null };
   /** build (once per seed) the static world layer from the atlas pixels: an RGBA array for the whole map at 32 px per tile */
   function worldLayer(run) {
-    if (run.layer) return run.layer; if (!ART.ok || !B.ExpeditionWorldArt) return null;
+    if (run.layer) return run.layer; if (!ART.ok || !KIT.ok || !B.ExpeditionWorldArt) return null;
     const key = run.seed + ':' + (B.VERSION || 0); if (WL.key === key && WL.v) return run.layer = WL.v;
     const im = ART.im; let atlas;
     if (im.data) atlas = im; else { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height); atlas = { width: im.width, height: im.height, data: d.data }; }
-    const L = B.ExpeditionWorldArt.build(run.world, run.seed, atlas);
+    const kim = KIT.im; let kit; if (kim.data) kit = kim; else { const c2 = document.createElement('canvas'); c2.width = kim.width; c2.height = kim.height; const x2 = c2.getContext('2d'); x2.drawImage(kim, 0, 0); const d2 = x2.getImageData(0, 0, kim.width, kim.height); kit = { width: kim.width, height: kim.height, data: d2.data }; }
+    const L = B.ExpeditionWorldArt.build(run.world, run.seed, atlas, kit);
     if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !im.data) { const cv = document.createElement('canvas'); cv.width = L.w; cv.height = L.h; cv.getContext('2d').putImageData(new ImageData(L.data, L.w, L.h), 0, 0); L.img = cv; } else L.img = { data: L.data, width: L.w, height: L.h };
     WL.key = key; WL.v = L; run.layer = L; return L;
   }

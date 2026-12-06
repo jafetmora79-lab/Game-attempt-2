@@ -3,7 +3,6 @@
 // usage: node tools/expedition_qa.js [outDir]  -> qa_walls_rooms.png (rect room, L room, T corridor, doorways), qa_floor_pools_props.png, qa_pad_robot.png, qa_robot_8dir.png, qa_scene_full.png
 const { g, ctx, B, fs, path, W, H, decodePng } = require('./exp_harness'); const out = process.argv[2] || 'docs/expedition/art'; fs.mkdirSync(out, { recursive: true });
 const { encodePng } = require('./png_lib'); const E = B.Expedition, TL = E.TILE, X = B.EXPEDITION, T = 16, RW = X.room.w, RH = X.room.h;
-if (process.env.KIT) B.EXPEDITION_KITCELLS = 1;
 g.startExpedition({ seed: 777, noEnemies: true }); const run = g.exp, w = run.world, C = w.cols;
 w.tile.fill(TL.WALL);
 const set = (x, y, c) => { w.tile[y * C + x] = c; }, rect = (x0, y0, x1, y1, c) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) set(x, y, c === undefined ? TL.FLOOR : c); };

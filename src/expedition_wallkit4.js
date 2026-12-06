@@ -38,8 +38,9 @@
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (open[i] || mark[i]) continue; const n = isO(x, y - 1), wv = isO(x - 1, y), s = isO(x, y + 1), e = isO(x + 1, y); let f = 1; if (n || wv) f = 1.22; else if (s || e) f = 0.8; if (f !== 1) for (let k = 0; k < 3; k++) tmp[i * 4 + k] = Math.max(0, Math.min(255, out[i * 4 + k] * f)); }
       out.set(tmp); }
     // contact shadow on the open ground south of every face (6 px) and beside side walls (3 px)
-    const shade = under => { for (let x = 0; x < W; x++) { let last = -99; for (let y = 0; y < H; y++) { if (!open[y * W + x]) last = y; else { const d = y - last; if (d <= 7) { const f = d <= 2 ? 0.6 : d <= 4 ? 0.74 : 0.88, i = (y * W + x) * 4; under[i] *= f; under[i + 1] *= f; under[i + 2] *= f; } } } }
-      for (let y = 0; y < H; y++) { let last = -99; for (let x = 0; x < W; x++) { if (!open[y * W + x]) last = x; else { const d = x - last; if (d <= 4) { const f = d <= 2 ? 0.8 : 0.92, i = (y * W + x) * 4; under[i] *= f; under[i + 1] *= f; under[i + 2] *= f; } } } last = 9999; for (let x = W - 1; x >= 0; x--) { if (!open[y * W + x]) last = x; else { const d = last - x; if (d <= 4) { const f = d <= 2 ? 0.8 : 0.92, i = (y * W + x) * 4; under[i] *= f; under[i + 1] *= f; under[i + 2] *= f; } } } } };
+    const shade = (under, pred) => { const P = pred || (() => true); const dk = (i, f) => { if (!P(i)) return; under[i * 4] *= f; under[i * 4 + 1] *= f; under[i * 4 + 2] *= f; };
+      /* */  for (let x = 0; x < W; x++) { let last = -99; for (let y = 0; y < H; y++) { if (!open[y * W + x]) last = y; else { const d = y - last; if (d <= 7) { const f = d <= 2 ? 0.6 : d <= 4 ? 0.74 : 0.88; dk(y * W + x, f); } } } }
+      for (let y = 0; y < H; y++) { let last = -99; for (let x = 0; x < W; x++) { if (!open[y * W + x]) last = x; else { const d = x - last; if (d <= 4) { const f = d <= 2 ? 0.8 : 0.92; dk(y * W + x, f); } } } last = 9999; for (let x = W - 1; x >= 0; x--) { if (!open[y * W + x]) last = x; else { const d = last - x; if (d <= 4) { const f = d <= 2 ? 0.8 : 0.92; dk(y * W + x, f); } } } } };
     return { wall: out, W, H, lamps, open, shade };
   }
   B.WallKit4 = { compose, TP };

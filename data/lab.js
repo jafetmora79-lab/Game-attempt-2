@@ -23,7 +23,7 @@ BTK.LAB = {
     2: { growth: 22, mats: { muscle: 3, neural: 2 }, beat: 'leech', invest: 2 },
     3: { growth: 38, mats: { bone: 6, neural: 3 }, beat: 'butcher', invest: 3 },
     4: { growth: 58, mats: { neural: 5, rare: 1 }, beat: 'vesper', invest: 3 },
-    5: { growth: 85, mats: { neural: 6, rare: 4 }, beat: 'experiment', invest: 4 } },
+    5: { growth: 85, mats: { neural: 6, rare: 4 }, beat: 'ravager', invest: 4 } },
   evolveTicks: 20,                                                           // per frame of the 13-frame transformation (13 x 20 = ~4.3 s)
   medical: { basicFloor: 0.6, completeCostPerStage: 12 },                    // basic recovery is free and raises health to this share; complete recovery costs this x stage
   // GENETIC ATTRIBUTES (the six permanent upgrades bought at the genetic analysis station with harvested materials and money). Each has three levels; val = effect per level, cost = price of each level.
@@ -51,12 +51,17 @@ BTK.LAB = {
     { id: 'vesper', name: 'VESPER', stage: 4, minStage: 4, fee: 0, diff: 4, prize: [420, 140], creature: 'vesper', arena: 'hollow', available: true, text: 'FAST, AERIAL',
       ratings: { str: 3, def: 2, spd: 5, diff: 4 },
       intro: { round: 'CHAMPIONSHIP - FIGHT 04', name: 'VESPER', sub: 'THE BLADE MOTHER', stage: true, kind: 'vesper', bg: 'assets/ui/intro_vesper_bg.png', desc: 'A perfected hunter engineered for speed and precision. Her skeletal blades and powerful wings allow her to strike from above and punish exposed opponents.', intel: 'Anticipate her descent. Her greatest vulnerability comes after a committed aerial attack.', abilities: ['Blade Slash', 'Double Slash', 'Diving Strike', 'Wing Glide'], style: 'Fast / Aerial' } },
-    // (positions 5 and 6 of the eight-fight ladder are shown as classified slots: see B.LAB.future below. They are data hooks, never fights.)
-    { id: 'experiment', name: 'THE EXPERIMENT', stage: 5, minStage: 5, prize: [650, 200], available: false, text: 'NOT BUILT YET' },
-    { id: 'champion', name: 'THE CHAMPION', stage: 6, minStage: 6, prize: [1000, 300], available: false, final: true, text: 'NOT BUILT YET' }]
+    { id: 'bastion', name: 'THE BASTION', stage: 5, minStage: 5, fee: 0, diff: 4, prize: [560, 180], creature: 'bastion', available: true, text: 'ARMOURED, PATIENT',
+      ratings: { str: 4, def: 5, spd: 1, diff: 4 },
+      intro: { round: 'CHAMPIONSHIP - FIGHT 05', name: 'THE BASTION', sub: 'THE LIVING FORTRESS', stage: true, bg: 'assets/ui/intro_bg.png', desc: 'A walking wall of plate and horn. It waits behind its armour and lets you tire yourself out.', intel: 'Low attacks find the gaps. It is slow: strike, then leave.', abilities: ['Horn Jab', 'Low Horn Sweep', 'Seismic Crush', 'Fortress Charge'], style: 'Defensive / Heavy' } },
+    { id: 'ravager', name: 'THE RAVAGER', stage: 5, minStage: 5, fee: 0, diff: 4, prize: [650, 200], creature: 'ravager', available: true, text: 'FAST, RELENTLESS',
+      ratings: { str: 5, def: 2, spd: 5, diff: 4 },
+      intro: { round: 'CHAMPIONSHIP - FIGHT 06', name: 'THE RAVAGER', sub: 'UNCHAINED INSTINCT', stage: true, bg: 'assets/ui/intro_bg.png', desc: 'Nothing in it holds back. It runs you down and does not stop until something breaks.', intel: 'Block the rush. After its frenzy it is exhausted: that is your moment.', abilities: ['Predatory Bite', 'Claw Rake', 'Frenzied Pursuit', 'Hunting Pounce'], style: 'Rushdown' } },
+    { id: 'myceliarch', name: 'THE MYCELIARCH', stage: 6, minStage: 6, fee: 0, diff: 5, prize: [800, 240], creature: 'myceliarch', available: true, text: 'SPORES, CONTROL',
+      ratings: { str: 4, def: 3, spd: 2, diff: 5 },
+      intro: { round: 'CHAMPIONSHIP - FIGHT 07', name: 'THE MYCELIARCH', sub: 'THE FUNGAL OVERLORD', stage: true, bg: 'assets/ui/intro_bg.png', desc: 'It grows over whatever it kills. It holds the floor and makes you come to it.', intel: 'Jump the discharge. The overload leaves it spent for a long moment.', abilities: ['Maw Bite', 'Root Sweep', 'Spore Overload', 'Toxic Discharge'], style: 'Controller' } },
+    { id: 'sovereign', name: 'THE SOVEREIGN', stage: 6, minStage: 6, fee: 0, diff: 5, prize: [1000, 300], creature: 'sovereign', available: true, final: true, text: 'THE CHAMPION',
+      ratings: { str: 5, def: 4, spd: 5, diff: 5 },
+      intro: { round: 'CHAMPIONSHIP - FIGHT 08', name: 'THE SOVEREIGN', sub: 'THE PERFECT ORGANISM', stage: true, bg: 'assets/ui/intro_bg.png', desc: 'Voss\'s finished work. It watches how you fight, then takes it away from you.', intel: 'Change your habits. The Extinction Protocol can be punished after it ends.', abilities: ['Precision Strike', 'Double Execution', 'Extinction Protocol', 'Core Discharge'], style: 'Adaptive' } }]
 };
-/* Positions 5 and 6 of the eight-fight championship: narrative hooks only (no art, no names, never playable). The ladder shows them as classified slots; a future fight only needs
-   an entry in BTK.LAB.champ (creature, intro, ratings) to replace its slot. */
-BTK.LAB.future = [
-  { future: true, id: 'future5', purpose: 'Challenge the chosen build', lesson: 'Breaking defense' },
-  { future: true, id: 'future6', purpose: 'Challenge predictable strategies', lesson: 'Adaptability' }];
+BTK.LAB.future = [];      // every one of the eight positions is now a real fight

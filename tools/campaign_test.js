@@ -6,9 +6,9 @@ const B = window.BTK, L = B.Lab, C = B.LAB; let fails = 0; const ok = (c, m) => 
 const rich = () => { const d = B.Save.data; d.inv = { biomass: 99, muscle: 99, bone: 99, neural: 99, rare: 99 }; L.lab().growth = 999; d.money = 99999; return d; };
 // ---- 1 unique opponents
 B.Save.reset(); let d = rich(); L.applyEvolution(2);
-ok(C.champ.map(e => e.id).join() === 'leech,spitter,butcher,vesper,experiment,champion', 'ladder order: Leech, Spitter, Butcher, Vesper, Experiment, Champion');
-ok(C.champ.filter(e => e.available).map(e => e.id).join() === 'leech,spitter,butcher,vesper', 'only the Leech, Spitter, Butcher and Vesper are built; no placeholder fights exist');
-ok(C.champ.slice(4).every(e => !e.creature && !L.canEnter(e)), 'unbuilt opponents have no creature and cannot be entered');
+ok(C.champ.map(e => e.id).join() === 'leech,spitter,butcher,vesper,bastion,ravager,myceliarch,sovereign', 'ladder order: the eight fights');
+ok(C.champ.every(e => e.available && e.creature) && B.LAB.future.length === 0, 'all eight fights are built');
+ok(C.champ.slice(1).every(e => !L.canEnter(e)), 'later opponents cannot be skipped to');
 ok(!L.evoStatus().ok && L.evoStatus().items.some(i => i.beat === 'leech' && !i.ok), 'Stage II -> III needs the Leech beaten');
 let r = L.recordWin(C.champ[0]); ok(r.first && r.prize === 150 && d.beaten.join() === 'leech' && d.firstFight === 'won', 'first Leech win: milestone and full prize');
 const m = d.money; r = L.recordWin(C.champ[0]); ok(!r.first && r.prize === 60 && d.money === m + 60 && d.beaten.length === 1 && d.wins === 2, 'rematch pays less, counts as a win record only');
@@ -39,7 +39,7 @@ ok(old({ stage: 3, beaten: ['leech'], wins: 1 }).beaten.join() === 'leech', 'new
 // ---- 4 no deadlock inside built content
 B.Save.reset(); d = B.Save.data; const items = []; let stage = 1;
 while (C.evolve[stage]) { const q = C.evolve[stage]; if (q.beat && !C.champ.find(e => e.id === q.beat).available) break; stage++; }
-ok(stage === 5, 'every requirement up to Stage V is reachable with built content (stops at ' + stage + ')');
+ok(stage === 6, 'every requirement up to the final form is reachable (stops at ' + stage + ')');
 Object.keys(C.evolve).forEach(k => { const q = C.evolve[k]; ok(Object.keys(q.mats || {}).every(x => B.MATERIALS[x] && B.SECTORS.find(s => s.open).resources.includes(x)), 'Stage ' + (+k + 1) + ' materials all drop in an open sector'); });
 ok(C.levels.every((l, i) => !i || !l.cost || Object.keys(l.cost.mats).every(x => B.SECTORS[0].resources.includes(x))), 'lab upgrade materials all drop in an open sector');
 ok(B.CONTRACTS.every(c => !c.type || B.SECTORS[0].enemies.includes(c.type)), 'every contract targets an enemy that exists in an open sector');

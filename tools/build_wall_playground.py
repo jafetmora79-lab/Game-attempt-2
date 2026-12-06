@@ -1,0 +1,25 @@
+"""Builds tools/wall_playground.html: a self-contained (no server needed) drag-and-place sandbox with every wall/floor/prop asset plus all cells of the three ChatGPT sheets."""
+import base64, io, json, re, sys
+sys.path.insert(0, 'tools')
+from PIL import Image
+from build_chatgpt_walls import sheet
+def b64(im):
+    b = io.BytesIO(); im.save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+atlas = Image.open('assets/expedition/atlas.png').convert('RGBA')
+rects = json.loads(re.search(r'EXPEDITION_ART = (\{.*\});', open('data/expedition_art.js').read()).group(1))
+extra = {}; cells = []
+for tag, path, n, per in (('v1', 'wallkit_v1.png', 256, 8), ('v2', 'wallkit_v2.png', 256, 8), ('v3', 'wallkit_v3.png', 128, 4)):
+    sh = sheet('assets/source/chatgpt/' + path, n); c = n // per
+    for r in range(per):
+        for col in range(per):
+            im = sh.crop((col * c, r * c, col * c + c, r * c + c)); bb = im.getchannel('A').getbbox()
+            if bb: cells.append(('%s_r%dc%d' % (tag, r + 1, col + 1), im.crop(bb)))
+W = 512; x = y = rh = 0; pk = []
+for k, im in cells:
+    if x + im.width > W: x = 0; y += rh + 1; rh = 0
+    pk.append((k, im, x, y)); extra[k] = [x, y, im.width, im.height]; x += im.width + 1; rh = max(rh, im.height)
+ex = Image.new('RGBA', (W, y + rh + 1), (0, 0, 0, 0))
+for k, im, px, py in pk: ex.paste(im, (px, py))
+t = open('tools/wall_playground_tpl.html', encoding='utf8').read()
+t = t.replace('__ATLAS__', b64(atlas)).replace('__EXTRA__', b64(ex)).replace('__RECTS__', json.dumps(rects)).replace('__EXTRAR__', json.dumps(extra))
+open('tools/wall_playground.html', 'w', encoding='utf8').write(t); print('wrote tools/wall_playground.html', len(t) // 1024, 'KB,', len(rects) + len(extra), 'pieces')

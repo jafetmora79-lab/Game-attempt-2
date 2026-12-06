@@ -4,7 +4,7 @@ sys.path.insert(0, 'tools')
 from PIL import Image
 from build_chatgpt_walls import sheet, cell, sheet4
 def b64(im):
-    b = io.BytesIO(); im.save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
+    b = io.BytesIO(); im.save(b, 'PNG', optimize=True); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 atlas = Image.open('assets/expedition/atlas.png').convert('RGBA')
 rects = json.loads(re.search(r'EXPEDITION_ART = (\{.*\});', open('data/expedition_art.js').read()).group(1))
 extra = {}; cells = []
@@ -21,5 +21,9 @@ for k, im in cells:
 ex = Image.new('RGBA', (W, y + rh + 1), (0, 0, 0, 0))
 for k, im, px, py in pk: ex.paste(im, (px, py))
 t = open('tools/wall_playground_tpl.html', encoding='utf8').read()
+import subprocess
+lay = json.loads(subprocess.check_output(['node', '-e', "console.log(JSON.stringify(require('./tools/wallkit4_layouts.js')))"]).decode())
+wk = Image.open('assets/expedition/wallkit4.png').convert('RGBA'); wkr = json.loads(re.search(r'WALLKIT4_ART = (\{.*\});', open('data/wallkit4.js').read()).group(1))
+t = t.replace('__WK4JS__', open('src/expedition_wallkit4.js', encoding='utf8').read()).replace('__WK4PNG__', b64(wk)).replace('__WK4RECTS__', json.dumps(wkr)).replace('__LAYOUTS__', json.dumps(lay))
 t = t.replace('__ATLAS__', b64(atlas)).replace('__EXTRA__', b64(ex)).replace('__RECTS__', json.dumps(rects)).replace('__EXTRAR__', json.dumps(extra))
 open('tools/wall_playground.html', 'w', encoding='utf8').write(t); print('wrote tools/wall_playground.html', len(t) // 1024, 'KB,', len(rects) + len(extra), 'pieces')

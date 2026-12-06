@@ -37,16 +37,30 @@ kbd{background:#333;padding:0 4px;border-radius:2px}
  <div><b>How it works</b><br>Pick a piece on the left, click the grid to place it. <kbd>Shift</kbd>+drag fills a rectangle (grid snap). Select tool: click to select, drag or arrow keys (1 px) to move, <kbd>Del</kbd> deletes. <kbd>X</kbd>/<kbd>Y</kbd> flips the selection or the brush.<br><br>Pieces keep their game size (32 px = one tile). The little robot is 47-55 px tall for scale.</div>
  <label><input type="checkbox" id="robot" checked> show robot scale marker</label>
  <div id="status"></div>
+ <div><b>Modular wall kit test</b><br>Pick a test layout or edit the map (<kbd>#</kbd> wall, <kbd>.</kbd> floor, space = nothing) and assemble: walls, corners, jambs and the outline are built by the same rules the game would use.</div>
+ <select id="layout" style="width:100%;background:#111;color:#ddd;border:1px solid #444"></select>
+ <textarea id="map" rows="9" wrap="off" style="white-space:pre"></textarea>
+ <div style="display:flex;gap:4px"><button id="asm">Assemble</button><button id="noasm">Remove walls</button></div>
  <div><b>Notes for Claude</b> (what you did and why)</div>
  <textarea id="notes" rows="6" placeholder="e.g. corners use cell X because ..."></textarea>
  <button id="export">Copy layout JSON</button><button id="import">Load JSON from box</button>
  <textarea id="json" rows="8" placeholder="layout JSON appears here / paste to load"></textarea>
 </div>
+<script>__WK4JS__</script>
 <script>
+const WK_SRC="__WK4PNG__", WK_RECTS=__WK4RECTS__, LAYOUTS=__LAYOUTS__;
 const ATLAS_SRC="__ATLAS__", EXTRA_SRC="__EXTRA__", RECTS=__RECTS__, EXTRA=__EXTRAR__;
 const T=32, $=id=>document.getElementById(id);
-const imgA=new Image(), imgB=new Image(); let loaded=0;
-imgA.onload=imgB.onload=()=>{if(++loaded===2)init()}; imgA.src=ATLAS_SRC; imgB.src=EXTRA_SRC;
+const imgA=new Image(), imgB=new Image(), imgK=new Image(); let loaded=0;
+imgA.onload=imgB.onload=imgK.onload=()=>{if(++loaded===3)init()}; imgA.src=ATLAS_SRC; imgB.src=EXTRA_SRC; imgK.src=WK_SRC; window.BTK.WALLKIT4_ART=WK_RECTS;
+let asm=null;
+function imgData(im){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const x=c.getContext('2d');x.drawImage(im,0,0);const d=x.getImageData(0,0,im.width,im.height);return{width:im.width,height:im.height,data:d.data};}
+function assemble(){const rows=$('map').value.split('\n'),w=Math.max(...rows.map(r=>r.length)),h=rows.length,at=(x,y)=>(rows[y]&&rows[y][x])||' ';const A=imgData(imgA),K=imgData(imgK),LW=(w+1)*32,LH=(h+1)*32,d=new Uint8ClampedArray(LW*LH*4);
+ for(let i=0;i<LW*LH;i++){d[i*4]=9;d[i*4+1]=8;d[i*4+2]=11;d[i*4+3]=255;}
+ const fr=ALL.floorM.r;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(at(x,y)==='.')for(let v=0;v<32;v++)for(let u=0;u<32;u++){const s=((fr[1]+v)*A.width+fr[0]+u)*4,o=((y*32+v)*LW+x*32+u)*4;d[o]=A.data[s];d[o+1]=A.data[s+1];d[o+2]=A.data[s+2];}
+ const kc=BTK.WallKit4.compose({cols:w+1,rows:h+1,seed:777,atlas:K,wall:(x,y)=>at(x,y)==='#',floor:(x,y)=>at(x,y)==='.'});kc.shade(d);
+ for(let i=0;i<LW*LH;i++)if(kc.wall[i*4+3]>0){d[i*4]=kc.wall[i*4];d[i*4+1]=kc.wall[i*4+1];d[i*4+2]=kc.wall[i*4+2];}
+ const cv2=document.createElement('canvas');cv2.width=LW;cv2.height=LH;cv2.getContext('2d').putImageData(new ImageData(d,LW,LH),0,0);asm={cv:cv2,w:LW,h:LH};$('cols').value=w+1;$('rows').value=h+1;resize();draw();}
 const ALL={}; // name -> {img,r}
 const GROUPS={};
 function grp(n,src){ if(src==='x')return n.startsWith('v1')?'Sheet 1 (all cells)':n.startsWith('v2')?'Sheet 2 (all cells)':n.startsWith('v4')?'Sheet 4 - NEW kit (all cells)':'Sheet 3 (all cells)';
@@ -58,6 +72,7 @@ function init(){
  const order=['Sheet 4 - NEW kit (all cells)','Kit cells (sheet 3 cut)','Kit faces + slabs (sheet 1)','Wall fixtures','Floors','Floor overlays','Props','Infestation','Resource nodes','Pads','Sheet 1 (all cells)','Sheet 2 (all cells)','Sheet 3 (all cells)'];
  const cat=$('cat'); order.filter(g=>GROUPS[g]).forEach(g=>{const o=document.createElement('option');o.textContent=g+' ('+GROUPS[g].length+')';o.value=g;cat.appendChild(o);});
  cat.onchange=q.oninput=buildPal; buildPal(); load(); resize(); draw(); wire();
+ const ls=$('layout');Object.keys(LAYOUTS).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;ls.appendChild(o);});ls.onchange=()=>{$('map').value=LAYOUTS[ls.value].join('\n');};ls.onchange();$('asm').onclick=assemble;$('noasm').onclick=()=>{asm=null;draw();};
 }
 const q=$('q'); let brush=null, tool='place', fx=false, fy=false, sel=-1, hist=[], redo=[], list=[], drag=null, hover=null;
 function buildPal(){ const el=$('items'); el.innerHTML=''; const g=$('cat').value.replace(/ \(\d+\)$/,''), qq=q.value.trim().toLowerCase();
@@ -69,7 +84,7 @@ const cv=$('c'), cx=cv.getContext('2d'); let Z=2, cols=20, rows=13;
 function resize(){Z=+$('zoom').value;cols=+$('cols').value;rows=+$('rows').value;cv.width=cols*T*Z;cv.height=rows*T*Z;cv.style.width=cv.width+'px';cx.imageSmoothingEnabled=false;}
 function drawItem(it,alpha){const a=ALL[it.k];if(!a)return;const r=a.r;cx.save();cx.globalAlpha=alpha==null?1:alpha;cx.translate((it.x+(it.fx?r[2]:0))*Z,(it.y+(it.fy?r[3]:0))*Z);cx.scale(it.fx?-1:1,it.fy?-1:1);cx.drawImage(a.img,r[0],r[1],r[2],r[3],0,0,r[2]*Z,r[3]*Z);cx.restore();}
 function draw(){cx.fillStyle='#08090c';cx.fillRect(0,0,cv.width,cv.height);
- if($('floor').checked&&ALL.floorM){const r=ALL.floorM.r;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cx.drawImage(imgA,r[0],r[1],32,32,x*T*Z,y*T*Z,T*Z,T*Z);}
+ if(asm){cx.drawImage(asm.cv,0,0,asm.w,asm.h,0,0,asm.w*Z,asm.h*Z);}else if($('floor').checked&&ALL.floorM){const r=ALL.floorM.r;for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)cx.drawImage(imgA,r[0],r[1],32,32,x*T*Z,y*T*Z,T*Z,T*Z);}
  list.forEach((it,i)=>{drawItem(it);});
  if(hover&&brush&&tool==='place'){const it=place(hover.px,hover.py);drawItem(it,0.55);}
  if(drag&&drag.rect){cx.strokeStyle='#ffb040';cx.lineWidth=2;const [a,b]=[drag.rect.a,drag.rect.b];cx.strokeRect(Math.min(a.tx,b.tx)*T*Z,Math.min(a.ty,b.ty)*T*Z,(Math.abs(a.tx-b.tx)+1)*T*Z,(Math.abs(a.ty-b.ty)+1)*T*Z);}

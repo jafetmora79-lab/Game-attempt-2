@@ -21,7 +21,7 @@
     defs.forEach(d => {
       if (!(d.stageNo >= 1 && d.stageNo <= 5) || !d.sheets || !d.sheets.idle || !d.anims.walk) return;
       const [cw, ch] = d.cell, ay = d.anchor[1], N = d.anims.walk.frames, M = d.anims.idle.frames, idle = d.sheets.idle, c = document.createElement('canvas'); c.width = cw * N; c.height = ch;
-      const g = c.getContext('2d'), bob = Math.max(1, Math.round(ay * 0.03)), lean = Math.max(2, ay * 0.045);
+      const g = c.getContext('2d'), bob = Math.max(2, Math.round(ay * 0.075)), lean = Math.max(4, ay * 0.1);
       for (let i = 0; i < N; i++) {
         const ph = Math.PI * 2 * i / N, k = Math.floor(i * M / N) % M, dy = -Math.round(bob * Math.abs(Math.sin(ph))), L = lean * Math.sin(ph);
         for (let y = 0; y < ch; y++) { const dx = Math.round(L * Math.max(0, Math.min(1, (ay - y) / ay))); g.drawImage(idle, k * cw, y, cw, 1, i * cw + dx, y + dy, cw, 1); }

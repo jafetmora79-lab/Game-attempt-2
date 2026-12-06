@@ -17,7 +17,7 @@ BTK.creatures.bastion = {
   col: { push: { stand: { x: -44, w: 92, h: 70 }, crouch: { x: -46, w: 96, h: 56 } },
          hurt: { stand: [{ x: -84, y: -112, w: 150, h: 112 }, { x: 52, y: -100, w: 44, h: 100 }], crouch: [{ x: -86, y: -92, w: 168, h: 92 }] } },
   anims: {
-    idle: { frames: 8, ticks: 8, loop: true }, walk: { frames: 10, ticks: 6, loop: true }, retreat: { frames: 8, ticks: 6, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 4 },
+    idle: { frames: 8, ticks: 8, loop: true }, walk: { frames: 4, ticks: 10, loop: true }, retreat: { frames: 8, ticks: 6, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 4 },
     jump: { frames: 8, ticks: 6 }, landing: { frames: 6, ticks: 4 }, hit: { frames: 4, ticks: 3 }, heavyhit: { frames: 6, ticks: 4 }, guardbreak: { frames: 6, ticks: 7 }, intro: { frames: 10, ticks: 8 },
     victory: { frames: 8, ticks: 8, loop: true }, ko: { frames: 10, ticks: 8 },
     // PENDING SHEETS (placeholders, idle frame 0): attack, high, low, special1, special2(charge), block, lowblock, counter

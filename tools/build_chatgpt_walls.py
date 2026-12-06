@@ -3,7 +3,7 @@ The sheet is ~4.9 px per art pixel; it is reduced to 256x256 (one art pixel = on
 import numpy as np
 from PIL import Image
 S = 'assets/source/chatgpt/wallkit_v1.png'
-def sheet():
+def sheet(S=S):
     a = np.array(Image.open(S).convert('RGB')).astype(float)
     mag = (a[:, :, 0] > 190) & (a[:, :, 1] < 90) & (a[:, :, 2] > 190)
     w = (~mag).astype(float); n = a.shape[0]; f = n / 256.0
@@ -38,7 +38,9 @@ def cut():
         s = cell(sh, i, 1); items['ks%d' % i] = warm(solid(nn(s.crop((1, 1 + round(s.height * 9 / 32), s.width - 1, s.height - 1)), 32, 32)))
     for i in range(4, 8):
         s = cell(sh, i, 1); items['ksH%d' % (i - 4)] = warm(solid(nn(s.crop((1, 1 + round(s.height * 9 / 32), s.width - 1, s.height - 1)), 32, 32)))
-    for k, c in (('wCabinet', 0), ('wLamp', 1), ('wMonitor', 2), ('wGrille', 3), ('wManifold', 4), ('wCables', 5), ('wHatch', 6), ('wHole', 7)): items[k] = warm(cell(sh, c, 7))
+    for k, c in (('wLamp', 1), ('wManifold', 4), ('wHatch', 6)): items[k] = warm(cell(sh, c, 7))
+    s2 = sheet('assets/source/chatgpt/wallkit_v2.png')      # second sheet: bigger fixtures with mounting plates
+    for k, c in (('wCabinet', 0), ('wGrille', 1), ('wMonitor', 2), ('wCables', 5), ('wHole', 6), ('wHatch', 7)): items[k] = warm(cell(s2, c, 7))
     return items
 if __name__ == '__main__':
     its = cut(); W = 8 * 36; sheet_ = Image.new('RGBA', (W, 5 * 36), (60, 40, 60, 255)); x = y = 0

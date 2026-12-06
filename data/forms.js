@@ -275,7 +275,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 12,
-    "ticks": 3,
+    "ticks": 2,
     "loop": true
    },
    "attack": {

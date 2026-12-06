@@ -6,27 +6,53 @@
      text     [ {t0, t1, s, y, col, font, cps} ]  typed in, faded out at t1 (screen space, wrapped, centered)
      sfx      [ {t, n} ]  sound events fired once at scene tick t  (n is any B.sound / Audio.play name)
      top      optional fn(ctx,t,p,g) drawn above everything, screen space (reports, flashes)
-   Any key or click skips the whole thing at once. Used for the new-campaign intro; the same player can run any other cinematic definition. */
+   Any key or click skips the whole thing at once. A definition may instead set hires + draw(ctx, cine, game, scale) and audio {cue, stop} (the opening does).
+   The pictures named in `preload` are decoded before the timeline starts. */
 (function () {
   const B = window.BTK, R = B.Render, K = B.K, G = B.Game.prototype, U = B.UI, C = B.Cine = { defs: {}, imgs: {} };
   const lerp = (a, b, p) => a + (b - a) * p, rng = (a, p) => Array.isArray(a) ? lerp(a[0], a[1], p) : (a == null ? 0 : a);
   C.img = function (path) {                                 // lazy, cached: scene art is only fetched when a cinematic that needs it plays
-    let e = C.imgs[path]; if (!e) { e = C.imgs[path] = { im: null }; const im = new Image(); im.onload = () => { e.im = im; }; im.src = path + '?v=' + B.VERSION; } return e.im;
+    let e = C.imgs[path];
+    if (!e) {
+      e = C.imgs[path] = { im: null, settled: false }; const im = new Image();
+      const ok = () => { e.im = im; e.settled = true; };
+      im.onload = () => { if (im.decode) im.decode().then(ok, ok); else ok(); }; im.onerror = () => { e.settled = true; };      // shown only once fully decoded
+      im.src = path + '?v=' + B.VERSION; if (!im.decode) e.settled = true;
+    }
+    return e.im;
   };
-  C.preload = d => d.scenes.forEach(s => { (s.layers || []).forEach(l => { if (l.src) C.img(l.src); }); (s.preload || []).forEach(C.img); });
+  C.preload = d => { (d.preload || []).forEach(C.img); d.scenes.forEach(s => { (s.layers || []).forEach(l => { if (l.src) C.img(l.src); }); (s.preload || []).forEach(C.img); }); };
   C.total = d => d.scenes.reduce((a, s) => a + s.dur, 0);
   G.beginCine = function (id, onDone) {
-    const d = C.defs[id]; if (!d) { onDone && onDone(); return; } C.preload(d);
-    this.cine = { id, def: d, i: 0, t: 0, done: false, onDone, fired: {}, gt: 0, skipT: -1 }; this.state = 'cine'; this.menuSel = 0;
+    const d = C.defs[id]; if (!d) { onDone && onDone(); return; } this.endCine(); C.preload(d);
+    this.cine = { id, def: d, i: 0, t: 0, done: false, onDone, gt: 0, waited: 0, ready: false }; this.state = 'cine'; this.menuSel = 0;
   };
-  G.skipCine = function () { const c = this.cine; if (!c || c.done) return; c.done = true; this.cine = null; if (c.onDone) c.onDone(true); };
+  /** the single way out (finished, skipped or replaced): sound stopped, canvas back to the game's own size */
+  G.endCine = function () {
+    const c = this.cine; if (!c) return; c.done = true; this.cine = null;
+    if (c.def.audio) c.def.audio.stop();
+    const cv = this.canvas; if (cv && (cv.width !== K.W || cv.height !== K.H)) { cv.width = K.W; cv.height = K.H; if (this.ctx) this.ctx.imageSmoothingEnabled = false; }
+  };
+  G.skipCine = function () { const c = this.cine; if (!c || c.done) return; this.endCine(); if (c.onDone) c.onDone(true); };
   G.stepCine = function () {
-    const c = this.cine; if (!c || c.done) return; const sc = c.def.scenes[c.i]; c.gt++;
-    (sc.sfx || []).forEach((e, k) => { if (c.t === e.t) { if (e.n.indexOf('crowd:') === 0) B.Audio.crowd(e.n.slice(6)); else B.sound(e.n); } });
-    if (++c.t >= sc.dur) { c.t = 0; c.i++; if (c.i >= c.def.scenes.length) { c.done = true; this.cine = null; if (c.onDone) c.onDone(false); } }
+    const c = this.cine; if (!c || c.done) return;
+    if (!c.ready) { if ((c.def.preload || []).some(p => !C.imgs[p].settled) && ++c.waited < 600) return; c.ready = true; }      // the timeline does not start until the pictures are decoded
+    const sc = c.def.scenes[c.i]; c.gt++;
+    (sc.sfx || []).forEach(e => { if (c.t === e.t) { if (c.def.audio) c.def.audio.cue(e.n); else if (e.n.indexOf('crowd:') === 0) B.Audio.crowd(e.n.slice(6)); else B.sound(e.n); } });
+    if (++c.t >= sc.dur) { c.t = 0; c.i++; if (c.i >= c.def.scenes.length) { this.endCine(); if (c.onDone) c.onDone(false); } }
+  };
+  /** a painted cinematic draws at the window's real resolution (whole multiples of 480 x 270, so the pixel font stays exact) */
+  G.drawPainted = function (ctx, c) {
+    const cv = this.canvas, want = cv && cv.clientWidth ? cv.clientWidth * (window.devicePixelRatio || 1) / K.W : 1, k = Math.max(1, Math.min(4, Math.round(want)));
+    if (cv && cv.width !== K.W * k) { cv.width = K.W * k; cv.height = K.H * k; }
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
+    if (c.ready) c.def.draw(ctx, c, this, k); else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, K.W, K.H); }
+    if (c.gt > 40) R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP  SKIP' : 'ANY KEY  SKIP', 476, 261, 'rgba(160,140,110,0.5)', { align: 'right', shadow: false });
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
   G.drawCine = function (ctx) {
     const c = this.cine; ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, K.W, K.H); if (!c) return;
+    if (c.def.hires) return this.drawPainted(ctx, c);
     const sc = c.def.scenes[c.i], t = c.t, p = t / sc.dur, cam = sc.cam || {}, z = rng(cam.z || 1, p), cx = rng(cam.cx == null ? 240 : cam.cx, p), cy = rng(cam.cy == null ? 135 : cam.cy, p);
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, K.W, K.H); ctx.clip();
     ctx.translate(K.W / 2, K.H / 2); ctx.scale(z, z); ctx.translate(-Math.round(cx), -Math.round(cy));

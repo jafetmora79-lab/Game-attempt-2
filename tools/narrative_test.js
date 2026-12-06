@@ -8,7 +8,7 @@ B.Render = { img: {}, panel: noop, text: noop, textW: s => String(s).length * 6,
 B.Audio = { crowd: noop }; B.Input = { label: a => a.toUpperCase() };
 const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; }, removeItem: k => delete st[k] };
 require('../src/save.js'); require('../src/lab.js'); require('../src/ui.js'); require('../src/labui.js'); require('../data/messages.js'); require('../src/msgs.js'); require('../src/mailui.js'); require('../src/tutorial.js');
-B.Game = function () {}; B.Game.prototype = {}; B.UI.notify = noop; require('../src/cine.js'); require('../data/cinematics.js');
+B.Game = function () {}; B.Game.prototype = {}; B.UI.notify = noop; require('../src/cine.js'); require('../data/cinematics.js'); require('../data/cine_intro_audio.js'); require('../data/cine_intro.js');
 const L = B.Lab, T = B.Tutorial, M = B.Msgs; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 
 // --- save validity: CONTINUE only for a real campaign save
@@ -60,11 +60,15 @@ d.beaten = ['leech']; M.check(); ok(d.msgs.winDebut, 'winning the debut unlocks 
 
 // --- cinematic definition
 const def = B.Cine.defs.intro, total = B.Cine.total(def) / 60;
-ok(def.scenes.length === 8, 'intro has eight scenes'); ok(total >= 38 && total <= 48, 'intro runs ' + total.toFixed(1) + ' s (38-48 s)');
-ok(def.scenes.every(s => (s.sfx || []).every(e => e.t < s.dur) && (s.text || []).every(x => x.t0 < s.dur)), 'every sound and text event falls inside its scene');
-ok(def.scenes.every(s => (s.layers || []).every(l => !l.def || ['leech', 'stage'].includes(l.def))), 'only approved art: the Leech and the Stage I specimen');
+ok(def.scenes.length === 5, 'intro has five scenes'); ok(total >= 25 && total <= 30, 'intro runs ' + total.toFixed(1) + ' s (25-30 s)');
+ok(def.scenes.every(s => s.sfx.every(e => e.t < s.dur) && s.line[1] < s.line[2] && s.line[2] <= s.dur), 'every sound and caption falls inside its scene');
+ok(def.scenes.map(s => s.line[0]).join('|') === "I found something buried deep beneath the surface.|I brought it back to the lab. I needed to understand what it was.|It wasn't just growing. It was adapting.|I thought I could control it.|I was wrong.", 'the five approved first-person lines, in order');
+ok(def.scenes.every(s => s.line[2] - s.line[1] >= 100), 'every line stays up long enough to read');
+ok(def.preload.length === 3 && def.preload.every(p => require('fs').existsSync(__dirname + '/../' + p)), 'the three illustrations exist and are decoded before playback');
+let stops = 0; const real = def.audio.stop; def.audio.stop = () => { stops++; };
 let done = null; const gm = Object.create(B.Game.prototype); gm.state = 'x'; gm.t = 0; gm.beginCine('intro', s => { done = s; }); ok(gm.state === 'cine', 'cinematic starts'); gm.skipCine(); ok(done === true && !gm.cine, 'skip ends it immediately and reports skipped');
-gm.beginCine('intro', s => { done = s; }); for (let i = 0; i < B.Cine.total(def) + 5; i++) gm.stepCine(); ok(done === false, 'it also ends by itself');
+gm.beginCine('intro', s => { done = s; }); for (let i = 0; i < B.Cine.total(def) + 5; i++) gm.stepCine(); ok(done === false && !gm.cine && stops === 2, 'it also ends by itself, and sound is stopped on both ways out'); def.audio.stop = real;
+let calls = 0; gm.beginCine('intro', () => { calls++; }); gm.skipCine(); gm.skipCine(); for (let i = 0; i < 40; i++) gm.stepCine(); ok(calls === 1, 'the game is started exactly once');
 // --- music data
 require('../data/music.js'); const bars = t => t.layers[0].pat.length;
 ok(Object.keys(B.MUSIC).every(id => { const t = B.MUSIC[id]; return t.layers.every(l => l.pat.length === bars(t) && l.pat.every(r => r.length === 16 && /^[.\-0-9a-zA-Z]+$/.test(r))); }), 'every music layer has the same bar count and 16 steps per bar');

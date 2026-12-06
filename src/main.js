@@ -27,6 +27,7 @@
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i && !d.lazy);
       await R.loadAll(all, p => { this.progress = p; }); R.lift(all); R.procWalk(all); await R.loadFeeding(); await R.loadEnemies();
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title'; this.tsub = 'splash';
+      if (B.Cine && B.Cine.defs.intro) B.Cine.preload(B.Cine.defs.intro);      // fetched while the player is on the title screen, so NEW GAME starts at once
       if (this.opts.onReady) this.opts.onReady(this);
     }
     // ---- the story: Training -> Evolution -> first official fight -> reward
@@ -146,7 +147,7 @@
     /** one ambience scene per screen; the music/ambience duck while the game is paused */
     audioTick() {
       const st = this.state, S = { title: 'menu', lab: 'lab', extsum: 'lab', evolve: 'lab', diverge: 'lab', mutate: 'lab', card: 'lab', hunt: 'hunt', exped: 'hunt', expsum: 'lab', training: 'hunt', match: 'pit', end: 'pit', intro: 'pit', cine: 'cine', loading: 'none' };
-      const want = st === 'pause' ? (this.back === 'hunt' || this.back === 'training' || this.back === 'exped' ? 'hunt' : 'pit') : st === 'controls' ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
+      const want = st === 'cine' && this.cine && this.cine.def.ownAudio ? 'none' : st === 'pause' ? (this.back === 'hunt' || this.back === 'training' || this.back === 'exped' ? 'hunt' : 'pit') : st === 'controls' ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
       const amb = B.Arena && B.Arena.ready && B.Arena.def && B.Arena.def.amb, wantA = want === 'pit' && amb ? amb : want;      // a championship arena has its own ambience scene
       if (A.want !== wantA) A.setScene(wantA); A.duck(st === 'pause'); A.update();
       if (B.Music) { B.Music.play(this.musicFor(st)); B.Music.update(); }
@@ -336,40 +337,23 @@
       }
     }
     drawTitle(ctx) {
-      const T = this.t, W = K.W, H = K.H;
-      if (B.TitleArt) B.TitleArt.back(ctx, T); else { ctx.fillStyle = '#080406'; ctx.fillRect(0, 0, W, H); }
-      this.drawLogo(ctx, 14, T);
+      const T = this.t, W = K.W, H = K.H, TA = B.TitleArt, tag = "CHAMPIONS AREN'T BORN. THEY'RE BRED.";
+      TA.back(ctx, this); TA.logo(ctx, 12, T, TA.spotX(T));
       if (this.tsub === 'splash') {
-        if (Math.floor(T / 30) % 2 === 0) R.text(ctx, 'PRESS ANY KEY', 240, 178, '#ffe08a', { align: 'center', outline: true });
-        R.text(ctx, "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, 206, '#a8905a', { align: 'center' });
+        R.text(ctx, tag, 240, 96, '#d8b878', { align: 'center', outline: true });
+        if (Math.floor(T / 30) % 2 === 0) R.text(ctx, 'PRESS ANY KEY', 240, 168, '#ffe08a', { align: 'center', outline: true });
       } else if (this.tsub === 'credits') {
         const L = ['BRED TO KILL', '', 'PIXEL ART AND ANIMATION: PIXELLAB (AI-ASSISTED)', 'SKELETON ANIMATION, ENVIRONMENTS, CROWD: PIXELLAB', 'ENGINE: PLAIN HTML5 CANVAS, NO DEPENDENCIES', 'SOUND AND MUSIC: SYNTHESIZED IN-ENGINE, NO SAMPLES', '', 'THANK YOU FOR PLAYING'];
-        L.forEach((s, i) => R.text(ctx, s, 240, 110 + i * 12, i === 0 ? '#f5b53a' : '#d8d0c0', { align: 'center' })); R.text(ctx, 'ENTER / ESC  BACK', 240, 232, '#6a5a50', { align: 'center' });
+        L.forEach((s, i) => R.text(ctx, s, 240, 104 + i * 12, i === 0 ? '#f5b53a' : '#e8e0d0', { align: 'center', outline: true })); R.text(ctx, 'ENTER / ESC  BACK', 240, 236, '#a89478', { align: 'center', outline: true });
       } else {
-        const it = this.items(), gap = it.length > 5 ? 15 : 18, top = it.length > 5 ? 126 : 124; R.text(ctx, this.tsub === 'options' ? 'SETTINGS' : "CHAMPIONS AREN'T BORN. THEY'RE BRED.", 240, top - 18, this.tsub === 'options' ? '#f5b53a' : '#8a7a68', { align: 'center' });
-        it.forEach((s, i) => {
-          const sel = i === this.menuSel, y = top + i * gap, col = sel ? '#ffe08a' : '#9a8460'; this.hits.push({ x: 110, y: y - 5, w: 260, h: 17, i });
-          if (sel) { const w = R.textW(s) + 40, a = 0.35 + 0.1 * Math.sin(T / 9); ctx.fillStyle = 'rgba(150,24,18,' + a + ')'; ctx.fillRect(240 - w / 2, y - 4, w, 15); ctx.fillStyle = 'rgba(255,200,90,0.5)'; ctx.fillRect(240 - w / 2, y - 4, w, 1); ctx.fillRect(240 - w / 2, y + 10, w, 1); const o = Math.floor(2 + Math.sin(T / 8) * 1.5); R.text(ctx, '>', 240 - w / 2 + 8 - o, y, '#ff6a3a'); R.text(ctx, '<', 240 + w / 2 - 14 + o, y, '#ff6a3a'); }
-          R.text(ctx, s, 240, y, col, { align: 'center' });
-        });
-        R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : this.tsub === 'options' ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 236, '#a89478', { align: 'center', outline: true });
+        const it = this.items(), opt = this.tsub === 'options', w = opt ? 168 : 136, h = 17, gap = it.length > 5 ? 19 : 20, top = 110, x = 240 - w / 2;
+        R.text(ctx, opt ? 'SETTINGS' : tag, 240, top - 15, opt ? '#f5b53a' : '#d8b878', { align: 'center', outline: true });
+        it.forEach((s, i) => { const y = top + i * gap; this.hits.push({ x, y, w, h, i }); TA.button(ctx, x, y, w, h, s, i === this.menuSel, T); });
+        R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : opt ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 236, '#a89478', { align: 'center', outline: true });
       }
       R.text(ctx, 'V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
       if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
-    }
-    drawLogo(ctx, y, T) {
-      const txt = 'BRED TO KILL', w = R.textW(txt, 'font_big'), h = 19;
-      if (!this._logo) { const c = document.createElement('canvas'); c.width = w + 4; c.height = h + 4; const g = c.getContext('2d'); R.text(c.getContext('2d'), txt, 2, 2, '#f5b53a', { font: 'font_big', shadow: false }); this._logo = c; this._logoRed = null; }
-      const sc = 3, dw = (w + 4) * sc, dh = (h + 4) * sc, x = Math.round(240 - dw / 2); ctx.imageSmoothingEnabled = false;
-      const tint = (col) => { const c = document.createElement('canvas'); c.width = this._logo.width; c.height = this._logo.height; const g = c.getContext('2d'); g.drawImage(this._logo, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
-      if (!this._lk) this._lk = { dark: tint('#0a0408'), red: tint('#8a1410'), gold: this._logo, hi: tint('#ffe9a8') };
-      for (let d = 6; d >= 1; d--) ctx.drawImage(this._lk.red, x, y + d, dw, dh);
-      for (const [dx, dy] of [[-3, 0], [3, 0], [0, -3], [0, 3], [3, 3], [-3, 3]]) ctx.drawImage(this._lk.dark, x + dx, y + dy + 6, dw, dh);
-      ctx.drawImage(this._lk.gold, x, y, dw, dh);
-      const sw = ((T * 1.6) % 360) - 60; ctx.save(); ctx.beginPath(); ctx.rect(x + sw, y, 26, dh); ctx.clip(); ctx.globalAlpha = 0.55; ctx.drawImage(this._lk.hi, x, y, dw, dh); ctx.restore();
-      ctx.fillStyle = '#8a1410'; ctx.fillRect(x + 8, y + dh + 10, dw - 16, 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(x + dw / 2 - 20, y + dh + 10, 40, 2);
-      if (B.TitleArt) B.TitleArt.drips(ctx, x + 8, y + dh + 12, dw - 16, T);
     }
     drawExtSum(ctx) {
       const u = this.sum, a = Math.min(1, u.t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, 480, 270); ctx.globalAlpha = a;

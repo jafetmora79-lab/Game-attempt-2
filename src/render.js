@@ -15,6 +15,20 @@
     let done = 0;
     await Promise.all(jobs.map(async j => { const im = await load(j[1]); if (typeof j[0] === 'string') R.img[j[0]] = im; else j[0].sheets[j[2]] = im; onProgress && onProgress(++done / jobs.length); }));
   };
+  /** The painted walk sheets of the Stage I-V line redraw the limbs differently every frame (lengths change, the body looks like it climbs a wall). The walk is built here from the IDLE body instead, so every limb keeps its exact shape:
+      two footfalls per cycle lift the body a few pixels, and it leans side to side hinged on the feet (a per-row shear, whole pixels, no resampling). Runs once at load. */
+  R.procWalk = function (defs) {
+    defs.forEach(d => {
+      if (!(d.stageNo >= 1 && d.stageNo <= 5) || !d.sheets || !d.sheets.idle || !d.anims.walk) return;
+      const [cw, ch] = d.cell, ay = d.anchor[1], N = d.anims.walk.frames, M = d.anims.idle.frames, idle = d.sheets.idle, c = document.createElement('canvas'); c.width = cw * N; c.height = ch;
+      const g = c.getContext('2d'), bob = Math.max(1, Math.round(ay * 0.03)), lean = Math.max(2, ay * 0.045);
+      for (let i = 0; i < N; i++) {
+        const ph = Math.PI * 2 * i / N, k = Math.floor(i * M / N) % M, dy = -Math.round(bob * Math.abs(Math.sin(ph))), L = lean * Math.sin(ph);
+        for (let y = 0; y < ch; y++) { const dx = Math.round(L * Math.max(0, Math.min(1, (ay - y) / ay))); g.drawImage(idle, k * cw, y, cw, 1, i * cw + dx, y + dy, cw, 1); }
+      }
+      d.sheets.walk = c;
+    });
+  };
   R.lift = function (defs) {       // one-time lift of the creature sheets so thin dark tendrils read against the dark arena (pixels are not resampled)
     defs.forEach(d => { if (!d.bright) return; Object.keys(d.sheets).forEach(a => { const s = d.sheets[a], c = document.createElement('canvas'); c.width = s.width; c.height = s.height;
       const g = c.getContext('2d'); g.filter = `brightness(${d.bright}) saturate(1.12)`; g.drawImage(s, 0, 0); d.sheets[a] = c; }); });

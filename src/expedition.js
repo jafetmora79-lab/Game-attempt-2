@@ -58,24 +58,43 @@
       if (a.shape === 'L') { const k = c[rint(r, 0, 3)]; block(a, k[0], k[1] < RH / 2 ? 1 : RH - 1 - ch, cw + 1, ch + 1); }
       else if (a.shape === 'cross') { const w2 = rint(r, 4, 6), h2 = rint(r, 3, 4); block(a, 1, 1, w2, h2); block(a, RW - 1 - w2, 1, w2, h2); block(a, 1, RH - 1 - h2, w2, h2); block(a, RW - 1 - w2, RH - 1 - h2, w2, h2); }
       else if (a.shape === 'octagon') { const k = rint(r, 4, 6); for (let j = 0; j < k; j++) for (let i = 0; i < k - j; i++) { wallOff(a, 1 + i, 1 + j); wallOff(a, RW - 2 - i, 1 + j); wallOff(a, 1 + i, RH - 2 - j); wallOff(a, RW - 2 - i, RH - 2 - j); } }
-      else if (a.shape === 'pillars') { const xs = [4, 8, 11, 15], ys = [3, 8]; xs.forEach(x => ys.forEach(y => { if (r() < 0.7) block(a, x, y, 2, 2); })); }
+      else if (a.shape === 'pillars') { const xs = [3, 7, 11, 15], ys = [3, 8]; xs.forEach(x => ys.forEach(y => { if (r() < 0.7 && ![[0, 0], [1, 0], [0, 1], [1, 1]].some(([i, j]) => reserved.has(at(a.ox + x + i, a.oy + y + j)))) block(a, x, y, 2, 2); })); }   // whole pillars only, two tiles apart (a lane or the plaza never cuts one into a stub)
       else if (a.shape === 'cave') {
         for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) { const e = Math.min(x - 1, RW - 2 - x, y - 1, RH - 2 - y); if (e < 3 && r() < 0.5 - e * 0.15) wallOff(a, x, y); }
         for (let pass = 0; pass < 2; pass++) { const snap = tile.slice(); for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) { let n = 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if ((i || j) && snap[at(a.ox + x + i, a.oy + y + j)] === WALL) n++; const cc = at(a.ox + x, a.oy + y); if (reserved.has(cc)) continue; if (n >= 5) tile[cc] = WALL; else if (n <= 2) tile[cc] = FLOOR; } }
       }
+    });
+    // ---- TIDY: no hairline walls, one-tile nooks or diagonal pinch points inside a room, and no sealed pockets; door lanes and the plaza (reserved) are never touched
+    rooms.forEach(a => {
+      const inRoom = (x, y) => x >= 1 && y >= 1 && x <= RW - 2 && y <= RH - 2, T_ = (x, y) => tile[at(a.ox + x, a.oy + y)], op = (x, y) => T_(x, y) !== WALL, set = (x, y, c) => { if (inRoom(x, y) && !reserved.has(at(a.ox + x, a.oy + y))) { tile[at(a.ox + x, a.oy + y)] = c; return true; } return false; };
+      for (let pass = 0; pass < 6; pass++) { let ch = 0;
+        for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) { const c = T_(x, y);
+          if (c === WALL) { if ((op(x, y - 1) && op(x, y + 1)) || (op(x - 1, y) && op(x + 1, y))) ch += set(x, y, FLOOR) ? 1 : 0; }
+          else { const wn = [[0, -1], [0, 1], [-1, 0], [1, 0]].filter(([dx, dy]) => !op(x + dx, y + dy)).length; if (wn >= 3) ch += set(x, y, WALL) ? 1 : 0; } }
+        for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) if (op(x, y)) { if (!op(x - 1, y) && !op(x + 1, y)) ch += (set(x - 1, y, FLOOR) || set(x + 1, y, FLOOR)) ? 1 : 0; else if (!op(x, y - 1) && !op(x, y + 1)) ch += (set(x, y - 1, FLOOR) || set(x, y + 1, FLOOR)) ? 1 : 0; }   // a one-tile passage is widened
+        for (let y = 0; y < RH - 1; y++) for (let x = 0; x < RW - 1; x++) for (const [dx, dy] of [[1, 1], [1, -1]]) { const y2 = y + dy; if (y2 < 0 || y2 >= RH) continue; if (op(x, y) && op(x + dx, y2) && !op(x + dx, y) && !op(x, y2)) ch += (set(x + dx, y, FLOOR) || set(x, y2, FLOOR)) ? 1 : 0; }
+        if (!ch) break; }
+      const cx = mx, cy = my, seen = new Set([cx + ',' + cy]), st = [[cx, cy]]; while (st.length) { const [x, y] = st.pop(); for (const [dx, dy] of DIRS) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= RW || ny >= RH || !op(nx, ny) || seen.has(nx + ',' + ny)) continue; seen.add(nx + ',' + ny); st.push([nx, ny]); } }
+      for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) if (op(x, y) && !seen.has(x + ',' + y)) tile[at(a.ox + x, a.oy + y)] = WALL;
+      let bad = 0; for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) { if (op(x, y)) { if ((!op(x - 1, y) && !op(x + 1, y)) || (!op(x, y - 1) && !op(x, y + 1)) || [[0, -1], [0, 1], [-1, 0], [1, 0]].filter(([dx, dy]) => !op(x + dx, y + dy)).length >= 3) bad++; } else if ((op(x, y - 1) && op(x, y + 1)) || (op(x - 1, y) && op(x + 1, y))) bad++; }
+      if (bad) { a.shape = 'rect'; for (let y = 1; y < RH - 1; y++) for (let x = 1; x < RW - 1; x++) tile[at(a.ox + x, a.oy + y)] = FLOOR; }   // a shape that cannot be made clean falls back to a plain room
     });
     // ---- CHAMBERS: a walled room INSIDE a room (1 tile of wall, one doorway), holding better loot; fog hides it until the robot sees through the doorway
     const CH = X.chambers; rooms.forEach(a => {
       a.chambers = []; if (a.type === 'entrance' || a.type === 'extraction' || r() > CH.chance) return;
       for (let tries = 0; tries < 150; tries++) {
         const iw = rint(r, CH.w[0], CH.w[1]), ih = rint(r, CH.h[0], CH.h[1]), tw = iw + 2, th = ih + 2, x0 = rint(r, 3, RW - 3 - tw), y0 = rint(r, 3, RH - 3 - th); let ok = true;
-        for (let y = y0 - 1; y <= y0 + th && ok; y++) for (let x = x0 - 1; x <= x0 + tw && ok; x++) { const c = at(a.ox + x, a.oy + y), inner = x >= x0 && y >= y0 && x < x0 + tw && y < y0 + th; if (tile[c] !== FLOOR || (inner && hard.has(c))) ok = false; }   // the chamber itself avoids the door lanes (it may use the corners of the central plaza); the 1-tile margin around it only has to be open floor
+        for (let y = y0 - 1; y <= y0 + th && ok; y++) for (let x = x0 - 1; x <= x0 + tw && ok; x++) { const c = at(a.ox + x, a.oy + y), inner = x >= x0 && y >= y0 && x < x0 + tw && y < y0 + th; if (tile[c] !== FLOOR || (inner ? reserved.has(c) : hard.has(c))) ok = false; }   // the chamber (walls included) stays off every door lane and the central plaza, so a doorway never ends in a chamber wall; the 1-tile margin around it is open floor off the lanes
         if (!ok) continue;
+        const rsv0 = new Set(reserved);
         const side = rint(r, 0, 3), dw = (side % 2 === 0 ? iw : ih) >= 5 ? 3 : 2, door = [];
         for (let y = y0; y < y0 + th; y++) for (let x = x0; x < x0 + tw; x++) { if (x > x0 && x < x0 + tw - 1 && y > y0 && y < y0 + th - 1) continue; tile[at(a.ox + x, a.oy + y)] = WALL; }
         const span = side % 2 === 0 ? iw : ih, s0 = rint(r, 0, span - dw);
         for (let k = 0; k < dw; k++) { let x, y; if (side === 0) { x = x0 + 1 + s0 + k; y = y0; } else if (side === 2) { x = x0 + 1 + s0 + k; y = y0 + th - 1; } else if (side === 3) { x = x0; y = y0 + 1 + s0 + k; } else { x = x0 + tw - 1; y = y0 + 1 + s0 + k; } tile[at(a.ox + x, a.oy + y)] = FLOOR; door.push([x, y]); const ox = side === 3 ? -1 : side === 1 ? 1 : 0, oy = side === 0 ? -1 : side === 2 ? 1 : 0; for (let d = 1; d <= 2; d++) reserved.add(at(a.ox + x + ox * d, a.oy + y + oy * d)); reserved.add(at(a.ox + x, a.oy + y)); }
         const cells = []; for (let y = y0 + 1; y < y0 + th - 1; y++) for (let x = x0 + 1; x < x0 + tw - 1; x++) { reserved.add(at(a.ox + x, a.oy + y)); cells.push([a.ox + x, a.oy + y]); }
+        { const bx0 = a.ox + x0 - 3, by0 = a.oy + y0 - 3, bx1 = a.ox + x0 + tw + 2, by1 = a.oy + y0 + th + 2, o_ = (x, y) => tile[at(x, y)] !== WALL, inCh = (x, y) => x >= a.ox + x0 && y >= a.oy + y0 && x < a.ox + x0 + tw && y < a.oy + y0 + th; let dirty = false;   // the chamber must not leave a one-tile passage, nook or pinch between itself and the room walls
+          for (let y = by0; y <= by1 && !dirty; y++) for (let x = bx0; x <= bx1 && !dirty; x++) { if (x < 1 || y < 1 || x >= cols - 1 || y >= rows - 1 || !o_(x, y)) continue; if ((!o_(x - 1, y) && !o_(x + 1, y)) || (!o_(x, y - 1) && !o_(x, y + 1)) || [[0, -1], [0, 1], [-1, 0], [1, 0]].filter(([dx, dy]) => !o_(x + dx, y + dy)).length >= 3 || [[1, 1], [1, -1]].some(([dx, dy]) => o_(x + dx, y + dy) && !o_(x + dx, y) && !o_(x, y + dy))) dirty = true; }
+          if (dirty) { for (let y = y0; y < y0 + th; y++) for (let x = x0; x < x0 + tw; x++) tile[at(a.ox + x, a.oy + y)] = FLOOR; reserved.forEach(c => { if (!rsv0.has(c)) reserved.delete(c); }); continue; } }
         a.chambers.push({ x: a.ox + x0, y: a.oy + y0, w: tw, h: th, cells, door: door.map(d => [a.ox + d[0], a.oy + d[1]]) }); break;
       }
     });
@@ -92,7 +111,14 @@
     // flood fills over the tile grid (a 10 px robot fits through any one-tile gap, so tile connectivity is robot connectivity)
     const fill = (sx, sy, safe) => { const seen = new Uint8Array(cols * rows), st = [at(sx, sy)]; seen[st[0]] = 1; while (st.length) { const p = st.pop(), x = p % cols, y = (p / cols) | 0; DIRS.forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return; const c = nx + ny * cols, v = tile[c]; if (seen[c] || v === WALL || v === BLOCK || (safe && v === TOXIC)) return; seen[c] = 1; st.push(c); }); } return seen; };
     const e0 = rooms[0], ex = rooms[exId], sx = e0.ox + mx, sy = e0.oy + my, padX = ex.ox + mx, padY = ex.oy + my;
-    const reach = fill(sx, sy, false), safe = fill(sx, sy, true);
+    let reach = fill(sx, sy, false);
+    for (let pass = 0; pass < 4; pass++) {      // ground sealed off by props: the crates around the pocket are cleared (whole prop at a time) and the fill repeated
+      const bad = []; for (let c = 0; c < tile.length; c++) if (tile[c] !== WALL && tile[c] !== BLOCK && !reach[c]) bad.push(c); if (!bad.length) break;
+      const clear = new Set(), st = []; bad.forEach(c => DIRS.forEach(([dx, dy]) => { const n = c + dy * cols + dx; if (tile[n] === BLOCK && !clear.has(n)) { clear.add(n); st.push(n); } }));
+      while (st.length) { const p = st.pop(); DIRS.forEach(([dx, dy]) => { const n = p + dy * cols + dx; if (tile[n] === BLOCK && !clear.has(n)) { clear.add(n); st.push(n); } }); }
+      clear.forEach(c => { tile[c] = FLOOR; }); reach = fill(sx, sy, false); }
+    const safe = fill(sx, sy, true);
+    for (let c = 0; c < tile.length; c++) if (tile[c] !== WALL && tile[c] !== BLOCK && !reach[c]) return null;   // ground still sealed off (e.g. by rock): the territory is thrown away and the next derived seed is tried
     if (!safe[at(padX, padY)]) return null; if (rooms.some(a => !reach[at(a.ox + mx, a.oy + my)])) return null;
     if (rooms.some(a => a.chambers.some(c => c.cells.some(([x, y]) => !safe[at(x, y)])))) return null;
     // contents

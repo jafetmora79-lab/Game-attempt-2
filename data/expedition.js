@@ -16,7 +16,7 @@ BTK.EXPEDITION = {
   doorWidth: 3,                           // tiles
   // room shapes (weights) and rooms inside rooms; fog of war radius
   shapes: { rect: 0.18, L: 0.2, cross: 0.12, octagon: 0.16, pillars: 0.14, cave: 0.2 },
-  chambers: { chance: 0.7, w: [3, 5], h: [2, 3], nodes: [1, 2], guard: 0.4 },
+  chambers: { chance: 0.9, w: [3, 5], h: [2, 3], nodes: [1, 2], guard: 0.4 },
   vision: { radius: 5 },
   // the robot (a vulnerable collector, not a fighter)
   robot: {

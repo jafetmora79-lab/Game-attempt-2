@@ -143,7 +143,7 @@ const predRun = seed => { const run = new E({ seed }); const p = run.enemies.fin
   // wandering stays near home
   const w = new E({ seed: run.seed }); const c = w.enemies.find(e => e.kind === 'scavenger'); w.robot.x = 1; w.robot.y = 1; w.robot.battery = 1e6; let far = 0; for (let i = 0; i < 3000; i++) { w.step({}); far = Math.max(far, Math.hypot(c.x - c.hx, c.y - c.hy)); } ok(far < 90, 'a scavenger wanders only around its home (max ' + far.toFixed(0) + ' px)');
   // stunned: harvestable for biomass, exactly once
-  const h = new E({ seed: run.seed }), sv = h.enemies.find(e => e.kind === 'scavenger'); h.robot.x = sv.x + 14; h.robot.y = sv.y; if (h.solidBox(h.robot.x, h.robot.y, 5)) h.robot.x = sv.x - 14; h.robot.battery = 1e6; h.robot.hull = 1e6; h.step({ pulse: true });
+  const h = new E({ seed: run.seed }); h.nodes.forEach(n => { n.depleted = true; }); const sv = h.enemies.find(e => e.kind === 'scavenger'); h.robot.x = sv.x + 14; h.robot.y = sv.y; if (h.solidBox(h.robot.x, h.robot.y, 5)) h.robot.x = sv.x - 14; h.robot.battery = 1e6; h.robot.hull = 1e6; h.step({ pulse: true });
   for (let i = 0; i < 4; i++) { sv.stun = 200; h.robot.x = sv.x + (i % 2 ? 6 : -6); h.step({}); } sv.stun = 500; sv.kx = sv.ky = 0; let tries = 0; while (!sv.dead && tries++ < 200) { sv.stun = 500; h.robot.x = sv.x; h.robot.y = sv.y; h.step({ harvest: true }); }
   ok(sv.dead && h.cargo.biomass === X.scavenger.biomass, 'a stunned scavenger can be harvested for biomass (' + h.cargo.biomass + ')'); const bc = h.cargo.biomass; for (let i = 0; i < 200; i++) h.step({ harvest: true }); ok(h.cargo.biomass === bc, 'and only once');
 }

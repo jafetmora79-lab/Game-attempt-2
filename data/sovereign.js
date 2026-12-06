@@ -7,7 +7,7 @@
 window.BTK = window.BTK || {};
 BTK.creatures.sovereign = {
   name: 'THE SOVEREIGN', short: 'SOVEREIGN', dir: 'assets/sprites/sovereign/', nativeFacing: 1, cell: [170, 150], anchor: [85, 142], lazy: true, pending: true,
-  pendingAnims: ['attack', 'high', 'low', 'special1', 'special2', 'block', 'lowblock', 'impale', 'leap', 'phantom', 'counter'],
+  pendingAnims: ['high', 'low', 'special1', 'special2', 'block', 'lowblock', 'leap', 'phantom', 'counter'],
   portrait: 'assets/ui/portrait_sovereign.png', shadow: 50, bright: 1.1, arena: 'ascension',
   ai: { aggression: 0.15, block: 0.3, think: 3 },
   // DESIGN targets: vitality very high, strength very high, armor high, agility very high, endurance very high, metabolism high
@@ -15,13 +15,13 @@ BTK.creatures.sovereign = {
   col: { push: { stand: { x: -22, w: 48, h: 96 }, crouch: { x: -26, w: 56, h: 66 } },
          hurt: { stand: [{ x: -26, y: -124, w: 54, h: 124 }, { x: 20, y: -80, w: 52, h: 60 }], crouch: [{ x: -34, y: -96, w: 76, h: 96 }] } },
   anims: {
-    idle: { frames: 10, ticks: 7, loop: true }, walk: { frames: 10, ticks: 3, loop: true }, retreat: { frames: 8, ticks: 3, loop: true }, run: { frames: 8, ticks: 3, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 3 },
+    idle: { frames: 6, ticks: 12, loop: true }, walk: { frames: 12, ticks: 3, loop: true }, retreat: { frames: 12, ticks: 3, loop: true }, run: { frames: 8, ticks: 3, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 3 },
     jump: { frames: 10, ticks: 5 }, landing: { frames: 6, ticks: 3 }, hit: { frames: 4, ticks: 3 }, heavyhit: { frames: 6, ticks: 4 }, guardbreak: { frames: 6, ticks: 7 }, phase: { frames: 10, ticks: 7 },
     intro: { frames: 12, ticks: 9 }, victory: { frames: 10, ticks: 8, loop: true }, ko: { frames: 14, ticks: 8 },
-    attack: { frames: 6 }, high: { frames: 10 }, low: { frames: 8 }, special1: { frames: 16 }, special2: { frames: 10 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, impale: { frames: 10 }, leap: { frames: 10 }, phantom: { frames: 8 }, counter: { frames: 8 } },
+    attack: { frames: 6 }, high: { frames: 10 }, low: { frames: 8 }, special1: { frames: 16 }, special2: { frames: 10 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, impale: { frames: 6 }, leap: { frames: 10 }, phantom: { frames: 8 }, counter: { frames: 8 } },
   moves: {
     // DESIGN: PRECISION STRIKE - fast, controlled claw strike
-    attack: { anim: 'attack', name: 'PRECISION STRIKE', level: 'mid', seq: [0,1,2,3,4,5], ticks: [5,3,2,3,5,8], active: [2,2], vx: [0,0,1.2,0.6,0,0], box: { x: 30, y: -100, w: 64, h: 54 }, dmg: 8, hitstun: 15, blockstun: 9, kb: 2.2, hitstop: 5, stamina: 8, bio: 5, sfx: 'whip' },
+    attack: { anim: 'attack', name: 'PRECISION STRIKE', level: 'mid', seq: [0,1,2,3,4,5], ticks: [6,5,4,3,5,8], active: [3,3], vx: [0,0,1.2,0.6,0,0], box: { x: 30, y: -100, w: 64, h: 54 }, dmg: 8, hitstun: 15, blockstun: 9, kb: 2.2, hitstop: 5, stamina: 8, bio: 5, sfx: 'whip' },
     // DESIGN: DOUBLE EXECUTION - two alternating precision strikes with a visible reset between them
     high: { anim: 'high', name: 'DOUBLE EXECUTION', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9], ticks: [6,4,3,3,8,6,3,3,6,10], active: [2,2], active2: [6,6], vx: [0,0,1,0.5,0,0,0.9,0.5,0,0], box: { x: 30, y: -100, w: 64, h: 54 }, dmg: 7, hitstun: 14, blockstun: 9, kb: 2.2, hitstop: 5, stamina: 12, bio: 5, sfx: 'whip' },
     // DESIGN: LOW TENDRIL SWEEP - a rear tendril sweeps the floor

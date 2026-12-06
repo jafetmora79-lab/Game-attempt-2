@@ -92,6 +92,8 @@ ANIMS = {'idle': (10, idle), 'walk': (10, walk), 'retreat': (8, retreat), 'run':
          'guardbreak': (6, guardbreak), 'phase': (10, phase), 'intro': (12, intro), 'victory': (10, victory), 'ko': (14, ko),
          'attack': (6, placeholder(6)), 'high': (10, placeholder(10)), 'low': (8, placeholder(8)), 'special1': (16, placeholder(16)), 'special2': (10, placeholder(10)), 'block': (6, placeholder(6)), 'lowblock': (6, placeholder(6)),
          'impale': (10, placeholder(10)), 'leap': (10, placeholder(10)), 'phantom': (8, placeholder(8)), 'counter': (8, placeholder(8))}
+IMPORTED = ('idle', 'walk', 'retreat', 'attack', 'impale')   # supplied as concept sheets, see sovereign_import.py (the rig must not overwrite them)
+ANIMS = {k: v for k, v in ANIMS.items() if k not in IMPORTED}
 if __name__ == '__main__':
     for n in ANIMS:
         p = f'assets/sprites/{DIR}/{n}.png'

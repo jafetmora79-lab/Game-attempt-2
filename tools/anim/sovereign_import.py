@@ -1,0 +1,39 @@
+"""Import the user's Sovereign concept sheets: idle (6), attack (6), tentacle attack -> special1 (6), move forward -> walk (12) and retreat (the walk reversed).
+Per-sheet scale is set so frame 0 matches the rig idle's ink height; feet-centred at the anchor x, bottom on the ground line (142). Cell 170x150."""
+import numpy as np, sys
+from PIL import Image
+from scipy import ndimage as ndi
+CW, CH, CX, BASE, TARGET_H = 170, 150, 85, 142, 125
+def cells(path, cols):
+    a = np.array(Image.open(path).convert('RGBA')); m = a[:, :, 3] > 24
+    if m.mean() > 0.9: m = a[:, :, :3].min(2) < 236
+    H, W = m.shape; p = m.sum(1); lo, hi = H // 2 - H // 8, H // 2 + H // 8; ys_ = int(np.argmin(p[lo:hi]) + lo); out = []
+    d = W // cols // 6
+    for y0, y1 in [(0, ys_), (ys_, H)]:
+        pc = m[y0:y1].sum(0); cu = [0] + [int(np.argmin(pc[k * W // cols - d:k * W // cols + d]) + k * W // cols - d) for k in range(1, cols)] + [W]
+        for c in range(cols):
+            mm = m[y0:y1, cu[c]:cu[c + 1]]
+            lab, n = ndi.label(ndi.binary_dilation(mm, iterations=2)); sz = ndi.sum(mm, lab, range(1, n + 1)); keep = [i + 1 for i, s in enumerate(sz) if s > 0.004 * sz.max()]
+            mm = mm & np.isin(lab, keep); ys, xs = np.where(mm); sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
+            out.append((a[y0:y1, cu[c]:cu[c + 1]][sl], mm[sl]))
+    return out
+def build(path, cols, order, name):
+    cs = cells(path, cols); sc = TARGET_H / cs[0][0].shape[0]; sheet = Image.new('RGBA', (CW * len(order), CH), (0, 0, 0, 0)); widest = 0
+    for i, k in enumerate(order):
+        f, mm = cs[k]; img = Image.fromarray(np.dstack([f[:, :, :3], np.where(mm, 255, 0).astype(np.uint8)]))
+        w, h = max(1, round(img.width * sc)), max(1, round(img.height * sc)); img = img.resize((w, h), Image.BOX)
+        ar = np.array(img); ar[:, :, 3] = np.where(ar[:, :, 3] > 110, 255, 0); img = Image.fromarray(ar)
+        bot = ar[max(0, h - 14):, :, 3] > 0; fx = np.where(bot.any(0))[0]; feet = float(np.median(fx)) if len(fx) else w / 2
+        x = int(round(CX - feet)); widest = max(widest, w)
+        if x < 0 or x + w > CW: x = max(0, min(CW - w, x)); print('  clamp', name, i, 'w', w)
+        sheet.alpha_composite(img, (i * CW + x, max(0, BASE - h)))
+    q = sheet.convert('RGB').quantize(48, dither=Image.NONE).convert('RGB'); ar = np.dstack([np.array(q), np.array(sheet)[:, :, 3]])
+    Image.fromarray(ar).save(f'assets/sprites/sovereign/{name}.png'); bg = Image.new('RGBA', sheet.size, (40, 40, 50, 255)); bg.alpha_composite(Image.fromarray(ar)); bg.save(f'docs/sovereign_{name}.png')
+    print(name, len(order), 'frames, scale %.3f, widest %d' % (sc, widest))
+if __name__ == '__main__':
+    S = 'assets/source/sovereign_'
+    build(S + 'idle_concept.webp', 3, list(range(6)), 'idle')
+    build(S + 'attack_concept.webp', 3, list(range(6)), 'attack')
+    build(S + 'tentacle_concept.webp', 3, list(range(6)), 'impale')
+    build(S + 'walk_concept.webp', 6, list(range(12)), 'walk')
+    build(S + 'walk_concept.webp', 6, list(range(11, -1, -1)), 'retreat')

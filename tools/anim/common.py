@@ -53,7 +53,7 @@ def export(tag, dirname, cell, anchor, rig, anims, base_painted_keep=True):
     """anims: {name: (n_frames, pose_fn)}; writes assets/sprites/<dirname>/<name>.png, keeps the painted sheet in assets/source/, writes the joint metadata and the rig layers."""
     W, H = cell; meta = {'cell': list(cell), 'anchor': list(anchor), 'anims': {}}
     for name, (n, fn) in anims.items():
-        frames = [drop_specks(fill_cracks(clean(rig.render(fn(f)), W, H), 3)) for f in range(n)]; joints = [rig.joints(fn(f)) for f in range(n)]
+        frames = [(clean(rig.render(fn(f)), W, H) if os.environ.get('RAW') else drop_specks(fill_cracks(clean(rig.render(fn(f)), W, H), 3))) for f in range(n)]; joints = [rig.joints(fn(f)) for f in range(n)]
         sheet = Image.new('RGBA', (W * n, H), (0, 0, 0, 0))
         for i, fr in enumerate(frames): sheet.paste(fr, (i * W, 0))
         keep = f'assets/source/{tag}_{name}_painted.png'

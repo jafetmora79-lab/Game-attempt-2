@@ -44,3 +44,6 @@ Engine states that do not exist yet (light/heavy hit, stagger, landing recovery,
 
 ## Crack repair (automatic, in `common.export`)
 `fill_cracks` repaints hairline gaps (transparent pixel with ink on both sides within 3 px) from the neighbouring colours, and `drop_specks` deletes detached fragments under 36 px. Wider gaps are real negative space and are never touched. Anything still wrong after that gets hand-polished in LibreSprite.
+
+## LibreSprite polish pass (the approved final step)
+After exporting sheets run `python tools/anim/polish.py <sheet.png> ...` (list: `assets/sprites/<dir>/<anim>.png`). It drives LibreSprite in batch (`libresprite -b --script`, script `tools/anim/libre_repair.js`: `app.open`, `sprite.layer(0).cel(0).image.getPixel/putPixel`, `sprite.saveAs`) to repaint hairline cracks and delete stray specks, about 8 s per sheet. Batch scripts get no arguments, so polish.py prepends the file path. Set `RAW=1` when exporting to skip the Python-side repair and let LibreSprite do all of it.

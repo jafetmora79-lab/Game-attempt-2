@@ -4,7 +4,7 @@ import numpy as np, sys
 from PIL import Image
 from scipy import ndimage as ndi
 CW, CH, CX, BASE, TARGET_H = 170, 150, 85, 142, 125
-def cells(path, cols):
+def cells(path, cols, strict=False):
     a = np.array(Image.open(path).convert('RGBA')); m = a[:, :, 3] > 24
     if m.mean() > 0.9: m = a[:, :, :3].min(2) < 236
     H, W = m.shape; p = m.sum(1); lo, hi = H // 2 - H // 8, H // 2 + H // 8; ys_ = int(np.argmin(p[lo:hi]) + lo); out = []
@@ -13,12 +13,12 @@ def cells(path, cols):
         pc = m[y0:y1].sum(0); cu = [0] + [int(np.argmin(pc[k * W // cols - d:k * W // cols + d]) + k * W // cols - d) for k in range(1, cols)] + [W]
         for c in range(cols):
             mm = m[y0:y1, cu[c]:cu[c + 1]]
-            lab, n = ndi.label(ndi.binary_dilation(mm, iterations=2)); sz = ndi.sum(mm, lab, range(1, n + 1)); keep = [i + 1 for i, s in enumerate(sz) if s > 0.004 * sz.max()]
+            lab, n = ndi.label(ndi.binary_dilation(mm, iterations=2)); sz = ndi.sum(mm, lab, range(1, n + 1)); keep = [1 + int(np.argmax(sz))] if strict else [i + 1 for i, s in enumerate(sz) if s > 0.004 * sz.max()]   # strict: only the body (drops slivers of the neighbouring frame)
             mm = mm & np.isin(lab, keep); ys, xs = np.where(mm); sl = (slice(ys.min(), ys.max() + 1), slice(xs.min(), xs.max() + 1))
             out.append((a[y0:y1, cu[c]:cu[c + 1]][sl], mm[sl]))
     return out
-def build(path, cols, order, name):
-    cs = cells(path, cols); sc = TARGET_H / cs[0][0].shape[0]; sheet = Image.new('RGBA', (CW * len(order), CH), (0, 0, 0, 0)); widest = 0
+def build(path, cols, order, name, strict=False):
+    cs = cells(path, cols, strict); sc = TARGET_H / cs[0][0].shape[0]; sheet = Image.new('RGBA', (CW * len(order), CH), (0, 0, 0, 0)); widest = 0
     for i, k in enumerate(order):
         f, mm = cs[k]; img = Image.fromarray(np.dstack([f[:, :, :3], np.where(mm, 255, 0).astype(np.uint8)]))
         w, h = max(1, round(img.width * sc)), max(1, round(img.height * sc)); img = img.resize((w, h), Image.BOX)
@@ -32,8 +32,8 @@ def build(path, cols, order, name):
     print(name, len(order), 'frames, scale %.3f, widest %d' % (sc, widest))
 if __name__ == '__main__':
     S = 'assets/source/sovereign_'
-    build(S + 'idle_concept.webp', 3, list(range(6)), 'idle')
+    build(S + 'idle_concept.webp', 3, list(range(6)), 'idle', True)
     build(S + 'attack_concept.webp', 3, list(range(6)), 'attack')
     build(S + 'tentacle_concept.webp', 3, list(range(6)), 'impale')
-    build(S + 'walk_concept.webp', 6, list(range(12)), 'walk')
-    build(S + 'walk_concept.webp', 6, list(range(11, -1, -1)), 'retreat')
+    build(S + 'walk_concept.webp', 6, list(range(12)), 'walk', True)
+    build(S + 'walk_concept.webp', 6, list(range(11, -1, -1)), 'retreat', True)

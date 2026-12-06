@@ -85,8 +85,23 @@
     }
     return { P, anim, fi };
   }
+  /** Stage I tank: the painted art contains an inner frame with a shelf (a "chamber inside the chamber"). This smooth cylinder-shaded liquid is laid over it, fading into the painted glass at every edge so no rectangle shows. Built once. */
+  let LIQ = null;
+  function liquid(ctx) {
+    const r = tankRect, w = r.w - 4, h = r.h + 2;
+    if (!LIQ) {
+      LIQ = document.createElement('canvas'); LIQ.width = w; LIQ.height = h; const c = LIQ.getContext('2d');
+      let g = c.createLinearGradient(0, 0, w, 0); [[0, '66,104,46'], [0.16, '54,90,41'], [0.5, '40,70,36'], [0.84, '50,84,40'], [1, '72,106,50']].forEach(([o, col]) => g.addColorStop(o, `rgb(${col})`)); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(120,170,80,0.22)'); g.addColorStop(0.3, 'rgba(0,0,0,0)'); g.addColorStop(0.8, 'rgba(0,0,0,0.12)'); g.addColorStop(1, 'rgba(0,0,0,0.22)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      c.globalCompositeOperation = 'destination-in';
+      g = c.createLinearGradient(0, 0, w, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(10 / w, 'rgba(0,0,0,1)'); g.addColorStop(1 - 10 / w, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+      g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(8 / h, 'rgba(0,0,0,1)'); g.addColorStop(1 - 6 / h, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    }
+    ctx.drawImage(LIQ, r.x + 2, r.y - 6);
+  }
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
+    if (SCN === 1) liquid(ctx);
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
     tankGlow(ctx, 0.3 + 0.05 * Math.min(2, glowK), '4,40,24', 1.25);
     ctx.save(); ctx.translate(TCX, r.y + r.h - 3); ctx.scale(1, 0.06); { const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, (r.w - 40) / 2); sg.addColorStop(0, 'rgba(8,4,6,0.5)'); sg.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = sg; ctx.fillRect(-r.w / 2, -r.w / 2, r.w, r.w); } ctx.restore();

@@ -86,6 +86,15 @@ FIT = {'pBarrel': 0.65, 'nScrapS': 0.5, 'nScrapS2': 0.5, 'biomassS': 0.75, 'nGen
 for sh, m in (('props_d1.png', {'pCrateL': (0, 0), 'pBarrel': (0, 1), 'pWorkL': (1, 1)}), ('props_d2.png', {'pTankL': (0, 0), 'pTankLDmg': (1, 0), 'nGenS': (0, 1), 'biomassS': (1, 1)}), ('props_d3.png', {'nScrapS': (0, 0), 'pCrateS': (1, 0), 'pCase': (0, 1), 'nScrapS2': (1, 1)})):
     d = L(sh)
     for k, (c, r) in m.items(): items[k] = trim(half(cell(d, c, r, 128))) if k not in FIT else trim(scale(trim(half(cell(d, c, r, 128))), FIT[k]))
+# ---------------------------------------------------------------- ChatGPT wall kit (faces, slabs, fixtures): replaces the PixelLab wall swatches and wall props so the wall system is one hand-drawn style
+import sys; sys.path.insert(0, 'tools')
+from build_chatgpt_walls import cut
+cg = cut()
+for i in range(4): items['kf%d' % i] = cg['kf%d' % i]; items['texT%d' % i] = cg['ks%d' % i]; items['kH%d' % i] = cg['ksH%d' % i]
+for i in range(4): items.pop('texF%d' % i, None)
+def fith(im, h):
+    return scale(im, h / im.height) if im.height > h else im
+for k in ('wCabinet', 'wLamp', 'wMonitor', 'wGrille', 'wManifold', 'wCables', 'wHatch', 'wHole'): items[k] = fith(cg[k], 20)
 # ---------------------------------------------------------------- pack
 order = list(items); x = y = rowh = 0; W = 512; rects = {}
 for k in order:

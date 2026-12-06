@@ -48,7 +48,7 @@
       for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) if (rim[y * cols + x] && !seen[y * cols + x]) chains.push(walk(x, y));
       const dirOf = (a, b) => b[0] > a[0] ? PE : b[0] < a[0] ? PW : b[1] > a[1] ? PS : PN;
       chains.forEach(ch => {
-        if (ch.length < 6) return; const cov = new Uint8Array(ch.length), h0 = (k, n) => hash(ch[0][0] * 7 + k, ch[0][1] + n, seed + 50);
+        if (!B.EXPEDITION_PIPES || ch.length < 6) return; const cov = new Uint8Array(ch.length), h0 = (k, n) => hash(ch[0][0] * 7 + k, ch[0][1] + n, seed + 50);
         // runs that wrap a corner (the pipe turns with the wall: an elbow), plus a few straight runs
         for (let i = 1; i < ch.length - 1; i++) { const d1 = dirOf(ch[i - 1], ch[i]), d2 = dirOf(ch[i], ch[i + 1]); if (d1 !== d2 && hash(ch[i][0], ch[i][1], seed + 54) < 0.45) { const a = 3 + Math.floor(hash(ch[i][1], ch[i][0], seed + 55) * 6), b = 3 + Math.floor(hash(ch[i][0], ch[i][1], seed + 56) * 6); for (let j = Math.max(0, i - a); j <= Math.min(ch.length - 1, i + b); j++) cov[j] = 1; } }
         for (let i = 0; i + 6 < ch.length; i += 9) if (hash(ch[i][0], ch[i][1], seed + 57) < 0.16) { const l = 5 + Math.floor(hash(ch[i][1], ch[i][0], seed + 58) * 8); for (let j = i; j < Math.min(ch.length, i + l); j++) cov[j] = 1; }
@@ -94,13 +94,8 @@
           { const pi = pipeAt[ty * cols + tx]; if (pi >= 0) { const q = pipePix(pipes[pi], u, v, X0, Y0, false); if (q) { r = q[0]; g = q[1]; b = q[2]; } } }
           put(X0, Y0, r, g, b, 1);
         } else {   // ---- vertical face: lip, recessed panel with module seams, skirting, continuous pipe run
-          let c = tex('texF' + swF, X0, Y0 - 2), f = 1, r, g, b;
-          const lipTop = !nS;                          // nothing behind it: the cap lip is the whole top of the wall
-          if (v < 7) { const lc = tex('texT' + swT, X0, Y0); const k = v < 2 ? 1.28 : v < 5 ? 1.12 : v === 5 ? 0.55 : 0.8; r = lc[0] * k; g = lc[1] * k; b = lc[2] * k; if (v === 0 && !lipTop) { r = lc[0] * 0.8; g = lc[1] * 0.8; b = lc[2] * 0.8; } }
-          else { f = 1 - (v - 7) * 0.006; if (v >= 28) f = v === 28 ? 1.15 : 0.55; r = c[0] * f; g = c[1] * f; b = c[2] * f; }
-          const mx = X0 % 64;
-          if (v >= 7 && v < 28) { if (mx === 0) { r *= 0.5; g *= 0.5; b *= 0.5; } else if (mx === 1) { r = r * 1.18; g = g * 1.18; b = b * 1.18; } }
-          if (v >= 7 && v < 28 && (mx === 5 || mx === 6 || mx === 58 || mx === 59) && (v === 11 || v === 12 || v === 22 || v === 23)) { r = 150; g = 118; b = 86; if (mx > 40 ? mx === 59 : mx === 6) { r *= 0.7; g *= 0.7; b *= 0.7; } }       // rivets
+          // the ChatGPT wall kit supplies the face (cap lip, recessed panel, skirting, base outline); variants are picked per module so neighbours join with panel seams
+          const fvr = Math.floor(hash(tx >> 1, ty, seed + 1) * 100), kv = fvr < 66 ? 0 : fvr < 78 ? 1 : fvr < 86 ? 2 : 3, kr = R['kf' + kv], ki = ((kr[1] + v) * A.width + kr[0] + u) * 4; let r = A.data[ki], g = A.data[ki + 1], b = A.data[ki + 2];
           // doorway pillars: a lighter structural jamb where the wall ends beside an opening
           const pilL = !faceT(tx - 1, ty), pilR = !faceT(tx + 1, ty);   // a structural post wherever a face ends: beside a doorway, or where it meets the side wall (the architectural joint)
           const slabL = pilL && struct(tx - 1, ty), slabR = pilR && struct(tx + 1, ty);   // joint with a side wall: the post runs the full height of the tile so face and wall read as one structure
@@ -120,8 +115,8 @@
       if (!faceT(tx, ty) || !faceT(tx - 1, ty) || !faceT(tx + 1, ty) || occ[ty * cols + tx - 1] || pipeAt[ty * cols + tx] >= 0) continue; const h = hash(tx, ty, seed + 11), x0 = tx * TP, y0 = ty * TP;
       let k = null; const fv = D.faceVariant(tx, ty, seed); if (fv === 2) k = 'wLamp'; else if (h < 0.08) k = 'wCabinet'; else if (h < 0.13) k = 'wManifold'; else if (h < 0.17) k = 'wGrille'; else if (h < 0.2) k = 'wMonitor'; else if (h < 0.24) k = 'wHole'; else if (h < 0.27) k = 'wCables'; else if (h < 0.3) k = 'wHatch';
       if (!k) continue; const r = R[k]; occ[ty * cols + tx] = 1; const bx = x0 + ((TP - r[2]) >> 1), by = y0 + 28 - r[3];       // bottom on the skirting line: sits ON the panel
-      if (k === 'wLamp') { for (let i = -5; i <= 5; i++) { put(bx + 5 + i, y0 + 8, i === -5 || i === 5 ? 14 : 70, i === -5 || i === 5 ? 11 : 58, i === -5 || i === 5 ? 12 : 52, 1); put(bx + 5 + i, y0 + 9, 14, 11, 12, 1); } blit(k, bx, y0 + 10); lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 3, kind: 'amber' }); }
-      else { if (k !== 'wHole' && k !== 'wCables') { mount(bx, by, r[2], r[3], k !== 'wHatch' && k !== 'wGrille'); if (by > 10 && k !== 'wMonitor') conduit(x0 + (TP >> 1), y0 + 7, by - 1); } blit(k, bx, by); if (k === 'wMonitor') lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 2, kind: 'cyan' }); }
+      if (k === 'wLamp') { blit(k, bx, y0 + 8); lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 3, kind: 'amber' }); }
+      else { if (k !== 'wHole' && k !== 'wCables') { mount(bx, by, r[2], r[3], false); if (by > 10 && k !== 'wMonitor') conduit(x0 + (TP >> 1), y0 + 7, by - 1); } blit(k, bx, by); if (k === 'wMonitor') lamps.push({ x: tx * T + T / 2, y: (ty + 1) * T + 2, kind: 'cyan' }); }
       if (k === 'wHole' && dens(tx, ty) > 0.15) blit('oCrackGrowth', x0 + (TP - R.oCrackGrowth[2]) / 2 | 0, y0 + 2);
       else if (dens(tx, ty) > 0.3 && h > 0.82) blit('oMembrane', x0 + (TP - R.oMembrane[2]) / 2 | 0, y0 + 2);
     }

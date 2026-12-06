@@ -1,0 +1,48 @@
+"""Cuts the ChatGPT wall kit (assets/source/chatgpt/wallkit_v1.png, 8x8 grid on magenta) into atlas-ready pieces: tools/build_exped_art.py imports cut().
+The sheet is ~4.9 px per art pixel; it is reduced to 256x256 (one art pixel = one pixel) with magenta excluded from the average, so there is no pink fringe."""
+import numpy as np
+from PIL import Image
+S = 'assets/source/chatgpt/wallkit_v1.png'
+def sheet():
+    a = np.array(Image.open(S).convert('RGB')).astype(float)
+    mag = (a[:, :, 0] > 190) & (a[:, :, 1] < 90) & (a[:, :, 2] > 190)
+    w = (~mag).astype(float); n = a.shape[0]; f = n / 256.0
+    out = np.zeros((256, 256, 4), np.uint8)
+    for y in range(256):
+        y0, y1 = int(y * f), max(int(y * f) + 1, int((y + 1) * f))
+        for x in range(256):
+            x0, x1 = int(x * f), max(int(x * f) + 1, int((x + 1) * f)); ww = w[y0:y1, x0:x1]; s = ww.sum()
+            if s / ww.size >= 0.5: out[y, x, :3] = (a[y0:y1, x0:x1] * ww[:, :, None]).sum((0, 1)) / s; out[y, x, 3] = 255
+    pink = (out[:, :, 3] > 0) & (out[:, :, 0].astype(int) - out[:, :, 1] > 40) & (out[:, :, 2].astype(int) - out[:, :, 1] > 40) & (out[:, :, 0] > 45)   # leftover magenta blend on the edge -> outline colour
+    out[pink, :3] = (14, 11, 12)
+    return Image.fromarray(out, 'RGBA')
+def cell(sh, c, r, trim=True):
+    im = sh.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32)); bb = im.getchannel('A').getbbox(); return im.crop(bb) if (bb and trim) else im
+def nn(im, w, h): return im.resize((w, h), Image.NEAREST)
+def solid(im):
+    a = np.array(im); al = a[:, :, 3] > 0
+    while not al.all():
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0)):
+            sh = np.roll(np.roll(a, dy, 0), dx, 1); sa = np.roll(np.roll(al, dy, 0), dx, 1); m = (~al) & sa; a[m] = sh[m]; al = al | m
+    a[:, :, 3] = 255; return Image.fromarray(a, 'RGBA')
+def warm(im):
+    # the kit is drawn in a violet-grey: pull the greys toward the warm grey-brown of the floors (accent colours - gold, red, cyan, green - are left alone)
+    a = np.array(im).astype(float); mx = a[:, :, :3].max(2); mn = a[:, :, :3].min(2); grey = (mx - mn) < 48
+    a[grey, 2] *= 0.86; a[grey, 0] *= 0.97; a[grey, 1] *= 1.1
+    a[:, :, :3] = np.clip(a[:, :, :3], 0, 255); return Image.fromarray(a.astype(np.uint8), 'RGBA')
+def cut():
+    sh = sheet(); items = {}
+    for i in range(4):                                   # faces: drop the outline on top / left / right (it only exists where wall meets floor), keep the base outline, stretch to a 32 px tile
+        f = cell(sh, i, 0); items['kf%d' % i] = warm(solid(nn(f.crop((1, 1, f.width - 1, f.height)), 32, 32)))
+    for i in range(4):                                   # top slabs: interior only (no outline), stretched to 32 px swatches
+        s = cell(sh, i, 1); items['ks%d' % i] = warm(solid(nn(s.crop((1, 1 + round(s.height * 9 / 32), s.width - 1, s.height - 1)), 32, 32)))
+    for i in range(4, 8):
+        s = cell(sh, i, 1); items['ksH%d' % (i - 4)] = warm(solid(nn(s.crop((1, 1 + round(s.height * 9 / 32), s.width - 1, s.height - 1)), 32, 32)))
+    for k, c in (('wCabinet', 0), ('wLamp', 1), ('wMonitor', 2), ('wGrille', 3), ('wManifold', 4), ('wCables', 5), ('wHatch', 6), ('wHole', 7)): items[k] = warm(cell(sh, c, 7))
+    return items
+if __name__ == '__main__':
+    its = cut(); W = 8 * 36; sheet_ = Image.new('RGBA', (W, 5 * 36), (60, 40, 60, 255)); x = y = 0
+    for k, im in its.items():
+        if x + im.width > W: x = 0; y += 36
+        sheet_.alpha_composite(im, (x, y)); x += 36
+    sheet_.resize((sheet_.width * 4, sheet_.height * 4), Image.NEAREST).save('docs/expedition/art/_chatgpt_cut_preview.png'); print({k: v.size for k, v in its.items()})

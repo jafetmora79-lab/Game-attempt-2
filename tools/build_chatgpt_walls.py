@@ -3,7 +3,7 @@ The sheet is ~4.9 px per art pixel; it is reduced to 256x256 (one art pixel = on
 import numpy as np
 from PIL import Image
 S = 'assets/source/chatgpt/wallkit_v1.png'
-def sheet(S=S, N=256):
+def sheet(S=S, N=256, per=8):
     a = np.array(Image.open(S).convert('RGB')).astype(float)
     mag = (a[:, :, 0] > 190) & (a[:, :, 1] < 90) & (a[:, :, 2] > 190)
     w = (~mag).astype(float); n = a.shape[0]; f = n / float(N)
@@ -15,8 +15,29 @@ def sheet(S=S, N=256):
             if s / ww.size >= 0.5: out[y, x, :3] = (a[y0:y1, x0:x1] * ww[:, :, None]).sum((0, 1)) / s; out[y, x, 3] = 255
     pink = (out[:, :, 3] > 0) & (out[:, :, 0].astype(int) - out[:, :, 1] > 40) & (out[:, :, 2].astype(int) - out[:, :, 1] > 40) & (out[:, :, 0] > 45)   # leftover magenta blend on the edge -> outline colour
     out[pink, :3] = (14, 11, 12)
-    return Image.fromarray(out, 'RGBA')
+    im = Image.fromarray(out, 'RGBA'); im.comp = pieces(S, N, per); im.N = N; im.per = per; return im
+def pieces(S, N, per):
+    """each drawn piece is found as a connected blob of non-magenta pixels at full resolution (a rigid grid chopped the pieces that spill over their cell); returns {(row, col): RGBA crop at art-pixel scale}.
+    Cells whose blob merges with a neighbour (no gutter) or is missing fall back to the grid cell."""
+    from scipy import ndimage
+    a = np.array(Image.open(S).convert('RGB')).astype(float); n = a.shape[0]; f = n / float(N); cs = n / float(per)
+    mag = (a[:, :, 0] > 190) & (a[:, :, 1] < 90) & (a[:, :, 2] > 190); al = ~mag
+    lab, k = ndimage.label(al); res = {}; area = ndimage.sum(al, lab, range(1, k + 1))
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        if area[i] < (cs * 0.3) ** 2: continue
+        h, w = sl[0].stop - sl[0].start, sl[1].stop - sl[1].start
+        if w > cs * 1.3 or h > cs * 1.3: continue                       # merged blob: leave to the grid fallback
+        key = (int((sl[0].start + h / 2) / cs), int((sl[1].start + w / 2) / cs))
+        m = (lab[sl] == i + 1); rgb = a[sl]; oh, ow = max(1, round(h / f)), max(1, round(w / f)); out = np.zeros((oh, ow, 4), np.uint8)
+        for y in range(oh):
+            for x in range(ow):
+                y0, y1 = int(y * f), max(int(y * f) + 1, int((y + 1) * f)); x0, x1 = int(x * f), max(int(x * f) + 1, int((x + 1) * f)); ww = m[y0:y1, x0:x1].astype(float); s = ww.sum()
+                if s / ww.size >= 0.5: out[y, x, :3] = (rgb[y0:y1, x0:x1] * ww[:, :, None]).sum((0, 1)) / s; out[y, x, 3] = 255
+        pink = (out[:, :, 3] > 0) & (out[:, :, 0].astype(int) - out[:, :, 1] > 40) & (out[:, :, 2].astype(int) - out[:, :, 1] > 40) & (out[:, :, 0] > 45); out[pink, :3] = (14, 11, 12)
+        res[key] = Image.fromarray(out, 'RGBA')
+    return res
 def cell(sh, c, r, trim=True):
+    if hasattr(sh, 'comp') and (r, c) in sh.comp: return sh.comp[(r, c)]
     im = sh.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32)); bb = im.getchannel('A').getbbox(); return im.crop(bb) if (bb and trim) else im
 def nn(im, w, h): return im.resize((w, h), Image.NEAREST)
 def solid(im):
@@ -53,10 +74,10 @@ if __name__ == '__main__':
 MASKS = ['0000', '1000', '0100', '0010', '0001', '1100', '0110', '0011', '1001', '1010', '0101', '1110', '0111', '1011', '1101', '1111']
 def cut_cells(band=4):
     """32x32 tiles: the outline stays on the floor sides; on the wall sides the border/bevel (it would draw a grid between neighbours) is replaced by the plate texture next to it"""
-    sh = sheet('assets/source/chatgpt/wallkit_v3.png', 128); out = {}
+    sh = sheet('assets/source/chatgpt/wallkit_v3.png', 128, 4); out = {}
     for k, m in enumerate(MASKS):
-        c, r = k % 4, k // 4; im = sh.crop((c * 32, r * 32, c * 32 + 32, r * 32 + 32)); bb = im.getchannel('A').getbbox()
-        im = warm(solid(nn(im.crop(bb), 32, 32))); a = np.array(im)
+        c, r = k % 4, k // 4; im = cell(sh, c, r)
+        im = warm(solid(nn(im, 32, 32))); a = np.array(im)
         # a wall side has no outline: overwrite the outer band with the plate colour just inside it
         if m[0] == '0': a[:band, :] = a[band:band + 1, :]
         if m[2] == '0': a[32 - band:, :] = a[32 - band - 1:32 - band, :]

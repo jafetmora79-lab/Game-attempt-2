@@ -2,18 +2,17 @@
 import base64, io, json, re, sys
 sys.path.insert(0, 'tools')
 from PIL import Image
-from build_chatgpt_walls import sheet
+from build_chatgpt_walls import sheet, cell
 def b64(im):
     b = io.BytesIO(); im.save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 atlas = Image.open('assets/expedition/atlas.png').convert('RGBA')
 rects = json.loads(re.search(r'EXPEDITION_ART = (\{.*\});', open('data/expedition_art.js').read()).group(1))
 extra = {}; cells = []
 for tag, path, n, per in (('v1', 'wallkit_v1.png', 256, 8), ('v2', 'wallkit_v2.png', 256, 8), ('v3', 'wallkit_v3.png', 128, 4)):
-    sh = sheet('assets/source/chatgpt/' + path, n); c = n // per
+    sh = sheet('assets/source/chatgpt/' + path, n, per)
     for r in range(per):
         for col in range(per):
-            im = sh.crop((col * c, r * c, col * c + c, r * c + c)); bb = im.getchannel('A').getbbox()
-            if bb: cells.append(('%s_r%dc%d' % (tag, r + 1, col + 1), im.crop(bb)))
+            if (r, col) in sh.comp: cells.append(('%s_r%dc%d' % (tag, r + 1, col + 1), sh.comp[(r, col)]))
 W = 512; x = y = rh = 0; pk = []
 for k, im in cells:
     if x + im.width > W: x = 0; y += rh + 1; rh = 0

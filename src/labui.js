@@ -19,7 +19,7 @@
   const icon = (ctx, m, x, y) => { const rows = ICON[m], col = B.MATERIALS[m].col; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, y - 1, 8, 8); rows.forEach((r, j) => { for (let i = 0; i < 6; i++) { const c = r[i]; if (c === '.') continue; ctx.fillStyle = c === 'o' ? '#fff3d0' : col; ctx.fillRect(x + i, y + j, 1, 1); } }); };
   const T = (ctx, s, x, y, c, o) => R.text(ctx, s, x, y, c || TXT, o);
   const glows = {};
-  const glow = (ctx, x, y, r, rgb, a) => { const k = r + rgb; let g = glows[k]; if (!g) { g = glows[k] = document.createElement('canvas'); g.width = g.height = r * 2 + 1; const c = g.getContext('2d'); for (let i = 4; i >= 1; i--) { c.fillStyle = `rgba(${rgb},0.2)`; const rr = Math.round(r * i / 4); for (let dy = -rr; dy <= rr; dy += 2) { const w = Math.round(Math.sqrt(rr * rr - dy * dy)); c.fillRect(r - w, r + dy, w * 2 + 1, 2); } } } ctx.globalAlpha = a; ctx.drawImage(g, Math.round(x - r), Math.round(y - r)); ctx.globalAlpha = 1; };
+  const glow = (ctx, x, y, r, rgb, a) => { const k = r + rgb; let g = glows[k]; if (!g) { g = glows[k] = document.createElement('canvas'); g.width = g.height = r * 2 + 1; const c = g.getContext('2d'), gr = c.createRadialGradient(r, r, 0, r, r, r); for (let i = 0; i <= 8; i++) { const d = i / 8; gr.addColorStop(d, `rgba(${rgb},${(0.8 * Math.pow(1 - d, 1.8)).toFixed(3)})`); } c.fillStyle = gr; c.fillRect(0, 0, r * 2 + 1, r * 2 + 1); } ctx.globalAlpha = a; ctx.drawImage(g, Math.round(x - r), Math.round(y - r)); ctx.globalAlpha = 1; };
   const box = (c, x, y, w, h, f, hi, lo) => { c.fillStyle = f; c.fillRect(x, y, w, h); c.fillStyle = hi; c.fillRect(x, y, w, 1); c.fillRect(x, y, 1, h); c.fillStyle = lo; c.fillRect(x, y + h - 1, w, 1); c.fillRect(x + w - 1, y, 1, h); };
   const rivets = (c, x, y, w, h) => { c.fillStyle = '#3a2a24'; [[2, 2], [w - 3, 2], [2, h - 3], [w - 3, h - 3]].forEach(([a, b]) => c.fillRect(x + a, y + b, 1, 1)); };
   const pipe = (c, x0, y, x1, h, col) => { c.fillStyle = col || '#4a3a34'; c.fillRect(x0, y, x1 - x0, h); c.fillStyle = '#6a5348'; c.fillRect(x0, y, x1 - x0, 1); c.fillStyle = '#241a18'; c.fillRect(x0, y + h - 1, x1 - x0, 1); for (let x = x0 + 14; x < x1 - 6; x += 54) { c.fillStyle = '#2a201c'; c.fillRect(x, y - 1, 5, h + 2); c.fillStyle = '#7a6054'; c.fillRect(x, y - 1, 5, 1); } };
@@ -27,11 +27,11 @@
   const cable = (c, x0, y0, x1, y1, sag, col) => { c.fillStyle = col; const n = Math.abs(x1 - x0); for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag; c.fillRect(Math.round(x), Math.round(y), 1, 2); } };
   let BG = null;
   function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img[SCENES[SCN].bg] || R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
-  const tankRect = { x: 186, y: 72, w: 118, h: 100 }; let TCX = 245, TBASE = 172, SCN = 1;
+  const tankRect = { x: 187, y: 50, w: 115, h: 122 }; let TCX = 245, TBASE = 172, SCN = 1;
   /** laboratory scenes: 1 = back-room lab (the original painted room); 2 = upgraded laboratory (levels 2-3: the wide Large/Grand tank, generated from assets/reference/lab_stage2_concept.webp by tools/build_lab_stage2.py).
       Station rectangles, the glass interior, lamp positions and the painted background all come from the active scene; overlays are drawn per scene. */
   const SCENES = {
-    1: { bg: 'labbg', tank: { x: 186, y: 72, w: 118, h: 100 }, cx: 245, base: 172, lamps: [[64, 40], [380, 40]] },
+    1: { bg: 'labbg', tank: { x: 187, y: 50, w: 115, h: 122 }, cx: 245, base: 172, lamps: [[64, 40], [380, 40]] },
     2: { bg: 'labbg2', tank: { x: 156, y: 54, w: 202, h: 134 }, cx: 257, base: 186, lamps: [[92, 41], [450, 39]],
          ST: { analyzer: { x: 24, y: 132, w: 60, h: 90 }, medical: { x: 86, y: 132, w: 58, h: 90 }, chamber: { x: 150, y: 8, w: 218, h: 200 }, lab: { x: 366, y: 132, w: 42, h: 92 }, terminal: { x: 410, y: 130, w: 64, h: 92 } } } };
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [], confirm: null, openT: 2 };
@@ -48,7 +48,7 @@
   function equipment(ctx, t, lv) {
     let s = ST.analyzer;      // DNA monitor: scan line sweeps the screen
     ctx.fillStyle = 'rgba(190,255,220,0.22)'; ctx.fillRect(82, 92 + ((t >> 1) % 34), 48, 2);
-    s = ST.medical; const pk = 0.5 + 0.5 * Math.sin(t * 0.08); ctx.fillStyle = `rgba(255,60,60,${0.08 + 0.2 * pk})`; ctx.fillRect(s.x + 11, s.y + 13, 14, 16); glow(ctx, s.x + 17, s.y + 21, 16, '255,60,60', 0.08 + 0.12 * pk);
+    s = ST.medical; const pk = 0.5 + 0.5 * Math.sin(t * 0.08); glow(ctx, s.x + 17, s.y + 21, 18, '255,60,60', 0.14 + 0.24 * pk);
     ctx.fillStyle = (t >> 4) % 2 ? 'rgba(255,60,60,0.35)' : 'rgba(255,60,60,0.12)'; ctx.fillRect(s.x + 30, s.y + 11, 12, 10);
     ctx.fillStyle = 'rgba(200,255,220,0.14)'; ctx.fillRect(386, 106 + ((t >> 1) % 30), 70, 2);
     if (ui.alerts) { ctx.fillStyle = (t >> 4) % 2 ? '#ff3a2a' : '#7a1c20'; ctx.fillRect(s.x + 4, s.y + 4, 4, 4); }
@@ -58,7 +58,7 @@
   const tiny = (ctx, str, cx, y, col, sh) => { str = String(str).toUpperCase(); const w = str.length * 4 - 1; let x = Math.round(cx - w / 2); for (const ch of str) { const g = F35[ch]; if (g) for (let i = 0; i < 15; i++) if (g[i] === '1') { const px = x + (i % 3), py = y + Math.floor(i / 3); if (sh) { ctx.fillStyle = sh; ctx.fillRect(px, py + 1, 1, 1); } ctx.fillStyle = col; ctx.fillRect(px, py, 1, 1); } x += 4; } };
   const plaque = (ctx, cx, y, w, text, col) => { const x = Math.round(cx - w / 2); ctx.fillStyle = '#2c1a14'; ctx.fillRect(x, y, w, 9); ctx.fillStyle = '#5a3a2a'; ctx.fillRect(x, y, w, 1); ctx.fillStyle = '#150b08'; ctx.fillRect(x, y + 8, w, 1); tiny(ctx, text, cx, y + 2, col || '#e6c690', '#0e0705'); };
   /** soft light that fits the glass: an ellipse inscribed in the tank, fading to nothing at its edge, so it never spills over the machinery or shows a corner */
-  const tankGlow = (ctx, a, rgb) => { const r = tankRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2, ry = r.h / 2; ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); };
+  const tankGlow = (ctx, a, rgb, ext) => { const r = tankRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2 * (ext || 1), ry = r.h / 2 * (ext || 1); ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); };
   /** what the specimen does between feedings: looks around, paces, and now and then slams the glass. A plan is a list of steps run one after another. */
   function petPlan(P, lim) {
     const sd = Math.random() < 0.5 ? 1 : -1, st = [];
@@ -88,8 +88,8 @@
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
     ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
-    ctx.fillStyle = `rgba(4,40,24,${0.22 + 0.04 * Math.min(2, glowK)})`; ctx.fillRect(r.x, r.y, r.w, r.h);
-    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(r.x + 20, r.y + r.h - 4, r.w - 40, 2);
+    tankGlow(ctx, 0.3 + 0.05 * Math.min(2, glowK), '4,40,24', 1.25);
+    ctx.save(); ctx.translate(TCX, r.y + r.h - 3); ctx.scale(1, 0.06); { const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, (r.w - 40) / 2); sg.addColorStop(0, 'rgba(8,4,6,0.5)'); sg.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = sg; ctx.fillRect(-r.w / 2, -r.w / 2, r.w, r.w); } ctx.restore();
     const eln = evo && evo.from >= 3 && B.Lineage && B.Lineage.current && B.Lineage.current() !== 'devourer' ? B.Lineage.current() : null;
     if (eln) B.Lineage.evoForms(ctx, evo, eln);
     else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
@@ -98,9 +98,9 @@
       if (fc < 0) { ctx.save(); ctx.translate(TCX + px, 0); ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, TBASE - ay, cw, ch); ctx.restore(); } else ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX + px - ax, TBASE - ay, cw, ch);
       if (pv) pv.P.imp = pv.P.imp.filter(im => { im.t++; const k = im.t / 30; if (k >= 1) return false; ctx.strokeStyle = `rgba(225,255,238,${(0.75 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(im.x, im.y, 2 + k * 7, 3 + k * 22, 0, 0, 7); ctx.stroke(); if (k < 0.5) for (let c = 0; c < 5; c++) { const an2 = (c - 2) * 0.55, l = 6 + (c % 2) * 5; ctx.beginPath(); ctx.moveTo(im.x, im.y + 0.5); ctx.lineTo(Math.round(im.x - im.side * Math.cos(an2) * l), Math.round(im.y + Math.sin(an2) * l * 1.6) + 0.5); ctx.stroke(); } return true; });
     }
-    ctx.fillStyle = 'rgba(40,200,120,0.14)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    tankGlow(ctx, 0.2, '40,200,120', 1.25);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
-    ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(r.x + 8, r.y + 4, 4, r.h - 12); ctx.fillRect(r.x + 16, r.y + 8, 1, r.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(r.x + r.w - 6, r.y, 6, r.h);
+    { const vf = (x, w, a) => { const lg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); lg.addColorStop(0, 'rgba(200,255,230,0)'); lg.addColorStop(0.25, `rgba(200,255,230,${a})`); lg.addColorStop(0.7, `rgba(200,255,230,${a})`); lg.addColorStop(1, 'rgba(200,255,230,0)'); ctx.fillStyle = lg; ctx.fillRect(x, r.y, w, r.h); }; vf(r.x + 8, 4, 0.1); vf(r.x + 16, 1, 0.1); const eg = ctx.createLinearGradient(r.x + r.w - 10, 0, r.x + r.w, 0); eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,0.3)'); ctx.fillStyle = eg; ctx.fillRect(r.x + r.w - 10, r.y, 10, r.h); }
     ctx.restore();
     if (SCN === 2) tankGlow(ctx, Math.min(0.5, 0.12 + 0.1 * glowK), '63,191,128'); else glow(ctx, TCX, Math.round(r.y + r.h / 2), Math.max(80, Math.round(r.w * 0.62)), '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
   }
@@ -268,7 +268,7 @@
   const cap = s => cap1(String(s));
   const sentence = s => { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
   const NAMES = { biomass: 'Common biomass', muscle: 'Muscle tissue', bone: 'Bone fragments', neural: 'Neural tissue', rare: 'Rare organic sample' };
-  const matTip = m => { const M = B.MATERIALS[m], from = Object.keys(B.DROPS || {}).filter(e => B.DROPS[e].some(d => d[0] === m)).map(e => B.enemyDefs[e].name.toLowerCase()); return M.name + ': ' + (from.length ? 'dropped by ' + from.join(' and ') + '. ' : 'found in the Feeding Grounds. ') + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
+  const matTip = m => { const M = B.MATERIALS[m], from = B.EXPEDITION.levels.slice(1).filter(l => Object.keys(l.mix).some(k => B.EXPEDITION.resources[k].lab === m)).map(l => l.id); return M.name + ': found by the drone in level ' + from.join(' and ') + '. ' + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
   const STAT_TIP = { health: 'Health: damage the specimen can take before it is knocked out.', strength: 'Strength: damage of its basic attack.', armor: 'Armor: share of incoming damage that is blocked.', agility: 'Agility: how fast it moves.', growth: 'Growth: fed materials become growth. Fill the bar to evolve.' };
   const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Upgrades are permanent and shape how it evolves.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, hunt or fight.' };
   const TITLES = { chamber: 'CONTAINMENT CHAMBER', analyzer: 'GENETIC ANALYZER', medical: 'MEDICAL STATION', lab: 'LABORATORY UPGRADES', terminal: 'COMPUTER TERMINAL', menu: 'LABORATORY' };
@@ -288,11 +288,11 @@
   function objective() {
     const d = L.d(), ev = L.evoStatus(), inv = L.inv(), st = L.stage(), lab = L.lab();
     { const ti = B.Tutorial && B.Tutorial.info(d); if (ti && ti.obj) return { text: ti.obj, target: ti.target || null, tab: ti.tab }; if (B.Msgs && B.Msgs.unread(d) && d.msgs && d.msgs.invitePit && !d.msgs.invitePit.r) return { text: 'A championship invitation is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' }; }
-    if (!d.hunts) return { text: 'Use the computer terminal to enter the Feeding Grounds and hunt for materials.', target: 'terminal', tab: 'hunt' };
+    if (!d.hunts) return { text: 'Use the computer terminal to send the salvage drone into Cold Storage for materials.', target: 'terminal', tab: 'hunt' };
     if ((d.claim || []).length) return { text: 'A research contract is complete. Claim it at the terminal.', target: 'terminal', tab: 'contracts' };
     if (!ev.final && ev.ok) return { text: 'Everything is ready. Open the containment chamber and evolve.', target: 'chamber', tab: 'evolve' };
     if (!ev.final && ev.items.some(i => i.gene && !i.ok) && ev.items.filter(i => !i.ok).length === 1) return { text: 'Spend harvested materials at the genetic analyzer: the specimen needs more genetic development.', target: 'analyzer' };
-    if (st === 1) { const have = B.MAT_ORDER.some(m => (inv[m] || 0) > 0); if (have && !ev.final && lab.growth < ev.req.growth) return { text: 'Feed your materials to the specimen in the containment chamber.', target: 'chamber', tab: 'feed' }; return { text: 'Return to the Feeding Grounds for more materials. Extract safely.', target: 'terminal', tab: 'hunt' }; }
+    if (st === 1) { const have = B.MAT_ORDER.some(m => (inv[m] || 0) > 0); if (have && !ev.final && lab.growth < ev.req.growth) return { text: 'Feed your materials to the specimen in the containment chamber.', target: 'chamber', tab: 'feed' }; return { text: 'Send the drone back into Cold Storage for more materials. Extract safely.', target: 'terminal', tab: 'hunt' }; }
     const blk = L.blockedBy(); if (blk) return { text: 'Next milestone: defeat ' + nice(L.champ(blk.beat).name) + ', who is not built yet. Meanwhile hunt, upgrade the lab or rematch.', target: null };
     const nextFight = L.champEntries().find(e => e.available && !L.beaten(e.id) && L.stage() >= e.minStage); if (nextFight) return { text: 'Face ' + nice(nextFight.name) + ' in the championship at the terminal.', target: 'terminal', tab: 'champ' };
     return { text: 'Hunt for materials, install adaptations, or take on the championship.', target: null };
@@ -446,15 +446,19 @@
         y += 31; });
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
-      const hp = L.hp(), S1 = (B.SECTORS || [])[0], ac = L.activeContract();
-      U.inset(ctx, x0, y, w, 124, '#181410'); const im = U.lazy('assets/feeding/layer2_mid.png'); ctx.save(); ctx.beginPath(); ctx.rect(x0 + 3, y + 3, 150, 118); ctx.clip(); ctx.fillStyle = '#0c1a10'; ctx.fillRect(x0 + 3, y + 3, 150, 118); if (im) { const sx = Math.min(Math.max(0, im.width - 150), 420); ctx.drawImage(im, sx, 0, Math.min(im.width, 150), Math.min(im.height, 118), x0 + 3, y + 3, Math.min(im.width, 150), Math.min(im.height, 118)); } ctx.restore();
-      const rx = x0 + 162; T(ctx, 'SECTOR 01', rx, y + 6, UC.dim, { shadow: false }); T(ctx, 'The Feeding Grounds', rx, y + 17, UC.amb);
-      T(ctx, 'Recommended', rx, y + 33, UC.mute, { shadow: false }); T(ctx, 'Stage I and up', rx + 100, y + 33, UC.txt, { shadow: false }); T(ctx, 'Danger', rx, y + 45, UC.mute, { shadow: false }); U.pips(ctx, rx + 100, y + 46, 2, 5, UC.red);
-      T(ctx, 'Creatures', rx, y + 57, UC.mute, { shadow: false }); T(ctx, 'Crawler  Shellback  Skitter', rx, y + 67, UC.txt, { shadow: false }); T(ctx, 'Materials', rx, y + 79, UC.mute, { shadow: false }); B.MAT_ORDER.forEach((m, i) => { ctx.drawImage(U.icon(m), rx + 62 + i * 14, y + 77); U.tipAt(rx + 62 + i * 14, y + 77, 10, 10, matTip(m)); });
-      T(ctx, 'Contracts', rx, y + 91, UC.mute, { shadow: false }); T(ctx, ac ? ac.name.charAt(0) + ac.name.slice(1).toLowerCase() : 'None active', rx + 62, y + 91, ac ? UC.grn : UC.mute, { shadow: false });
-      U.btn(ctx, rx, y + 100, x0 + w - 6 - rx, 19, 'ENTER THE FEEDING GROUNDS', () => g.startHunt(), { kind: 'primary' }); y += 130;
-      U.inset(ctx, x0, y, w, 30, '#141010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 10); T(ctx, 'Sectors 02-04: sealed', x0 + 24, y + 5, UC.mute); T(ctx, 'Drainage, Cold Storage, Infestation.', x0 + 24, y + 17, UC.mute, { shadow: false });
-      if (hp < 0.5) { ctx.drawImage(U.icon('heart'), x0 + w - 110, y + 5); T(ctx, 'Wounded: heal first', x0 + w - 96, y + 7, UC.red, { shadow: false }); }
+      // the lab's field run is the drone expedition (007 stays in the tank): one card per level; the platformer stays reachable as a secondary button until it is removed
+      const done = (d.expedition || {}).cleared || {}, nice = n => n.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()), rx = x0 + 10;
+      B.EXPEDITION.levels.slice(1).forEach(LV => {
+        const open = !LV.needs || !!done[LV.needs];
+        U.inset(ctx, x0, y, w, 50, open ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 5, open ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 5, UC.grn, { align: 'right', shadow: false });
+        if (!open) { ctx.drawImage(U.icon('lock'), rx, y + 22); T(ctx, 'Needs the keycard from level ' + LV.needs + '.', rx + 18, y + 25, UC.mute, { shadow: false }); y += 52; return; }
+        Object.keys(LV.mix).map(k => B.EXPEDITION.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 18); U.tipAt(rx + i * 14, y + 18, 10, 10, m === 'money' ? 'Scrap, sold for money' : B.MATERIALS[m].name); });
+        T(ctx, 'Danger', rx + 70, y + 20, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 21, LV.danger, 5, UC.red);
+        T(ctx, 'Boss: ' + nice(B.EXPEDITION.boss[LV.boss].name), rx, y + 35, UC.dim, { shadow: false });
+        U.btn(ctx, x0 + w - 114, y + 22, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id }), { kind: 'primary' }); y += 52;
+      });
+      U.btn(ctx, x0 + w - 100, y, 94, 14, 'OLD HUNT', () => g.startHunt()); U.tipAt(x0 + w - 100, y, 94, 14, 'The Feeding Grounds platformer, kept until the expeditions replace it.');
+      T(ctx, 'Cargo is kept only if you extract.', rx, y + 4, UC.mute, { shadow: false });
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
       slots.merged = 0; slots.forEach((e, idx) => {
@@ -549,7 +553,7 @@
     glow(ctx, TCX, 120, 70 + 50 * charge, '156,240,196', 0.08 + 0.3 * charge * (0.6 + 0.4 * Math.sin(t * (0.2 + charge * 0.5))));
     // MORPH: light column, DNA helix orbiting the tank, a ring of light on every frame change
     if (m >= 0 && m < e.morph + 30) { const col = m < e.morph ? Math.min(1, m / 20) : Math.max(0, 1 - (m - e.morph) / 30), w = 14 + Math.round(8 * Math.sin(t * 0.3));
-      ctx.fillStyle = `rgba(200,255,235,${(0.06 + 0.1 * col).toFixed(3)})`; ctx.fillRect(TCX - w, 10, w * 2, TBASE - 10); ctx.fillStyle = `rgba(220,255,240,${(0.12 * col).toFixed(3)})`; ctx.fillRect(TCX - (w >> 1), 10, w, TBASE - 10);
+      for (let yy = 10; yy < TBASE; yy += 4) { const f = Math.sin(Math.PI * (yy - 10) / (TBASE - 10)), cw = w * 2.2, hg = ctx.createLinearGradient(TCX - cw, 0, TCX + cw, 0), ca = (0.08 + 0.2 * col) * f; hg.addColorStop(0, 'rgba(210,255,238,0)'); hg.addColorStop(0.5, `rgba(214,255,240,${ca.toFixed(3)})`); hg.addColorStop(1, 'rgba(210,255,238,0)'); ctx.fillStyle = hg; ctx.fillRect(TCX - cw, yy, cw * 2, 4); }
       for (let i = 0; i < 26; i++) { const a = t * 0.07 + i * 0.52, rad = 46 + 6 * Math.sin(t * 0.05 + i), x = TCX + Math.cos(a) * rad, y = TBASE - ((t * 1.1 + i * 8) % 150), z = Math.sin(a), strand = i % 2; ctx.fillStyle = strand ? `rgba(120,255,200,${0.5 + 0.4 * z})` : `rgba(255,210,120,${0.5 + 0.4 * z})`; const sz = z > 0 ? 2 : 1; ctx.fillRect(Math.round(x), Math.round(y), sz, sz); if (i % 4 === 0 && z > 0) { ctx.fillStyle = 'rgba(190,255,225,0.25)'; ctx.fillRect(Math.round(TCX - Math.cos(a) * rad), Math.round(y), Math.round(Math.cos(a) * rad * 2), 1); } }
       const k = (m % TK) / TK; if (m < e.morph) { const rr = 24 + k * 100; ctx.strokeStyle = `rgba(170,255,215,${(0.55 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(TCX, 128, rr, rr * 0.55, 0, 0, 7); ctx.stroke(); } }
     // CLIMAX: white flash that burns off, rays, a ring that races to the edges

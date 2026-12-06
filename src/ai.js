@@ -114,7 +114,7 @@
       const opts = [], mv = o.move, ttl = Math.max(8, Math.min(44, sum(mv.ticks, o.seq, mv.active[1] + 1) - D.reaction + 12));
       const cost = mv.dmg * 1.5 + 4 + (mv.guardDmg || 0), afford = me.st >= cost + 6;       // blocking is paid in stamina: a guard that cannot be afforded is a guard break waiting to happen
       opts.push({ id: lvl === 'low' ? 'blockLow' : 'block', s: block * (1 + (lvl === 'low' ? A.crouch : A.stand) * 0.3) * (afford ? 1 : 0.2), ttl });
-      if (lvl === 'high') opts.push({ id: 'crouchEvade', s: 0.4 * W.evade * D.anti, ttl: 22 });
+      if (lvl === 'high' && !me.def.noCrouch) opts.push({ id: 'crouchEvade', s: 0.4 * W.evade * D.anti, ttl: 22 });
       if (lvl === 'low' && canJump) opts.push({ id: 'jumpEvade', s: 0.45 * W.evade * D.anti * (1 + A.crouch * 0.4), ttl: 40 });
       if (!F.cornered) opts.push({ id: 'retreat', s: (afford ? 0.18 : 0.6) * W.retreat * (F.o.move && F.o.move.ticks.length ? 1 : 1), ttl: 14 });
       // a mistake: freeze or do nothing (the readable error of a lower difficulty)
@@ -178,7 +178,7 @@
       if (P.zoner) this.zone(F, opts, pay, near, hits); if (P.flyer) this.fly(F, opts, pay, near, hits);
       return this.pick(opts, F, 'neutral') || { id: 'hold', s: 0, ttl: 10, t: 0, t0: this.t };
     }
-    /** FLYER personality (Sister Vesper): grounded blade work at a close, varied tempo; a wing-borne dive and a crossover glide used sparingly (own cooldowns, bio and stamina costs, long landing recovery).
+    /** FLYER personality (Vesper): grounded blade work at a close, varied tempo; a wing-borne dive and a crossover glide used sparingly (own cooldowns, bio and stamina costs, long landing recovery).
         She recognises an exposed opponent (recovering from a missed heavy, stunned, blocking) and dives onto it; she crosses over to escape a corner or to re-spawn pressure; she never leaves the fight
         for long (no flight state outside those two moves) and every aerial move ends in a landing the player can punish. Decided from the delayed, visible snapshot only. */
     fly(F, opts, pay, near, hits) {

@@ -12,7 +12,7 @@ BTK.LAB = {
   // stageInk = measured ink box (w, h) of each form's idle loop over all frames, in native px (Stage VI has no sprite sheet yet, so it is unmeasured). A chamber must leave `clearance` px of liquid around the form.
   stageInk: { 1: [45, 46], 2: [70, 60], 3: [98, 84], 4: [98, 81], 5: [108, 87], 6: null }, clearance: 12,
   chambers: {
-    tank1: { name: 'STANDARD TANK', stages: [1, 3], interior: { w: 118, h: 100 }, art: 'tank_painted_v1', status: 'built' },
+    tank1: { name: 'STANDARD TANK', stages: [1, 3], interior: { w: 115, h: 122 }, art: 'tank_painted_v2', status: 'built' },
     tank2: { name: 'LARGE TANK', stages: [4, 5], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' },      // upgraded laboratory (assets/lab/lab_bg2.png, generated from the user's concept, see tools/build_lab_stage2.py)
     tank3: { name: 'GRAND TANK', stages: [6, 6], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' } },      // same painted tank: the widest Stage VI wings touch the glass edge
   growth: { biomass: 1, muscle: 3, bone: 2, neural: 4, rare: 8 },            // growth points per unit fed
@@ -47,10 +47,10 @@ BTK.LAB = {
       intro: { round: 'CHAMPIONSHIP - FIGHT 02', name: 'THE SPITTER', sub: 'CHEMICAL BARRAGE', stage: true, bg: 'assets/ui/intro_spitter_bg.png', desc: 'A volatile mutation capable of producing highly corrosive biological fluid. It weakens its prey from a distance before moving in for the kill.', intel: 'Close the distance carefully. Its chemical attacks leave it vulnerable during recovery.', abilities: ['Acid Spit', 'Chemical Barrage', 'Bite'], style: 'Ranged / Zoner' } },
     { id: 'butcher', name: 'THE BUTCHER', stage: 3, minStage: 3, fee: 0, ratings: { str: 5, def: 3, spd: 2, diff: 3 }, diff: 3, prize: [260, 90], creature: 'butcher', available: true, text: 'HEAVY, AGGRESSIVE',
       intro: { round: 'CHAMPIONSHIP - FIGHT 03', name: 'THE BUTCHER', text: 'Bred for slaughter, not survival. Its massive bone cleavers can tear through even reinforced carapaces. Every devastating strike leaves an opening - if you survive long enough to exploit it.', style: 'Heavy / Aggressive', art: 'assets/ui/butcher_intro.png', bg: 'assets/ui/intro_bg.png' } },
-    // FIGHT 04 - SISTER VESPER (Stage IV, arena: The Hollow). Fast aerial predator.
-    { id: 'vesper', name: 'SISTER VESPER', stage: 4, minStage: 4, fee: 0, diff: 4, prize: [420, 140], creature: 'vesper', arena: 'hollow', available: true, text: 'FAST, AERIAL',
+    // FIGHT 04 - VESPER (Stage IV, arena: The Hollow). Fast aerial predator.
+    { id: 'vesper', name: 'VESPER', stage: 4, minStage: 4, fee: 0, diff: 4, prize: [420, 140], creature: 'vesper', arena: 'hollow', available: true, text: 'FAST, AERIAL',
       ratings: { str: 3, def: 2, spd: 5, diff: 4 },
-      intro: { round: 'CHAMPIONSHIP - FIGHT 04', name: 'SISTER VESPER', sub: 'THE BLADE MOTHER', stage: true, kind: 'vesper', bg: 'assets/ui/intro_vesper_bg.png', desc: 'A perfected hunter engineered for speed and precision. Her skeletal blades and powerful wings allow her to strike from above and punish exposed opponents.', intel: 'Anticipate her descent. Her greatest vulnerability comes after a committed aerial attack.', abilities: ['Blade Slash', 'Double Slash', 'Diving Strike', 'Wing Glide'], style: 'Fast / Aerial' } },
+      intro: { round: 'CHAMPIONSHIP - FIGHT 04', name: 'VESPER', sub: 'THE BLADE MOTHER', stage: true, kind: 'vesper', bg: 'assets/ui/intro_vesper_bg.png', desc: 'A perfected hunter engineered for speed and precision. Her skeletal blades and powerful wings allow her to strike from above and punish exposed opponents.', intel: 'Anticipate her descent. Her greatest vulnerability comes after a committed aerial attack.', abilities: ['Blade Slash', 'Double Slash', 'Diving Strike', 'Wing Glide'], style: 'Fast / Aerial' } },
     // (positions 5 and 6 of the eight-fight ladder are shown as classified slots: see B.LAB.future below. They are data hooks, never fights.)
     { id: 'experiment', name: 'THE EXPERIMENT', stage: 5, minStage: 5, prize: [650, 200], available: false, text: 'NOT BUILT YET' },
     { id: 'champion', name: 'THE CHAMPION', stage: 6, minStage: 6, prize: [1000, 300], available: false, final: true, text: 'NOT BUILT YET' }]

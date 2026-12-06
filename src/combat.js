@@ -65,7 +65,7 @@
         anim: 'idle', animT: 0, hp: S.hp, st: S.stamina, bio: S.bioStart, moveId: null, seq: 0, tick: 0, moveHit: false, moveNear: false,
         stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null, running: false, tapT: 0, tapDir: 0 });
     }
-    get crouching() { return this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow); }
+    get crouching() { return !this.def.noCrouch && (this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow)); }      // noCrouch: a body too big to duck (it can still guard low, standing)
     /** feet off the ground in the jump or in an aerial attack (the pushbox vault and the AI both use this) */
     get airborne() { return this.y < this.ground - 1 && (this.state === 'air' || (this.state === 'move' && !!this.moveDef && !!this.moveDef.air)); }
     /** aerial attacks exist in free-standing fights only (not in the hunt or the training chamber) and only for forms that have one */
@@ -135,7 +135,7 @@
           break;
         case 'move': this.runMove(opp); break;
         case 'air': this.runAir(opp, inp); break;
-        case 'land': this.vx = 0; this.setAnim('crouch'); this.animT = 3; if (--this.stun <= 0) { this.state = 'idle'; this.face(opp); } break;
+        case 'land': this.vx = 0; this.setAnim(this.def.noCrouch ? 'idle' : 'crouch'); this.animT = 3; if (--this.stun <= 0) { this.state = 'idle'; this.face(opp); } break;
         default: this.runFree(inp, opp);
       }
     }
@@ -165,13 +165,13 @@
       }
       if (inp.block) {
         if (this.st <= 0) { this.guardBreak(); return; }
-        this.state = 'block'; this.blockLow = !!inp.crouch; this.setAnim(this.blockLow ? 'lowblock' : 'block'); this.st = Math.max(0, this.st - S.blockDrain);
+        this.state = 'block'; this.blockLow = !!inp.crouch; this.setAnim(this.blockLow && !this.def.noCrouch ? 'lowblock' : 'block'); this.st = Math.max(0, this.st - S.blockDrain);
         if (this.st <= 0) this.guardBreak();
         return;
       }
       this.blockLow = false;
       this.st = Math.min(S.stamina, this.st + S.staminaRegen * (inp.crouch ? 1.3 : 1));
-      if (inp.crouch) { this.state = 'crouch'; this.setAnim('crouch'); return; }
+      if (inp.crouch && !this.def.noCrouch) { this.state = 'crouch'; this.setAnim('crouch'); return; }
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
       if (this.m.freeFacing) {      // the hunt: the body accelerates and slides to a stop instead of snapping between standing and full speed
         let tv = 0; if (dir) { tv = dir * (dir === this.facing ? S.speed : S.backSpeed); if (inp.sprint && this.st > 4) { tv *= 1.7; this.st = Math.max(0, this.st - 0.34); this.sprinting = true; } else this.sprinting = false; } else this.sprinting = false;
@@ -355,7 +355,7 @@
       const dmgBase = mv.dmg * cfg.dmgMul * (1 - (def.stats.armor || 0)), S = this.stats;
       if (blocked) {
         const cost = dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
-        def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; if (!proj) att.vx = 0;
+        def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow && !def.def.noCrouch ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; if (!proj) att.vx = 0;
         if (!proj && (def.x <= this.bounds.l + 20 || def.x >= this.bounds.r - 20)) att.move(-dir * 6);     // cornered: the attacker is pushed back instead
         def.hp = Math.max(1, def.hp - dmgBase * 0.1); def.st = Math.max(0, def.st - cost); def.bio = Math.min(def.stats.bio, def.bio + 3);
         S[def.side].blocks++; S[att.side].dealt += dmgBase * 0.1; S[def.side].taken += dmgBase * 0.1;

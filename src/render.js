@@ -15,6 +15,21 @@
     let done = 0;
     await Promise.all(jobs.map(async j => { const im = await load(j[1]); if (typeof j[0] === 'string') R.img[j[0]] = im; else j[0].sheets[j[2]] = im; onProgress && onProgress(++done / jobs.length); }));
   };
+  /** The painted walk sheets of the Stage I-V line redraw the limbs differently every frame (lengths change, the body looks like it climbs a wall). The walk is built here from the IDLE body instead, so every limb keeps its exact shape:
+      two footfalls per cycle lift the body a few pixels, and it leans side to side hinged on the feet (a per-row shear, whole pixels, no resampling). Runs once at load. */
+  R.RIGGED = [1, 2, 3, 4, 5];       // stages whose walk is a real rig animation (tools/anim); the procedural walk below is only for the rest
+  R.procWalk = function (defs) {
+    defs.forEach(d => {
+      if (!(d.stageNo >= 1 && d.stageNo <= 5) || R.RIGGED.includes(d.stageNo) || !d.sheets || !d.sheets.idle || !d.anims.walk) return;
+      const [cw, ch] = d.cell, ay = d.anchor[1], N = d.anims.walk.frames, M = d.anims.idle.frames, idle = d.sheets.idle, c = document.createElement('canvas'); c.width = cw * N; c.height = ch;
+      const g = c.getContext('2d'), bob = Math.max(2, Math.round(ay * 0.075)), lean = Math.max(4, ay * 0.1);
+      for (let i = 0; i < N; i++) {
+        const ph = Math.PI * 2 * i / N, k = Math.floor(i * M / N) % M, dy = -Math.round(bob * Math.abs(Math.sin(ph))), L = lean * Math.sin(ph);
+        for (let y = 0; y < ch; y++) { const dx = Math.round(L * Math.max(0, Math.min(1, (ay - y) / ay))); g.drawImage(idle, k * cw, y, cw, 1, i * cw + dx, y + dy, cw, 1); }
+      }
+      d.sheets.walk = c;
+    });
+  };
   R.lift = function (defs) {       // one-time lift of the creature sheets so thin dark tendrils read against the dark arena (pixels are not resampled)
     defs.forEach(d => { if (!d.bright) return; Object.keys(d.sheets).forEach(a => { const s = d.sheets[a], c = document.createElement('canvas'); c.width = s.width; c.height = s.height;
       const g = c.getContext('2d'); g.filter = `brightness(${d.bright}) saturate(1.12)`; g.drawImage(s, 0, 0); d.sheets[a] = c; }); });
@@ -117,11 +132,12 @@
   /** an acid glob: a pixel blob (outline, body, highlight) with a slow wobble; its box is exactly the hitbox the engine uses */
   R.projectile = function (ctx, p) {
     const x = Math.round(p.x), y = Math.round(p.y), w = p.w, h = p.h, hw = w >> 1, hh = h >> 1, wob = (p.age >> 2) & 1;
-    ctx.fillStyle = '#3c3a06'; ctx.fillRect(x - hw + 2, y - hh - 1, w - 4, h + 2); ctx.fillRect(x - hw - 1, y - hh + 2, w + 2, h - 4);
-    ctx.fillStyle = '#a88a0c'; ctx.fillRect(x - hw + 2, y - hh, w - 4, h); ctx.fillRect(x - hw, y - hh + 2, w, h - 4);
-    ctx.fillStyle = '#d8b414'; ctx.fillRect(x - hw + 2, y - hh + 1, w - 5, h - 4 + wob);
-    ctx.fillStyle = '#ffe85a'; ctx.fillRect(x - hw + 3, y - hh + 1, 3, 2); ctx.fillRect(x - hw + 3, y - hh + 3, 1, 1);
-    if (p.vx) { ctx.fillStyle = '#a88a0c'; ctx.fillRect(x - Math.sign(p.vx) * (hw + 2) - 1, y - 1 + wob, 2, 2); }
+    const C = p.kind === 'void' ? ['#1a0828', '#6a1ea8', '#14061e', '#e46cff'] : ['#3c3a06', '#a88a0c', '#d8b414', '#ffe85a'];      // 'void' = the Sovereign's core discharge (violet orb with a dark core)
+    ctx.fillStyle = C[0]; ctx.fillRect(x - hw + 2, y - hh - 1, w - 4, h + 2); ctx.fillRect(x - hw - 1, y - hh + 2, w + 2, h - 4);
+    ctx.fillStyle = C[1]; ctx.fillRect(x - hw + 2, y - hh, w - 4, h); ctx.fillRect(x - hw, y - hh + 2, w, h - 4);
+    ctx.fillStyle = C[2]; ctx.fillRect(x - hw + 2, y - hh + 1, w - 5, h - 4 + wob);
+    ctx.fillStyle = C[3]; ctx.fillRect(x - hw + 3, y - hh + 1, 3, 2); ctx.fillRect(x - hw + 3, y - hh + 3, 1, 1);
+    if (p.vx) { ctx.fillStyle = C[1]; ctx.fillRect(x - Math.sign(p.vx) * (hw + 2) - 1, y - 1 + wob, 2, 2); if (p.kind === 'void') { ctx.fillRect(x - Math.sign(p.vx) * (hw + 6) - 1, y - 2 - wob, 3, 3); ctx.fillRect(x - Math.sign(p.vx) * (hw + 11) - 1, y - 1, 2, 2); } }
   };
   R.pops = function (ctx, m) { m.pops.forEach(p => { if (p.life < 6 && p.life % 2) return; R.text(ctx, p.text, Math.round(p.x), Math.round(p.y), p.col, { align: 'center', outline: true, font: p.num ? 'font_big' : undefined }); }); };
   R.lamps = function () {};      // the PixelLab arena has its own baked lamps

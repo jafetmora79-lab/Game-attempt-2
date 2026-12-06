@@ -90,7 +90,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 8,
-    "ticks": 4,
+    "ticks": 2,
     "loop": true
    },
    "attack": {
@@ -275,7 +275,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 12,
-    "ticks": 3,
+    "ticks": 2,
     "loop": true
    },
    "attack": {
@@ -400,7 +400,7 @@ BTK.stageForms = {
     "box": {
      "x": 8,
      "y": -72,
-     "w": 61,
+     "w": 38,
      "h": 22
     },
     "dmg": 6,
@@ -453,7 +453,7 @@ BTK.stageForms = {
     "box": {
      "x": 8,
      "y": -29,
-     "w": 81,
+     "w": 41,
      "h": 44
     },
     "dmg": 5,
@@ -572,7 +572,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 8,
-    "ticks": 4,
+    "ticks": 3,
     "loop": true
    },
    "attack": {
@@ -936,7 +936,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 8,
-    "ticks": 4,
+    "ticks": 3,
     "loop": true
    },
    "attack": {
@@ -1300,7 +1300,7 @@ BTK.stageForms = {
    },
    "walk": {
     "frames": 8,
-    "ticks": 4,
+    "ticks": 3,
     "loop": true
    },
    "attack": {

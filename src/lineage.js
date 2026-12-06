@@ -59,7 +59,7 @@
   Ln.afterLoad = () => { const d = B.Save.data; if (d.mutation) Ln.finish(); Ln.apply(); };
   { const ld = B.Save.load, rs = B.Save.reset; B.Save.load = function () { const r = ld.call(this); Ln.afterLoad(); return r; }; B.Save.reset = function () { const r = rs.call(this); Ln.apply(); return r; }; }
   // ------------------------------------------------------------------ drawing helpers
-  let TCX = 245, TBASE = 172; const TANK = { x: 186, y: 72, w: 118, h: 100 };
+  let TCX = 245, TBASE = 172; const TANK = { x: 187, y: 50, w: 115, h: 122 };
   /** follow the tank of the lab that is installed (scene 1 small glass, scene 2 wide glass) */
   const geo = () => { const q = B.Lab.geom && B.Lab.geom(); if (!q) return; Object.assign(TANK, q.tank); TCX = q.cx; TBASE = q.base; };
   const frameOf = (d, t, anim) => { const a = d.anims[anim || 'idle'], f = Math.floor(t / (a.ticks || 4)) % a.frames; return f; };
@@ -131,16 +131,16 @@
     const rgb = hexRGB(l.col), rg = (a) => `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${a})`, pulse = (t % 50) < 8 ? 1 : 0.55 + 0.25 * Math.sin(t * 0.09);
     const heat = ease(seg(t, 110, 300)) * (1 - ease(seg(t, 470, 600))), murk = ease(seg(t, 240, 330)) * (1 - ease(seg(t, 480, 570)));
     if (heat > 0) { const gr = ctx.createRadialGradient(TCX, my - 4, 6, TCX, my - 4, 96 * sx); gr.addColorStop(0, rg(0.42 * heat * pulse)); gr.addColorStop(1, rg(0)); ctx.fillStyle = gr; ctx.fillRect(TCX - 100 * sx, my - 102, 200 * sx, 200); }       // light spilling out of the glass
-    { const sp = Math.max(0, 1 - Math.abs(t - 425) / 40); if (sp > 0) { const og2 = ctx.createRadialGradient(TCX, my, 10, TCX, my, 120 * sx); og2.addColorStop(0, `rgba(255,250,230,${0.45 * sp})`); og2.addColorStop(1, 'rgba(255,250,230,0)'); ctx.fillStyle = og2; ctx.fillRect(TCX - 125 * sx, 0, 250 * sx, 250); } }
+    { const sp = Math.max(0, 1 - Math.abs(t - 425) / 40); if (sp > 0) { const og2 = ctx.createRadialGradient(TCX, my, 10, TCX, my, 120 * sx); og2.addColorStop(0, `rgba(255,250,230,${0.45 * sp})`); og2.addColorStop(1, 'rgba(255,250,230,0)'); ctx.fillStyle = og2; ctx.fillRect(TCX - 125 * sx, my - 125 * sx, 250 * sx, 250 * sx); } }
     ctx.save(); ctx.beginPath(); ctx.rect(TANK.x, TANK.y, TANK.w, TANK.h); ctx.clip();
-    ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(TANK.x + 20, TANK.y + TANK.h - 4, TANK.w - 40, 2);
+    
     // creature: the old form twitches (2-5 s), dissolves into the fluid pixel by pixel (5-7 s), the new form condenses from the floor up (7-9 s)
     const tw = ease(seg(t, 120, 240)), jx = t > 120 && t < 300 ? Math.round((hash(t) - 0.5) * 2 * (1 + tw * 2)) : 0, jy = t > 150 && t < 300 && hash(t + 3) > 0.7 ? -1 : 0;
     if (t < 300) drawForm(ctx, oldD, t, TCX + jx, TBASE + jy); else if (t < 420) dissolve(ctx, oldD, t, seg(t, 300, 420), 'out', rgb);
     if (t >= 420 && newD) { if (t < 560) dissolve(ctx, newD, t, seg(t, 420, 540), 'in', rgb); else drawForm(ctx, newD, t, TCX, TBASE); }
     // murk: soft drifting clouds of coloured fluid (never a flat fill: the glass and the room stay readable through it)
     if (murk > 0) { for (let b = 0; b < Math.round(6 * sx); b++) { const bx = TCX + Math.sin(t * 0.017 + b * 2.1) * 22 * sx, by = my + Math.cos(t * 0.013 + b * 1.7) * 14 * sk, rad = (28 + 6 * Math.sin(t * 0.02 + b)) * sk, gr = ctx.createRadialGradient(bx, by, 2, bx, by, rad); gr.addColorStop(0, `rgba(46,150,92,${0.34 * murk})`); gr.addColorStop(1, 'rgba(46,150,92,0)'); ctx.fillStyle = gr; ctx.fillRect(bx - rad, by - rad, rad * 2, rad * 2); }
-      const cg = ctx.createRadialGradient(TCX, my + 8, 4, TCX, my + 8, 60 * sx); cg.addColorStop(0, rg(0.75 * murk * pulse)); cg.addColorStop(1, rg(0)); ctx.fillStyle = cg; ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h);
+      const cg = ctx.createRadialGradient(TCX, my + 8, 4, TCX, my + 8, Math.min(60 * sx, TANK.h / 2 - 2)); cg.addColorStop(0, rg(0.75 * murk * pulse)); cg.addColorStop(1, rg(0)); ctx.fillStyle = cg; ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h);
       for (let y = TANK.y + 4; y < TANK.y + TANK.h; y += 7) { ctx.fillStyle = `rgba(190,255,220,${0.05 * murk})`; ctx.fillRect(TANK.x + 3 + Math.round(Math.sin(t * 0.04 + y) * 6), y, TANK.w - 14, 1); } }
     // the energy core: a pulsing orb in the lineage colour holds the place of the body while it is rebuilt, and detonates into the new form
     if (t > 300 && t < 440) { const k = ease(seg(t, 300, 380)) * (1 - seg(t, 425, 440)), rad = 8 + 16 * ease(seg(t, 330, 425)) + 2 * Math.sin(t * 0.3), og = ctx.createRadialGradient(TCX, my + 6, 1, TCX, my + 6, rad * 1.8); og.addColorStop(0, `rgba(255,255,255,${0.95 * k})`); og.addColorStop(0.35, rg(0.8 * k)); og.addColorStop(1, rg(0)); ctx.fillStyle = og; ctx.fillRect(TCX - 60, my + 6 - 60, 120, 120); }
@@ -150,8 +150,8 @@
     if (t > 150 && t < 440) for (let j = 0; j < 3; j++) { const sd = Math.floor(t / 5) * 3 + j; if (hash(sd) < 0.5) continue; let x = hash(sd + 1) < 0.5 ? TANK.x : TANK.x + TANK.w, y = TANK.y + 10 + hash(sd + 2) * (TANK.h - 30); const tx = TCX + (hash(sd + 3) - 0.5) * 24, ty = my + 6 + (hash(sd + 4) - 0.5) * 30; for (let n = 0; n < 6; n++) { const nx = x + (tx - x) / (6 - n) + (hash(sd + n * 5) - 0.5) * 12, ny = y + (ty - y) / (6 - n) + (hash(sd + n * 7) - 0.5) * 12; ctx.strokeStyle = n % 2 ? rg(0.9) : 'rgba(240,255,250,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(Math.round(x) + 0.5, Math.round(y) + 0.5); ctx.lineTo(Math.round(nx) + 0.5, Math.round(ny) + 0.5); ctx.stroke(); x = nx; y = ny; } }
     // bubbles and embers
     for (let i = 0; i < 60; i++) { const s = hash(i * 7.3), x = TANK.x + 4 + s * (TANK.w - 8), sp = 0.4 + hash(i) * 1.3, y = TANK.y + TANK.h - ((t * sp + i * 29) % (TANK.h + 10)), a = clamp(Math.min(seg(t, 120, 200), 1 - seg(t, 520, 600)), 0, 1); if (a <= 0) continue; const ember = i % 4 === 0 && t > 300 && t < 540; ctx.fillStyle = ember ? rg(0.95 * a) : `rgba(200,255,220,${0.5 * a})`; const r = 1 + (i % 3 === 0 ? 1 : 0); ctx.fillRect(Math.round(x + Math.sin(y * 0.15 + i) * 3), Math.round(y), r, r); }
-    const fl = Math.max(0, 1 - Math.abs(t - 425) / 14); if (fl > 0) { const fg = ctx.createRadialGradient(TCX, my + 2, 2, TCX, my + 2, 58 * sx); fg.addColorStop(0, `rgba(255,255,255,${0.9 * fl})`); fg.addColorStop(0.5, `rgba(255,255,255,${0.3 * fl})`); fg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = fg; ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h); }       // the burst when the new body takes hold
-    ctx.fillStyle = 'rgba(200,255,230,0.10)'; ctx.fillRect(TANK.x + 8, TANK.y + 4, 4, TANK.h - 12); ctx.fillRect(TANK.x + 16, TANK.y + 8, 1, TANK.h - 20); ctx.fillStyle = 'rgba(0,0,0,0.3)'; ctx.fillRect(TANK.x + TANK.w - 6, TANK.y, 6, TANK.h);
+    const fl = Math.max(0, 1 - Math.abs(t - 425) / 14); if (fl > 0) { const fg = ctx.createRadialGradient(TCX, my + 2, 2, TCX, my + 2, Math.min(58 * sx, TANK.h / 2 - 2)); fg.addColorStop(0, `rgba(255,255,255,${0.9 * fl})`); fg.addColorStop(0.5, `rgba(255,255,255,${0.3 * fl})`); fg.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = fg; ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h); }       // the burst when the new body takes hold
+    { const vf = (x, w, a) => { const lg = ctx.createLinearGradient(0, TANK.y, 0, TANK.y + TANK.h); lg.addColorStop(0, 'rgba(200,255,230,0)'); lg.addColorStop(0.25, `rgba(200,255,230,${a})`); lg.addColorStop(0.7, `rgba(200,255,230,${a})`); lg.addColorStop(1, 'rgba(200,255,230,0)'); ctx.fillStyle = lg; ctx.fillRect(x, TANK.y, w, TANK.h); }; vf(TANK.x + 8, 4, 0.1); vf(TANK.x + 16, 1, 0.1); const eg = ctx.createLinearGradient(TANK.x + TANK.w - 10, 0, TANK.x + TANK.w, 0); eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,0.3)'); ctx.fillStyle = eg; ctx.fillRect(TANK.x + TANK.w - 10, TANK.y, 10, TANK.h); }
     ctx.restore();
     // heartbeat pulse on the glass
     if (t > 60 && t < 560) { const pb = (t % 50) < 6 ? 0.1 : 0; if (pb) { ctx.fillStyle = `rgba(200,40,30,${pb})`; ctx.fillRect(0, 0, K.W, K.H); } }

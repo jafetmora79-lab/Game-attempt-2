@@ -1,0 +1,397 @@
+/* REMOTE EXPEDITION (prototype): the screens around the simulation in src/expedition.js - input mapping, camera, placeholder drawing, HUD, pause menu, result screen, and the ONE call that banks cargo
+   into the laboratory (Expedition.settle, success only). Everything is drawn with plain rectangles: no art is required and none of the fighting sprites is touched.
+   Controls reuse the player's existing key bindings: move = the left / right / jump / crouch keys (and the arrow keys), harvest = FEED / HARVEST, pulse = BLOCK, extract = EVOLVE / EXTRACT. */
+(function () {
+  const B = window.BTK, K = B.K, R = B.Render, In = B.Input, X = B.EXPEDITION, E = B.Expedition, G = B.Game.prototype, T = X.tile;
+  const W = K.W, H = K.H, TL = E.TILE, RW = X.room.w, RH = X.room.h;
+  /* world zoom: the logic works in 16 px tiles; the world is drawn at ZOOM x with nearest-neighbour scaling (32 px tile art), the HUD stays at screen scale */
+  const ZOOM = X.zoom || 2, VW = W / ZOOM, VH = H / ZOOM;
+  /* expedition art atlas (assets/expedition/atlas.png, rectangles in data/expedition_art.js). Everything falls back to the rectangle placeholders until it is loaded. */
+  /* one art set per level: the same names and (except for level 2's neural node) the same rectangles, so only the images change */
+  const SETS = [null, { atlas: 'atlas', kit: 'wallkit4', r: B.EXPEDITION_ART || {} }, { atlas: 'atlas_l2', kit: 'wallkit4_l2', r: B.EXPEDITION_ART_L2 || B.EXPEDITION_ART || {} }, { atlas: 'atlas_l3', kit: 'wallkit4_l3', r: B.EXPEDITION_ART_L3 || B.EXPEDITION_ART || {} }].map(s => s && { art: { im: null, ok: false, r: s.r, rects: s.r, file: s.atlas }, kit: { im: null, ok: false, file: s.kit } });
+  let ART = SETS[1].art, KIT = SETS[1].kit;
+  function loadImg(o) { if (o.im || typeof Image === 'undefined') return; const i = o.im = new Image(); i.onload = () => { o.ok = true; }; i.src = 'assets/expedition/' + o.file + '.png?v=' + (B.VERSION || 1); if (i.complete && i.width) o.ok = true; }
+  function loadArt(level) { const s = SETS[level] || SETS[1]; ART = s.art; KIT = s.kit; if (!Object.keys(ART.r).length) return; loadImg(KIT); loadImg(ART); }
+  /* the robot sheet (assets/expedition/robot.png): 8 direction rows x 5 frames (0 = idle, 1-4 = driving), one anchor pixel = the centre of the track footprint */
+  const RB = { im: null, ok: false, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
+  function loadRobot() { if (RB.im || !RB.m || typeof Image === 'undefined') return; const i = RB.im = new Image(); i.onload = () => { RB.ok = true; }; i.src = 'assets/expedition/robot.png?v=' + (B.VERSION || 1); if (i.complete && i.width) RB.ok = true; }
+  /** screen-space direction -> sheet row. 0 = north (up), clockwise in 45 degree steps. Hysteresis: the current sector only changes once the heading is clearly (>= 29 deg, not 22.5) inside another one. */
+  const DIR_HYST = 29 * Math.PI / 180;
+  function pickDir(cur, vx, vy) { const a = Math.atan2(vx, -vy), sector = (((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8); if (cur == null) return sector; let d = a - cur * Math.PI / 4; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) > DIR_HYST ? sector : cur; }
+  const BOT_STRIDE = 4;   // logical px of real travel per driving frame (the cycle has 4 frames)
+  const D = B.ExpeditionDecor;
+  const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  /** draw atlas sprite `k` with its bottom-centre at (x, y) (logical px, snapped to screen pixels); tiles use anchor 'tl' */
+  function spr(ctx, k, x, y, o) { o = o || {}; const r = ART.r[k]; if (!r) return; const w = r[2] / ZOOM, h = r[3] / ZOOM, dx = Math.round((o.tl ? x : x - w / 2) * ZOOM) / ZOOM, dy = Math.round((o.tl ? y : y - h) * ZOOM) / ZOOM; if (o.flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], dx, dy, w, h); }
+  const C = { hull: '#d8483a', bat: '#f0b030', cargo: '#58a0d8', pulse: '#6fe0e0', ok: '#6fd08c', warn: '#ffe08a', dim: '#a89070', txt: '#e8dcc0', bad: '#ff6a5a' };
+  const FLOOR_TINT = { entrance: ['#1b2630', '#1e2933'], resource: ['#23221c', '#262520'], standard: ['#202228', '#23252c'], hazard: ['#1c2820', '#1f2c24'], hostile: ['#2a1f20', '#2e2324'], extraction: ['#2b2618', '#2f2a1b'] };
+  const key = a => In.label(a).replace(/Shift(Left|Right)/g, 'SHIFT');
+  const withArticle = s => (/^[AEIOU]/.test(s) ? 'AN ' : 'A ') + s;
+  const mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  const bar = (ctx, x, y, w, h, f, col, back) => { rect(ctx, '#0a0608', x - 1, y - 1, w + 2, h + 2); rect(ctx, back || '#2a2224', x, y, w, h); rect(ctx, col, x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, f)))), h); };
+
+  // ------------------------------------------------------------------ starting and finishing
+  /** start an expedition from the laboratory (or from the URL / dev room with a fixed seed). Nothing is saved until it ends. */
+  G.startExpedition = function (o) {
+    o = o || {}; const level = X.levels[o.level] ? o.level : 1, run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies });
+    run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
+    run.on('full', () => this.expMsg('CARGO FULL', C.bad)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
+    run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
+    loadArt(level); loadRobot(); MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = 60 * 7; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    this.snapExpCam();
+    if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) ['hunting', 'moved', 'jumped', 'attacked'].forEach(k => B.Tutorial.mark(d, k)); }     // the platformer's movement lessons do not apply to the drone
+  };
+  G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
+  /** the run ended (extracted, hull lost, battery empty or abandoned): settle it once and show the result */
+  G.finishExpedition = function () {
+    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason };
+    this.state = 'expsum'; this.menuSel = 0; this.exp = null; B.sound(res.ok ? 'extract' : 'defeat');
+  };
+  G.expInput = function (inp) {
+    const d = In.down; return { left: inp.left || d.has('ArrowLeft'), right: inp.right || d.has('ArrowRight'), up: inp.jump || d.has('ArrowUp'), down: inp.crouch || d.has('ArrowDown'), harvest: inp.feed, pulse: inp.pressed.block, extract: inp.evolve };
+  };
+  G.stepExpedition = function () {
+    const inp = In.poll(); if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false;
+    const run = this.exp; run.step(this.expInput(inp)); if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
+    this.trackBot(run); this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
+    if (run.status !== 'run') this.finishExpedition();
+  };
+  /** which way the robot drives and how far it really moved this tick (blocked = no movement = no animation, no turning) */
+  G.trackBot = function (run) {
+    const b = this.expBot, r = run.robot, dx = r.x - b.lx, dy = r.y - b.ly, mv = Math.hypot(dx, dy); b.lx = r.x; b.ly = r.y;
+    if (mv > 0.12) { b.idle = 0; b.dist += mv; b.hx += (dx / mv - b.hx) * 0.3; b.hy += (dy / mv - b.hy) * 0.3; if (Math.hypot(b.hx, b.hy) > 0.3) b.dir = pickDir(b.dir, b.hx, b.hy); } else b.idle++;
+  };
+  G.snapExpCam = function () { this.followExpCam(true); };
+  /** smooth follow with a little look-ahead in the direction of travel, clamped to the map */
+  G.followExpCam = function (snap) {
+    const run = this.exp, r = run.robot, c = this.expCam, w = run.world, tx = Math.max(0, Math.min(w.w - VW, r.x + r.vx * 16 - VW / 2)), ty = Math.max(0, Math.min(w.h - VH, r.y + r.vy * 16 - VH / 2));
+    if (snap) { c.x = tx; c.y = ty; } else { c.x += (tx - c.x) * 0.1; c.y += (ty - c.y) * 0.1; }
+  };
+
+  // ------------------------------------------------------------------ the world: ONE pre-rendered static layer (floors, walls, wall props, shadows, pools, infestation, pads) + a thin dynamic layer on top
+  const WL = { key: null, v: null };
+  /** build (once per seed) the static world layer from the atlas pixels: an RGBA array for the whole map at 32 px per tile */
+  function worldLayer(run) {
+    if (run.layer) return run.layer; if (!ART.ok || !KIT.ok || !B.ExpeditionWorldArt) return null;
+    const key = run.world.level + ':' + run.seed + ':' + (B.VERSION || 0); if (WL.key === key && WL.v) return run.layer = WL.v;
+    const im = ART.im; let atlas;
+    if (im.data) atlas = { width: im.width, height: im.height, data: im.data, rects: ART.rects }; else { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, im.width, im.height); atlas = { width: im.width, height: im.height, data: d.data, rects: ART.rects }; }
+    const kim = KIT.im; let kit; if (kim.data) kit = kim; else { const c2 = document.createElement('canvas'); c2.width = kim.width; c2.height = kim.height; const x2 = c2.getContext('2d'); x2.drawImage(kim, 0, 0); const d2 = x2.getImageData(0, 0, kim.width, kim.height); kit = { width: kim.width, height: kim.height, data: d2.data }; }
+    const L = B.ExpeditionWorldArt.build(run.world, run.seed, atlas, kit);
+    if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !im.data) { const cv = document.createElement('canvas'); cv.width = L.w; cv.height = L.h; cv.getContext('2d').putImageData(new ImageData(L.data, L.w, L.h), 0, 0); L.img = cv; } else L.img = { data: L.data, width: L.w, height: L.h };
+    WL.key = key; WL.v = L; run.layer = L; return L;
+  }
+  const LK = 32 / T;   // layer pixels per logical pixel
+  /** toxic pools: the liquid itself is in the static layer; here only the life in it moves (bubbles that grow and burst, a drifting reflection, a faint emissive glow) */
+  function drawPoolLife(ctx, L, ox, oy, t) {
+    let glows = 0;
+    for (let i = 0; i < L.pools.length; i++) {
+      const s = L.pools[i], x = s.x - ox, y = s.y - oy; if (x < -6 || x > VW + 6 || y < -6 || y > VH + 6) continue;
+      const per = 70 + (i * 37 % 60), p = ((t + i * 53) % per) / per;
+      if (p > 0.35 && p < 0.6) rect(ctx, '#7fb83c', x, y, 1, 1);
+      else if (p >= 0.6 && p < 0.82) { rect(ctx, '#9ed050', x, y, 2, 1); rect(ctx, '#d8f080', x, y - 1, 1, 1); }
+      else if (p >= 0.82 && p < 0.92) { rect(ctx, '#d8f080', x - 1, y - 2, 1, 1); rect(ctx, '#d8f080', x + 2, y - 1, 1, 1); rect(ctx, '#d8f080', x - 2, y + 1, 1, 1); }
+      if (i % 5 === 0) { const q = ((t * 0.6 + i * 17) % 90) / 90, hx = x - 3 + q * 6; if (L.poolAt && L.poolAt(s.x - 3 + q * 6, s.y)) rect(ctx, 'rgba(190,240,110,0.45)', hx, y - 2, 3, 1); }
+      if (i % 9 === 0 && glows < 6) { glows++; glow(ctx, x, y, 12, '90,200,60', 0.07); }
+    }
+  }
+  /** soft light pool: a few stacked translucent discs (cheap, works on any canvas; no gradients, no full-screen overlay) */
+  function glow(ctx, x, y, r, rgb, a) { if (x < -r || y < -r || x > VW + r || y > VH + r) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(' + rgb + ',' + (a / 4) + ')'; ctx.beginPath(); ctx.arc(x, y, r * (1 - i * 0.22), 0, 6.2832); ctx.fill(); } ctx.restore(); }
+  /** contact shadow: two flat ellipses under an object's feet (never baked into sprites) */
+  function shadow(ctx, x, y, rx, ry) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, rx * 0.65, ry * 0.6, 0, 0, 6.2832); ctx.fill(); }
+  const NODEART = { genetic: [['nGenS', 'nGenS'], ['nGenDep', 'nGenDep2']], scrap: [['nScrapS', 'nScrapS2'], ['nScrapDep', 'nScrapDep2']] };
+  /* muscle and bone nodes are drawn from small pixel maps (no atlas art needed): [full, depleted] */
+  const PIX = { muscle: [['....kkkk....', '..kkPPPPkk..', '.kPPpPPPpPk.', 'kPPpPPPpPPPk', 'kPpPPPpPPpPk', 'kdPPPpPPpPdk', '.kddPPPPddk.', '..kkddddkk..', '....kkkk....'], ['............', '............', '............', '...kk..kk...', '..kddkkddk..', '.kdddddddk..', '..kddddddk..', '...kkkkkk...', '............']],
+    bone: [['.kk.....kk..', 'kWWk...kWWk.', 'kWWWkkkWWk..', '.kkWWWWWkk..', '...kWWWk....', '.kkWWWWWkk..', 'kWWwkkkWWWk.', 'kWwk...kWWk.', '.kk.....kk..'], ['............', '............', '............', '............', '...k...kk...', '..kwk.kwwk..', '.kwwwkwwk...', '..kk.kkk....', '............']] };
+  PIX.sample = [['....kkkk....', '...kYYYYk...', '..kYyyYYYk..', '..kYyYYYYk..', '..kYYYYOYk..', '..kOYYOOk...', '..kkOOOkk...', '.kmmmmmmmk..', '.kkkkkkkkk..'], ['............', '............', '............', '............', '............', '....k..k....', '..kkOkkOkk..', '.kmmmmmmmk..', '.kkkkkkkkk..']];
+  const PCOL = { Y: '#f0d060', y: '#fff2b0', O: '#b08a20', m: '#6a6e7c', k: '#1c0c10', P: '#d4607a', p: '#f09aa8', d: '#8a3446', W: '#e8dcb8', w: '#a89a7a' };
+  function pix(ctx, rows, cx, by) { const x = Math.round((cx - rows[0].length / 2) * ZOOM) / ZOOM, y = Math.round((by - rows.length) * ZOOM) / ZOOM; rows.forEach((s, j) => { for (let i = 0; i < s.length; i++) if (s[i] !== '.') { ctx.fillStyle = PCOL[s[i]]; ctx.fillRect(x + i, y + j, 1, 1); } }); }
+  function drawNode(ctx, n, ox, oy, t, near) {
+    const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col; if (!ART.ok) return;
+    const own = n.kind === 'genetic' ? ['nNeural', '120,200,255'] : n.kind === 'sample' ? ['nRare', '255,200,70'] : null;     // the level's own painted node
+    if (own && ART.r[own[0]]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); if (n.depleted) { spr(ctx, own[0] + 'Dep', n.x - ox, n.y - oy + 7); return; } spr(ctx, own[0], n.x - ox, n.y - oy + 6 + Math.round(Math.sin(t / 20 + n.id)) * 0.5); glow(ctx, n.x - ox, n.y - oy - 2, 10, own[1], 0.1 + 0.04 * Math.sin(t / 15 + n.id)); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - 12.5, y - 17.5, 25, 26); } return; }
+    if (PIX[n.kind]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); pix(ctx, PIX[n.kind][n.depleted ? 1 : 0], n.x - ox, n.y - oy + 6 + (n.depleted ? 0 : Math.round(Math.sin(t / 20 + n.id)) * 0.5)); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - 10.5, y - 12.5, 21, 21); } } return; }
+    if (n.depleted) { shadow(ctx, n.x - ox, n.y - oy + 6, 6, 2.5); if (n.kind === 'biomass') spr(ctx, 'biomass_dep', n.x - ox, n.y - oy + 7); else spr(ctx, NODEART[n.kind][1][n.id & 1], n.x - ox, n.y - oy + 7); return; }
+    const bob = Math.round(Math.sin(t / 20 + n.id) * 1) * 0.5; shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5);
+    if (n.kind === 'biomass') spr(ctx, 'biomassS', n.x - ox, n.y - oy + 5 + bob); else { spr(ctx, NODEART[n.kind][0][n.id & 1], n.x - ox, n.y - oy + 5 + bob); if (n.kind === 'genetic') glow(ctx, n.x - ox, n.y - oy - 6, 9, '190,110,255', 0.08 + 0.03 * Math.sin(t / 15 + n.id)); }
+    if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true });
+    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 12.5, 21, 21); }
+  }
+  /* monster sprites per floor (assets/expedition/monsters_l<N>.png, rectangles in data/expedition_monsters.js, built by tools/build_monsters.py). A floor without a sheet keeps the code-drawn shapes. */
+  const MON = {};
+  function loadMonsters(level) { const r = (B.EXPEDITION_MONSTERS || {})[level]; if (!r) return null; const o = MON[level] || (MON[level] = { r, im: null, ok: false, file: 'monsters_l' + level }); loadImg(o); return o; }
+  let MS = null;
+  /** side poses face right and are mirrored for left; feet at (x, y) */
+  function monster(ctx, kind, pose, x, y, flip) { const r = MS.r[kind][pose], w = r[2] / ZOOM, h = r[3] / ZOOM, dx = Math.round((x - w / 2) * ZOOM) / ZOOM, dy = Math.round((y - h) * ZOOM) / ZOOM; if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], dx, dy, w, h); return h; }
+  /** which view for a heading: mostly sideways unless clearly up or down */
+  const view = (dx, dy) => Math.abs(dx) >= Math.abs(dy) * 0.8 ? 'side' : dy > 0 ? 'down' : 'up';
+  /** render-only memory of where a creature has been heading, and how far it has walked (for the two-step cycle) */
+  function heading(e, robot) { const m = e.look || (e.look = { x: e.x, y: e.y, dx: 0, dy: 1, side: 1, dist: 0, still: 99 }), mx = e.x - m.x, my = e.y - m.y, l = Math.hypot(mx, my);
+    if (e.state === 'attack') { m.dx = robot.x - e.x; m.dy = robot.y - e.y; m.still = 99; } else if (l > 0.08 && e.stun <= 0) { m.dx = mx; m.dy = my; m.dist += l; m.still = 0; } else m.still++;
+    if (Math.abs(m.dx) > 0.05) m.side = m.dx > 0 ? 1 : -1; m.x = e.x; m.y = e.y; return m; }
+  /** blood under and out of something that is down: a pool that has spread on the floor, and (while it still lives) spurts */
+  function pool(ctx, x, y, r) { disc(ctx, x, y, r, r * 0.38, 'rgba(70,0,8,0.75)'); disc(ctx, x - r * 0.45, y + r * 0.16, r * 0.5, r * 0.2, 'rgba(70,0,8,0.75)'); disc(ctx, x + r * 0.1, y - r * 0.04, r * 0.55, r * 0.18, 'rgba(120,8,18,0.7)'); }
+  function spurt(ctx, x, y, t, n, reach) { for (let i = 0; i < n; i++) { const c = (t + i * 37 / n * 3) / 26, k = c - Math.floor(c), s = Math.floor(c), vx = (hash(s, i, 21) - 0.5) * reach * 2, up = reach * (0.5 + hash(s, i, 22)); rect(ctx, i % 3 ? '#9c0c18' : '#5a040c', x + vx * k, y - up * 4 * k * (1 - k) + k * 5, k < 0.5 ? 2 : 1, 1); } }
+  /** convulsions: still for a moment, then a short violent twitch */
+  const twitch = (t, id) => ((t + id * 17) % 34 < 10 ? ((t >> 1) % 2 ? 1 : -1) : 0);
+  function drawCreature(ctx, e, robot, x, y, t, near) {
+    const m = heading(e, robot), st = e.stun > 0, hunter = e.kind === 'predator', wind = e.state === 'attack', walking = m.still < 4, v = view(m.dx, m.dy), step = Math.floor(m.dist / (hunter ? 6 : 3)) % 2;
+    const pose = st ? 'stun' : v !== 'side' ? v : wind ? 'attack' : walking && step ? 'b' : 'a', bob = walking && !st && v !== 'side' ? step * 0.5 : 0;
+    shadow(ctx, x, y + 7, hunter ? 10 : 7, hunter ? 3.5 : 2.5); shadow(ctx, x, y + 8, hunter ? 8 : 6, hunter ? 3 : 2);
+    if (st) pool(ctx, x, y + 8, hunter ? 15 : 10);
+    const h = monster(ctx, e.kind, pose, x + (wind ? ((t >> 1) % 2) - 0.5 : st ? twitch(t, e.id | 0) * 0.5 : 0), y + 10 - bob, m.side < 0 && (st || v === 'side'));
+    if (wind) glow(ctx, x, y - 4, 16, '255,80,50', 0.18);
+    if (e.state === 'chase') R.text(ctx, '!', x, y + 10 - h - 9, '#ffe040', { align: 'center', outline: true });
+    if (st) spurt(ctx, x, y + 9 - h * 0.5, t + (e.id | 0) * 11, hunter ? 7 : 5, hunter ? 9 : 7);
+    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 11.5, 21, 21); }
+  }
+  function drawBossSprite(ctx, run, x, y, t) {
+    const b = run.boss, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', rush = b.state === 'charge', walk = rush || b.state === 'stalk';
+    if (Math.abs(b.dx) > 0.2) b.side = b.dx > 0 ? 1 : -1;
+    const v = b.state === 'sleep' ? 'down' : view(b.dx, b.dy), step = (t >> (rush ? 2 : 4)) % 2;
+    const pose = down || stun ? 'stun' : v !== 'side' ? v : wind || rush ? (rush && step ? 'b' : 'attack') : walk && step ? 'b' : 'a';
+    const bob = walk && v !== 'side' ? step * 0.5 : !down && !stun && !walk ? Math.round(Math.sin(t / 14)) * 0.5 : 0, shake = wind ? ((t >> 1) % 2) - 0.5 : stun ? twitch(t, 0) * 0.5 : 0;
+    shadow(ctx, x, y + 11, 18, 7); shadow(ctx, x, y + 12, 15, 5);
+    if (down || stun) pool(ctx, x + (b.side < 0 ? -8 : 8), y + 12, down ? 30 : 23);
+    const h = monster(ctx, 'boss', pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 15 - bob, b.side < 0 && (down || stun || v === 'side'));
+    if (!down && b.plates) glow(ctx, x, y - 10, 22, '90,210,255', 0.05 + 0.03 * Math.sin(t / 16));
+    if (stun) { spurt(ctx, x + (b.side < 0 ? -12 : 12), y + 4, t, 16, 17); bar(ctx, x - 14, y + 5 - h, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
+  }
+  function drawEnemy(ctx, e, ox, oy, t, near, robot) {
+    const x = Math.round(e.x - ox), y = Math.round(e.y - oy), st = e.stun > 0; if (MS && MS.ok) return drawCreature(ctx, e, robot, x, y, t, near); rect(ctx, 'rgba(0,0,0,0.4)', x - 6, y + 4, 12, 3);
+    if (e.kind === 'scavenger') {
+      const hop = e.state === 'flee' ? Math.round(Math.abs(Math.sin(t / 3)) * 2) : 0, col = st ? '#6a8aa8' : '#c8803a';
+      rect(ctx, '#3a2410', x - 5, y - 3 - hop, 10, 8); rect(ctx, col, x - 4, y - 4 - hop, 8, 7); rect(ctx, '#e8b070', x - 3, y - 4 - hop, 6, 2); rect(ctx, '#140c06', x + (e.face > 0 ? 1 : -3), y - 3 - hop, 2, 2); rect(ctx, '#140c06', x - 4, y + 3 - hop, 2, 2); rect(ctx, '#140c06', x + 2, y + 3 - hop, 2, 2);
+    } else {
+      const wind = e.state === 'attack', col = st ? '#5a6a88' : wind && (t >> 2) % 2 ? '#ff5a3a' : '#7a2430'; rect(ctx, '#1a0a0e', x - 8, y - 7, 16, 14); rect(ctx, col, x - 7, y - 8, 14, 13); rect(ctx, '#a03a48', x - 5, y - 8, 10, 3); rect(ctx, '#d8d0b0', x - 8, y - 3, 2, 4); rect(ctx, '#d8d0b0', x + 6, y - 3, 2, 4); rect(ctx, '#d8d0b0', x - 3, y - 11, 2, 3); rect(ctx, '#d8d0b0', x + 1, y - 11, 2, 3);
+      rect(ctx, e.state === 'chase' || wind ? '#ffe040' : '#c8a030', x - 4, y - 5, 2, 2); rect(ctx, e.state === 'chase' || wind ? '#ffe040' : '#c8a030', x + 2, y - 5, 2, 2);
+      if (wind) { ctx.strokeStyle = 'rgba(255,90,60,0.8)'; ctx.strokeRect(x - 14.5, y - 15.5, 29, 29); }
+      if (e.state === 'chase') R.text(ctx, '!', x, y - 21, '#ffe040', { align: 'center', outline: true });
+    }
+    if (st) for (let i = 0; i < 3; i++) { const a = t / 8 + i * 2.1; rect(ctx, '#ffe08a', x + Math.round(Math.cos(a) * 7) - 1, y - 12 + Math.round(Math.sin(a) * 2), 2, 2); }
+    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 11.5, 21, 21); }
+  }
+  /* temporary code-drawn bosses: one body, two skins */
+  const SKIN = { frostback: { leg: '#142028', claw: '#8fb0c4', line: '#101a22', body: '#496c84', lit: '#5f89a4', dead: '#3a4650', dead2: '#46525c', plateLine: '#16242e', plate: '#b8d4e0', shine: '#eef8ff', head: '#54788e', fang: '#e8e0c8', pw: 6, ph: 5 },
+    broodmother: { leg: '#2a0a10', claw: '#c05a5a', line: '#220a0e', body: '#7a2a34', lit: '#9c3e44', dead: '#4a2a2e', dead2: '#573438', plateLine: '#3a1418', plate: '#d8a8a0', shine: '#f4d8cc', head: '#8c3440', fang: '#e8d890', pw: 6, ph: 6 },
+    warden: { leg: '#0c0c14', claw: '#a8863a', line: '#08080e', body: '#2c2e44', lit: '#3e415e', dead: '#24252f', dead2: '#2e2f3a', plateLine: '#3a2c0c', plate: '#d8b04a', shine: '#fff0b8', head: '#343652', fang: '#f0d060', pw: 6, ph: 5 } };
+  /** THE FROSTBACK, drawn in code (temporary art): a frost-rimed bulk with one armour plate per plate still on it, head toward where it is looking, a red lane while it winds up */
+  function disc(ctx, x, y, rx, ry, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); }
+  function drawBoss(ctx, run, ox, oy, t) {
+    const b = run.boss, K_ = SKIN[b.key] || SKIN.frostback, x = b.x - ox, y = b.y - oy, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', dx = b.dx, dy = b.dy, sx = -dy, sy = dx;
+    const breathe = down || stun ? 0 : Math.sin(t / 12) * 0.6, shake = wind ? ((t >> 1) % 2) - 0.5 : 0, bx = x + shake, by = y - 4;
+    if (wind) { let l = 0; while (l < 260 && !run.bossBlocked(b.x + dx * (l + 6), b.y + dy * (l + 6), R0)) l += 6; ctx.fillStyle = 'rgba(255,80,60,' + (0.1 + 0.24 * Math.min(1, b.t / b.def.windup)) + ')'; ctx.beginPath(); ctx.moveTo(x + sx * R0, y + sy * R0); ctx.lineTo(x + dx * l + sx * R0, y + dy * l + sy * R0); ctx.lineTo(x + dx * l - sx * R0, y + dy * l - sy * R0); ctx.lineTo(x - sx * R0, y - sy * R0); ctx.fill(); }     // the lane it is about to charge down
+    if (MS && MS.ok) return drawBossSprite(ctx, run, x, y, t);
+    shadow(ctx, x, y + 6, R0 + 8, R0 - 1);
+    if (!down && !stun) for (let i = 0; i < 6; i++) { const side = i < 3 ? 1 : -1, k = (i % 3) - 1, step = b.state === 'charge' || b.state === 'stalk' ? Math.sin(t / (b.state === 'charge' ? 2 : 7) + i * 2) * 2 : 0; disc(ctx, bx + sx * side * (R0 + 3) + dx * (k * 8 + step), by + 3 + sy * side * (R0 + 3) + dy * (k * 8 + step), 3.5, 3, K_.leg); disc(ctx, bx + sx * side * (R0 + 4) + dx * (k * 8 + step), by + 2 + sy * side * (R0 + 4) + dy * (k * 8 + step), 2, 1.5, K_.claw); }
+    disc(ctx, bx, by, R0 + 5, R0 + 3 + breathe, K_.line); disc(ctx, bx, by - 1, R0 + 3.5, R0 + 1.5 + breathe, down ? K_.dead : K_.body); disc(ctx, bx - 2, by - 4, R0, R0 - 4, down ? K_.dead2 : K_.lit);
+    // armour plates along the back: a missing plate leaves raw flesh
+    for (let i = 0; i < b.def.plates; i++) { const k = (i - (b.def.plates - 1) / 2) * 8, px = bx - dx * k, py = by - 3 - dy * k; if (i < b.plates) { disc(ctx, px, py, K_.pw, K_.ph, K_.plateLine); disc(ctx, px, py - 1, K_.pw - 1, K_.ph - 1, K_.plate); rect(ctx, K_.shine, px - 3, py - 4, 4, 1); } else { disc(ctx, px, py, 5, 4, '#4a1420'); disc(ctx, px, py, 3, 2.5, '#c0485c'); } }
+    const hx = bx + dx * (R0 + 5), hy = by + dy * (R0 + 3); disc(ctx, hx, hy, 7, 6, K_.line); disc(ctx, hx, hy - 1, 5.5, 4.5, down ? K_.dead : K_.head);
+    const eye = down || stun ? '#26323a' : wind || b.state === 'charge' ? '#ff4a30' : '#ffd060'; rect(ctx, eye, hx + sx * 3 - 1, hy + sy * 3 - 2, 2, 2); rect(ctx, eye, hx - sx * 3 - 1, hy - sy * 3 - 2, 2, 2);
+    for (const side of [1, -1]) { disc(ctx, hx + dx * 5 + sx * side * 5, hy + dy * 5 + sy * side * 4, 2, 2, K_.line); disc(ctx, hx + dx * 5 + sx * side * 5, hy + dy * 5 + sy * side * 4 - 1, 1.2, 1.2, K_.fang); }
+    if (stun) { for (let i = 0; i < 4; i++) { const a = t / 9 + i * 1.57; rect(ctx, '#ffe08a', x + Math.cos(a) * (R0 + 2) - 1, y - R0 - 12 + Math.sin(a) * 3, 3, 3); } bar(ctx, x - 14, y - R0 - 22, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
+  }
+  function drawRobot(ctx, run, ox, oy, t) {
+    const r = run.robot, x = Math.round(r.x - ox), y = Math.round(r.y - oy), blink = r.hurt > 0 && (r.hurt >> 2) % 2, horiz = Math.abs(Math.cos(r.face)) > 0.5; if (blink) return;
+    if (RB.ok) shadow(ctx, x, y + 2, 11, 6); else rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
+    if (RB.ok && RB.m) { const b = G.expBotNow || { dir: 4, dist: 0, idle: 99 }, m = RB.m, fr = b.idle > 3 ? 0 : 1 + (Math.floor(b.dist / BOT_STRIDE) % 4), row = b.dir, w = m.w / ZOOM, h = m.h / ZOOM, dx = Math.round((r.x - ox - m.ax / ZOOM) * ZOOM) / ZOOM, dy = Math.round((r.y - oy - m.ay / ZOOM) * ZOOM) / ZOOM; ctx.drawImage(RB.im, fr * m.w, row * m.h, m.w, m.h, dx, dy, w, h); return; }
+    if (horiz) { rect(ctx, '#1a1a1c', x - 7, y - 7, 14, 3); rect(ctx, '#1a1a1c', x - 7, y + 4, 14, 3); rect(ctx, '#4a4a50', x - 6, y - 7, 12, 1); rect(ctx, '#4a4a50', x - 6, y + 4, 12, 1); } else { rect(ctx, '#1a1a1c', x - 7, y - 7, 3, 14); rect(ctx, '#1a1a1c', x + 4, y - 7, 3, 14); rect(ctx, '#4a4a50', x - 7, y - 6, 1, 12); rect(ctx, '#4a4a50', x + 6, y - 6, 1, 12); }
+    rect(ctx, '#2a2418', x - 5, y - 5, 10, 10); rect(ctx, '#c9a227', x - 4, y - 5, 8, 9); rect(ctx, '#e8c84a', x - 4, y - 5, 8, 2); rect(ctx, '#8a6e18', x - 4, y + 2, 8, 2);
+    const lx = Math.round(Math.cos(r.face) * 2), ly = Math.round(Math.sin(r.face) * 2); rect(ctx, '#0a1418', x - 2 + lx, y - 2 + ly, 4, 4); rect(ctx, r.battery < 25 && (t >> 3) % 2 ? '#ff6a4a' : '#5ae0f0', x - 1 + lx, y - 1 + ly, 2, 2);
+    rect(ctx, '#1a1a1c', x - 1, y - 8, 1, 3); rect(ctx, (t >> 5) % 2 ? '#ff4a3a' : '#6a2a22', x - 2, y - 9, 3, 2);
+  }
+  function drawPulse(ctx, run, ox, oy) {
+    if (run.pulseFx <= 0) return; const f = 1 - run.pulseFx / 22, rad = run.S.pulseRadius * f, x = run.robot.x - ox, y = run.robot.y - oy; ctx.strokeStyle = 'rgba(111,224,224,' + (0.9 * (1 - f)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = 'rgba(200,255,255,' + (0.6 * (1 - f)) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x, y, rad * 0.75, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 1;
+  }
+  G.drawExpWorld = function (ctx) {
+    const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round((c.x + sh[0]) * ZOOM) / ZOOM, oy = Math.round((c.y + sh[1]) * ZOOM) / ZOOM;
+    G.expBotNow = this.expBot; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H);
+    const L = worldLayer(run); if (!L) { R.text(ctx, 'LOADING', W / 2, H / 2, C.dim, { align: 'center', shadow: false }); return; }
+    ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(L.img, Math.round(ox * LK), Math.round(oy * LK), Math.round(VW * LK), Math.round(VH * LK), 0, 0, VW, VH);
+    const tg = run.findTarget(), w = run.world, dc = run.decor || (run.decor = D.build(w, run.seed)), p = w.pad, pr = ART.r.padLit;
+    drawPoolLife(ctx, L, ox, oy, t);
+    // the extraction pad: the lit ring + chevrons pulse; brighter while extracting
+    if (pr && run.seen[Math.floor(p.y / T) * w.cols + Math.floor(p.x / T)] && p.x > ox - 40 && p.x < ox + VW + 40 && p.y > oy - 30 && p.y < oy + VH + 30) { const pulse = 0.5 + 0.5 * Math.sin(t / 14), on = run.onPad(); ctx.globalAlpha = Math.min(1, 0.32 + 0.3 * pulse + (on ? 0.3 : 0) + run.extract * 0.4); spr(ctx, 'padLit', p.x - ox - pr[2] / ZOOM / 2, p.y - oy - pr[3] / ZOOM / 2, { tl: true }); ctx.globalAlpha = 1; glow(ctx, p.x - ox, p.y - oy, 20, '90,230,230', 0.05 + 0.05 * pulse + run.extract * 0.1); if (run.extract > 0.01) bar(ctx, p.x - ox - 14, p.y - oy - 22, 28, 3, run.extract, C.ok); }
+    /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): props, nodes, creatures and the robot */
+    const list = [], x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T + 1));
+    dc.props.forEach(q => { if (!run.seen[Math.floor(q.y / T) * w.cols + Math.floor(q.x / T)] || q.x < ox - 40 || q.x > ox + VW + 40 || q.y < oy - 20 || q.y > oy + VH + 70) return; list.push({ y: q.y, f: () => { shadow(ctx, q.x - ox, q.y - oy - 1, q.sh[0], q.sh[1]); spr(ctx, q.k, q.x - ox, q.y - oy + 1); } }); });
+    run.nodes.forEach(n => { if (!run.seen[Math.floor(n.y / T) * w.cols + Math.floor(n.x / T)]) return; if (n.x > ox - 24 && n.x < ox + VW + 24 && n.y > oy - 24 && n.y < oy + VH + 24) list.push({ y: n.depleted ? n.y - 40 : n.y, f: () => drawNode(ctx, n, ox, oy, t, tg && tg.ref === n) }); });
+    run.enemies.forEach(e => { if (!e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)] && e.x > ox - 24 && e.x < ox + VW + 24 && e.y > oy - 28 && e.y < oy + VH + 24) list.push({ y: e.y, f: () => drawEnemy(ctx, e, ox, oy, t, tg && tg.ref === e, run.robot) }); });
+    run.eggs.forEach(g => { if (!run.vis[Math.floor(g.y / T) * w.cols + Math.floor(g.x / T)]) return; list.push({ y: g.y, f: () => { const late = run.boss.def.eggs.hatch - g.t < 90, wob = late ? ((t >> 2) % 2) - 0.5 : 0; shadow(ctx, g.x - ox, g.y - oy + 4, 7, 2.5); spr(ctx, 'orgEggs', g.x - ox + wob, g.y - oy + 6); if (late) glow(ctx, g.x - ox, g.y - oy, 10, '255,90,70', 0.16); } }); });
+    { const b = run.boss; if (b && b.x > ox - 60 && b.x < ox + VW + 60 && b.y > oy - 60 && b.y < oy + VH + 60 && run.vis[Math.floor(b.y / T) * w.cols + Math.floor(b.x / T)]) list.push({ y: b.dead ? b.y - 30 : b.y, f: () => drawBoss(ctx, run, ox, oy, t) }); }
+    /* walls are painted into the floor layer, so the ones with open ground behind them are painted again in the sorted pass: anything standing north of a wall is partly hidden by it */
+    for (let ty = Math.max(1, y0); ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.WALL && w.tile[(ty - 1) * w.cols + tx] !== TL.WALL) list.push({ y: ty * T, f: () => ctx.drawImage(L.img, tx * T * LK, ty * T * LK, T * LK, T * LK, tx * T - ox, ty * T - oy, T, T) });
+    list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    drawPulse(ctx, run, ox, oy);
+    // lighting: warm amber wall lamps, cyan monitors, purple glow from infestation, a little cyan around the robot's scanner; additive and local, the rest of the room is untouched
+    L.lamps.forEach(l => { if (!run.seen[Math.floor(l.y / T) * w.cols + Math.floor(l.x / T)] || l.x < ox - 40 || l.x > ox + VW + 40 || l.y < oy - 40 || l.y > oy + VH + 40) return; if (l.kind === 'amber') glow(ctx, l.x - ox, l.y - oy, 30, '255,170,70', 0.16 * (0.88 + 0.12 * Math.sin(t / 21 + l.x))); else glow(ctx, l.x - ox, l.y - oy, 14, '90,220,235', 0.1); });
+    dc.lights.forEach(l => { if (run.seen[Math.floor(l.y / T) * w.cols + Math.floor(l.x / T)] && l.x > ox - 30 && l.x < ox + VW + 30 && l.y > oy - 30 && l.y < oy + VH + 30) glow(ctx, l.x - ox, l.y - oy, l.r, '170,80,220', 0.08); }); glow(ctx, run.robot.x - ox, run.robot.y - oy - 8, 26, '70,220,235', 0.06);
+    // the harvest ring above the target
+    const h = run.harvest; if (h.target && h.p > 0.01) { const o = h.target.ref, x = Math.round(o.x - ox), y = Math.round(o.y - oy) - (h.target.type === 'boss' ? 40 : 22); bar(ctx, x - 10, y, 20, 3, h.p, '#ffe08a'); }
+    ctx.fillStyle = 'rgba(70,120,190,0.09)'; ctx.fillRect(0, 0, VW, VH);      // cold storage: a faint blue cast
+    drawFog(ctx, run, ox, oy);
+    ctx.restore();
+    for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(4,3,6,' + (0.1 - i * 0.02) + ')'; ctx.fillRect(0, i * 6, W, 6); ctx.fillRect(0, H - (i + 1) * 6, W, 6); ctx.fillRect(i * 6, 0, 6, H); ctx.fillRect(W - (i + 1) * 6, 0, 6, H); }
+    padChip(ctx, run, ox, oy);
+  };
+  // ------------------------------------------------------------------ fog of war + minimap
+  const FOGC = [3, 4, 8], FOGSEEN = 0.6; let fogStyles = null;
+  /** unseen tiles are black, remembered tiles are dimmed, tiles in view are clear; the edge is feathered (bilinear over 4 px blocks) and eases in and out */
+  function drawFog(ctx, run, ox, oy) {
+    const w = run.world, C2 = w.cols, Rw = w.rows, n = C2 * Rw, fa = run.fogA || (run.fogA = new Float32Array(n)), init = !run.fogInit; run.fogInit = 1;
+    const x0 = Math.max(0, Math.floor(ox / T) - 1), y0 = Math.max(0, Math.floor(oy / T) - 1), x1 = Math.min(C2 - 1, Math.floor((ox + VW) / T) + 1), y1 = Math.min(Rw - 1, Math.floor((oy + VH) / T) + 1);
+    if (init) fa.fill(1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * C2 + x, tg = run.vis[i] ? 0 : run.seen[i] ? FOGSEEN : 1; fa[i] = init ? tg : fa[i] + (tg - fa[i]) * 0.16; }
+    if (!fogStyles) fogStyles = Array.from({ length: 33 }, (_, k) => 'rgba(' + FOGC[0] + ',' + FOGC[1] + ',' + FOGC[2] + ',' + (k / 32).toFixed(3) + ')');
+    const BS = 4, g = (x, y) => (x < 0 || y < 0 || x >= C2 || y >= Rw) ? 1 : fa[y * C2 + x];
+    for (let by = 0; by < Math.ceil(VH / BS); by++) for (let bx = 0; bx < Math.ceil(VW / BS); bx++) {
+      const wx = ox + bx * BS + BS / 2, wy = oy + by * BS + BS / 2, u = wx / T - 0.5, v = wy / T - 0.5, tx = Math.floor(u), ty = Math.floor(v), fx = u - tx, fy = v - ty;
+      const a = (g(tx, ty) * (1 - fx) + g(tx + 1, ty) * fx) * (1 - fy) + (g(tx, ty + 1) * (1 - fx) + g(tx + 1, ty + 1) * fx) * fy; if (a < 0.03) continue;
+      ctx.fillStyle = fogStyles[Math.min(32, Math.round(a * 32))]; ctx.fillRect(bx * BS, by * BS, BS, BS);
+    }
+  }
+  const MMC = { floor: [66, 60, 78], wall: [176, 166, 190], toxic: [62, 138, 66], block: [104, 92, 110], pad: [90, 230, 230], chamber: [92, 74, 104] };
+  /** the explored part of the map as pixels (2 px per tile), rebuilt only when something new has been seen */
+  function miniLayer(run) {
+    const w = run.world, C2 = w.cols, Rw = w.rows; let m = run.mm; if (m && m.ver === run.seenVer) return m;
+    let a = C2, b = Rw, c = -1, d = -1; for (let y = 0; y < Rw; y++) for (let x = 0; x < C2; x++) if (run.seen[y * C2 + x]) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > d) d = y; }
+    a = Math.max(0, a - 1); b = Math.max(0, b - 1); c = Math.min(C2 - 1, c + 1); d = Math.min(Rw - 1, d + 1); const tw = c - a + 1, th = d - b + 1, S = 2, PW = tw * S, PH = th * S, data = new Uint8ClampedArray(PW * PH * 4);
+    const chamber = new Set(); w.rooms.forEach(r => (r.chambers || []).forEach(q => q.cells.forEach(([x, y]) => chamber.add(y * C2 + x))));
+    for (let y = b; y <= d; y++) for (let x = a; x <= c; x++) { const i = y * C2 + x; if (!run.seen[i]) continue; const k = w.tile[i]; let col;
+      if (k === 1) { let near = false; for (let j = -1; j <= 1 && !near; j++) for (let q = -1; q <= 1; q++) { const X2 = x + q, Y2 = y + j; if (X2 >= 0 && Y2 >= 0 && X2 < C2 && Y2 < Rw && w.tile[Y2 * C2 + X2] !== 1 && run.seen[Y2 * C2 + X2]) { near = true; break; } } if (!near) continue; col = MMC.wall; }
+      else col = k === 3 ? MMC.toxic : k === 2 ? MMC.block : k === 4 ? MMC.pad : chamber.has(i) ? MMC.chamber : MMC.floor;
+      for (let v = 0; v < S; v++) for (let u = 0; u < S; u++) { const o = ((y - b) * S + v) * PW * 4 + ((x - a) * S + u) * 4, sh = (u + v) % 2 && k !== 1 ? 0.92 : 1; data[o] = col[0] * sh; data[o + 1] = col[1] * sh; data[o + 2] = col[2] * sh; data[o + 3] = 255; } }
+    let img; if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !(ART.im && ART.im.data)) { const cv = document.createElement('canvas'); cv.width = PW; cv.height = PH; cv.getContext('2d').putImageData(new ImageData(data, PW, PH), 0, 0); img = cv; } else img = { data, width: PW, height: PH };
+    return run.mm = { ver: run.seenVer, img, a, b, tw, th, S, PW, PH };
+  }
+  /** top-right panel: sector / time / room type, then the explored map: floors, outlined walls, remembered resource nodes, the pad once seen, a pulsing marker for the robot */
+  function drawMini(ctx, run, t, ord, typ) {
+    const m = miniLayer(run), w = run.world, r = run.robot, S = m.S, pw = Math.max(122, m.PW + 12), ph = m.PH + 31, px = W - pw - 3, py = 3, mx = px + Math.round((pw - m.PW) / 2), my = py + 25;
+    R.panel(ctx, px, py, pw, ph); R.text(ctx, X.levels[w.level].name, px + 7, py + 5, C.warn, { shadow: false }); R.text(ctx, mm(run.frame / 60), px + pw - 7, py + 5, C.txt, { align: 'right', shadow: false }); R.text(ctx, typ, px + 7, py + 15, C.dim, { shadow: false });
+    rect(ctx, '#0a0b10', mx - 1, my - 1, m.PW + 2, m.PH + 2); ctx.drawImage(m.img, 0, 0, m.PW, m.PH, mx, my, m.PW, m.PH);
+    const at = (tx, ty) => [mx + (tx - m.a) * S, my + (ty - m.b) * S];
+    run.nodes.forEach(n => { const tx = Math.floor(n.x / T), ty = Math.floor(n.y / T); if (!run.seen[ty * w.cols + tx] || n.depleted) return; const q = at(tx, ty); rect(ctx, X.resources[n.kind].col, q[0], q[1], S, S); });
+    const pt = Math.floor(w.pad.x / T), pty = Math.floor(w.pad.y / T); if (run.seen[pty * w.cols + pt]) { const q = at(pt, pty), on = (t >> 4) % 2; rect(ctx, on ? '#ffffff' : '#5ae6e6', q[0] - 1, q[1] - 1, S + 2, S + 2); }
+    { const b = run.boss; if (b && !b.dead && run.seen[Math.floor(b.hy / T) * w.cols + Math.floor(b.hx / T)]) { const q = at(Math.floor(b.x / T), Math.floor(b.y / T)); rect(ctx, (t >> 4) % 2 ? '#ff4a3a' : '#ffb0a0', q[0] - 2, q[1] - 2, S + 4, S + 4); } }
+    const q = at(Math.floor(r.x / T), Math.floor(r.y / T)), pulse = (t >> 3) % 2; rect(ctx, 'rgba(90,230,230,' + (pulse ? 0.9 : 0.4) + ')', q[0] - 2, q[1] - 2, S + 4, S + 4); rect(ctx, '#ffffff', q[0], q[1], S, S);
+  }
+  /** guidance to the extraction pad when it is off screen: a small panel at the screen edge with a pad icon, a chevron pointing the way and the distance (hidden when the pad is in view) */
+  function padChip(ctx, run, ox, oy) {
+    if (G.noPadChip) return;
+    const p = run.world.pad; if (!run.seen[Math.floor(p.y / T) * run.world.cols + Math.floor(p.x / T)]) return;   // the pad is only announced once it has been seen
+    const sx = (p.x - ox) * ZOOM, sy = (p.y - oy) * ZOOM; if (sx > 20 && sx < W - 20 && sy > 20 && sy < H - 20) return;
+    const a = Math.atan2(p.y - run.robot.y, p.x - run.robot.x), d = Math.round(run.padDistance() / T), label = 'EXTRACT ' + d + ' M', cw = R.textW(label) + 30, ch = 16;
+    let cx = W / 2 + Math.cos(a) * (W / 2 - cw / 2 - 8) * 1.6, cy = H / 2 + Math.sin(a) * (H / 2 - 30) * 1.6; cx = Math.max(cw / 2 + 6, Math.min(W - cw / 2 - 6, cx)); cy = Math.max(70, Math.min(H - 36, cy)); if (cx + cw / 2 > W - 100 && cy < 94) cy = 94;
+    const x = Math.round(cx - cw / 2), y = Math.round(cy - ch / 2); R.panel(ctx, x, y, cw, ch);
+    // pad icon (a lit ring) and a chevron rotated toward the pad
+    ctx.strokeStyle = '#5ae0e0'; ctx.strokeRect(x + 4.5, y + 4.5, 7, 7); rect(ctx, '#5ae0e0', x + 7, y + 7, 2, 2);
+    const ax = x + cw - 9, ay = y + ch / 2; ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.moveTo(ax + Math.cos(a) * 5, ay + Math.sin(a) * 5); ctx.lineTo(ax + Math.cos(a + 2.4) * 4.5, ay + Math.sin(a + 2.4) * 4.5); ctx.lineTo(ax + Math.cos(a - 2.4) * 4.5, ay + Math.sin(a - 2.4) * 4.5); ctx.fill();
+    R.text(ctx, label, x + 15, y + 5, C.warn, { shadow: false });
+  }
+
+  // ------------------------------------------------------------------ the HUD
+  G.drawExpHud = function (ctx) {
+    const run = this.exp, r = run.robot, S = run.S, t = this.t, used = run.cargoUsed(), cdf = Math.max(0, Math.min(1, 1 - r.pulseCd / S.pulseCooldown)), rm = run.roomAt(r.x, r.y);
+    // top-left: hull / battery / cargo (label | bar | value, nothing overlaps)
+    R.panel(ctx, 3, 3, 130, 42);
+    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + ''], ['BATTERY', r.battery / S.battery, r.battery < 25 && (t >> 3) % 2 ? C.bad : C.bat, Math.ceil(r.battery) + ''], ['CARGO', used / S.cargo, used >= S.cargo ? C.bad : C.cargo, used + '/' + S.cargo]].forEach((q, i) => { const y = 8 + i * 11; R.text(ctx, q[0], 9, y, C.dim, { shadow: false }); bar(ctx, 54, y + 2, 36, 5, q[1], q[2]); R.text(ctx, q[3], 126, y, C.txt, { align: 'right', shadow: false }); });
+    // top-right: sector, time and the minimap (rooms seen so far, the robot, the pad once its room is known)
+    const ord = rm ? run.world.depth[rm.id] || 0 : 0, TYPE = { entrance: 'ENTRANCE', resource: 'RESOURCE BAY', standard: 'CORRIDOR', hazard: 'HAZARD ZONE', hostile: 'HOSTILE ZONE', extraction: 'EXTRACTION', boss: 'THE LAIR' };
+    drawMini(ctx, run, t, ord, rm ? TYPE[rm.type] || '' : '');
+    // bottom-left: what the robot has collected (temporary cargo, banked on extraction)
+    const kinds = Object.keys(X.levels[run.world.level].mix), ph = kinds.length * 11 + 11; R.panel(ctx, 3, H - ph - 3, 132, ph);
+    kinds.forEach((k, i) => { const rs = X.resources[k], y = H - ph + 3 + i * 11; rect(ctx, rs.col, 10, y + 1, 6, 6); R.text(ctx, rs.name, 21, y, C.txt, { shadow: false }); R.text(ctx, 'x' + run.cargo[k], 128, y, run.cargo[k] ? C.warn : C.dim, { align: 'right', shadow: false }); });
+    // bottom-right: pulse status
+    R.panel(ctx, W - 107, H - 30, 104, 27); R.text(ctx, 'PULSE', W - 100, H - 25, C.dim, { shadow: false }); R.text(ctx, cdf >= 1 ? 'READY' : Math.floor(cdf * 100) + '%', W - 10, H - 25, cdf >= 1 ? C.pulse : C.dim, { align: 'right', shadow: false }); bar(ctx, W - 100, H - 12, 90, 4, cdf, cdf >= 1 ? C.pulse : '#3a7a7a');
+    { const hb = Object.keys(run.trophy); if (hb.length) { const s = 'BOSS HAUL: ' + hb.map(k => run.trophy[k] + ' ' + k.toUpperCase()).join('  '); R.text(ctx, s, 8, H - ph - 13, C.warn, { outline: true }); } }
+    // the boss: name and the plates it still wears, while it is awake
+    { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 128, x = Math.round(W / 2 - w / 2) - 12; R.panel(ctx, x, 3, w, 27); R.text(ctx, b.def.name, x + w / 2, 8, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 10 + i * 37, 20, 33, 4, i < b.plates ? 1 : 0, b.key === 'frostback' ? '#5ad0e8' : '#b8d4e0'); } }
+    // contextual prompt
+    const on = run.onPad(), tg = run.findTarget(); let line = '', col = C.txt;
+    if (tg && tg.type === 'boss') { line = 'HOLD [' + key('feed') + '] TO CUT ' + withArticle(X.levels[run.world.level].part); col = C.warn; }
+    else if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = 'HOLD [' + key('feed') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)'); col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: EXTRACT OR DROP NOTHING'; col = C.bad; } }
+    else if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
+    else if (run.boss && !run.boss.dead && (run.boss.state === 'windup' || run.boss.state === 'charge')) { line = 'GET OUT OF ITS WAY'; col = C.bad; }
+    else if (r.battery < 25) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
+    if (line) { const w = R.textW(line) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 24, w, 17); R.text(ctx, line, W / 2, H - 20, col, { align: 'center', shadow: false }); }
+    // short control reminder at the start of the run
+    if (this.expHint > 0) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const s = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   HARVEST [' + key('feed') + ']   PULSE [' + key('block') + ']   EXTRACT [' + key('evolve') + ']'; const w = R.textW(s) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 68, w, 17); R.text(ctx, s, W / 2, H - 64, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
+    // pick-up messages
+    (this.expMsgs || []).forEach((m, i) => { const y = 100 + i * 11 - Math.min(m.t, 40) * 0.2; ctx.globalAlpha = Math.max(0, Math.min(1, (100 - m.t) / 30)); R.text(ctx, m.text, W / 2, y, m.col, { align: 'center', outline: true }); ctx.globalAlpha = 1; });
+    if (r.hurt > 30) { rect(ctx, 'rgba(200,30,20,0.22)', 0, 0, W, H); }
+  };
+
+  // ------------------------------------------------------------------ screens
+  /* THE MONITOR: the whole expedition is seen on a lab screen fed by the drone's camera. The still parts (green cast, scan lines, darkened rounded tube edges) are one pre-built overlay;
+     on top of it a slow rolling band, a little static, a LIVE lamp, and picture tearing for a moment when the drone is hit. Nothing flashes. */
+  let TUBE = null, LAMP = null;
+  /** a pre-built RGBA overlay as something drawImage accepts (a canvas in the browser, the raw pixels in the software renderer) */
+  function overlay(data, w, h) { if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !(ART.im && ART.im.data)) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(data, w, h), 0, 0); return cv; } return { data, width: w, height: h }; }
+  const grain = (x, y, sc, s) => { const gx = Math.floor(x / sc), gy = Math.floor(y / sc), fx = x / sc - gx, fy = y / sc - gy, sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy), a = hash(gx, gy, s), b = hash(gx + 1, gy, s), c = hash(gx, gy + 1, s), d = hash(gx + 1, gy + 1, s); return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy; };
+  /* the glass itself: scan lines, a dark tube edge, and a screen nobody wipes - muddy smears, dust, scratches and a few dried spatters, all heavier toward the edges so the middle stays readable */
+  function buildTube() {
+    const data = new Uint8ClampedArray(W * H * 4), mix = (x, y, r, g, b, a) => { if (x < 0 || y < 0 || x >= W || y >= H || a <= 0) return; const i = (y * W + x) * 4, b0 = data[i + 3] / 255, out = a + b0 * (1 - a); data[i] = (r * a + data[i] * b0 * (1 - a)) / out; data[i + 1] = (g * a + data[i + 1] * b0 * (1 - a)) / out; data[i + 2] = (b * a + data[i + 2] * b0 * (1 - a)) / out; data[i + 3] = Math.round(255 * out); };
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const nx = x / (W - 1) * 2 - 1, ny = y / (H - 1) * 2 - 1, edge = nx * nx * nx * nx + ny * ny * ny * ny, side = Math.min(1, Math.max(0, edge - 0.15));
+      mix(x, y, 120, 128, 50, 0.05);                                                                          // sick yellow-green cast
+      const smear = grain(x, y, 38, 71) * 0.65 + grain(x * 2, y, 11, 72) * 0.35; if (smear > 0.52) mix(x, y, 58, 44, 20, (smear - 0.52) * (0.2 + side * 0.9));
+      const g = hash(x, y, 73); if (g < 0.013) mix(x, y, 15, 12, 6, 0.28 + side * 0.4); else if (g > 0.996) mix(x, y, 200, 200, 160, 0.3);
+      if (y % 2) mix(x, y, 0, 0, 0, 0.18);
+      mix(x, y, 4, 5, 2, Math.max(0, Math.min(0.82, (edge - 0.5) * 0.46)));
+      const cx = Math.max(0, 9 - Math.min(x, W - 1 - x)), cy = Math.max(0, 9 - Math.min(y, H - 1 - y)); if (Math.hypot(cx, cy) > 9 || Math.min(x, W - 1 - x, y, H - 1 - y) < 2) mix(x, y, 0, 0, 0, 1);
+    }
+    for (let n = 0; n < 9; n++) { let x = hash(n, 1, 81) * W, y = hash(n, 2, 81) * H; const an = hash(n, 3, 81) * 6.283, len = 14 + hash(n, 4, 81) * 52; for (let d = 0; d < len; d++) mix(Math.round(x + Math.cos(an) * d), Math.round(y + Math.sin(an) * d + Math.sin(d / 9) * 1.5), 205, 210, 180, 0.13 * Math.sin(Math.PI * d / len)); }
+    [[163, 258, 9], [466, 158, 8], [304, 7, 5], [9, 132, 7]].forEach(([cx, cy, r], n) => { for (let y = -r * 3; y <= r * 3; y++) for (let x = -r * 3; x <= r * 3; x++) { const d = Math.hypot(x, y) / r + (grain(cx + x, cy + y, 4, 90 + n) - 0.5); if (d < 0.8) mix(cx + x, cy + y, 52, 4, 6, 0.55); else if (d < 2.6 && hash(cx + x, cy + y, 95) < 0.03) mix(cx + x, cy + y, 62, 6, 8, 0.6); } });
+    return overlay(data, W, H);
+  }
+  /* the drone carries the only good light: the further from it, the darker the room (a soft ring, centred on the drone) */
+  function buildLamp() {
+    const w = W * 2, h = H * 2, data = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = Math.hypot(x - W, (y - H) * 1.15), k = Math.max(0, Math.min(1, (d - 55) / 150)), i = (y * w + x) * 4; data[i] = 3; data[i + 1] = 4; data[i + 2] = 6; data[i + 3] = Math.round(255 * 0.6 * k * k * (3 - 2 * k)); }
+    return overlay(data, w, h);
+  }
+  G.drawExpLamp = function (ctx) { const r = this.exp.robot, x = Math.round((r.x - this.expCam.x) * ZOOM), y = Math.round((r.y - this.expCam.y) * ZOOM) - 8; ctx.drawImage(LAMP || (LAMP = buildLamp()), 0, 0, W * 2, H * 2, x - W, y - H, W * 2, H * 2); };
+  G.drawExpMonitor = function (ctx) {
+    const t = this.t, cv = ctx.canvas;
+    if (this.expShake > 0 && cv) { const k = cv.width / W; for (let i = 0; i < 4; i++) { const y = Math.floor(hash(t >> 1, i, 3) * (H - 14)), h = 3 + Math.floor(hash(t >> 1, i, 4) * 9), dx = Math.round((hash(t >> 1, i, 5) - 0.5) * Math.min(14, this.expShake * 2)); ctx.drawImage(cv, 0, y * k, cv.width, h * k, dx, y, W, h); } }
+    ctx.drawImage(TUBE || (TUBE = buildTube()), 0, 0, W, H, 0, 0, W, H);
+    const band = (t * 0.6) % (H + 60) - 30; for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(200,210,130,0.02)'; ctx.fillRect(0, Math.round(band) + i * 4, W, 24 - i * 8); }
+    for (let i = 0; i < (this.expShake > 0 ? 160 : 70); i++) { ctx.fillStyle = i % 3 ? 'rgba(225,225,185,0.18)' : 'rgba(0,0,0,0.4)'; ctx.fillRect(Math.floor(hash(t, i, 1) * W), Math.floor(hash(t, i, 2) * H), i % 7 ? 1 : 3, 1); }
+    if ((t >> 5) % 2 === 0) { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(10, 48, 4, 4); }
+    R.text(ctx, 'LIVE  DRONE CAM 0' + this.exp.world.level, 18, 46, '#9fe8b8', { outline: true });
+  };
+  G.drawExpedition = function (ctx) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); };
+  /** the result screen: what was banked into the laboratory, or what was lost */
+  G.drawExpSum = function (ctx) {
+    const u = this.sum, res = u.res, t = u.t, a = Math.min(1, t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#12100e'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
+    ctx.globalAlpha = a; const w = 250, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) : 0, h = 142 + (res.ok ? rows * 12 : 14) + extra, y = Math.max(2, Math.min(18, (H - h) >> 1)); R.panel(ctx, x, y, w, h);
+    const why = { hull: 'HULL INTEGRITY LOST', battery: 'BATTERY EMPTY', abandoned: 'EXPEDITION ABANDONED' }[res.reason];
+    R.text(ctx, res.ok ? 'EXTRACTION COMPLETE' : 'EXPEDITION FAILED', W / 2, y + 10, res.ok ? '#f5b53a' : C.bad, { align: 'center' }); let cy = y + 26;
+    if (res.ok) {
+      R.text(ctx, 'BANKED INTO THE LABORATORY', x + 12, cy, C.dim, { shadow: false }); cy += 12;
+      if (!res.rows.length && !res.bossDown && !Object.keys(res.trophy || {}).length) { R.text(ctx, 'NOTHING WAS COLLECTED', x + 16, cy, '#7a6a58', { shadow: false }); cy += 12; }
+      res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'money' ? 'MONEY  +$' + q.n * X.resources.scrap.moneyPer : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 14, cy + 1, 6, 6); R.text(ctx, q.name, x + 24, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
+      Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 14, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 24, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
+      if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
+    } else {
+      R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
+      const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 14;
+    }
+    cy += 4; [['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%'], ['SEED', String(u.seed)]].forEach(q => { R.text(ctx, q[0], x + 12, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 12, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
+    cy += 8; this.hits = []; const items = this.items(); items.forEach((s, i) => { const sel = i === this.menuSel; this.hits.push({ x: x + 20, y: cy - 4, w: w - 40, h: 16, i }); if (sel) R.panel(ctx, x + 24, cy - 3, w - 48, 14, 'sel'); R.text(ctx, s, W / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
+    ctx.globalAlpha = 1;
+  };
+  /** pause menu drawn over the frozen expedition */
+  G.drawExpPause = function (ctx) { this.drawExpedition(ctx); this.drawMenu(ctx, 'PAUSED', this.items(), 150, 86); R.text(ctx, 'SEED ' + this.exp.seed + '   CARGO IS LOST IF YOU ABANDON', W / 2, 188, C.dim, { align: 'center', shadow: false }); };
+  /** menu actions of the expedition screens (called from Game.menuKey) */
+  G.expMenu = function (s) {
+    if (s === 'ABANDON EXPEDITION') { this.exp.abandon(); this.state = 'exped'; this.finishExpedition(); return true; }
+    if (s === 'ANOTHER EXPEDITION') { this.startExpedition({ level: this.sum.level }); return true; }
+    if (s === 'RETURN TO THE LAB') { const res = this.sum && this.sum.res; this.toLab(res ? (res.ok ? 'EXPEDITION COMPLETE: CARGO BANKED' : 'EXPEDITION FAILED: CARGO LOST') : null); return true; }
+    return false;
+  };
+})();

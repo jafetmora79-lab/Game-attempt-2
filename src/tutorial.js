@@ -21,7 +21,7 @@
     switch (s) {
       case 'opened': return { where: 'lab', obj: 'Inspect Specimen 007. Click the containment chamber.', target: 'chamber', tab: 'status' };
       case 'read': return { where: 'chamber', obj: 'Inspect Specimen 007. Close the panel when you are done.' };
-      case 'hunting': return { where: 'lab', obj: 'Obtain nutrients. Use the terminal and enter the Feeding Grounds.', target: 'terminal', tab: 'hunt', text: 'The terminal sends the specimen out to hunt. Choose a hunting ground on the HUNT tab.' };
+      case 'hunting': return { where: 'lab', obj: 'Obtain nutrients. Use the terminal and send the drone into Cold Storage.', target: 'terminal', tab: 'hunt', text: '007 is too valuable to risk on sample runs. Send the salvage drone from the HUNT tab.' };
       case 'moved': return { where: 'hunt', text: 'MOVE with ' + T.prompt('left') + ' and ' + T.prompt('right') + '. Hold ' + T.prompt('sprint') + ' to sprint.' };
       case 'jumped': return { where: 'hunt', text: 'JUMP with ' + T.prompt('jump') + '. Climb onto ledges to reach more.' };
       case 'attacked': return { where: 'hunt', text: 'A creature is near. BITE with ' + T.prompt('atk') + ', LASH ' + T.prompt('high') + ', LUNGE ' + T.prompt('low') + '. Start with the bite.' };

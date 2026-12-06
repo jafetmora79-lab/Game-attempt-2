@@ -1,17 +1,17 @@
-/* SISTER VESPER - Fight 04 of the championship (Stage IV, arena: The Hollow). A fast aerial predator: two blade-arms, short bursts, wing-borne dives and crossovers.
+/* VESPER - Fight 04 of the championship (Stage IV, arena: The Hollow). A fast aerial predator: two blade-arms, short bursts, wing-borne dives and crossovers.
    Art: the approved artwork reduced to the native pixel grid (tools/vesper/extract.py) and re-assembled frame by frame from whole-pixel layers (tools/vesper/build_frames.py): no PixelLab, no rig, no rotation, no stretching.
    Flight is a MOVE (lift array: the sprite and its hurtboxes rise by `lift` px per frame), so it obeys the same hit, stun, block, stamina and bio rules as every other attack. Loaded on demand (`lazy`).
    Boxes are in sprite pixels from the feet anchor, creature facing RIGHT. `active2` = a second, separate strike window inside one move (the double slash). */
 window.BTK = window.BTK || {};
 BTK.creatures.vesper = {
-  name: 'SISTER VESPER', short: 'VESPER', dir: 'assets/sprites/vesper/', nativeFacing: 1, cell: [190, 146], anchor: [84, 133], lazy: true,
+  name: 'VESPER', short: 'VESPER', dir: 'assets/sprites/vesper/', nativeFacing: 1, cell: [190, 146], anchor: [84, 133], lazy: true,
   portrait: 'assets/ui/portrait_vesper.png', shadow: 46, bright: 1.12, arena: 'hollow',
   ai: { aggression: 0.1, block: 0.12, think: 5 },
   stats: { hp: 118, stamina: 100, bio: 100, bioStart: 40, speed: 1.4, backSpeed: 1.2, jumpV: 5.0, gravity: 0.4, jumpCost: 999, staminaRegen: 0.16, blockDrain: 0.09 },
   col: { push: { stand: { x: -28, w: 58, h: 70 }, crouch: { x: -30, w: 62, h: 52 } },
          hurt: { stand: [{ x: -34, y: -98, w: 86, h: 98 }, { x: 32, y: -92, w: 56, h: 50 }, { x: 36, y: -54, w: 52, h: 54 }], crouch: [{ x: -36, y: -80, w: 96, h: 80 }] } },
   anims: {
-    idle: { frames: 8, ticks: 7, loop: true }, walk: { frames: 8, ticks: 4, loop: true }, retreat: { frames: 8, ticks: 4, loop: true }, crouch: { frames: 4, ticks: 3 },
+    idle: { frames: 8, ticks: 7, loop: true }, walk: { frames: 8, ticks: 4, loop: true }, retreat: { frames: 8, ticks: 4, loop: true }, crouch: { frames: 4, ticks: 3 }, jump: { frames: 8, ticks: 6 },
     attack: { frames: 7 }, high: { frames: 10 }, special1: { frames: 9 }, special2: { frames: 8 },
     block: { frames: 4, ticks: 3 }, lowblock: { frames: 4, ticks: 3 }, hit: { frames: 4, ticks: 3 }, guardbreak: { frames: 4, ticks: 8 }, ko: { frames: 8, ticks: 8 }, victory: { frames: 6, ticks: 8, loop: true }, intro: { frames: 6, ticks: 10 } },
   moves: {

@@ -7,7 +7,7 @@
     { id: 'diag007', kind: 'DIAGNOSTIC', title: 'SPECIMEN 007 REPORT', col: '#9affc4', when: () => true,
       text: 'SPECIMEN 007. Commercial viability: rejected. Biological stability: unconfirmed. Disposal status: pending. Recorded cell activity does not match the original failure report.' },
     { id: 'firstHunt', kind: 'RESEARCH', title: 'FIELD SAMPLES ANALYSED', col: '#f5b53a', when: d => (d.extractions || 0) >= 1,
-      text: 'Material from the Feeding Grounds is compatible with the specimen. Biomass feeds growth. Muscle, bone and neural tissue shape what it can become.' },
+      text: 'The material the drone brought back is compatible with the specimen. Biomass feeds growth. Muscle, bone and neural tissue shape what it can become.' },
     { id: 'lab2', kind: 'LABORATORY', title: 'UPGRADE REQUIREMENTS MET', col: '#f5b53a', when: (d, L) => { const n = B.LAB.levels[L.level() + 1]; return !!n && L.afford(n.cost) && (d.extractions || 0) >= 1; },
       text: 'Funds and materials on hand satisfy the next laboratory upgrade. Open the upgrades station to install it.' },
     { id: 'evo2', kind: 'EVOLUTION', title: 'GENETIC ANALYSIS COMPLETE', col: '#ff9a5a', when: (d, L) => L.stage() >= 2,
@@ -27,7 +27,7 @@
     { id: 'butcherWin', kind: 'LABORATORY', title: 'CONTAINMENT CAPACITY APPROACHING LIMIT', col: '#f5b53a', when: (d, L) => L.beaten('butcher') && L.level() < 3,
       text: 'CONTAINMENT CAPACITY APPROACHING LIMIT. Further biological development requires an upgraded containment facility. The Butcher\'s prize money has been credited.' },
     { id: 'vesperWin', kind: 'RESULT', title: 'UNNATURAL SELECTION', col: '#ff8a6a', when: (d, L) => L.beaten('vesper'),
-      text: 'Sister Vesper was built, not grown. Championship records trace her forced mutation to Dr. Voss. VOSS: "Adaptation is unpredictable. A champion cannot be left to chance." YOU: "That\'s why yours never learned to adapt."' },
+      text: 'Vesper was built, not grown. Championship records trace her forced mutation to Dr. Voss. VOSS: "Adaptation is unpredictable. A champion cannot be left to chance." YOU: "That\'s why yours never learned to adapt."' },
     // optional research logs: each appears only once its sector is open, so they never reveal places the player cannot reach
     { id: 'logFeeding', kind: 'RESEARCH', title: 'FEEDING GROUNDS - CONTAINMENT REPORT', col: '#f5b53a', when: () => sectorOpen('S01'),
       text: 'Discarded organisms continue to survive beyond their projected biological lifespan. Recovery operations have been suspended.' },

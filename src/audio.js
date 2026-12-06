@@ -172,7 +172,7 @@
         case 'record': this.tone(520, 520, 0.1, 'triangle', 0.14); this.tone(660, 660, 0.1, 'triangle', 0.14, 0.1); this.tone(880, 880, 0.3, 'triangle', 0.14, 0.2); break;
         case 'msg': this.tone(1040, 1040, 0.05, 'square', 0.1); this.tone(1560, 1560, 0.07, 'square', 0.08, 0.07); break;
         case 'invite': for (let i = 0; i < 3; i++) this.tone(900 + i * 220, 900 + i * 220, 0.1, 'square', 0.1, i * 0.12); this.tone(1320, 1320, 0.5, 'triangle', 0.1, 0.4); break;
-        case 'victory': [262, 330, 392, 523].forEach((f, i) => { this.tone(f, f, 0.5, 'sawtooth', 0.09, i * 0.14); this.tone(f * 1.5, f * 1.5, 0.5, 'triangle', 0.06, i * 0.14); }); this.crowd('roar'); break;
+        case 'victory': this.tone(82, 38, 0.9, 'sine', 0.3); [110, 131, 165, 220].forEach((f, i) => { this.tone(f, f, 0.9, 'sawtooth', 0.07, 0.05 + i * 0.12); }); this.noise(0.8, 0.12, 5000, 0.05, 0.6, 'sfx', 'highpass'); this.crowd('roar'); break;
         case 'defeat': this.tone(330, 110, 1.2, 'sawtooth', 0.18); this.tone(247, 82, 1.4, 'sawtooth', 0.14, 0.2); this.crowd('groan'); break;
         case 'power': this.tone(40, 90, 1.2, 'sawtooth', 0.12); this.swell(1.4, 0.12, 200, 1200, 0, 'sfx', 0.8); this.noise(0.08, 0.3, 3000, 0.9, 3); break;
         case 'click': this.noise(0.03, 0.3, 3000, 0, 4); break;

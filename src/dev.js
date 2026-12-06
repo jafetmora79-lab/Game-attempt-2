@@ -39,7 +39,6 @@
     // lineage preview: replays the divergence screen / mutation sequence on top of the room; nothing is ever saved (Save.save is disabled here and the replay path never applies a mutation)
     const GENE = { none: { fights: 0 }, defensive: { fights: 4, block: 14, guardBreak: 4, heavy: 10 }, agile: { fights: 4, evade: 12, aerial: 6, punish: 6 }, devourer: { fights: 4, feed: 8, varied: 8, extract: 2 } };
     const lnBack = () => { g.dv = null; g.mu = null; g.state = 'match'; g.paused = false; };
-    $('lnDiv').onclick = () => { B.Lineage.dev = true; B.Lab.lab().gene = Object.assign({}, GENE[$('lnGene').value]); g.devBack = lnBack; B.Lineage.begin(g, true); };
     $('lnMut').onclick = () => { B.Lineage.dev = true; g.devBack = lnBack; B.Lineage.startMutation(g, $('lnSel').value, true); };
     $('evo').onclick = () => evolveBy(1); $('devo').onclick = () => evolveBy(-1);
     $('aw').oninput = () => { $('awv').textContent = $('aw').value; arenaW(); };

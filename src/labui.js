@@ -270,7 +270,7 @@
   const NAMES = { biomass: 'Common biomass', muscle: 'Muscle tissue', bone: 'Bone fragments', neural: 'Neural tissue', rare: 'Rare organic sample' };
   const matTip = m => { const M = B.MATERIALS[m], from = Object.keys(B.DROPS || {}).filter(e => B.DROPS[e].some(d => d[0] === m)).map(e => B.enemyDefs[e].name.toLowerCase()); return M.name + ': ' + (from.length ? 'dropped by ' + from.join(' and ') + '. ' : 'found in the Feeding Grounds. ') + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
   const STAT_TIP = { health: 'Health: damage the specimen can take before it is knocked out.', strength: 'Strength: damage of its basic attack.', armor: 'Armor: share of incoming damage that is blocked.', agility: 'Agility: how fast it moves.', growth: 'Growth: fed materials become growth. Fill the bar to evolve.' };
-  const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Adaptations unlock by fighting and hunting. Buy them here.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, hunt or fight.' };
+  const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Spend harvested materials on permanent genetic upgrades. They shape what the specimen becomes.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, hunt or fight.' };
   const TITLES = { chamber: 'CONTAINMENT CHAMBER', analyzer: 'GENETIC ANALYZER', medical: 'MEDICAL STATION', lab: 'LABORATORY UPGRADES', terminal: 'COMPUTER TERMINAL', menu: 'LABORATORY' };
   const closePanel = () => { const d = L.d(); if (ui.open && ui.open !== 'menu') { d.seen = d.seen || {}; if (!d.seen[ui.open]) { d.seen[ui.open] = 1; L.save(); } } ui.open = null; ui.confirm = null; B.sound('ui'); };
   const spriteOf = (ctx, def, cx, base, t) => { const sh = def.sheets.idle, a = def.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(cx - def.anchor[0]), Math.round(base - def.anchor[1]), cw, ch); };
@@ -291,6 +291,7 @@
     if (!d.hunts) return { text: 'Use the computer terminal to enter the Feeding Grounds and hunt for materials.', target: 'terminal', tab: 'hunt' };
     if ((d.claim || []).length) return { text: 'A research contract is complete. Claim it at the terminal.', target: 'terminal', tab: 'contracts' };
     if (!ev.final && ev.ok) return { text: 'Everything is ready. Open the containment chamber and evolve.', target: 'chamber', tab: 'evolve' };
+    if (!ev.final && ev.items.some(i => i.gene && !i.ok) && ev.items.filter(i => !i.ok).length === 1) return { text: 'Spend harvested materials at the genetic analyzer: the specimen needs more genetic development.', target: 'analyzer' };
     if (st === 1) { const have = B.MAT_ORDER.some(m => (inv[m] || 0) > 0); if (have && !ev.final && lab.growth < ev.req.growth) return { text: 'Feed your materials to the specimen in the containment chamber.', target: 'chamber', tab: 'feed' }; return { text: 'Return to the Feeding Grounds for more materials. Extract safely.', target: 'terminal', tab: 'hunt' }; }
     const blk = L.blockedBy(); if (blk) return { text: 'Next milestone: defeat ' + nice(L.champ(blk.beat).name) + ', who is not built yet. Meanwhile hunt, upgrade the lab or rematch.', target: null };
     const nextFight = L.champEntries().find(e => e.available && !L.beaten(e.id) && L.stage() >= e.minStage); if (nextFight) return { text: 'Face ' + nice(nextFight.name) + ' in the championship at the terminal.', target: 'terminal', tab: 'champ' };
@@ -318,8 +319,8 @@
   const tabs = (ctx, list, cur, set, y) => { y = y || P.y + 26; let x = IN.x; const w = Math.floor((IN.w - (list.length - 1) * 3) / list.length); list.forEach(([id, lab]) => { U.tab(ctx, x, y, w, 13, lab, cur === id, () => { set(id); B.sound('ui'); ui.confirm = null; }); x += w + 3; }); };
   const feed = (g, m, n) => { let got = 0, used = 0; for (let i = 0; i < n && (L.inv()[m] || 0) > 0; i++) { got += L.feed(m); used++; } if (!used) return; if (B.Tutorial) B.Tutorial.mark(L.d(), 'fed'); got = Math.round(got * 10) / 10; B.sound('feed'); setTimeout(() => B.sound('grow'), 260); ui.flash = 18; ui.pulse.feed = 90; ui.fx.push({ txt: '+' + got + ' GROWTH', x: 245, y: 118, t: 0 }); U.notify('Fed ' + used + ' ' + B.MATERIALS[m].short.toLowerCase() + ': +' + got + ' growth', UC.grn, m); for (let i = 0; i < 8; i++) bubble(); };
   const nice = n => n.split(' ').map(cap1).join(' ');
-  const hintFor = it => it.unavailable ? 'This opponent is not built yet.' : it.beat ? 'Win the championship fight at the terminal.' : it.lab ? 'Upgrade the lab (lab station).' : it.label === 'GROWTH' ? 'Feed the specimen (Feed tab).' : 'Need ' + (it.need - it.have) + ' more: hunt or buy.';
-  const reqLabel = it => it.beat ? 'Defeat ' + nice(L.champ(it.beat).name) : it.lab ? 'Lab supports next stage' : it.label === 'GROWTH' ? 'Growth' : (NAMES[it.mat] || it.label);
+  const hintFor = it => it.gene ? 'Buy upgrades at the genetic analyzer. Hoarded materials do not count.' : it.unavailable ? 'This opponent is not built yet.' : it.beat ? 'Win the championship fight at the terminal.' : it.lab ? 'Upgrade the lab (lab station).' : it.label === 'GROWTH' ? 'Feed the specimen (Feed tab).' : 'Need ' + (it.need - it.have) + ' more: hunt or buy.';
+  const reqLabel = it => it.gene ? 'Genetic development' : it.beat ? 'Defeat ' + nice(L.champ(it.beat).name) : it.lab ? 'Lab supports next stage' : it.label === 'GROWTH' ? 'Growth' : (NAMES[it.mat] || it.label);
   // ------------------------------------------------------------------------------------------------ CONTAINMENT CHAMBER
   function pChamber(ctx, g) {
     const p = frame(ctx, 'chamber'), s = L.stage(), d = B.STAGES[s], lab = L.lab(), ev = L.evoStatus(), x0 = IN.x, tab = ui.tab.chamber;
@@ -353,27 +354,29 @@
       U.wrap(ctx, 'What it becomes stays unknown until it evolves.', lx, y + 152, 172, UC.mute, 9);
       const rx = x0 + 182, rw = IN.w - 182; let ry = IN.y; U.heading(ctx, 'REQUIREMENTS', rx, ry, rw); ry += 15;
       ev.items.forEach(it => { ry += U.req(ctx, rx, ry, rw, it.ok, reqLabel(it), it.lab ? undefined : it.have, it.lab ? undefined : it.need, hintFor(it), it.mat); });
-      U.btn(ctx, rx, LIMIT - 24, rw, 22, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = B.Lineage && B.Lineage.divergenceOpen() ? { title: 'GENETIC ANALYSIS', text: 'The specimen shows several viable mutation pathways. Review them first: nothing is spent until you commit to a lineage.', ok: 'ANALYZE', fn: () => g.beginEvolution() } : { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.' });
+      U.btn(ctx, rx, LIMIT - 24, rw, 22, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = B.Lineage && B.Lineage.pending() ? { title: 'GENETIC STABILIZATION', text: 'This mutation is irreversible. The specimen will develop along the line its own biology favours, and it cannot be undone. The growth and materials listed are consumed.', ok: 'BEGIN', fn: () => g.beginEvolution() } : { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.' });
     }
     p.done();
   }
   // ------------------------------------------------------------------------------------------------ GENETIC ANALYZER
   function pAnalyzer(ctx) {
-    const p = frame(ctx, 'analyzer');
-    const cw = 172, ch = 56;
+    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], cw = 172, ch = 46, top = Y0, nv = C.adapt.length;
     C.adapt.forEach((a, i) => {
-      const cx = IN.x + (i % 2) * (cw + 6), cy = Y0 + Math.floor(i / 2) * (ch + 3), s = L.adaptState(a), l = L.lvl(a.id), pr = L.lab().prog[a.id] || 0;
-      const state = s.s === 'max' ? 'installed' : s.s === 'buy' ? 'available' : s.s === 'locked' ? 'progress' : 'locked', tint = { installed: '#2a2412', available: '#142a1a', progress: '#241a14', locked: '#181212' }[state];
-      U.inset(ctx, cx, cy, cw, ch, tint); ctx.fillStyle = { installed: UC.amb, available: '#4fc880', progress: '#8a6a3a', locked: '#4a3a34' }[state]; ctx.fillRect(cx + 1, cy + 1, 2, ch - 2);
-      U.socket(ctx, U.adaptIcon(a.id), cx + 6, cy + 5, 18, state === 'locked'); T(ctx, a.name, cx + 28, cy + 5, state === 'locked' ? UC.mute : UC.txt); U.pips(ctx, cx + cw - 16, cy + 17, l, 2, UC.grn);
-      const fx = a.fx.toLowerCase(), ben = l === 0 ? '+' + Math.round(a.val[0] * 100) + '% ' + fx : l === 1 ? 'Now +' + Math.round(a.val[0] * 100) + '%, next +' + Math.round(a.val[1] * 100) + '% ' + fx : '+' + Math.round(a.val[1] * 100) + '% ' + fx; T(ctx, ben, cx + 28, cy + 16, state === 'locked' ? UC.mute : UC.grn, { shadow: false });
-      U.tipAt(cx, cy, cw, 24, a.name + ': ' + sentence(a.hint) + '. Unlocks at ' + a.goal + '.');
-      if (s.s === 'form') { ctx.drawImage(U.icon('lock'), cx + 8, cy + 36); T(ctx, 'Needs ' + s.text.replace('NEEDS ', '').replace('STAGE', 'Stage'), cx + 22, cy + 38, UC.mute); }
-      else if (s.s === 'locked') { U.bar(ctx, cx + 8, cy + 31, 100, 5, pr / a.goal, U.AMBER, { key: 'ad' + a.id }); T(ctx, pr + ' / ' + a.goal, cx + 114, cy + 29, UC.txt, { shadow: false }); T(ctx, sentence(a.hint), cx + 8, cy + 40, UC.dim, { shadow: false }); }
-      else if (s.s === 'lab') { ctx.drawImage(U.icon('lock'), cx + 8, cy + 36); T(ctx, 'Needs lab level ' + (L.level() + 1), cx + 22, cy + 38, UC.mute); }
-      else if (s.s === 'max') { ctx.drawImage(U.icon('check'), cx + 8, cy + 36); T(ctx, 'Fully developed', cx + 22, cy + 38, UC.amb); }
-      else { const c = s.cost; let x = cx + 8; ctx.drawImage(U.icon('money'), x, cy + 31); T(ctx, '$' + c.money, x + 12, cy + 33, d_(c.money, L.d().money)); x += 14 + R.textW('$' + c.money) + 6; Object.keys(c.mats).forEach(k => { ctx.drawImage(U.icon(k), x, cy + 31); T(ctx, String(c.mats[k]), x + 12, cy + 33, d_(c.mats[k], L.inv()[k] || 0)); x += 14 + R.textW(String(c.mats[k])) + 5; }); const aff = L.afford(c); U.btn(ctx, cx + cw - 46, cy + 37, 42, 13, 'BUY', () => { if (L.buyAdapt(a.id)) { B.sound('ok'); U.notify(a.name.charAt(0) + a.name.slice(1).toLowerCase() + ' level ' + L.lvl(a.id) + ' installed', UC.grn, U.adaptIcon(a.id)); ui.flash = 14; } else B.sound('ui'); }, { on: aff, kind: 'primary', why: 'Not enough money or materials.' }); }
+      const cx = IN.x + (i % 2) * (cw + 6), cy = top + Math.floor(i / 2) * (ch + 3), s = L.adaptState(a), l = L.lvl(a.id), n = a.val.length;
+      const state = s.s === 'max' ? 'installed' : s.s === 'buy' ? 'available' : 'locked', tint = { installed: '#2a2412', available: '#142a1a', locked: '#181212' }[state];
+      U.inset(ctx, cx, cy, cw, ch, tint); ctx.fillStyle = { installed: UC.amb, available: '#4fc880', locked: '#4a3a34' }[state]; ctx.fillRect(cx + 1, cy + 1, 2, ch - 2);
+      U.socket(ctx, U.adaptIcon(a.id), cx + 6, cy + 4, 18, state === 'locked'); T(ctx, a.name, cx + 28, cy + 4, state === 'locked' ? UC.mute : UC.txt); U.pips(ctx, cx + cw - 24, cy + 5, l, n, UC.grn);
+      const fx = a.fx.toLowerCase(), ben = l === 0 ? 'Next: +' + Math.round(a.val[0] * 100) + '% ' + fx : l >= n ? '+' + Math.round(a.val[n - 1] * 100) + '% ' + fx : '+' + Math.round(a.val[l - 1] * 100) + '% now, +' + Math.round(a.val[l] * 100) + '% next'; T(ctx, ben, cx + 28, cy + 14, state === 'locked' ? UC.mute : UC.grn, { shadow: false });
+      U.tipAt(cx, cy, cw, 24, a.name + ': +' + Math.round(a.val[0] * 100) + '% / +' + Math.round(a.val[1] * 100) + '% / +' + Math.round(a.val[2] * 100) + '% ' + fx + '. Each level is permanent and counts as genetic development.');
+      if (s.s === 'form') { ctx.drawImage(U.icon('lock'), cx + 8, cy + 30); T(ctx, 'Needs ' + s.text.replace('NEEDS ', '').replace('STAGE', 'Stage'), cx + 22, cy + 32, UC.mute); }
+      else if (s.s === 'lab') { ctx.drawImage(U.icon('lock'), cx + 8, cy + 30); T(ctx, 'Needs lab level ' + (L.level() + 1), cx + 22, cy + 32, UC.mute); }
+      else if (s.s === 'max') { ctx.drawImage(U.icon('check'), cx + 8, cy + 30); T(ctx, 'Fully developed', cx + 22, cy + 32, UC.amb); }
+      else { const c = s.cost; let x = cx + 8; ctx.drawImage(U.icon('money'), x, cy + 30); T(ctx, '$' + c.money, x + 12, cy + 32, d_(c.money, L.d().money)); x += 14 + R.textW('$' + c.money) + 6; Object.keys(c.mats).forEach(k => { ctx.drawImage(U.icon(k), x, cy + 30); T(ctx, String(c.mats[k]), x + 12, cy + 32, d_(c.mats[k], L.inv()[k] || 0)); x += 14 + R.textW(String(c.mats[k])) + 5; }); const aff = L.afford(c); U.btn(ctx, cx + cw - 46, cy + 30, 42, 13, 'BUY', () => { if (L.buyAdapt(a.id)) { B.sound('ok'); U.notify(a.name.charAt(0) + a.name.slice(1).toLowerCase() + ' level ' + L.lvl(a.id) + ' installed', UC.grn, U.adaptIcon(a.id)); ui.flash = 14; } else B.sound('ui'); }, { on: aff, kind: 'primary', why: 'Not enough money or materials.' }); }
     });
+    // genetic development of the current stage + what the laboratory notices (never a lineage, a form or a score)
+    const y = top + 3 * (ch + 3) + 1; if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest); T(ctx, 'GENETIC DEVELOPMENT', IN.x, y, UC.dim); U.bar(ctx, IN.x + 108, y + 1, 150, 5, have / req.invest, have >= req.invest ? U.GREEN : U.AMBER, { key: 'gdev' }); T(ctx, have + ' / ' + req.invest + (have >= req.invest ? '  READY' : ''), IN.x + 264, y, have >= req.invest ? UC.grn : UC.txt, { shadow: false }); }
+    else T(ctx, 'FINAL FORM: NO FURTHER DEVELOPMENT REQUIRED', IN.x, y, UC.dim);
+    const ob = B.Lineage && B.Lineage.observations ? B.Lineage.observations() : []; (ob.length ? ob : ['No significant genetic change recorded yet.']).slice(0, 2).forEach((t, k) => T(ctx, t, IN.x, y + 10 + k * 9, ob.length ? UC.hi : UC.mute, { shadow: false }));
     p.done();
   }
   const d_ = (need, have) => have >= need ? UC.txt : UC.red;

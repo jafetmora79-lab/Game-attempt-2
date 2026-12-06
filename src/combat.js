@@ -3,7 +3,7 @@
 (function () {
   const B = window.BTK;
   // W/H = what the player sees (view); WW = the whole arena (world). MAXSEP keeps both fighters inside one view.
-  const K = B.K = { W: 480, H: 270, WW: 1200, GROUND: 236, LEFT: 40, RIGHT: 1160, MAXSEP: 380, BUF: 6, LAND: 4, COMBO_LIMIT: 3, GB_FRAMES: 46,
+  const K = B.K = { W: 480, H: 270, WW: 1200, GROUND: 236, LEFT: 40, RIGHT: 1160, MAXSEP: 380, BUF: 6, LAND: 4, COMBO_LIMIT: 3, RUN: { mul: 1.9, cost: 0.5, tap: 14, minSt: 12, stop: 3 }, GB_FRAMES: 46,
     SIMUL: 3,        // two buttons pressed within this many ticks count as ONE gesture (jump + attack = aerial attack)
     AIR_MIN: 10,     // an aerial attack needs this much height under the feet, so it can never start on the floor
     AIR_PEND: 30 };  // a jump + attack gesture keeps its aerial attack pending this long
@@ -35,7 +35,8 @@
   };
   B.tuneDef = def => {
     if (def._tuned) return def; def._tuned = true;
-    const T = B.FORM_TRADEOFF[def.id]; if (T) { Object.assign(def.stats, T.stats); Object.keys(T.moveStamina || {}).forEach(k => { if (def.moves[k]) def.moves[k].stamina += T.moveStamina[k]; }); def.tradeoff = T.tag; } const M = def.moves, a = M.attack; if (!a || !M.high || !M.low || !def.anims.jump) return def;
+    const T = B.FORM_TRADEOFF[def.id]; if (T) { Object.assign(def.stats, T.stats); Object.keys(T.moveStamina || {}).forEach(k => { if (def.moves[k]) def.moves[k].stamina += T.moveStamina[k]; }); def.tradeoff = T.tag; }
+    const M = def.moves, a = M.attack; if (!a || !M.high || !M.low || !def.anims.jump) return def;
     let tk = a.ticks.slice(); const tot = tk.reduce((x, y) => x + y, 0), cap = tot > 30 ? 28 : 24;
     if (tot > cap) tk = tk.map(t => Math.max(1, Math.round(t * cap / tot)));
     M.aerial = { air: true, anim: a.anim, seq: a.seq.slice(), ticks: tk, active: a.active.slice(), level: 'high', box: { x: a.box.x, y: a.box.y + 12, w: a.box.w, h: Math.min(a.box.h + 22, 20 - (a.box.y + 12)) },
@@ -56,12 +57,13 @@
       HITBOX   (def.moves[m].box)                                       - exists only during a move's active frames */
 
   class Fighter {
-    constructor(def, side, match) { B.tuneDef(def); this.def = def; this.side = side; this.m = match; this.stats = Object.assign({}, def.stats); this.reset(); }
+    constructor(def, side, match) { B.tuneDef(def); this.def = def; this.side = side; this.m = match; this.stats = Object.assign({}, def.stats); if (side === 0) this.stats.jumpV = Math.round((7.4 + this.stats.jumpV * 0.3) * 10) / 10; this.reset(); }      // AGILITY: the player's body can always clear its opponent (apex about 90-100 px, about 45 ticks in the air); opponents keep their own jump
+
     reset() {
       const S = this.stats, c = (this.m.bounds ? (this.m.bounds.l + this.m.bounds.r) / 2 : 600), sp = this.m.startGap || 120;
       Object.assign(this, { x: this.side === 0 ? c - sp : c + sp, y: K.GROUND, vx: 0, vy: 0, facing: this.side === 0 ? 1 : -1, state: 'intro',
         anim: 'idle', animT: 0, hp: S.hp, st: S.stamina, bio: S.bioStart, moveId: null, seq: 0, tick: 0, moveHit: false, moveNear: false,
-        stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null });
+        stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null, running: false, tapT: 0, tapDir: 0 });
     }
     get crouching() { return this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow); }
     /** feet off the ground in the jump or in an aerial attack (the pushbox vault and the AI both use this) */
@@ -114,11 +116,19 @@
       if (cfg.infiniteSt[this.side]) this.st = this.stats.stamina; if (cfg.infiniteHp[this.side]) this.hp = this.stats.hp;
       this.buffer = this.buffer.filter(b => --b.t > 0);
       if (this.m.floorAt && this.y < this.ground - 0.5 && ['idle', 'walk', 'crouch', 'block'].includes(this.state)) { this.state = 'air'; this.vy = 0; this.setAnim('jump'); this.animT = 12; }   // walked off a ledge
-      this.animT++; if (this.state !== 'idle' && this.state !== 'walk') this.runV = 0;
+      this.animT += this.running && this.state === 'walk' ? 2 : 1; if (this.state !== 'idle' && this.state !== 'walk') this.runV = 0;
       switch (this.state) {
         case 'intro': this.setAnim('idle'); this.face(opp); break;
         case 'win': this.setAnim('victory'); break;
-        case 'ko': this.vx *= 0.88; this.slide(null); if (this.y < this.ground) this.fall(); break;
+        case 'ko':
+          if (this.koFly) {      // the finishing blow throws the body: it flies back in the upright recoil pose, bounces once, then slumps into the knock-out frames where it lands (no flattening in place)
+            this.setAnim('hit'); this.animT = 6; this.vx *= 0.985; this.slide(null); this.fall();
+            if (this.y >= this.ground && this.vy === 0) {
+              if (this.koBounce++ < 1) { this.vy = -2.6; this.vx *= 0.55; this.m.sfx('landheavy'); this.m.shake(2); if (this.m.burst) this.m.burst(this.x, this.ground - 2, 0, 9, '#8a7a6a', 1); }
+              else { this.koFly = false; this.setAnim('ko'); this.animT = 0; this.m.sfx('land'); if (this.m.burst) this.m.burst(this.x, this.ground - 2, 0, 6, '#8a7a6a', 1); }
+            }
+          } else { this.vx *= 0.88; this.slide(null); if (this.y < this.ground) this.fall(); }
+          break;
         case 'hit': case 'blockstun': case 'guardbreak':
           this.vx *= 0.86; this.slide(opp); if (this.y < this.ground) this.fall();
           if (--this.stun <= 0 && this.y >= this.ground - 0.01) this.endStun(inp);
@@ -169,12 +179,16 @@
         if (Math.abs(this.runV) > 0.04) this.move(this.runV); if (dir || Math.abs(this.runV) > 0.25) { this.state = 'walk'; this.setAnim('walk'); } else { this.state = 'idle'; this.setAnim('idle'); }
         return;
       }
-      if (dir) { this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed); this.move(this.vx); this.state = 'walk'; this.setAnim(dir !== this.facing && this.def.anims.retreat ? 'retreat' : 'walk'); }
-      else { this.state = 'idle'; this.setAnim('idle'); }
+      // FIGHT RUN (street-fighter style): double-tap a direction within RUN.tap ticks and keep it held to run; costs stamina every tick, stops when the key is released or stamina runs low
+      const RN = K.RUN, edge = (inp.pressed.right ? 1 : 0) - (inp.pressed.left ? 1 : 0); if (this.tapT > 0) this.tapT--;
+      if (edge) { if (this.tapT > 0 && !this.noRun && this.tapDir === edge && !this.running && this.st >= RN.minSt) { this.running = true; this.m.tele(this.side, 'runs'); if (this.m.burst) this.m.burst(this.x - edge * 8, this.ground - 3, 0, 4, '#8a7a6a', 1); } this.tapDir = edge; this.tapT = RN.tap; }
+      if (!dir || (this.running && Math.sign(dir) !== this.tapDir) || this.st <= RN.stop) this.running = false;
+      if (dir) { const run = this.running; this.vx = dir * (dir === this.facing ? S.speed : S.backSpeed) * (run ? RN.mul : 1); if (run) { this.st = Math.max(0, this.st - RN.cost); if (this.m.frame % 6 === 0 && this.m.burst) this.m.burst(this.x - dir * 10, this.ground - 2, 0, 1, '#8a7a6a', 1); } this.move(this.vx); this.state = 'walk'; this.setAnim(dir !== this.facing && this.def.anims.retreat ? 'retreat' : 'walk'); }
+      else { this.running = false; this.state = 'idle'; this.setAnim('idle'); }
     }
     jump(inp) {
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      Object.assign(this, { state: 'air', vy: -this.stats.jumpV, vx: dir * this.stats.speed * 0.95, airUsed: false, airQ: null }); this.setAnim('jump'); this.animT = 0; this.m.sfx('jump'); this.m.tele(this.side, 'jumps');
+      Object.assign(this, { state: 'air', vy: -this.stats.jumpV, vx: dir * (this.noRun ? this.stats.speed * 0.95 : Math.max(this.stats.speed * 1.15, 2.1)), airUsed: false, airQ: null }); this.setAnim('jump'); this.animT = 0; this.m.sfx('jump'); this.m.tele(this.side, 'jumps');
     }
     runAir(opp, inp) {
       // steer in the air: free-facing modes (the hunt) have full air control; fights keep their committed jump
@@ -234,7 +248,7 @@
       return null;
     }
     guardBreak() {
-      this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.2; this.st = 0;
+      this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.6; if (this.y >= this.ground - 0.5) this.vy = -3; this.st = 0;
       this.m.tele(1 - this.side, 'guardBreaks'); this.m.pop(this, 'GUARD BREAK', '#ff3a2a'); this.m.callout('GUARD BREAK', '#ff6a50', 3); this.m.sfx('guardbreak'); this.m.shake(3); if (this.m.burst) this.m.burst(this.x, this.y - 40, 0, 14, '#dfe8f2', 2);
     }
   }
@@ -398,7 +412,7 @@
     }
     splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 4, y: K.GROUND + 3, w: 8, life: 600, acid: 1 }); if (this.stains.length > 70) this.stains.shift(); } }
     ko(def, att) {
-      def.state = 'ko'; def.setAnim('ko'); def.animT = 0; def.vx = att.facing * 2.4; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
+      def.state = 'ko'; def.setAnim('hit'); def.animT = 6; def.vx = att.facing * 3.3; def.vy = -4.4; def.koFly = true; def.koBounce = 0; def.lift = 0; def.moveId = null; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
       this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
     }
     /** best-of-N: after each knockout (or time-out) either the next round starts or the match is decided. cfg.rounds = 1 keeps the old single-round behaviour. */

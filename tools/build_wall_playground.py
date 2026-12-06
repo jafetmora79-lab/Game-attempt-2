@@ -2,7 +2,7 @@
 import base64, io, json, re, sys
 sys.path.insert(0, 'tools')
 from PIL import Image
-from build_chatgpt_walls import sheet, cell
+from build_chatgpt_walls import sheet, cell, sheet4
 def b64(im):
     b = io.BytesIO(); im.save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
 atlas = Image.open('assets/expedition/atlas.png').convert('RGBA')
@@ -13,6 +13,7 @@ for tag, path, n, per in (('v1', 'wallkit_v1.png', 256, 8), ('v2', 'wallkit_v2.p
     for r in range(per):
         for col in range(per):
             if (r, col) in sh.comp: cells.append(('%s_r%dc%d' % (tag, r + 1, col + 1), sh.comp[(r, col)]))
+for (r, c), im in sorted(sheet4().items()): cells.append(('v4_r%dc%d' % (r + 1, c + 1), im))
 W = 512; x = y = rh = 0; pk = []
 for k, im in cells:
     if x + im.width > W: x = 0; y += rh + 1; rh = 0

@@ -90,3 +90,32 @@ def cut_cells(band=4):
         if m[1] == '1': a[:, 29:] = O
         out['kc%d' % k] = Image.fromarray(a, 'RGBA')
     return out
+
+# ---------------------------------------------------------------- v4 sheet (kit + example room in one image): 8 rows x 8 pieces, pieces are one tile (~92 px) apart
+V4 = 'assets/source/chatgpt/wallkit_v4_sheet.png'; V4F = 92 / 32.0
+def sheet4():
+    from scipy import ndimage
+    a = np.array(Image.open(V4).convert('RGB')).astype(float); mag = (a[:, :, 0] > 190) & (a[:, :, 1] < 90) & (a[:, :, 2] > 190); al = ~mag
+    lab, k = ndimage.label(al); area = ndimage.sum(al, lab, range(1, k + 1)); blobs = []
+    for i, sl in enumerate(ndimage.find_objects(lab)):
+        if area[i] < 1500: continue
+        y0, y1, x0, x1 = sl[0].start, sl[0].stop, sl[1].start, sl[1].stop; m = lab[sl] == i + 1
+        if x1 - x0 > 200:                                                         # 4 touching faces / slabs in one blob: split in equal quarters
+            w = (x1 - x0) / 4.0
+            for j in range(4): blobs.append(((y0 + y1) / 2, x0 + j * w, (y0, y1, int(x0 + j * w), int(x0 + (j + 1) * w), m[:, int(j * w):int((j + 1) * w)])))
+        else: blobs.append(((y0 + y1) / 2, x0, (y0, y1, x0, x1, m)))
+    bands = [0, 130, 250, 380, 510, 640, 730, 820, 2000]; rows = [[] for _ in range(8)]
+    for cy, cx, b in blobs:
+        for r in range(8):
+            if bands[r] <= cy < bands[r + 1]: rows[r].append((cx, b))
+    res = {}
+    for r, row in enumerate(rows):
+        for c, (cx, (y0, y1, x0, x1, m)) in enumerate(sorted(row, key=lambda t: t[0])):
+            rgb = a[y0:y1, x0:x1]; h, w = y1 - y0, x1 - x0; oh, ow = max(1, round(h / V4F)), max(1, round(w / V4F)); out = np.zeros((oh, ow, 4), np.uint8)
+            for y in range(oh):
+                for x in range(ow):
+                    ya, yb = int(y * V4F), max(int(y * V4F) + 1, int((y + 1) * V4F)); xa, xb = int(x * V4F), max(int(x * V4F) + 1, int((x + 1) * V4F)); ww = m[ya:yb, xa:xb].astype(float); s = ww.sum()
+                    if ww.size and s / ww.size >= 0.5: out[y, x, :3] = (rgb[ya:yb, xa:xb] * ww[:, :, None]).sum((0, 1)) / s; out[y, x, 3] = 255
+            pink = (out[:, :, 3] > 0) & (out[:, :, 0].astype(int) - out[:, :, 1] > 40) & (out[:, :, 2].astype(int) - out[:, :, 1] > 40) & (out[:, :, 0] > 45); out[pink, :3] = (14, 11, 12)
+            res[(r, c)] = Image.fromarray(out, 'RGBA')
+    return res

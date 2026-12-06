@@ -49,13 +49,13 @@ const imgA=new Image(), imgB=new Image(); let loaded=0;
 imgA.onload=imgB.onload=()=>{if(++loaded===2)init()}; imgA.src=ATLAS_SRC; imgB.src=EXTRA_SRC;
 const ALL={}; // name -> {img,r}
 const GROUPS={};
-function grp(n,src){ if(src==='x')return n.startsWith('v1')?'Sheet 1 (all cells)':n.startsWith('v2')?'Sheet 2 (all cells)':'Sheet 3 (all cells)';
+function grp(n,src){ if(src==='x')return n.startsWith('v1')?'Sheet 1 (all cells)':n.startsWith('v2')?'Sheet 2 (all cells)':n.startsWith('v4')?'Sheet 4 - NEW kit (all cells)':'Sheet 3 (all cells)';
  if(/^kc\d/.test(n))return 'Kit cells (sheet 3 cut)'; if(/^(kf|kH|texT)/.test(n))return 'Kit faces + slabs (sheet 1)'; if(/^w[A-Z]/.test(n))return 'Wall fixtures'; if(/^(floor)/.test(n))return 'Floors'; if(/^ov/.test(n))return 'Floor overlays'; if(/^(org|o[A-Z])/.test(n))return 'Infestation'; if(/^n[A-Z]|biomass/.test(n))return 'Resource nodes'; if(/^(pad|deploy|hatch)/.test(n))return 'Pads'; return 'Props'; }
 function init(){
  for(const k in RECTS){ALL[k]={img:imgA,r:RECTS[k],g:grp(k)};}
  for(const k in EXTRA){ALL[k]={img:imgB,r:EXTRA[k],g:grp(k,'x')};}
  for(const k in ALL){(GROUPS[ALL[k].g]=GROUPS[ALL[k].g]||[]).push(k);}
- const order=['Kit cells (sheet 3 cut)','Kit faces + slabs (sheet 1)','Wall fixtures','Floors','Floor overlays','Props','Infestation','Resource nodes','Pads','Sheet 1 (all cells)','Sheet 2 (all cells)','Sheet 3 (all cells)'];
+ const order=['Sheet 4 - NEW kit (all cells)','Kit cells (sheet 3 cut)','Kit faces + slabs (sheet 1)','Wall fixtures','Floors','Floor overlays','Props','Infestation','Resource nodes','Pads','Sheet 1 (all cells)','Sheet 2 (all cells)','Sheet 3 (all cells)'];
  const cat=$('cat'); order.filter(g=>GROUPS[g]).forEach(g=>{const o=document.createElement('option');o.textContent=g+' ('+GROUPS[g].length+')';o.value=g;cat.appendChild(o);});
  cat.onchange=q.oninput=buildPal; buildPal(); load(); resize(); draw(); wire();
 }

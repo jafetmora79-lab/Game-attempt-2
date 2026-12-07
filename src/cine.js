@@ -38,6 +38,7 @@
     const c = this.cine; if (!c || c.done) return;
     if (!c.ready) { if (((c.def.preload || []).some(p => !C.imgs[p].settled) || (c.def.waiting && c.def.waiting())) && ++c.waited < 600) return; c.ready = true; }      // the timeline does not start until the pictures are decoded
     const sc = c.def.scenes[c.i]; c.gt++;
+    if (c.def.tick) c.def.tick(c);
     (sc.sfx || []).forEach(e => { if (c.t === e.t) { if (c.def.audio) c.def.audio.cue(e.n); else if (e.n.indexOf('crowd:') === 0) B.Audio.crowd(e.n.slice(6)); else B.sound(e.n); } });
     if (++c.t >= sc.dur) { c.t = 0; c.i++; if (c.i >= c.def.scenes.length) { this.endCine(); if (c.onDone) c.onDone(false); } }
   };

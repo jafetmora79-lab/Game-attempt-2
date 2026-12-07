@@ -1,6 +1,6 @@
 """PixelLab relay and battery frames (tools/pl_anim.py) -> assets/expedition/props.png.
 Row 0 (80x80 cells): relay off, four frames of the lever being thrown, then running (green lamp). Row 1 (64x64 cells): the battery cell's eight idle frames.
-The numbers here must match PROPS in src/expedition_ui.js."""
+The numbers here must match PROPS in src/expedition_ui.js. The generated frames are larger than the drone, so they are shrunk to prop size here."""
 import numpy as np
 from PIL import Image
 D = 'assets/source/pixellab/exped/anim/'
@@ -28,8 +28,21 @@ yy, xx = np.nonzero((c[:, :, 3] > 0) & (c[:, :, 0] > 200) & (c[:, :, 1] > 180) &
 lamp = (int(round(xx.mean())), int(round(yy.mean())))
 relay = [hard(D + 'relay_throw_0.png'), hard(D + 'relay_throw_1.png'), hard(D + 'relay_throw_2.png'), greenlamp(hard(D + 'relay_throw_3.png'), lamp), greenlamp(hard(D + 'relay_throw_4.png'), lamp), greenlamp(run, lamp)]
 cells = [hard(D + 'battery_idle_%d.png' % i) for i in range(8)]
-sheet = Image.new('RGBA', (80 * 8, 80 + 64), (0, 0, 0, 0))
-for i, a in enumerate(relay): sheet.paste(Image.fromarray(a, 'RGBA'), (i * 80, 0))
-for i, a in enumerate(cells): sheet.paste(Image.fromarray(a, 'RGBA'), (i * 64, 80))
+def shrink(a, size):
+    """downscale with hard edges, keeping a dark outline"""
+    im = Image.fromarray(a, 'RGBA').resize((size, size), Image.LANCZOS)
+    b = np.array(im)
+    on = b[:, :, 3] > 120
+    p = np.pad(on, 1)
+    edge = on & ~(p[:-2, 1:-1] & p[2:, 1:-1] & p[1:-1, :-2] & p[1:-1, 2:])
+    b[edge, :3] = (b[edge, :3] * 0.45).astype(np.uint8)
+    b[:, :, 3] = np.where(on, 255, 0)
+    return Image.fromarray(b, 'RGBA')
+
+
+R, C = 50, 36      # relay and battery cell sizes in screen px (the drone is 72 x 70)
+sheet = Image.new('RGBA', (R * 8, R + C), (0, 0, 0, 0))
+for i, a in enumerate(relay): sheet.paste(shrink(a, R), (i * R, 0))
+for i, a in enumerate(cells): sheet.paste(shrink(a, C), (i * C, R))
 sheet.save('assets/expedition/props.png', optimize=True)
 print('lamp', lamp, sheet.size)

@@ -47,7 +47,7 @@
     if (cv && cv.width !== K.W * k) { cv.width = K.W * k; cv.height = K.H * k; }
     ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
     if (c.ready) c.def.draw(ctx, c, this, k); else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, K.W, K.H); }
-    if (c.gt > 40) R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP  SKIP' : 'ANY KEY  SKIP', 476, 261, 'rgba(160,140,110,0.5)', { align: 'right', shadow: false });
+    if (c.gt > 40) R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP  SKIP' : 'ANY KEY  SKIP', 470, 9, 'rgba(160,140,110,0.5)', { align: 'right', shadow: false });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
   G.drawCine = function (ctx) {

@@ -26,7 +26,7 @@
       text: [{ t0: 20, t1: 190, s: 'VOSS', y: 110, w: 400, col: '#ff8a6a' }, { t0: 30, t1: 190, s: '"Your specimen has exceeded every projected biological limit."', y: 122, w: 400, cps: 0.8 }, { t0: 230, t1: 340, s: '"I was wrong."', y: 122, w: 400, col: '#ffe08a', cps: 0.5 }],
       sfx: [{ t: 30, n: 'msg' }, { t: 230, n: 'cineRise' }] },
     { dur: 8 * S, cam: { cx: [260, 222], cy: [130, 120], z: [1.25, 1.9] }, layers: [{ kind: 'lab', power: 1 }, { kind: 'fn', draw: (ctx, t) => { dust(ctx, t, 24, 0.3); } }],
-      top: (ctx, t) => { if (t > 150) { ctx.globalAlpha = Math.min(1, (t - 150) / 30); R.text(ctx, lin()[1], 240, 218, '#c8b088', { align: 'center', outline: true }); } if (t > 260) { ctx.globalAlpha = Math.min(1, (t - 260) / 30); R.text(ctx, '"Not bad for a failed experiment."', 240, 232, '#ffe08a', { align: 'center', outline: true }); } ctx.globalAlpha = 1; },
+      top: (ctx, t) => { if (t > 150) { ctx.globalAlpha = Math.min(1, (t - 150) / 30); R.text(ctx, lin()[1], 240, 218, '#c8b088', { align: 'center', outline: true }); } if (t > 260) { ctx.globalAlpha = Math.min(1, (t - 260) / 30); R.text(ctx, 'MARA: "Not bad for a failed experiment, Doc."', 240, 232, '#ffe08a', { align: 'center', outline: true }); } ctx.globalAlpha = 1; },
       sfx: [{ t: 10, n: 'tank' }, { t: 60, n: 'heartbeat' }, { t: 200, n: 'heartbeat' }, { t: 330, n: 'bubbles' }] },
     { dur: 6 * S, noBars: true, cam: { z: 1 }, layers: [{ kind: 'fn', draw: (ctx, t) => dim(ctx) }], top: summary, sfx: [{ t: 20, n: 'msg' }] },
     { dur: 7 * S, fadeOut: 60, noBars: true, cam: { z: 1 }, layers: [{ kind: 'fn', draw: (ctx, t) => dim(ctx) }], top: closing, sfx: [{ t: 20, n: 'cineRise' }, { t: 190, n: 'cineHit' }, { t: 195, n: 'cineGlitch' }] }

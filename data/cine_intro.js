@@ -5,7 +5,7 @@
    Overlay coordinates are pixels of the 1536 x 1024 illustrations, so they stay on their object at any window size. */
 (function () {
   const B = window.BTK, R = B.Render, C = B.Cine;
-  const W = 480, H = 270, PX = 72, PY = 8, PW = 336, PH = 224, IW = 1536, IH = 1024, CAP = 241, INK = '#efe4cc';
+  const W = 480, H = 270, PX = 0, PY = 24, PW = 480, PH = 216, IW = 1536, IH = 1024, CAP = 251, INK = '#efe4cc';      // widescreen: a 24 px bar above, a 30 px caption bar below
   const ART = { discovery: 'assets/cine/cinematic_discovery.webp', experiment: 'assets/cine/cinematic_experiment.webp', containment: 'assets/cine/cinematic_containment.webp' };
   const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, ramp = (t, a, b) => clamp((t - a) / (b - a)), ease = u => u * u * (3 - 2 * u);
   const rnd = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 11, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -32,36 +32,48 @@
   /** a heartbeat shape: a quick rise and a slow fall after each listed tick */
   const beats = (t, at) => at.reduce((v, b) => { const d = t - b; return d >= 0 && d < 40 ? Math.max(v, d < 7 ? d / 7 : 1 - (d - 7) / 33) : v; }, 0);
 
-  // ---- the panel: one frame, one size, for every picture. The camera only pushes in a few percent.
-  function panel(ctx, k, art, t, dur, focus, push, shake, overlay) {
-    const im = C.img(ART[art]); rect(ctx, '#000000', PX - 3, PY - 3, PW + 6, PH + 6);
-    if (im) {
-      const z = 1 + push * (t / dur), S = PW / IW, dev = S * z * k;
-      ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
-      ctx.translate(PX + (shake ? shake[0] : 0), PY + (shake ? shake[1] : 0)); ctx.scale(S * z, S * z); ctx.translate(-focus[0] * (1 - 1 / z), -focus[1] * (1 - 1 / z));
-      ctx.imageSmoothingEnabled = dev < 0.75; if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = 'high';      // crisp at full size; filtered only when the window is small enough to drop pixels
-      ctx.drawImage(im, 0, 0, IW, IH); ctx.imageSmoothingEnabled = false;
-      if (overlay) overlay(ctx, im);
-      ctx.restore();
-    }
-    frame(ctx);
+  // ---- the camera over an illustration: from and to are [x, y, zoom] in art pixels, eased over the shot. It never shows past the picture's edge
+  function panel(ctx, k, art, t, dur, from, to, shake, overlay) {
+    const im = C.img(ART[art]); rect(ctx, '#000000', PX, PY, PW, PH); if (!im) return;
+    const u = ease(clamp(t / dur)), at = i => from[i] + (to[i] - from[i]) * u, z = at(2), S = PW / IW * z, hw = PW / 2 / S, hh = PH / 2 / S;
+    const cx = Math.max(hw, Math.min(IW - hw, at(0))), cy = Math.max(hh, Math.min(IH - hh, at(1)));
+    ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
+    ctx.translate(PX + PW / 2 + (shake ? shake[0] : 0), PY + PH / 2 + (shake ? shake[1] : 0)); ctx.scale(S, S); ctx.translate(-cx, -cy);
+    ctx.imageSmoothingEnabled = S * k < 0.75; if (ctx.imageSmoothingEnabled) ctx.imageSmoothingQuality = 'high';      // crisp at full size; filtered only when the window is small enough to drop pixels
+    ctx.drawImage(im, 0, 0, IW, IH); ctx.imageSmoothingEnabled = false;
+    if (overlay) overlay(ctx, im);
+    ctx.restore();
   }
-  function frame(ctx) {
-    ctx.strokeStyle = '#4a241c'; ctx.lineWidth = 1; ctx.strokeRect(PX - 1.5, PY - 1.5, PW + 3, PH + 3);
-    ctx.strokeStyle = '#1c0d0c'; ctx.strokeRect(PX - 3.5, PY - 3.5, PW + 7, PH + 7);
+  /** an anamorphic streak across a bright light */
+  const streak = (g, x, y, len, rgb, a) => { if (a <= 0) return; for (let i = 0; i < 3; i++) rect(g, rgba(rgb, a * (0.5 - i * 0.14)), x - len * (0.35 + i * 0.32), y - 2, len * (0.7 + i * 0.64), 4); };
+  /** film finish over every picture: darkened corners, grain, and a place card typed into the top bar */
+  let VIG = null;
+  function finish(ctx, gt) {
+    if (!VIG) { VIG = ctx.createRadialGradient(240, PY + PH / 2, 110, 240, PY + PH / 2, 285); VIG.addColorStop(0, 'rgba(0,0,0,0)'); VIG.addColorStop(1, 'rgba(0,0,0,0.62)'); }
+    ctx.fillStyle = VIG; ctx.fillRect(PX, PY, PW, PH);
+    for (let i = 0; i < 90; i++) rect(ctx, i % 2 ? 'rgba(255,240,210,0.09)' : 'rgba(0,0,0,0.17)', Math.floor(rnd(i, gt >> 1) * W), PY + Math.floor(rnd(i + 311, gt >> 1) * PH), 1, 1);
   }
-
+  function bars2(ctx, place, t) {
+    rect(ctx, '#000000', 0, 0, W, PY); rect(ctx, '#000000', 0, PY + PH, W, H - PY - PH);
+    rect(ctx, 'rgba(120,70,40,0.35)', 0, PY - 1, W, 1); rect(ctx, 'rgba(120,70,40,0.35)', 0, PY + PH, W, 1);
+    if (!place) return; const n = Math.max(0, Math.floor((t - 24) / 3)), s = place.slice(0, n); if (!s) return;
+    rect(ctx, '#f5b53a', 10, 9, 2, 7); R.text(ctx, s, 17, 9, '#c8a878', { shadow: false });
+    if (n < place.length || (t >> 4) % 2 === 0 && t < 24 + place.length * 3 + 60) rect(ctx, '#c8a878', 18 + R.textW(s), 9, 3, 7);
+  }
   // ---- the industry: two champions squaring off in The Pit, as broadcast. Both emotes are frames the artist drew (no rigged sheets):
   // the Leech's victory rear-up and the Myceliarch's spore burst. Nothing fights, so nothing of the campaign is involved.
   const MID = 600, BURST = [[0, 14], [1, 10], [2, 16], [3, 8], [4, 8], [5, 10], [6, 30], [7, 14]], BURST_LEN = BURST.reduce((n, s) => n + s[1], 0);
   function burstFrame(t) { let u = t % BURST_LEN; for (const [frame, ticks] of BURST) { if (u < ticks) return frame; u -= ticks; } return 0; }
   const champion = (def, anim, frame, x, facing) => ({ def, anim, frame: () => frame, x, y: B.K.GROUND, ground: B.K.GROUND, lift: 0, facing, flash: 0 });
+  const CUT = 455;
   function arena(ctx, t, dur) {
-    const camX = Math.round(MID - 240 - 30 + 60 * ease(t / dur));      // a slow pass from left to right
+    const wide = t >= CUT, u = ease(wide ? ramp(t, CUT, dur) : ramp(t, 0, CUT)), camX = Math.round(MID - 240 - 30 + 60 * ease(t / dur));
     const leech = B.creatures.leechFirst, fungus = B.creatures.myceliarch, win = leech.anims.victory;
-    rect(ctx, '#000000', PX - 3, PY - 3, PW + 6, PH + 6);
+    // [world x, world y, zoom] at the middle of the picture: close from the Leech across to the Myceliarch, then wide and drifting in
+    const fx = wide ? MID : MID - 105 + 205 * u, fy = wide ? 142 : 168, z = wide ? 1 + 0.07 * u : 1.7;
+    rect(ctx, '#000000', PX, PY, PW, PH);
     ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
-    ctx.translate(240, PY + 22); ctx.scale(0.75, 0.75); ctx.translate(-240, 0);      // three quarters size (a whole number of screen pixels at 1080p), so both fit the panel
+    ctx.translate(240, PY + PH / 2); ctx.scale(z, z); ctx.translate(-240 - (fx - camX - 240) * (wide ? 0 : 1), -fy);
     R.arena(ctx, camX, 0, 5);
     ctx.save(); ctx.translate(-camX, 0);
     if (leech.sheets) R.fighter(ctx, champion(leech, 'victory', Math.floor(t / win.ticks) % win.frames, MID - 115, 1));
@@ -69,13 +81,13 @@
     ctx.restore();
     R.arena(ctx, camX, 5, 7);
     ctx.restore();
+    if (t >= CUT && t < CUT + 8) rect(ctx, rgba('255,240,220', 0.45 * (1 - (t - CUT) / 8)), PX, PY, PW, PH);      // a flashbulb on the cut
     // broadcast furniture
     rect(ctx, 'rgba(8,3,5,0.78)', PX, PY, PW, 24);
     R.text(ctx, 'THE PIT  -  CHAMPIONSHIP BROADCAST', 240, PY + 3, '#f5b53a', { align: 'center' });
     if ((t >> 5) % 2 === 0) rect(ctx, '#ff3a2a', PX + 8, PY + 4, 4, 4);
     R.text(ctx, 'LIVE', PX + 15, PY + 3, '#ff8a6a');
     R.text(ctx, 'THE LEECH', PX + 8, PY + 14, INK); R.text(ctx, 'VS', 240, PY + 14, '#ff6a50', { align: 'center' }); R.text(ctx, 'THE MYCELIARCH', PX + PW - 8, PY + 14, INK, { align: 'right' });
-    frame(ctx);
   }
 
   // ---- the laboratory and its mail, as the game draws them
@@ -90,48 +102,49 @@
     const body = m.cine.reduce((all, s) => all.concat(B.UI.wrapLines(s, w - 20)), []), h = 38 + body.length * 10;
     ctx.globalAlpha = a; const dy = Math.round((1 - ease(a)) * 10);
     rect(ctx, '#000000', x - 1, y + dy - 1, w + 2, h + 2); rect(ctx, '#20140f', x, y + dy, w, h); rect(ctx, m.col, x, y + dy, 2, h);
-    B.MailUI.face(ctx, m.from, x + 8, y + dy + 5);
-    R.text(ctx, S.short, x + 30, y + dy + 5, '#ffe9b8', { shadow: false }); R.text(ctx, S.email, x + w - 6, y + dy + 5, '#8a7a68', { align: 'right', shadow: false });
+    B.MailUI.face(ctx, m.from, x + 7, y + dy + 5, 18);
+    R.text(ctx, S.short, x + 30, y + dy + 5, '#ffe9b8', { shadow: false }); R.text(ctx, S.role || S.email, x + w - 6, y + dy + 5, '#8a7a68', { align: 'right', shadow: false });
     R.text(ctx, m.title, x + 30, y + dy + 15, m.col, { shadow: false });
     body.forEach((s, i) => R.text(ctx, s, x + 10, y + dy + 30 + i * 10, INK, { shadow: false }));
     ctx.globalAlpha = 1;
   }
+  const COL = 86, CW = 308;
   function money(ctx, t, dur, k, game) {
-    rect(ctx, '#000000', PX - 3, PY - 3, PW + 6, PH + 6);
-    room(ctx, game, 312, 100);                                    // the desk and its terminal
-    rect(ctx, 'rgba(6,3,8,0.74)', PX, PY, PW, PH);
-    letter(ctx, 'termination', PX + 14, PY + 10, PW - 28, ramp(t, 14, 34));
-    const row = (y, name, value, col, t0) => { const a = ramp(t, t0, t0 + 14); if (a <= 0) return; ctx.globalAlpha = a; rect(ctx, 'rgba(8,20,14,0.94)', PX + 14, y, PW - 28, 13); R.text(ctx, name, PX + 22, y + 3, '#8ac8a0', { shadow: false }); R.text(ctx, value, PX + PW - 22, y + 3, col, { align: 'right', shadow: false }); ctx.globalAlpha = 1; };
-    row(PY + 80, 'LABORATORY FUNDS', '$0', '#ff6a5a', 60);      // the real starting balance
-    row(PY + 95, 'RESEARCH FUNDING', 'WITHDRAWN', '#ff6a5a', 84);
-    row(PY + 110, 'SPECIMEN 007', 'DISPOSAL PENDING', '#f5b53a', 108);
-    letter(ctx, 'maraTip', PX + 14, PY + 134, PW - 28, ramp(t, 310, 334));
+    room(ctx, game, 240, 100);                                    // the desk and its terminal
+    rect(ctx, 'rgba(6,3,8,0.76)', PX, PY, PW, PH);
+    letter(ctx, 'termination', COL, PY + 10, CW, ramp(t, 14, 34));
+    const row = (y, name, value, col, t0) => { const a = ramp(t, t0, t0 + 14); if (a <= 0) return; ctx.globalAlpha = a; const dx = Math.round((1 - ease(a)) * -14); rect(ctx, 'rgba(8,20,14,0.94)', COL + dx, y, CW, 13); R.text(ctx, name, COL + 8 + dx, y + 3, '#8ac8a0', { shadow: false }); R.text(ctx, value, COL + CW - 8 + dx, y + 3, col, { align: 'right', shadow: false }); ctx.globalAlpha = 1; };
+    row(PY + 84, 'LABORATORY FUNDS', '$0', '#ff6a5a', 60);      // the real starting balance
+    row(PY + 99, 'RESEARCH FUNDING', 'TERMINATED', '#ff6a5a', 84);
+    row(PY + 114, 'SPECIMEN 007', 'DISPOSAL PENDING', '#f5b53a', 108);
+    letter(ctx, 'maraTip', COL, PY + 132, CW, ramp(t, 640, 664));
   }
 
   // ---- 1. the discovery: darkness, the torch clicks on, the thing in the wall
   const LENS = [165, 815], SACS1 = [[1080, 408, 100, 76], [925, 522, 100, 96]];
   let DARK = null;
   function discovery(ctx, t, dur, k) {
-    panel(ctx, k, 'discovery', t, dur, [980, 500], 0.035, null, (g, im) => {
-      pulse(g, mask('discovery', im, SACS1, yellow), 0.2 + 0.45 * beats(t, [80, 200]) + 0.95 * beats(t, [380]), '230,220,60');
+    panel(ctx, k, 'discovery', t, dur, [520, 700, 1.4], [960, 480, 1.55], null, (g, im) => {
+      pulse(g, mask('discovery', im, SACS1, yellow), 0.2 + 0.45 * beats(t, [80, 200, 640, 760, 1000]) + 0.95 * beats(t, [380, 880]), '230,220,60');
       add(g, () => { for (let i = 0; i < 38; i++) {      // dust hanging in the beam
         const u = (rnd(i, 1) + t * (0.0005 + rnd(i, 2) * 0.0007)) % 1, spread = 30 + 190 * u;
         const x = LENS[0] + (860 - LENS[0]) * u + (rnd(i, 3) - 0.5) * spread + Math.sin(t * 0.02 + i) * 10, y = LENS[1] + (440 - LENS[1]) * u + (rnd(i, 4) - 0.5) * spread + t * 0.05;
         rect(g, rgba('255,214,140', 0.15 + 0.3 * Math.abs(Math.sin(t * 0.035 + i * 2))), Math.round(x / 4) * 4, Math.round(y / 4) * 4, rnd(i, 5) > 0.8 ? 8 : 4, 4);
       } });
       [[150, 640], [290, 1010], [430, 840]].forEach(([t0, x0], j) => { const d = t - t0; if (d < 0 || d > 70) return; for (let i = 0; i < 5; i++) rect(g, rgba('200,150,100', 0.8 - d / 90), Math.round((x0 + rnd(i, j) * 60) / 4) * 4, Math.round((70 + i * 22 + d * d * 0.09) / 4) * 4, 8, 8); });
+      // the torch: nothing, then a cone from the lens, then the whole picture (drawn in the picture's own space, so it follows the camera)
+      const on = t < 46 ? 0 : t < 49 ? 0.7 : t < 53 ? 0.15 : 1, open = ease(ramp(t, 70, 190)), flick = 0.05 * rnd(t >> 3, 9), s = 0.25;
+      if (!DARK) { DARK = document.createElement('canvas'); DARK.width = IW * s; DARK.height = IH * s; }
+      const d = DARK.getContext('2d');
+      d.globalCompositeOperation = 'source-over'; d.clearRect(0, 0, DARK.width, DARK.height); d.fillStyle = rgba('3,2,5', 1 - open * (1 - flick)); d.fillRect(0, 0, DARK.width, DARK.height);
+      if (open < 1 && on > 0) {
+        d.globalCompositeOperation = 'destination-out';
+        for (let i = 0; i < 6; i++) { const w = 1 - i * 0.13; d.fillStyle = rgba('0,0,0', 0.24 * on); d.beginPath(); d.moveTo(LENS[0] * s, (LENS[1] - 70) * s); d.lineTo(1000 * s, (470 - 330 * w) * s); d.lineTo(1280 * s, 480 * s); d.lineTo(1000 * s, (480 + 300 * w) * s); d.lineTo(LENS[0] * s, (LENS[1] + 70) * s); d.fill(); }
+        glow(d, 960 * s, 500 * s, 104, '0,0,0', 0.9 * on); glow(d, LENS[0] * s, LENS[1] * s, 40, '0,0,0', on);
+      }
+      g.drawImage(DARK, 0, 0, IW, IH);
+      add(g, () => streak(g, LENS[0] + 20, LENS[1], 420, '255,214,150', 0.5 * on * (1 - open * 0.7)));
     });
-    // the torch: nothing, then a cone from the lens, then the whole picture
-    const on = t < 46 ? 0 : t < 49 ? 0.7 : t < 53 ? 0.15 : 1, open = ease(ramp(t, 70, 190)), flick = 0.05 * rnd(t >> 3, 9);
-    if (!DARK) { DARK = document.createElement('canvas'); DARK.width = PW; DARK.height = PH; }
-    const g = DARK.getContext('2d'), s = PW / IW;
-    g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, PW, PH); g.fillStyle = rgba('3,2,5', 1 - open * (1 - flick)); g.fillRect(0, 0, PW, PH);
-    if (open < 1 && on > 0) {
-      g.globalCompositeOperation = 'destination-out';
-      for (let i = 0; i < 6; i++) { const w = 1 - i * 0.13; g.fillStyle = rgba('0,0,0', 0.24 * on); g.beginPath(); g.moveTo(LENS[0] * s, (LENS[1] - 70) * s); g.lineTo(1000 * s, (470 - 330 * w) * s); g.lineTo(1280 * s, 480 * s); g.lineTo(1000 * s, (480 + 300 * w) * s); g.lineTo(LENS[0] * s, (LENS[1] + 70) * s); g.fill(); }
-      glow(g, 960 * s, 500 * s, 90, '0,0,0', 0.9 * on); glow(g, LENS[0] * s, LENS[1] * s, 34, '0,0,0', on);
-    }
-    ctx.drawImage(DARK, PX, PY);
   }
 
   // ---- 2. the experiment: the same organism on the table, the instruments watching it
@@ -142,7 +155,7 @@
   }
   function experiment(ctx, t, dur, k) {
     const busy = ramp(t, 400, 480);
-    panel(ctx, k, 'experiment', t, dur, [1300, 520], 0.03, null, (g, im) => {
+    panel(ctx, k, 'experiment', t, dur, [1250, 400, 1.5], [760, 500, 1.35], null, (g, im) => {
       pulse(g, mask('experiment', im, SACS2, yellow), 0.15 + (0.35 + 0.4 * busy) * beats(t, [100, 210, 320, 420, 490, 548]), '230,220,60');
       g.save(); g.beginPath(); SCREENS2.forEach(r => g.rect(r[0], r[1], r[2], r[3])); g.clip();      // nothing leaves the glass of a screen
       rect(g, '#1c2408', 1243, 276, 76, 60); bars(g, 1246, 280, 70, 54, 5, t * (1 + busy * 2), '#c8cc2c', 1);
@@ -153,6 +166,7 @@
       add(g, () => {
         [1191, 1223, 1255, 1286].forEach((x, i) => { if (((t >> (busy > 0.5 ? 3 : 5)) + i * 3) % 7 < 3) glow(g, x, 519, 22, '255,170,40', 0.8); });
         if ((t >> 4) % (busy > 0.5 ? 2 : 4) === 0) glow(g, 1285, 390, 30, '255,80,40', 0.7);
+        streak(g, 778, 152, 520, '255,200,120', 0.22);
         glow(g, 778, 152, 150, '255,190,90', 0.1 + 0.03 * Math.sin(t * 0.07) + (rnd(t >> 2, 5) > 0.96 ? 0.1 : 0));
         [[350, 190, 340], [493, 258, 352]].forEach(([x, top, bot], j) => { for (let i = 0; i < 5; i++) { const y = bot - ((t * (0.5 + 0.2 * i) + rnd(i, j) * 200) % (bot - top)); rect(g, 'rgba(255,240,150,0.55)', Math.round((x - 24 + rnd(i, j + 5) * 48) / 4) * 4, Math.round(y / 4) * 4, 4, 4); } });
       });
@@ -174,10 +188,10 @@
     if (t >= BLACK) { rect(ctx, '#000000', 0, 0, W, H); return; }
     const alarm = ramp(t, 180, 390), wave = 0.5 + 0.5 * Math.sin(t * (0.07 + alarm * 0.05));      // under one flash a second: a swell, never a strobe
     const press = ramp(t, 360, 390) * (t < FAIL ? 1 : 0), shake = press > 0 && t < 460 ? [Math.round((rnd(t, 1) - 0.5) * 2.4 * press * (1 - ramp(t, 420, 460))), Math.round((rnd(t, 2) - 0.5) * 2.4 * press * (1 - ramp(t, 420, 460)))] : null;
-    panel(ctx, k, 'containment', t, dur, [768, 480], 0.035, shake, (g, im) => {
+    panel(ctx, k, 'containment', t, dur, [768, 500, 1.04], [740, 440, 1.42], shake, (g, im) => {
       pulse(g, mask('containment', im, SACS3, yellow), 0.2 + 0.75 * beats(t, [30, 82, 134, 186, 238, 280, 310, 338, 362, 384, 404, 422, 438, 452, 466]), '255,210,60');
       pulse(g, mask('containment', im, LAMPS, red), 0.15 + (0.5 + 0.9 * alarm) * wave, '255,50,30');
-      add(g, () => { glow(g, 346, 162, 230, '255,40,20', 0.22 * alarm * wave); glow(g, 1208, 162, 230, '255,40,20', 0.22 * alarm * wave); glow(g, 780, 520, 330, '255,190,70', 0.07 * beats(t, [82, 186, 280, 384, 422, 452])); });
+      add(g, () => { streak(g, 346, 162, 460, '255,70,40', 0.4 * alarm * wave); streak(g, 1208, 162, 460, '255,70,40', 0.4 * alarm * wave); glow(g, 346, 162, 230, '255,40,20', 0.22 * alarm * wave); glow(g, 1208, 162, 230, '255,40,20', 0.22 * alarm * wave); glow(g, 780, 520, 330, '255,190,70', 0.07 * beats(t, [82, 186, 280, 384, 422, 452])); });
       // the readings come apart
       rect(g, '#2a0606', 636, 838, 146, 62);
       const trace = x => { const q = (x + t * 3) % 72, spike = q > 30 && q < 44 ? (q < 37 ? -22 : 20) : 0; return Math.round((868 + spike * (0.6 + alarm * 0.5) + (rnd((x + t * 3) >> 3, 7) - 0.5) * 30 * alarm) / 4) * 4; };
@@ -189,22 +203,20 @@
       CRACKS.forEach((line, i) => { const t0 = [352, 370, 382, 396, 412, 426, 364, 404, 440][i]; const d = t - t0; if (d < 0) return; add(g, () => crackGlint(g, line, d / 14, t > 464 ? 0.9 : clamp(1 - (d - 14) / 40) * 0.85 + 0.2)); });
     });
     if (t >= FAIL) {      // it gives way: one short white breath, the power drops
-      const d = t - FAIL; rect(ctx, rgba('255,232,205', d < 3 ? 0.55 - d * 0.14 : 0), PX, PY, PW, PH); rect(ctx, rgba('0,0,0', d < 3 ? 0 : 0.35 + 0.65 * ramp(d, 3, 24) + (d > 9 && d < 14 ? 0.4 : 0)), PX, PY, PW, PH); frame(ctx);
+      const d = t - FAIL; rect(ctx, rgba('255,232,205', d < 3 ? 0.55 - d * 0.14 : 0), PX, PY, PW, PH); rect(ctx, rgba('0,0,0', d < 3 ? 0 : 0.35 + 0.65 * ramp(d, 3, 24) + (d > 9 && d < 14 ? 0.4 : 0)), PX, PY, PW, PH);
     }
   }
 
   // ---- afterwards: the game's own laboratory, still standing. Red light dies away, 007 is in the tank, and a letter arrives
   function aftermath(ctx, t, dur, k, game) {
-    rect(ctx, '#000000', PX - 3, PY - 3, PW + 6, PH + 6);
-    room(ctx, game, 156, 104);                                    // around the containment tank
-    const calm = ease(ramp(t, 20, 170)), wave = 0.5 + 0.5 * Math.sin(t * 0.055), cx = PX + (240 - 156) * 2, cy = PY + (150 - 104) * 2;
+    room(ctx, game, 120, 96);                                    // around the containment tank
+    const calm = ease(ramp(t, 20, 170)), wave = 0.5 + 0.5 * Math.sin(t * 0.055), cx = PX + (240 - 120) * 2, cy = PY + (150 - 96) * 2;
     ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
     ctx.globalCompositeOperation = 'multiply'; rect(ctx, 'rgb(' + Math.round(130 + 40 * wave * (1 - calm) + 90 * calm) + ',' + Math.round(30 + 160 * calm) + ',' + Math.round(34 + 140 * calm) + ')', PX, PY, PW, PH); ctx.globalCompositeOperation = 'source-over';
     const g = ctx.createRadialGradient(cx, cy, 30, cx, cy, 200); g.addColorStop(0, 'rgba(2,0,2,0)'); g.addColorStop(1, rgba('2,0,2', 0.9 - 0.3 * calm)); ctx.fillStyle = g; ctx.fillRect(PX, PY, PW, PH);
-    add(ctx, () => glow(ctx, cx, cy - 2, 34, '255,200,80', 0.4 * beats(t, [40, 100, 160, 260, 360])));      // the new thing in it, pulsing like the sacs did
+    add(ctx, () => glow(ctx, cx, cy - 2, 34, '255,200,80', 0.4 * beats(t, [40, 100, 160, 260, 360, 560, 720, 880, 1030])));      // the new thing in it, pulsing like the sacs did
     ctx.restore();
-    letter(ctx, 'maraHello', PX + 14, PY + 138, PW - 28, ramp(t, 140, 164));
-    frame(ctx);
+    letter(ctx, 'maraHello', COL, PY + 132, CW, ramp(t, 450, 474));
   }
 
   // ---- 5. the title
@@ -219,43 +231,52 @@
   // ---- captions: the researcher remembering, in one place under the picture (each entry: text, from tick, to tick)
   function caption(ctx, s, t, t0, t1, y) {
     const a = Math.min(ramp(t, t0, t0 + 24), 1 - ramp(t, t1 - 20, t1)); if (a <= 0) return;
-    const lines = B.UI.wrapLines(s, 330); ctx.globalAlpha = a;
+    let w = 440, lines = B.UI.wrapLines(s, w); while (lines.length > 1 && B.UI.wrapLines(s, w - 10).length === lines.length) lines = B.UI.wrapLines(s, w -= 10);      // two even lines, never one lone word
+    ctx.globalAlpha = a;
     lines.forEach((ln, i) => R.text(ctx, ln, 240, y + i * 11 - (lines.length - 1) * 4, INK, { align: 'center', outline: true }));
     ctx.globalAlpha = 1;
   }
 
   const SCENES = [
-    { dur: 570, fadeIn: 20, fadeOut: 16, art: arena,
-      lines: [['We learned to rewrite life itself. Then we turned it into entertainment.', 14, 288], ['The arenas made fortunes. For those who could afford to compete.', 294, 570]],
-      sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 270, n: 'roar' }, { t: 296, n: 'cheer' }, { t: 470, n: 'roar' }] },
-    { dur: 630, fadeIn: 14, fadeOut: 12, art: money,
-      lines: [['My funding was gone. My lab was falling apart.', 16, 306], ['One good fighter could change everything.', 382, 630]],
-      sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: 310, n: 'mail' }] },
-    { dur: 570, fadeIn: 0, fadeOut: 14, art: discovery,
-      lines: [['Mara\'s tip led me beneath an abandoned excavation site.', 70, 310], ['It was a risk I couldn\'t afford not to take.', 316, 570]],
-      sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 200, n: 'pulse' }, { t: 290, n: 'stones' }, { t: 380, n: 'surge' }, { t: 430, n: 'stones' }] },
-    { dur: 570, fadeIn: 10, fadeOut: 10, art: experiment,
-      lines: [['If I could breed it, I could compete.', 34, 300], ['If I could compete, I could survive.', 308, 570]],
+    { dur: 920, fadeIn: 20, fadeOut: 16, art: arena, place: 'THE PIT  /  FIGHT NIGHT', off: true,
+      lines: [['Humanity learned to rewrite the very fabric of life. It wasn\'t long before someone found a way to profit from it.', 14, 444], ['Engineered creatures became the stars of a new bloodsport. Millions watched. Fortunes were made. And laboratories competed to breed the perfect killer.', 460, 920]],
+      sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 270, n: 'roar' }, { t: 461, n: 'cheer' }, { t: 640, n: 'roar' }, { t: 800, n: 'cheer' }] },
+    { dur: 1160, fadeIn: 14, fadeOut: 12, art: money, place: 'MY LABORATORY  /  A BACK ROOM',
+      lines: [['I spent years developing Specimen 007. But my research produced nothing worth selling, and my investors finally lost patience.', 16, 426], ['Without funding, I was days away from losing everything. That\'s when Mara, a fight promoter from the Pit, contacted me.', 440, 890]],
+      sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: 640, n: 'mail' }] },
+    { dur: 1090, fadeIn: 0, fadeOut: 14, art: discovery, place: 'OLD EXCAVATION  /  LOWEST SHAFT',
+      lines: [['I had spent my career creating life in a laboratory. Now I was digging through abandoned mines, hoping to save what little I had left.', 54, 594], ['What I found down there was unlike anything I had ever studied. It was alive, growing and adapting without any human intervention.', 606, 1086]],
+      sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 200, n: 'pulse' }, { t: 290, n: 'stones' }, { t: 380, n: 'surge' }, { t: 430, n: 'stones' }, { t: 640, n: 'pulse' }, { t: 700, n: 'stones' }, { t: 760, n: 'pulse' }, { t: 880, n: 'surge' }, { t: 960, n: 'stones' }, { t: 1000, n: 'pulse' }] },
+    { dur: 570, fadeIn: 10, fadeOut: 10, art: experiment, place: 'MY LABORATORY  /  THAT NIGHT',
+      lines: [['If I could harness its regenerative properties, I could finish 007. A successful fighter would pay my debts and keep my laboratory alive.', 34, 540]],
       sfx: [{ t: 1, n: 'relay' }, { t: 3, n: 'labBed' }, { t: 90, n: 'beep' }, { t: 100, n: 'pulse' }, { t: 170, n: 'beep' }, { t: 210, n: 'pulse' }, { t: 270, n: 'beep' }, { t: 320, n: 'pulse' }, { t: 370, n: 'beep' }, { t: 420, n: 'pulse' }, { t: 432, n: 'beep' }, { t: 450, n: 'beep' }, { t: 490, n: 'pulse' }, { t: 504, n: 'beep' }, { t: 524, n: 'beep' }, { t: 548, n: 'pulse' }] },
-    { dur: 540, fadeIn: 20, fadeOut: 0, art: containment,
-      lines: [['But this organism was unlike anything the industry had ever seen.', 54, 492]],
+    { dur: 540, fadeIn: 20, fadeOut: 0, art: containment, place: 'CONTAINMENT  /  HOUR SIX',
+      lines: [['The organism mutated at an impossible rate. Within hours, it had outgrown its containment chamber. I barely managed to extract a viable genetic sample.', 12, 504]],
       sfx: [{ t: 1, n: 'strainBed' }, { t: 30, n: 'pulse' }, { t: 60, n: 'beep' }, { t: 82, n: 'pulse' }, { t: 120, n: 'beep' }, { t: 134, n: 'pulse' }, { t: 180, n: 'beep' }, { t: 186, n: 'pulse' }, { t: 232, n: 'beep' }, { t: 250, n: 'stress' }, { t: 260, n: 'beep' }, { t: 280, n: 'surge' }, { t: 290, n: 'beep' }, { t: 316, n: 'beep' }, { t: 325, n: 'stress' }, { t: 336, n: 'beep' }, { t: 352, n: 'crack' }, { t: 356, n: 'beep' }, { t: 364, n: 'alarm' }, { t: 382, n: 'crack' }, { t: 412, n: 'crack' }, { t: 420, n: 'alarm' }, { t: 440, n: 'crack' }, { t: 454, n: 'stress' }, { t: FAIL, n: 'failure' }] },
-    { dur: 480, fadeIn: 40, fadeOut: 20, art: aftermath,
-      lines: [['The tank didn\'t hold. What I saved from it went into 007.', 30, 480]],
-      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 140, n: 'mail' }, { t: 160, n: 'pulse' }, { t: 260, n: 'pulse' }, { t: 360, n: 'pulse' }, { t: 450, n: 'hush' }] },
+    { dur: 1190, fadeIn: 40, fadeOut: 20, art: aftermath, place: 'MY LABORATORY  /  MORNING',
+      lines: [['I introduced the recovered genetic material into Specimen 007. After years of failed experiments, it finally began to evolve.', 30, 430], ['I didn\'t need to create the perfect organism anymore. I needed to create a winner.', 860, 1180]],
+      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 160, n: 'pulse' }, { t: 260, n: 'pulse' }, { t: 360, n: 'pulse' }, { t: 450, n: 'mail' }, { t: 560, n: 'pulse' }, { t: 720, n: 'pulse' }, { t: 880, n: 'pulse' }, { t: 1030, n: 'pulse' }, { t: 1160, n: 'hush' }] },
     { dur: 252, fadeIn: 0, fadeOut: 30, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 54, 252]], captionY: 158,
       sfx: [{ t: 4, n: 'reveal' }] }
   ];
 
   C.defs.intro = { id: 'intro', hires: true, ownAudio: true, preload: Object.values(ART), audio: C.introAudio, scenes: SCENES,
-    load() { const d = B.creatures.myceliarch; if (R.loadOpponent && d && !d._loaded && !this.fetching) { this.fetching = true; R.loadOpponent(d).catch(() => {}).then(() => { this.fetching = false; }); } },      // its sheets are normally fetched only for its own match
+    load() { if (typeof Image !== 'undefined') C.img('assets/ui/mail_faces.png'); const d = B.creatures.myceliarch;      // (the letters' pictures, fetched early)
+       if (R.loadOpponent && d && !d._loaded && !this.fetching) { this.fetching = true; R.loadOpponent(d).catch(() => {}).then(() => { this.fetching = false; }); } },      // its sheets are normally fetched only for its own match
     waiting() { return !!this.fetching; },
     draw(ctx, c, game, k) {
       const s = SCENES[c.i], t = c.t;
       rect(ctx, '#050304', 0, 0, W, H);
       s.art(ctx, t, s.dur, k, game, c);
+      const wide = s.art !== title; if (wide) finish(ctx, c.gt);
+      if (s.off && t > s.dur - 22) {      // the broadcast is switched off: the picture folds into a line
+        const u = ramp(t, s.dur - 22, s.dur - 8), h = Math.round(PH / 2 * ease(u));
+        rect(ctx, '#000000', 0, PY, W, h); rect(ctx, '#000000', 0, PY + PH - h, W, h);
+        if (u >= 1) { const w = Math.round(W * (1 - ramp(t, s.dur - 8, s.dur))); rect(ctx, '#fff4e0', 240 - w / 2, PY + PH / 2 - 1, w, 2); }
+      }
       const dim = Math.max(s.fadeIn ? 1 - t / s.fadeIn : 0, s.fadeOut ? 1 - (s.dur - t) / s.fadeOut : 0);
-      if (dim > 0) rect(ctx, rgba('0,0,0', dim), 0, 0, W, H);
+      if (dim > 0 && !(s.off && t > s.dur - 22)) rect(ctx, rgba('0,0,0', dim), 0, 0, W, H);
+      if (wide) bars2(ctx, s.place, t);
       s.lines.forEach(([text, t0, t1]) => caption(ctx, text, t, t0, t1, s.captionY || CAP));
     } };
 })();

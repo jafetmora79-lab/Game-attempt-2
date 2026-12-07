@@ -60,3 +60,6 @@ Arena v3: second chain at guide strength 340 (5 credits) restored the BRED TO KI
 
 ## Skeleton animation pass (all six monsters)
 Stages I-VI re-animated with PixelLab `/animate-with-skeleton-v3` on custom rigs (`/estimate-custom-skeleton`), poses from `tools/skel_lib.py` / `tools/skel_anims.py`; legs and tentacles move, spikes/horns/eyes stay rigid. Built by `tools/build_skel_forms.py` (I-V) and `tools/build_007_skel.py` (VI). About 195 credits spent (balance 1,825 -> 1,554 after the arena work and this pass); per-call rows in `docs/pixellab_ledger.csv`.
+
+## Lair doors and mail portraits (2026-12-06)
+Approved up to 150. Spent **80**: three door sheets (`tools/pl_exped.py door_l1..3`, 10 each) and five 64x64 portrait jobs (`tools/pl_portrait.py`, 10 each, 16 variants per job). No retries. Balance 990 -> 910. Built by `tools/build_exped_doors.py` and `tools/build_mail_faces.py`; per-call rows in `docs/pixellab_ledger.csv`.

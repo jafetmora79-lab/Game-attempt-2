@@ -56,7 +56,7 @@
     run.on('full', e => this.openBag(e.target)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
     run.on('lock', e => { const k = run.lock; if (e === 'relay') this.expMsg('RELAY ' + run.relaysOn() + '/' + k.relays + ' ONLINE. THE NOISE CARRIES.', C.warn); else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
-    loadArt(level); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam(); const job = lab && lab.activeContract(); if (job && !tut) this.expMsg('ORDER: ' + job.text, C.warn); if (!home && !tut) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim);
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) B.Tutorial.mark(d, 'hunting'); }
   };
@@ -84,7 +84,9 @@
   };
   /** the arrival: lift, doors, set-down. Harvest / pulse / extract skips straight to the set-down. */
   G.stepExpIntro = function (inp) {
-    const o = this.expIn, I = B.ExpIntro; o.t++;
+    const o = this.expIn, I = B.ExpIntro;
+    if (!I.ready() && (o.wait = (o.wait || 0) + 1) < 300) return;
+    o.t++;
     if (o.t > 20 && o.t < I.SHUT - 14 && (inp.pressed.feed || inp.pressed.block || inp.pressed.evolve || inp.pressed.atk)) o.t = I.SHUT - 14;
     if (!this.muteSfx) { if (o.t === 2 || o.t === I.SHUT - 4) B.sound('door'); else if (o.t === I.LAND) B.sound('power'); }
     if (o.t >= I.LEN) this.expIn = null;

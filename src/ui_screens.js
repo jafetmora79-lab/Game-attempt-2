@@ -119,14 +119,18 @@
     } else { T(ctx, 'Press R for a rematch or Esc for the title.', x + w / 2, cy + 8, C.mute, { align: 'center', shadow: false }); }
     const it = this.items(); this.hits = this.hits || []; const bw = it.length === 3 ? 120 : 150, gap = 8, tw = it.length * bw + (it.length - 1) * gap; let bx = x + (w - tw) / 2; this.menuSel = Math.min(this.menuSel, it.length - 1); it.forEach((s, i) => { this.hits.push({ x: bx, y: y + h - 28, w: bw, h: 19, i }); U.menuBtn(ctx, bx, y + h - 28, bw, 19, cap(s), i === this.menuSel); bx += bw + gap; });
   };
-  // ------------------------------------------------------------------------------------------------ FIGHTING HUD: ability slots with key caps and an explicit reason when unavailable
+  // ------------------------------------------------------------------------------------------------ FIGHTING HUD: the abilities along the bottom, with key caps and an explicit reason when unavailable
+  /* 007's ability badges, in the order of assets/ui/abilities.png (28 px each, tools/build_art_sheet.py) */
+  const ABILITY = ['RAVENOUS BITE', 'TENDRIL LASH', 'CARAPACE GUARD', 'SEISMIC SLAM', 'BONE BREAKER', 'LIVING FORTRESS', 'PREDATORY DASH', 'AERIAL REND', 'PHANTOM STRIKE', 'APEX PREDATOR'];
   R.abilityHud = function (ctx, g, f, t) {
-    [['sp1', 'special1'], ['sp2', 'special2']].forEach(([a, mk], i) => {
-      const mv = f.def.moves[mk]; if (!mv) return; const ix = 46 + i * 92, iy = 54, okBio = f.bio >= mv.bioCost, okSt = f.st >= mv.stamina, ready = okBio && okSt;
-      ctx.fillStyle = 'rgba(10,6,8,0.5)'; ctx.fillRect(ix - 2, iy - 2, 88, 26); ctx.drawImage(R.img.icon_frame, ix, iy); ctx.drawImage(R.img[(mv.icon || 'icon_bite').split('/').pop().replace('.png', '')], ix + 3, iy + 3);
-      if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(ix + 3, iy + 3, 16, 16); } else if (Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(ix, iy + 22, 22, 1); }
-      keycap(ctx, ix - 1, iy + 14, B.Input.label(a), ready);
-      T(ctx, cap(mv.name || 'Special'), ix + 25, iy + 1, ready ? C.txt : C.mute, { shadow: false }); T(ctx, !okBio ? 'Needs bio ' + mv.bioCost : !okSt ? 'Low stamina' : 'Bio ' + mv.bioCost, ix + 25, iy + 12, ready ? '#3fbf80' : C.red, { shadow: false });
+    const list = [['sp1', 'special1'], ['sp2', 'special2']].filter(([, mk]) => f.def.moves[mk]), w = 126, gap = 8, x0 = Math.round(240 - (list.length * w + (list.length - 1) * gap) / 2);
+    list.forEach(([a, mk], i) => {
+      const mv = f.def.moves[mk], ix = x0 + i * (w + gap), iy = 238, okBio = f.bio >= mv.bioCost, okSt = f.st >= f.cost(mv.stamina), ready = okBio && okSt, art = ABILITY.indexOf(mv.name);
+      ctx.fillStyle = 'rgba(10,6,8,0.72)'; ctx.fillRect(ix - 2, iy - 2, w + 4, 32);
+      if (art >= 0 && R.img.abilities) ctx.drawImage(R.img.abilities, art * 28, 0, 28, 28, ix, iy, 28, 28); else { ctx.drawImage(R.img.icon_frame, ix + 3, iy + 3); ctx.drawImage(R.img[(mv.icon || 'icon_bite').split('/').pop().replace('.png', '')], ix + 6, iy + 6); }
+      if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(ix, iy, 28, 28); } else if (Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(ix, iy + 29, 28, 1); }
+      keycap(ctx, ix - 3, iy + 19, B.Input.label(a), ready);
+      T(ctx, cap(mv.name || 'Special'), ix + 33, iy + 4, ready ? C.txt : C.mute, { shadow: false }); T(ctx, !okBio ? 'Needs bio ' + mv.bioCost : !okSt ? 'Low stamina' : 'Bio ' + mv.bioCost, ix + 33, iy + 17, ready ? '#3fbf80' : C.red, { shadow: false });
     });
   };
 })();

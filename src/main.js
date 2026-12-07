@@ -20,7 +20,7 @@
       In.load(); In.attach(window); applyVol();
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
       this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); B.Lineage.move(x, y); });
-      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
@@ -101,7 +101,7 @@
     }
     newMatch(opts) {
       this.rewarded = false; if (!(opts && opts.story)) { this.mode = 'free'; if (B.Arena) B.Arena.stop(); }      // only a championship fight with its own arena keeps it
-      const m = this.match = new B.Match(this.player, this.enemy, Object.assign({ timer: SETTINGS.timer, rounds: 3 }, opts || {})); this.cam.snap(m.fighters);
+      const m = this.match = new B.Match(this.player, this.enemy, Object.assign({ timer: SETTINGS.timer, rounds: 3, sideDmg: (B.ASSIST[SETTINGS.difficulty] || [1, 1]).slice() }, opts || {})); this.cam.snap(m.fighters);
       m.on('sfx', n => { if (!this.muteSfx) B.sound(n); });
       this.ai = new B.AI(m, 1, SETTINGS.difficulty); this.ghost = [1, 1]; this.t = 0; this.state = 'match'; this.menuSel = 0;
       if (this.hooks.newMatch) this.hooks.newMatch(m);
@@ -317,7 +317,7 @@
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       } else if (m.phase === 'fight' && m.fightFrames < 420) {
-        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], [tx.label('block'), 'Block'], [tx.label('crouch'), 'Crouch'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, 253, Math.min(1, (420 - m.fightFrames) / 60));
+        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], [tx.label('block'), 'Block'], [tx.label('crouch'), 'Crouch'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, (420 - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       }

@@ -93,7 +93,7 @@
     ctx.save(); ctx.translate(TCX, r.y + r.h - 3); ctx.scale(1, 0.06); { const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, (r.w - 40) / 2); sg.addColorStop(0, 'rgba(8,4,6,0.5)'); sg.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = sg; ctx.fillRect(-r.w / 2, -r.w / 2, r.w, r.w); } ctx.restore();
     const eln = evo && evo.from >= 3 && B.Lineage && B.Lineage.current && B.Lineage.current() !== 'devourer' ? B.Lineage.current() : null;
     const tank = ctx; if (cine) { B.EvoFX.rear(tank); ctx = B.EvoFX.bodyLayer(); }
-    if (typeof def === 'function') def(ctx);   // a sequence draws its own creature here, behind the liquid and the glass like any specimen
+    if (typeof def === 'function') def(ctx, TCX, TBASE);   // a sequence draws its own creature here, behind the liquid and the glass like any specimen
     else if (eln) B.Lineage.evoForms(ctx, evo, eln);
     else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 164, 0, 164, 126, TCX - 82, TBASE - 122, 164, 126); }   // cell and feet point: tools/build_evolve_strips.py
     else if (d) {

@@ -321,13 +321,20 @@
     // ---- helpers for the HUD and the tests
     cargoUsed() { return Object.keys(this.cargo).reduce((s, k) => s + this.cargo[k] * X.resources[k].weight, 0); }
     cargoFree() { return this.S.cargo - this.cargoUsed(); }
+    /** throw units out of the bay to make room: they stay on the floor under the drone and can be picked up again */
+    drop(kind, n) {
+      n = Math.min(n, this.cargo[kind] || 0); if (n <= 0) return 0; const r = this.robot;
+      let q = this.nodes.find(o => o.dropped && !o.depleted && o.kind === kind && dist(r, o) < 20);
+      if (!q) { q = { id: this.nodes.length, room: (this.roomAt(r.x, r.y) || {}).id, kind, amount: 0, progress: 0, depleted: false, dropped: true, x: r.x, y: r.y }; this.nodes.push(q); }
+      q.amount += n; this.cargo[kind] -= n; this.stat.harvested -= n; return n;
+    }
     roomAt(px, py) { const w = this.world, gx = Math.floor(px / T / RW), gy = Math.floor(py / T / RH); return w.rooms.find(a => a.gx === gx && a.gy === gy) || null; }
     onPad() { const p = this.world.pad, r = this.robot; return Math.abs(r.x - p.x) <= p.r && Math.abs(r.y - p.y) <= p.r; }
     padDistance() { return dist(this.robot, this.world.pad); }
     /** what the robot would harvest right now: the nearest unspent node or harvestable (stunned / cornered) scavenger within reach */
     findTarget() {
       const r = this.robot, reach = this.S.harvestReach; let best = null, bd = 1e9;
-      this.nodes.forEach(n => { if (n.depleted) return; const d = dist(r, n); if (d <= reach && d < bd) { bd = d; best = { type: 'node', ref: n }; } });
+      this.nodes.forEach(n => { if (n.depleted) return; const d = dist(r, n), s = n.dropped ? d + 1000 : d; if (d <= reach && s < bd) { bd = s; best = { type: 'node', ref: n }; } });      // what the drone put down itself comes last, or it would be picked straight back up
       this.enemies.forEach(e => { if (e.dead || e.kind !== 'scavenger' || !(e.stun > 0 || e.cornered >= 30)) return; const d = dist(r, e); if (d <= reach && d < bd) { bd = d; best = { type: 'creature', ref: e }; } });
       const b = this.boss; if (b && !b.dead && b.state === 'stunned') { const d = dist(r, b) - b.def.size / 2; if (d <= reach && d < bd) { bd = d; best = { type: 'boss', ref: b }; } }
       this.relays.forEach(n => { if (n.on) return; const d = dist(r, n); if (d <= reach && d < bd) { bd = d; best = { type: 'relay', ref: n }; } });
@@ -366,7 +373,7 @@
       return true;
     }
     stepHarvest(inp) {
-      const S = this.S, h = this.harvest, t = this.findTarget();
+      const S = this.S, h = this.harvest, t = inp.extract && this.onPad() ? null : this.findTarget();      // one key does both: on the pad it extracts
       if (inp.harvest && t) {
         if (!h.target || h.target.ref !== t.ref) { h.target = t; h.p = 0; }
         h.p += t.type === 'boss' ? (this.saw ? S.harvestSpeed / t.ref.def.cutTime : 0) : S.harvestSpeed / ({ relay: X.relayTime, cell: 30, code: 60 }[t.type] || S.harvestTime);
@@ -382,7 +389,7 @@
       const free = this.cargoFree(); let kind, units;
       if (t.type === 'node') { const n = t.ref; kind = n.kind; units = Math.min(n.amount, Math.floor(free / X.resources[kind].weight)); if (units > 0) { n.amount -= units; if (n.amount <= 0) { n.amount = 0; n.depleted = true; } } }
       else { const e = t.ref; kind = 'biomass'; units = Math.min(X.scavenger.biomass, Math.floor(free / X.resources.biomass.weight)); if (units > 0) { e.dead = true; e.harvested = true; } }
-      if (units <= 0) { this.emit('full', { kind }); this.emit('sfx', 'block'); return; }
+      if (units <= 0) { this.emit('full', { kind, target: t }); this.emit('sfx', 'block'); return; }
       this.cargo[kind] += units; this.stat.harvested += units; this.emit('harvest', { kind, units, from: t.type }); this.emit('sfx', 'loot');
     }
     stepExtract(inp) {

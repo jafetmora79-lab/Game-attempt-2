@@ -131,6 +131,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip(); ctx.translate(PX - cropX * 2, PY - cropY * 2); ctx.scale(2, 2); L.power = 1; L.drawScene(ctx, game, null, def); L.power = was; ctx.restore();      // an exact 2x crop
   }
   const mail = id => B.MESSAGES.find(m => m.id === id);
+  const MARA_NOTICE = 520, MARA_OPEN = 544;
   /** All mail UI is clipped to the flat inner glass, leaving the original metal frame untouched. */
   function money(ctx, t, dur, k, game) {
     rect(ctx, '#130b0d', PX, PY, PW, PH);
@@ -150,24 +151,22 @@
     if (!on) { if (t >= 4) rect(ctx, '#6daa83', sx + 12, sy + sh / 2, sw - 24, 1); ctx.restore(); return; }
     const text = (s, x, y, col, opts) => R.text(ctx, s, x, y, col || ink, Object.assign({ shadow: false }, opts));
     text('LABORATORY MAIL SYSTEM', sx + 6, sy + 5, ink);
-    text('INBOX ' + (t >= 640 ? '02' : t >= 14 ? '01' : '00') + '   UNREAD ' + (t >= 640 && t < 664 ? '01' : '00'), sx + sw - 6, sy + 15, muted, { align: 'right' });
+    text('INBOX ' + (t >= MARA_NOTICE ? '02' : t >= 14 ? '01' : '00') + '   UNREAD ' + (t >= MARA_NOTICE && t < MARA_OPEN ? '01' : '00'), sx + sw - 6, sy + 15, muted, { align: 'right' });
     rect(ctx, '#355943', sx + 5, sy + 25, sw - 10, 1);
-    const mara = t >= 664, incoming = t >= 14 && t < 34 || t >= 640 && t < 664;
-    if (incoming) { rect(ctx, '#26442c', sx + 5, sy + 28, sw - 10, 13); text('> INCOMING MESSAGE  [' + (t >= 640 ? 'MARA' : 'DR. VOSS') + ']', sx + 9, sy + 31, amber); }
-    if (t >= 34 && !(t >= 640 && t < 664)) {
+    const mara = t >= MARA_OPEN, incoming = t >= 14 && t < 34 || t >= MARA_NOTICE && t < MARA_OPEN;
+    if (incoming) { rect(ctx, '#26442c', sx + 5, sy + 28, sw - 10, 13); text('> INCOMING MESSAGE  [' + (t >= MARA_NOTICE ? 'MARA' : 'DR. VOSS') + ']', sx + 9, sy + 31, amber); }
+    if (t >= 34 && !(t >= MARA_NOTICE && t < MARA_OPEN)) {
       const m = mail(mara ? 'maraTip' : 'termination'), sender = B.SENDERS[m.from], body = m.cine.flatMap(s => B.UI.wrapLines(s, sw - 16));
       B.MailUI.face(ctx, m.from, sx + 7, sy + 31, 18);
       text(sender.short, sx + 31, sy + 31, '#e2f2d7');
       text(sender.role || sender.email, sx + 31, sy + 41, muted);
       text(m.title, sx + 7, sy + 54, m.col);
       rect(ctx, '#355943', sx + 6, sy + 65, sw - 12, 1);
-      body.slice(0, 5).forEach((line, i) => text(line, sx + 7, sy + 69 + i * 9, ink));
-      if ((t >> 4) % 2 === 0) rect(ctx, ink, sx + 7 + Math.min(sw - 17, R.textW(body[Math.min(body.length - 1, 4)] || '')), sy + 69 + Math.min(body.length - 1, 4) * 9, 3, 7);
+      body.forEach((line, i) => text(line, sx + 7, sy + 69 + i * 9, ink));
+      if ((t >> 4) % 2 === 0) rect(ctx, ink, sx + 7 + Math.min(sw - 17, R.textW(body[body.length - 1] || '')), sy + 69 + (body.length - 1) * 9, 3, 7);
     }
     const status = (i, label, value, color, at) => { if (t < 34) return; const y = sy + sh - 29 + i * 9, changed = t >= at; rect(ctx, 'rgba(6,21,13,0.82)', sx + 5, y - 1, sw - 10, 9); text(label, sx + 8, y, muted); text(changed ? value : '--', sx + sw - 8, y, changed ? color : muted, { align: 'right' }); if (changed && t < at + 12 && (t >> 2) % 2 === 0) rect(ctx, color, sx + sw - 4, y + 2, 2, 2); };
-    status(0, 'LABORATORY FUNDS', '$0', alarm, 60);
-    status(1, 'RESEARCH FUNDING', 'TERMINATED', alarm, 84);
-    status(2, 'SPECIMEN 007', 'DISPOSAL PENDING', amber, 108);
+    if (!mara) { status(0, 'LABORATORY FUNDS', '$0', alarm, 60); status(1, 'RESEARCH FUNDING', 'TERMINATED', alarm, 84); status(2, 'SPECIMEN 007', 'DISPOSAL PENDING', amber, 108); }
     ctx.restore();
   }
 
@@ -335,7 +334,7 @@
       sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 250, n: 'roar' }, { t: 416, n: 'cheer' }, { t: 580, n: 'roar' }, { t: 730, n: 'cheer' }] },
     { dur: 1070, fadeIn: 14, fadeOut: 12, art: money, place: 'MY LABORATORY  /  A BACK ROOM',
       lines: [['I spent years developing Specimen 007. But my research produced nothing worth selling, and my investors finally lost patience.', 16, 426], ['Without funding, I was days away from losing everything. That\'s when Mara, a fight promoter from the Pit, contacted me.', 440, 890]],
-      sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: 640, n: 'mail' }] },
+      sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: MARA_NOTICE, n: 'mail' }] },
     { dur: 1000, fadeIn: 0, fadeOut: 14, art: discovery, place: 'OLD EXCAVATION  /  LOWEST SHAFT',
       lines: [['I had spent my career creating life in a laboratory. Now I was digging through abandoned mines, hoping to save what little I had left.', 48, 516], ['What I found down there was unlike anything I had ever studied. It was alive, growing and adapting without any human intervention.', 524, 996]],
       sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 200, n: 'pulse' }, { t: 290, n: 'stones' }, { t: 380, n: 'surge' }, { t: 430, n: 'stones' }, { t: 640, n: 'pulse' }, { t: 700, n: 'stones' }, { t: 760, n: 'pulse' }, { t: 880, n: 'surge' }, { t: 940, n: 'stones' }, { t: 975, n: 'pulse' }] },

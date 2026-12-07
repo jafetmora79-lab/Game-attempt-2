@@ -260,7 +260,7 @@
       const w = this.world, C = w.cols, Rw = w.rows, rad = X.vision.radius, vis = this.vis, seen = this.seen, tile = w.tile; vis.fill(0);
       const ox = Math.floor(this.robot.x / T), oy = Math.floor(this.robot.y / T); let fresh = 0;
       const mark = (x, y) => { if (x < 0 || y < 0 || x >= C || y >= Rw) return; const i = y * C + x; vis[i] = 1; if (!seen[i]) { seen[i] = 1; fresh++; } };
-      const opaque = (x, y) => x < 0 || y < 0 || x >= C || y >= Rw || tile[y * C + x] === WALL, r2 = rad * rad + rad;
+      const opaque = (x, y) => x < 0 || y < 0 || x >= C || y >= Rw || tile[y * C + x] === WALL || this.sealed.has(y * C + x), r2      /* a shut door blocks sight: the lair stays dark until it opens */ = rad * rad + rad;
       mark(ox, oy);
       const MX = [[1, 0, 0, -1, -1, 0, 0, 1], [0, 1, -1, 0, 0, -1, 1, 0], [0, 1, 1, 0, 0, -1, -1, 0], [1, 0, 0, 1, -1, 0, 0, -1]];
       const scan = (o, row, start, end) => {

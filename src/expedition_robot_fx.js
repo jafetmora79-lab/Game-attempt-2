@@ -36,7 +36,7 @@
   /** which beam a target calls for: the boss is cut (needs the saw), everything else is scanned */
   F.toolFor = (target, saw) => !target ? null : target.type === 'boss' ? (saw ? 'cut' : null) : 'scan';
   /** the scanned box per target type: width, height above the ground point */
-  F.BOX = { node: [20, 20], scavenger: [20, 18], boss: [46, 38], relay: [30, 36], cell: [18, 28], code: [22, 20] };
+  F.BOX = { node: [20, 20], scavenger: [20, 18], boss: [46, 38], relay: [20, 24], cell: [12, 18], code: [22, 20] };
 
   /** the work beam: a dithered cone of square pixels from the eye, a scan line sweeping the thing, corner brackets, and what it takes flying back as pixels.
       eye and foot are logical px; box = [w, h]; ext 0..1 = how far the beam has reached; prog = the job's progress; col = colour of what is extracted */

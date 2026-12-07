@@ -6,24 +6,24 @@
   const B = window.BTK, cleared = (d, n) => !!(((d.expedition || {}).cleared || {})[n]);
   B.MAILBOX = 'you@backroom.lab';
   B.SENDERS = {
-    voss: { name: 'DR. AUGUSTIN VOSS', short: 'DR. VOSS', email: 'a.voss@vossbiotech.corp', sig: ['A. Voss, Director of Research', 'VOSS BIOTECHNICAL. Nothing left to chance.'] },
-    mara: { name: 'MARA', short: 'MARA', email: 'mara@thepit.reg', sig: ['Mara, breeder liaison at The Pit', 'Ten percent of the gate. Not negotiable.'] },
+    voss: { name: 'DR. AUGUSTIN VOSS', short: 'DR. VOSS', email: 'a.voss@vossbiotech.corp', role: 'Research Director, Voss Biotech', sig: ['A. Voss, Research Director', 'VOSS BIOTECH. Nothing left to chance.'] },
+    mara: { name: 'MARA', short: 'MARA', email: 'mara@thepit.reg', role: 'Arena Promoter', sig: ['Mara, arena promoter at The Pit', 'We split the winnings. Not negotiable.'] },
     pit: { name: 'PIT REGISTRY', short: 'PIT REGISTRY', email: 'entries@thepit.reg', sig: ['THE PIT, OFFICE OF ENTRIES', 'Automated notice. Replies are not read.'] },
     lab: { name: 'LAB SYSTEM', short: 'LAB SYSTEM', email: 'system@backroom.lab', sig: ['Automated report from your own equipment.'] },
     drone: { name: 'SALVAGE DRONE', short: 'DRONE', email: 'drone@backroom.lab', sig: ['Field uplink. Recovered below ground.'] }
   };
   B.MESSAGES = [
     // the four that open the campaign, oldest first: why you are broke, where to look, what you have, what it has to do next
-    { id: 'termination', from: 'voss', kind: 'NOTICE', title: 'PROGRAM 007: TERMINATED', col: '#ff8a6a', early: true, when: () => true, cine: ['Your funding is withdrawn, effective today.'],
-      text: 'Your funding is withdrawn, effective today.\nDispose of the remaining specimen and return all company equipment. Your access to the lower levels has been revoked.\nDo not write to the board again.' },
-    { id: 'maraTip', from: 'mara', kind: 'LEAD', title: 'SOMETHING WORTH A LOOK', col: '#f5b53a', early: true, when: () => true,
-      cine: ['Something is stuck in the rock under the old dig. No lab has claimed it. Get me a fighter out of it.'],
-      text: 'Heard Voss cut you off. Here is a lead.\nSomething is stuck in the rock under the old excavation. No lab has claimed it.\nIf you can get a fighter out of it, I can get it matches. I take ten percent of the gate.' },
+    { id: 'termination', from: 'voss', kind: 'NOTICE', title: 'PROGRAM 007 - TERMINATED', col: '#ff8a6a', early: true, when: () => true, cine: ['After reviewing your results, we are withdrawing all financial support. Your research is no longer commercially viable.'],
+      text: 'After reviewing your results, we are withdrawing all financial support.\nYour research is no longer commercially viable.' },
+    { id: 'maraTip', from: 'mara', kind: 'LEAD', title: 'ONE LAST CHANCE', col: '#f5b53a', early: true, when: () => true,
+      cine: ['There\'s an unusual organism beneath the old excavation site. Nobody\'s claimed it yet. Turn it into something that can fight, and I\'ll get you into the arena. We split the winnings.'],
+      text: 'There\'s an unusual organism beneath the old excavation site. Nobody\'s claimed it yet.\nTurn it into something that can fight, and I\'ll get you into the arena. We split the winnings.' },
     { id: 'diag007', from: 'lab', kind: 'DIAGNOSTIC', title: 'SPECIMEN 007 REPORT', col: '#9affc4', when: () => true,
       text: 'Commercial viability: rejected.\nBiological stability: unconfirmed.\nDisposal status: pending.\nForeign tissue detected, and the specimen is not rejecting it. Cell activity no longer matches the failure report.' },
-    { id: 'maraHello', from: 'mara', kind: 'OFFER', title: 'YOUR NAME IS ON THE LIST', col: '#f5b53a', early: true, when: () => true,
-      cine: ['Nothing under Stage II fights. Grow it.', 'Then let\'s see what you\'ve got, Doc.'],
-      text: 'I put you down with the registry.\nNothing under Stage II goes in the pit, so feed it. Your drone can bring food up from below.\nWins pay. Grow it, then let\'s see what you\'ve got, Doc.' },
+    { id: 'maraHello', from: 'mara', kind: 'OFFER', title: 'WELCOME TO THE PIT', col: '#f5b53a', early: true, when: () => true,
+      cine: ['I\'ve secured you a spot in the preliminary fights. Get your creature to its second evolutionary stage, and we can start making money. Don\'t disappoint me, Doc.'],
+      text: 'I\'ve secured you a spot in the preliminary fights.\nGet your creature to its second evolutionary stage, and we can start making money.\nDon\'t disappoint me, Doc.' },
     { id: 'firstHunt', from: 'drone', kind: 'FIELD', title: 'CARGO ANALYSED', col: '#f5b53a', when: d => (d.extractions || 0) >= 1,
       text: 'The material I brought back is compatible with the specimen.\nBiomass feeds growth. Muscle, bone and neural tissue shape what it can become.', go: ['chamber', 'feed', 'FEED IT'] },
     { id: 'lab2', from: 'lab', kind: 'LABORATORY', title: 'UPGRADE REQUIREMENTS MET', col: '#f5b53a', when: (d, L) => { const n = B.LAB.levels[L.level() + 1]; return !!n && L.afford(n.cost) && (d.extractions || 0) >= 1; },
@@ -37,7 +37,7 @@
     { id: 'invitePit', from: 'pit', kind: 'INVITATION', title: 'CHAMPIONSHIP INVITATION', col: '#ff6a5a', when: (d, L) => { const e = B.LAB.champ[0]; return L.canEnter(e) && !L.beaten(e.id); },
       text: 'Your specimen has been registered for preliminary biological combat.\nIndependent breeders are eligible to compete in The Pit. Each victory pays a purse and opens the next fight. Win your debut.', go: ['terminal', 'champ', 'THE PIT'] },
     { id: 'winDebut', from: 'mara', kind: 'RESULT', title: 'I HAD MONEY ON THE WORM', col: '#9affc4', when: (d, L) => L.beaten(B.LAB.champ[0].id),
-      text: 'Well. That is embarrassing. I had money on the worm.\nThe purse is yours; my ten percent comes off the gate. Put it into the lab, because the next one is worse.' },
+      text: 'Well. That is embarrassing. I had money on the worm.\nThe purse is yours; my share is already counted. Put it into the lab, because the next one is worse.' },
     { id: 'spitterWin', from: 'mara', kind: 'RESULT', title: 'CONTENDER STATUS', col: '#9affc4', when: (d, L) => L.beaten('spitter'),
       text: 'Two wins. The registry has stopped calling it a stray.\nThe Spitter is down and 007 is listed as a contender. People are asking who you are. I am not telling them.' },
     { id: 'vossData', from: 'voss', kind: 'DEMAND', title: 'YOUR MUTATION RECORDS', col: '#ff8a6a', when: d => !!d.lineage && (d.stage || 1) >= 3,

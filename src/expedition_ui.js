@@ -12,10 +12,11 @@
   let ART = SETS[1].art, KIT = SETS[1].kit;
   function loadImg(o) { if (o.im || typeof Image === 'undefined') return; const i = o.im = new Image(); i.onload = () => { o.ok = true; }; i.src = 'assets/expedition/' + o.file + '.png?v=' + (B.VERSION || 1); if (i.complete && i.width) o.ok = true; }
   function loadArt(level) { const s = SETS[level] || SETS[1]; ART = s.art; KIT = s.kit; if (!Object.keys(ART.r).length) return; loadImg(KIT); loadImg(ART); }
-  /* the relay and battery sheet (tools/build_exped_props.py): relays 80x80 on row 0 (off, 4 throw frames, running), battery cells 64x64 on row 1 */
+  /* the relay and battery sheet (tools/build_exped_props.py): relays 50x50 on row 0 (off, 4 throw frames, running), battery cells 36x36 on row 1 */
   const PROPS = { im: null, ok: false, file: 'props' };
+  const DOORS = { im: null, ok: false, file: 'doors' };      // tools/build_exped_doors.py: a row per level
   /** frame (sx, sy, size) of the prop sheet with its floor point at (x, y) */
-  const prop = (ctx, sx, sy, s, x, y) => { ctx.drawImage(PROPS.im, sx, sy, s, s, Math.round((x - s / ZOOM / 2) * ZOOM) / ZOOM, Math.round((y - (s - 4) / ZOOM) * ZOOM) / ZOOM, s / ZOOM, s / ZOOM); };
+  const prop = (ctx, sx, sy, s, x, y) => { ctx.drawImage(PROPS.im, sx, sy, s, s, Math.round((x - s / ZOOM / 2) * ZOOM) / ZOOM, Math.round((y - (s - 2) / ZOOM) * ZOOM) / ZOOM, s / ZOOM, s / ZOOM); };
   /* the drone sheets (assets/expedition/robot*.png, one per tier): 8 direction rows x 7 frames (0 = idle, 1-4 = driving, 5-6 = the claw), one anchor pixel = the centre of the track footprint */
   const RB = { im: null, ok: false, tier: 1, sheets: {}, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
   function loadRobot(tier) {
@@ -226,16 +227,16 @@
   function drawRobot(ctx, run, ox, oy, t) {
     const r = run.robot, x = Math.round(r.x - ox), y = Math.round(r.y - oy), blink = r.hurt > 0 && (r.hurt >> 2) % 2, horiz = Math.abs(Math.cos(r.face)) > 0.5; if (blink) return;
     const out = G.expOutNow, gone = out ? Math.max(0, out.t - 16) / (OUTRO - 16) : 0;
-    const arr = G.expInNow, drop = arr ? Math.pow(1 - Math.max(0, Math.min(1, (arr.t - B.ExpIntro.LAND) / 42)), 2) : 0;      // 1 = still up the shaft, 0 = set down
+    if (G.expInNow) return;      // during the arrival the intro draws the drone itself, so it never jumps
     if (RB.ok) shadow(ctx, x, y + 2, 11 * (1 - gone), 6 * (1 - gone)); else rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
     if (!RB.ok && RB.sheets[RB.tier] && RB.sheets[RB.tier].ok) RB.ok = true;
     if (RB.ok && RB.m) {
       const b = G.expBotNow || { dir: 4, dist: 0, idle: 99 }, m = RB.m, tier = RB.tier, v = m.tiers[tier - 1].views[b.dir], w = m.w / ZOOM, h = m.h / ZOOM;
-      const a = G.expToolNow, working = a && a.kind && !out, lift = out ? gone * gone * 90 : drop * 90;
+      const a = G.expToolNow, working = a && a.kind && !out, lift = out ? gone * gone * 90 : 0;
       const pinch = working && a.t > 8 ? [5, 5, 6, 6, 6, 0][Math.floor(a.t / 4) % 6] : 0;      // the claw opens, snaps shut and rests
       const fr = pinch || (b.idle > 3 ? 0 : 1 + (Math.floor(b.dist / BOT_STRIDE) % 4));
       const dx = Math.round((r.x - ox - m.ax / ZOOM) * ZOOM) / ZOOM, dy = Math.round((r.y - oy - m.ay / ZOOM - lift + (working && a.kind === 'cut' && a.t > 10 ? (t % 4 < 2 ? 0.5 : 0) : 0)) * ZOOM) / ZOOM;
-      if (out || (arr && drop > 0.01)) F.beam(ctx, x, y, t, 1);
+      if (out) F.beam(ctx, x, y, t, 1);
       ctx.globalAlpha = Math.max(0, 1 - gone * gone);
       const squeeze = out ? 1 - gone * 0.6 : 1; ctx.drawImage(RB.im, fr * m.w, b.dir * m.h, m.w, m.h, dx + (w - w * squeeze) / 2, dy - (out ? h * gone * 0.5 : 0), w * squeeze, h * (out ? 1 + gone * 0.5 : 1));
       if (!out || gone < 0.3) F.lights(ctx, v, dx, dy, t, { tier, low: r.battery < 25, pulse: run.pulseFx, drawing: working && a.kind === 'scan' });
@@ -292,29 +293,74 @@
     const h = run.harvest; if (h.target && h.p > 0.01) { const o = h.target.ref, x = Math.round(o.x - ox), y = Math.round(o.y - oy) - (h.target.type === 'boss' ? 40 : 22); bar(ctx, x - 10, y, 20, 3, h.p, '#ffe08a'); }
     ctx.fillStyle = 'rgba(70,120,190,0.09)'; ctx.fillRect(0, 0, VW, VH);      // cold storage: a faint blue cast
     drawFog(ctx, run, ox, oy);
+    doorsOverFog(ctx, run, ox, oy, t);
     ctx.restore();
     for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(4,3,6,' + (0.1 - i * 0.02) + ')'; ctx.fillRect(0, i * 6, W, 6); ctx.fillRect(0, H - (i + 1) * 6, W, 6); ctx.fillRect(i * 6, 0, 6, H); ctx.fillRect(W - (i + 1) * 6, 0, 6, H); }
     padChip(ctx, run, ox, oy);
     if (run.tutorial) lessonArrow(ctx, run, ox, oy, t);
   };
-  /** the lair's blast doors, the power relays, battery cells and the hunter that carries the door code: all added to the depth-sorted pass */
+  /** a door in an east-west wall stands taller than its tile, up into the dark of the sealed room: it is painted again over the fog (the drone, if it is nosing the door, again over that) */
+  function doorsOverFog(ctx, run, ox, oy, t) {
+    const A = run.doorArt; if (!A || !A.over || !A.over.length) return;
+    A.over.forEach(([d, paint]) => {
+      ctx.globalAlpha = d.cells.some(c => run.vis[c]) ? 1 : 0.4; paint(); ctx.globalAlpha = 1;
+      const r = run.robot; if (r.y > d.y + T && r.y < d.y + T + 30 && r.x > d.x - 16 && r.x < d.x + d.len + 16) drawRobot(ctx, run, ox, oy, t);
+    });
+  }
+  /** the power relays, battery cells and the hunter that carries the door code (and the doors): all added to the depth-sorted pass */
+  /** the shut doors, one per opening (a run of sealed tiles). When the lock gives, the two halves slide into the walls */
+  function doorList(run) {
+    const C = run.world.cols, left = new Set(run.sealed), out = [];
+    [...left].sort((a, b) => a - b).forEach(c => { if (!left.has(c)) return;
+      const across = left.has(c + 1) || (!left.has(c + C) && run.world.tile[c - 1] === 1), step = across ? 1 : C, cells = [];
+      for (let d = c; left.has(d); d += step) { left.delete(d); cells.push(d); }
+      out.push({ across, cells, x: (c % C) * T, y: ((c / C) | 0) * T, len: cells.length * T });
+    });
+    return out;
+  }
+  function lairDoors(ctx, run, ox, oy, t, near, list) {
+    loadImg(DOORS); if (!DOORS.ok) return;
+    if (run.sealed.size && (!run.doorArt || run.doorArt.n !== run.sealed.size)) run.doorArt = { n: run.sealed.size, doors: doorList(run), at: null };
+    const A = run.doorArt; if (!A) return; if (!run.sealed.size && A.at == null) A.at = t;
+    A.over = [];
+    const open = A.at == null ? 0 : Math.min(1, (t - A.at) / 50); if (open >= 1) return;
+    const row = (Math.min(3, Math.max(1, run.world.level)) - 1) * 112;
+    A.doors.forEach(d => {
+      const mx = d.x + (d.across ? d.len / 2 : T / 2), my = d.y + (d.across ? T / 2 : d.len / 2);
+      if (!d.cells.some(c => run.seen[c]) || !near(mx, my)) return;
+      const paint = () => {
+        const lx = Math.round((d.x - ox) * ZOOM) / ZOOM, ly = Math.round((d.y - oy) * ZOOM) / ZOOM;
+        // drawn in screen pixels: the opening plus 6 px of frame into the wall at each end
+        const len = d.len * ZOOM + 12, half = len / 2, gone = Math.round(half * open * open * (3 - 2 * open));
+        ctx.save(); ctx.translate(lx, ly); ctx.scale(1 / ZOOM, 1 / ZOOM);
+        if (d.across) {
+          const top = T * ZOOM - 52; ctx.beginPath(); ctx.rect(-6, top, len, 52); ctx.clip();
+          ctx.drawImage(DOORS.im, 0, row, 54, 52, -6 - gone, top, half, 52); ctx.drawImage(DOORS.im, 54, row, 54, 52, -6 + half + gone, top, half, 52);
+        } else {
+          const left = (T * ZOOM - 28) / 2; ctx.beginPath(); ctx.rect(left, -16, 28, len + 12); ctx.clip();
+          if (!open) { ctx.fillStyle = '#100c0d'; ctx.fillRect(left + 1, -6 + len - 10, 26, 12); }      // the face of its near end
+          ctx.drawImage(DOORS.im, 112, row, 28, 54, left, -16 - gone, 28, half); ctx.drawImage(DOORS.im, 112, row + 54, 28, 54, left, -16 + half + gone, 28, half);
+        }
+        ctx.restore();
+        if (!open && (t >> 4) % 2) glow(ctx, mx - ox, (d.across ? d.y + T - 24 : my) - oy, 7, '255,70,50', 0.3);
+      };
+      list.push({ y: d.across ? d.y + T : d.y + 1, f: paint }); if (d.across) A.over.push([d, paint]);
+    });
+  }
   function lockProps(ctx, run, ox, oy, t, tg, list) {
     const w = run.world, seen = (x, y) => run.seen[Math.floor(y / T) * w.cols + Math.floor(x / T)], near = (x, y) => x > ox - 24 && x < ox + VW + 24 && y > oy - 30 && y < oy + VH + 30;
-    run.sealed.forEach(c => { const x = (c % w.cols) * T, y = ((c / w.cols) | 0) * T; if (!run.seen[c] || !near(x + 8, y + 8)) return; list.push({ y: y + T, f: () => { const sx = Math.round(x - ox), sy = Math.round(y - oy);
-      rect(ctx, '#0b0809', sx, sy - 5, T, T + 5); rect(ctx, '#3a3436', sx + 1, sy - 4, T - 2, T + 2); rect(ctx, '#262123', sx + 1, sy + 5, T - 2, 2);
-      for (let i = 0; i < 4; i++) rect(ctx, i % 2 ? '#14100f' : '#a8781c', sx + 1 + i * 3.5, sy + 8, 4, 4);
-      rect(ctx, (t >> 4) % 2 ? '#ff4a3a' : '#7a1c14', sx + 7, sy - 2, 2, 2); } }); });
+    lairDoors(ctx, run, ox, oy, t, near, list);
     run.relays.forEach(q => { if (!seen(q.x, q.y) || !near(q.x, q.y)) return; list.push({ y: q.y, f: () => { const x = Math.round(q.x - ox), y = Math.round(q.y - oy); if (!PROPS.ok) return;
       if (q.on && q.onAt == null) q.onAt = t; const since = q.on ? t - q.onAt : -1, fr = !q.on ? 0 : since < 32 ? 1 + (since >> 3) : 5;
-      shadow(ctx, x, y, 13, 4); prop(ctx, fr * 80, 0, 80, x, y);
-      const lx = x + 5, ly = y - 28, lit = q.on || (t >> 4) % 2; if (lit) glow(ctx, lx, ly, q.on ? 9 : 7, q.on ? '110,255,140' : '255,90,60', q.on ? 0.34 : 0.26);
+      shadow(ctx, x, y, 8, 3); prop(ctx, fr * 50, 0, 50, x, y);
+      const lx = x + 3, ly = y - 18, lit = q.on || (t >> 4) % 2; if (lit) glow(ctx, lx, ly, q.on ? 6 : 5, q.on ? '110,255,140' : '255,90,60', q.on ? 0.34 : 0.26);
       if (!q.on && lit) rect(ctx, '#ff7a50', lx - 1, ly - 1, 2, 2);
-      if (tg && tg.ref === q) glow(ctx, x, y - 14, 20, '255,200,90', 0.14);
-      if (q.on && (since < 32 || (t + q.id * 47) % 90 < 10)) for (let i = 0; i < (since < 32 ? 9 : 3); i++) rect(ctx, i % 2 ? '#ffffff' : '#9ae8ff', x - 12 + hash(t >> 1, i, q.id) * 22, y - 38 + hash(i, t >> 1, 5) * 12, 1, 1); } }); });
+      if (tg && tg.ref === q) glow(ctx, x, y - 9, 14, '255,200,90', 0.14);
+      if (q.on && (since < 32 || (t + q.id * 47) % 90 < 10)) for (let i = 0; i < (since < 32 ? 9 : 3); i++) rect(ctx, i % 2 ? '#ffffff' : '#9ae8ff', x - 8 + hash(t >> 1, i, q.id) * 14, y - 24 + hash(i, t >> 1, 5) * 8, 1, 1); } }); });
     run.cells.forEach(q => { if (!seen(q.x, q.y) || !near(q.x, q.y)) return; if (q.taken) { if (q.takenAt == null) q.takenAt = t; if (t - q.takenAt > 24) return; }
       list.push({ y: q.y, f: () => { const x = Math.round(q.x - ox), y = Math.round(q.y - oy); if (!PROPS.ok) return;
-        if (q.taken) { const p = (t - q.takenAt) / 24; glow(ctx, x, y - 12, 8 + p * 18, '110,220,255', 0.6 * (1 - p)); for (let i = 0; i < 14; i++) { const a = hash(i, q.id, 1) * 6.2832, s = 4 + hash(i, q.id, 2) * 18; rect(ctx, i % 3 ? '#8ae4ff' : '#ffffff', x + Math.cos(a) * s * p, y - 12 + Math.sin(a) * s * p * 0.7, p < 0.5 ? 2 : 1, p < 0.5 ? 2 : 1); } return; }
-        shadow(ctx, x, y, 8, 3); prop(ctx, (Math.floor(t / 7) % 8) * 64, 80, 64, x, y); glow(ctx, x, y - 13, 15, '90,200,255', (tg && tg.ref === q ? 0.3 : 0.15) + 0.05 * Math.sin(t / 9 + q.id)); } }); });
+        if (q.taken) { const p = (t - q.takenAt) / 24; glow(ctx, x, y - 7, 5 + p * 12, '110,220,255', 0.6 * (1 - p)); for (let i = 0; i < 14; i++) { const a = hash(i, q.id, 1) * 6.2832, s = 4 + hash(i, q.id, 2) * 18; rect(ctx, i % 3 ? '#8ae4ff' : '#ffffff', x + Math.cos(a) * s * p, y - 7 + Math.sin(a) * s * p * 0.7, p < 0.5 ? 2 : 1, p < 0.5 ? 2 : 1); } return; }
+        shadow(ctx, x, y, 5, 2); prop(ctx, (Math.floor(t / 7) % 8) * 36, 50, 36, x, y); glow(ctx, x, y - 8, 10, '90,200,255', (tg && tg.ref === q ? 0.3 : 0.15) + 0.05 * Math.sin(t / 9 + q.id)); } }); });
     const el = run.elite; if (el && !el.dead && !run.code && run.vis[Math.floor(el.y / T) * w.cols + Math.floor(el.x / T)] && near(el.x, el.y)) list.push({ y: el.y + 0.1, f: () => { const x = Math.round(el.x - ox), y = Math.round(el.y - oy) - 30 - ((t >> 4) % 2);
       rect(ctx, '#0b0809', x - 4, y - 1, 8, 6); rect(ctx, '#ffd040', x - 3, y, 6, 4); rect(ctx, '#7a1c14', x - 2, y + 1, 4, 1); glow(ctx, x, el.y - oy - 8, 20, '255,170,40', 0.16); } });
   }
@@ -376,7 +422,7 @@
     const p = run.world.pad; if (!run.seen[Math.floor(p.y / T) * run.world.cols + Math.floor(p.x / T)]) return;   // the pad is only announced once it has been seen
     const sx = (p.x - ox) * ZOOM, sy = (p.y - oy) * ZOOM; if (sx > 20 && sx < W - 20 && sy > 20 && sy < H - 20) return;
     const a = Math.atan2(p.y - run.robot.y, p.x - run.robot.x), d = Math.round(run.padDistance() / T), label = 'EXTRACT ' + d + ' M', cw = R.textW(label) + 30, ch = 16;
-    let cx = W / 2 + Math.cos(a) * (W / 2 - cw / 2 - 8) * 1.6, cy = H / 2 + Math.sin(a) * (H / 2 - 30) * 1.6; cx = Math.max(cw / 2 + 6, Math.min(W - cw / 2 - 6, cx)); cy = Math.max(70, Math.min(H - 36, cy)); if (cx + cw / 2 > W - 100 && cy < 94) cy = 94;
+    let cx = W / 2 + Math.cos(a) * (W / 2 - cw / 2 - 8) * 1.6, cy = H / 2 + Math.sin(a) * (H / 2 - 30) * 1.6; cx = Math.max(cw / 2 + 6, Math.min(W - cw / 2 - 6, cx)); cy = Math.max(86, Math.min(H - 36, cy)); if (cx + cw / 2 > W - 100 && cy < 94) cy = 94;
     const x = Math.round(cx - cw / 2), y = Math.round(cy - ch / 2); R.panel(ctx, x, y, cw, ch);
     // pad icon (a lit ring) and a chevron rotated toward the pad
     ctx.strokeStyle = '#5ae0e0'; ctx.strokeRect(x + 4.5, y + 4.5, 7, 7); rect(ctx, '#5ae0e0', x + 7, y + 7, 2, 2);
@@ -467,9 +513,10 @@
   G.drawExpedition = function (ctx) {
     const o = this.expIn;
     if (!o) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); return; }
-    const m = RB.m, sheet = m && RB.ok ? { im: RB.im, w: m.w, h: m.h, ax: m.ax, ay: m.ay } : null;
-    B.ExpIntro.draw(ctx, Object.assign({ sheet, skipKey: '[' + key('feed') + ']' }, o), () => { this.drawExpWorld(ctx); this.drawExpLamp(ctx); });
-    this.drawExpMonitor(ctx);
+    const m = RB.m, tier = RB.tier, sheet = m && RB.ok ? { im: RB.im, w: m.w, h: m.h, ax: m.ax, ay: m.ay, lights: (c, x, y) => { c.save(); c.scale(ZOOM, ZOOM); F.lights(c, m.tiers[tier - 1].views[4], x / ZOOM, y / ZOOM, this.t, { tier }); c.restore(); } } : null;
+    const r = this.exp.robot, cam = this.expCam, at = [Math.round((r.x - cam.x) * ZOOM), Math.round((r.y - cam.y) * ZOOM)];      // where the drone stands on screen once the run starts
+    B.ExpIntro.draw(ctx, Object.assign({ sheet, at, skipKey: '[' + key('feed') + ']' }, o), () => { this.drawExpWorld(ctx); this.drawExpLamp(ctx); });
+    const hud = Math.max(0, Math.min(1, (o.t - B.ExpIntro.LEN + 24) / 24)); if (hud > 0) { ctx.save(); ctx.globalAlpha = hud; this.drawExpHud(ctx); this.drawExpMonitor(ctx); ctx.restore(); }
   };
   /** the result screen: what was banked into the laboratory, or what was lost */
   G.drawExpSum = function (ctx) {

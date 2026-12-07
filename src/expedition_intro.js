@@ -1,12 +1,12 @@
-/* The arrival: before a run starts, the drone rides the lift down the shaft while the level introduces itself; then the shaft walls slide apart around it onto the level.
-   The drone is drawn at the very spot it will drive from, at its in-game size, so it never jumps or changes.
+/* The arrival: the drone rides the lift down the shaft, then the image fades to black and back into the level.
+   The drone is drawn at its in-game position and size, so it never jumps or changes.
    Screen px (480 x 270). Pure drawing from the intro's own tick counter: no state, no random(). src/expedition_ui.js holds the world still until it is over. */
 (function () {
   const B = window.BTK, K = B.K, R = B.Render, I = B.ExpIntro = {};
   const W = K.W, H = K.H;
-  I.SHUT = 150;          // tick at which the shaft walls start to part
-  I.LAND = 178;          // the level is mostly in view
-  I.LEN = 206;
+  I.SHUT = 150;          // lift reaches the floor; fade out begins
+  I.LAND = 170;          // fully black; gameplay fades in
+  I.LEN = 190;
   const LOOK = [null,
     { rgb: '110,200,255', col: '#9ad8ff', wall: '#101a24', rib: '#22364a', line: 'THE FREEZERS FAILED. NOT EVERYTHING STAYED DEAD.', bit: '#d8f0ff', fall: 0.9, depth: 40 },
     { rgb: '170,110,230', col: '#d0a0ff', wall: '#181022', rib: '#33234a', line: 'SOMETHING DOWN HERE IS STILL LAYING EGGS.', bit: '#b8f070', fall: -0.5, depth: 95 },
@@ -138,51 +138,13 @@
     if (m.lights) m.lights(ctx, cx - m.ax, cy - m.ay);
   }
 
-  /** o = { t, level, name, danger, boss: name or '', at: [x, y] of the drone, sheet: { im, w, h, ax, ay, lights } }. world() draws the level underneath once the walls part. */
-  /** The outer frame stays fixed while the heavy leaves slide behind its aperture. */
-  let doorLayer = null;
-  function door(ctx, t) {
-    const x = 137, y = 8, w = 206, h = 250;
-    const unlock = clamp((t - I.SHUT - 12) / 12);
-    const opening = clamp((t - I.SHUT - 25) / 18);
-    const ease = opening * opening * (3 - 2 * opening);
-    const pull = Math.round(ease * 76);
-    if (!doorLayer) { doorLayer = document.createElement('canvas'); doorLayer.width = W; doorLayer.height = H; }
-    const g = doorLayer.getContext('2d'); g.imageSmoothingEnabled = false;
-    g.clearRect(0, 0, W, H);
-    rect(g, '#09080e', 0, 0, W, H);
-    for (let row = -1; row < 2; row++) {
-      const yy = row * 170;
-      part(g, 'wall_plain', 0, yy, 68, 170);
-      part(g, 'wall_vent', 68, yy, 69, 170);
-      part(g, 'wall_vent', 343, yy, 69, 170);
-      part(g, 'wall_plain', 412, yy, 68, 170);
-    }
-    rect(g, 'rgba(3,3,8,0.42)', 0, 0, W, H);
-    g.clearRect(x + 30, y + 64, 146, 178);
-    g.save(); g.beginPath(); g.rect(x + 30, y + 64, 146, 178); g.clip();
-    part(g, 'door_left_panel', x + 30 - pull, y + 64, 73, 178);
-    part(g, 'door_right_panel', x + 103 + pull, y + 64, 73, 178);
-    g.restore();
-    part(g, 'door_left_frame', x, y + 56, 31, 191);
-    part(g, 'door_right_frame', x + w - 31, y + 56, 31, 191);
-    part(g, 'door_top', x, y, w, 70);
-    part(g, 'door_track', x + 31, y + 238, 145, 21);
-    if (unlock < 1) {
-      part(g, 'door_light_red', x + 86, y + 27, 34, 13);
-      part(g, 'door_lock', x + 93, y + 108 - Math.round(unlock * 20), 20, 25);
-      part(g, 'door_lock', x + 93, y + 174 + Math.round(unlock * 20), 20, 25);
-    }
-    const exit = clamp((t - 194) / (I.LEN - 194));
-    const slide = Math.round(exit * (W / 2 + 12));
-    ctx.drawImage(doorLayer, 0, 0, W / 2, H, -slide, 0, W / 2, H);
-    ctx.drawImage(doorLayer, W / 2, 0, W / 2, H, W / 2 + slide, 0, W / 2, H);
-  }
-
+  /** o = { t, level, name, danger, boss: name or '', at: [x, y] of the drone, sheet: { im, w, h, ax, ay, lights } }. */
   I.draw = function (ctx, o, world) {
     const t = o.t, at = o.at || [W / 2, H / 2], cx = at[0], cy = at[1];
-    if (t < I.SHUT) { shaft(ctx, o, t); platform(ctx, o, t, cx, cy, true); captions(ctx, o, t); return; }
-    world();
-    if (t < I.LEN) door(ctx, t);
+    if (t < I.LAND) {
+      shaft(ctx, o, t); platform(ctx, o, t, cx, cy, true); captions(ctx, o, t);
+    } else world();
+    const darkness = t < I.LAND ? clamp((t - I.SHUT) / (I.LAND - I.SHUT)) : 1 - clamp((t - I.LAND) / (I.LEN - I.LAND));
+    if (darkness > 0) rect(ctx, 'rgba(0,0,0,' + darkness + ')', 0, 0, W, H);
   };
 })();

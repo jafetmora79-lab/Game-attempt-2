@@ -392,7 +392,8 @@
         sp = {seq, x, y (mouth, from the feet, facing right), vx, vy, g, w, h, level?, life?}. It flies on its own, hits once, is blocked by a guard of the right height and splashes on the floor. */
     spawnProj(f, mv, sp) {
       const dir = f.facing, p = { uid: (this.puid = (this.puid || 0) + 1), x: f.x + dir * sp.x, y: f.y - f.lift + sp.y, vx: dir * sp.vx, vy: sp.vy || 0, g: sp.g || 0, w: sp.w || 12, h: sp.h || 10, dir, side: f.side, owner: f, mv, id: f.moveId, level: sp.level || mv.level, age: 0, life: sp.life || 140, kind: mv.projKind || 'acid' };
-      this.projectiles.push(p); this.sfx('spit'); this.burst(p.x, p.y, dir, 8, '#d8b414', 1); this.burst(p.x, p.y, dir, 4, '#ffe85a', 1);
+      p.ox = sp.mouth ? dir * (sp.mouth[0] - sp.x) : 0; p.oy = sp.mouth ? sp.mouth[1] - sp.y : 0;      // drawn from the open mouth, easing onto the real path
+      this.projectiles.push(p); this.sfx('spit'); this.burst(p.x + p.ox, p.y + p.oy, dir, 8, '#d8b414', 1); this.burst(p.x + p.ox, p.y + p.oy, dir, 4, '#ffe85a', 1);
     }
     stepProj() {
       if (!this.projectiles.length) return; const keep = [];
@@ -440,9 +441,9 @@
         const arms = f.moveId === 'special1' ? ['R', 'L'] : ['R'];
         if (list.includes(f.seq)) arms.forEach(a => { const t = T[a]; if (!t[fr]) return; const [x, y] = at(t, fr), vx = (t[fr][0] - t[pf][0]) * 0.16 * face, vy = (t[fr][1] - t[pf][1]) * 0.16;
           for (let i = 0; i < 3; i++) m.particles.push({ x, y, vx: vx + (R() - 0.5) * 1.4, vy: vy - R() * 1.2, life: 20 + R() * 16, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2, blood: 1 }); });
-        if (splat.includes(f.seq) && f.tick === 0) { const [x, y] = at(T.R, fr); for (let i = 0; i < 9; i++) m.particles.push({ x, y: y - 1, vx: (R() - 0.2) * 2.6 * face, vy: -(R() * 2.8 + 0.6), life: 24 + R() * 18, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2, blood: 1 }); }
+        if (splat.includes(f.seq) && f.tick === 0 && T.R[fr]) { const [x, y] = at(T.R, fr); for (let i = 0; i < 9; i++) m.particles.push({ x, y: y - 1, vx: (R() - 0.2) * 2.6 * face, vy: -(R() * 2.8 + 0.6), life: 24 + R() * 18, col: cols[(R() * 3) | 0], s: R() < 0.4 ? 3 : 2, blood: 1 }); }
       } else if (f.state !== 'ko' && d.tips && d.tips.idle && (m.frame + (f.side ? 11 : 0)) % 26 === 0 && R() < 0.8) {
-        const t = d.tips.idle[(R() * d.tips.idle.length) | 0], a = R() < 0.5 ? 'R' : 'L'; m.particles.push({ x: f.x + face * t[a][0], y: f.y + t[a][1] - 2, vx: 0, vy: 0.3, life: 18 + R() * 8, col: cols[(R() * 3) | 0], s: 2, blood: 1 });
+        const side = d.tips.idle[R() < 0.5 ? 'R' : 'L'], t = side[(R() * side.length) | 0]; m.particles.push({ x: f.x + face * t[0], y: f.y + t[1] - 2, vx: 0, vy: 0.3, life: 18 + R() * 8, col: cols[(R() * 3) | 0], s: 2, blood: 1 });
       }
     }
     burst(x, y, dir, n, col, size) {

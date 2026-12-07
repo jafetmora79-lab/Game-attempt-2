@@ -1,1 +1,1 @@
-{"idle": 8, "walk": 8, "retreat": 8, "high": 8, "special1": 10, "attack": 8, "block": 4, "crouch": 4, "lowblock": 4, "hit": 4, "guardbreak": 4, "ko": 8, "victory": 6}
+{"idle": 8, "walk": 12, "retreat": 12, "high": 8, "special1": 10, "attack": 8, "block": 4, "crouch": 4, "lowblock": 4, "hit": 4, "guardbreak": 4, "ko": 8, "victory": 6}

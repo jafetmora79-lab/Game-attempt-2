@@ -133,7 +133,7 @@
   };
   R.fx = function (ctx, m) {
     m.particles.forEach(p => { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); });
-    (m.projectiles || []).forEach(R.projectile.bind(null, ctx));
+    (m.projectiles || []).forEach(p => { const k = Math.max(0, 1 - p.age / 14); R.projectile(ctx, k && (p.ox || p.oy) ? Object.assign({}, p, { x: p.x + p.ox * k, y: p.y + p.oy * k }) : p); });
   };
   /** an acid glob: a pixel blob (outline, body, highlight) with a slow wobble; its box is exactly the hitbox the engine uses */
   R.projectile = function (ctx, p) {

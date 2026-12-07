@@ -20,4 +20,4 @@ if __name__ == '__main__':
     walk(leech, 'leech', 'walk', (200, 104), 82 - 121 / 2, 96, 121)
     walk(leech, 'leech', 'retreat', (200, 104), 82 - 121 / 2, 96, 121, order=[3, 2, 1, 0])
     scarab = frames('assets/source/walk_trio_sheet.webp', 3, 4)[0]
-    walk(scarab, 'bastion', 'walk', (240, 150), 30, 138, 179, mirror=True)
+    # the Bastion's walk is now built by tools/anim/bastion_import.py from assets/source/bastion_walk_original.png (these frames, at 240x150)

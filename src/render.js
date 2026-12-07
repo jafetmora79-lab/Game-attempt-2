@@ -6,7 +6,16 @@
   // the world art is 1200 px wide (2.5 screens): layers 1 and 3 scroll slower than the camera (depth), the rest move 1:1 with the fighters
   const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [1, 1, 1, 1, 1, 1, 1];      // the PixelLab arena is one 1:1 layer, so floor, pillar and fighters never drift apart
   const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
-  const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('missing asset ' + src)); i.src = src + '?v=' + (B.VERSION || 1); });
+  const load = src => new Promise((res, rej) => {
+    let attempt = 0, timer;
+    const fetchImage = () => {
+      const i = new Image(), retry = () => { clearTimeout(timer); i.onload = i.onerror = null; if (++attempt < 2) fetchImage(); else rej(new Error('Could not load ' + src)); };
+      i.onload = () => { clearTimeout(timer); res(i); }; i.onerror = retry;
+      timer = setTimeout(retry, 30000);
+      i.src = src + '?v=' + (B.VERSION || 1) + (attempt ? '&retry=1' : '');
+    };
+    fetchImage();
+  });
   R.loadAll = async function (defs, onProgress) {
     const jobs = [];
     LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png'], ['labbg2', 'assets/lab/lab_bg2.png']);

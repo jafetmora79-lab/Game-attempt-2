@@ -20,12 +20,13 @@
       In.load(); In.attach(window); applyVol();
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
       this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); B.Lineage.move(x, y); });
-      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); if (this.loadError) { location.reload(); return; } A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i && !d.lazy);
-      await R.loadAll(all, p => { this.progress = p; }); R.lift(all); R.procWalk(all); await R.loadFeeding(); await R.loadEnemies();
+      try { await R.loadAll(all, p => { this.progress = p; }); R.lift(all); R.procWalk(all); await R.loadFeeding(); await R.loadEnemies(); }
+      catch (err) { this.loadError = err.message || 'Asset load failed'; console.error(err); return; }
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title'; this.tsub = 'splash';
       if (this.preloadExpeditionAssets) (window.requestIdleCallback || (f => setTimeout(f, 0)))(() => this.preloadExpeditionAssets());
       if (B.Cine && B.Cine.defs.intro) B.Cine.preload(B.Cine.defs.intro);      // fetched while the player is on the title screen, so NEW GAME starts at once
@@ -231,7 +232,7 @@
     draw() {
       if (this.hooks.draw && this.hooks.draw(this.ctx)) return;
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
-      if (this.state === 'loading') { R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
+      if (this.state === 'loading') { if (this.loadError) { if (R.img.font_small) { R.text(ctx, 'LOAD FAILED - TAP TO RETRY', 240, 128, '#ff8270', { align: 'center' }); R.text(ctx, this.loadError.slice(0, 54), 240, 148, '#f5b53a', { align: 'center' }); } else { ctx.fillStyle = '#ff8270'; ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.fillText('LOAD FAILED - TAP TO RETRY', 240, 135); } return; } R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       this.hits = []; if (this.state === 'title') return this.drawTitle(ctx);
       if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'exped') this.drawExpedition(ctx); else if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
       if (this.state === 'exped') return this.drawExpedition(ctx); if (this.state === 'pause' && this.back === 'exped') return this.drawExpPause(ctx); if (this.state === 'expsum') return this.drawExpSum(ctx);

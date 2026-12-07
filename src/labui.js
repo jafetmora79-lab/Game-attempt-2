@@ -382,7 +382,8 @@
       U.inset(ctx, x, y, w, rh - 2, max ? '#2a2412' : can ? '#18251a' : '#1d1715'); ctx.fillStyle = max ? UC.amb : can ? UC.grn : locked ? UC.mute : UC.red; ctx.fillRect(x + 1, y + 1, 2, rh - 4);
       U.socket(ctx, U.adaptIcon(a.id), x + 7, y + 3, 19, locked); T(ctx, U.fitText(name, 96), x + 32, y + 9, locked ? UC.mute : UC.txt);
       T(ctx, l + '/' + n, x + 132, y + 9, max ? UC.amb : UC.txt); U.pips(ctx, x + 158, y + 10, l, n, UC.grn);
-      U.wrapLines(max ? 'Fully developed' : '+' + Math.round(a.val[l] * 100) + '% ' + a.fx.toLowerCase(), 82).slice(0, 2).forEach((line, j) => T(ctx, line, x + 201, y + 5 + j * 9, max ? UC.amb : locked ? UC.mute : UC.grn));
+      if (a.combatTip) { T(ctx, U.fitText(max ? 'Fully developed' : '+' + Math.round(a.val[l] * 100) + '% ' + (a.combatStat || a.fx), 82), x + 201, y + 5, max ? UC.amb : locked ? UC.mute : UC.grn); T(ctx, U.fitText(a.combatTip, 82), x + 201, y + 14, l >= 2 ? UC.grn : UC.dim); U.tipAt(x + 177, y, 111, rh - 2, a.combatDetail); }
+      else U.wrapLines(max ? 'Fully developed' : '+' + Math.round(a.val[l] * 100) + '% ' + a.fx.toLowerCase(), 82).slice(0, 2).forEach((line, j) => T(ctx, line, x + 201, y + 5 + j * 9, max ? UC.amb : locked ? UC.mute : UC.grn));
       const cx = x + 288, bx = x + w - 48;
       if (max) { ctx.drawImage(U.icon('check'), cx, y + 8); T(ctx, 'MAX', cx + 15, y + 9, UC.amb); }
       else if (locked) { ctx.drawImage(U.icon('lock'), cx, y + 8); T(ctx, U.fitText(SHORT_LOCK(state), bx - cx - 17), cx + 14, y + 9, UC.mute); }

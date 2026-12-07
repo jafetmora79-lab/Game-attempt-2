@@ -16,7 +16,9 @@
       const st = Object.assign({}, def.stats); st.hp = Math.round(st.hp * (1 + this.fx('regen'))); st.speed *= 1 + this.fx('reflex'); st.backSpeed *= 1 + this.fx('reflex'); st.armor = Math.min(0.5, (def.stats.armor || 0) + this.fx('carapace'));
       st.stamina = Math.round(st.stamina * (1 + this.fx('tendril'))); st.staminaRegen = Math.round(st.staminaRegen * (1 + this.fx('tendril')) * 1000) / 1000;      // ENDURANCE: a bigger stamina pool that refills faster
       const moves = {}; Object.keys(def.moves).forEach(k => { const m = Object.assign({}, def.moves[k]); const fx = (k === 'attack' || k === 'high' || k === 'low' || k === 'special1' || k === 'special2') ? this.fx('muscle') : 0; if (fx > 0) m.dmg += Math.max(1, Math.round(m.dmg * fx)); moves[k] = m; });
-      return Object.assign({}, def, { stats: st, moves });
+      const combatGenes = {};
+      if (C.combat && C.combat.enabled) for (const [kind, rule] of Object.entries(C.combat)) if (kind !== 'enabled' && this.lvl(rule.id) >= rule.level) combatGenes[kind] = rule;
+      return Object.assign({}, def, { stats: st, moves, combatGenes });
     },
     lootBonus() { return 1 + this.fx('metab'); },
     growthMul() { return 1 + this.fx('metab'); },

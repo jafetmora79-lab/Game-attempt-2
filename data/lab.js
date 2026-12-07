@@ -1,6 +1,7 @@
 /* Laboratory configuration: every price, requirement and bonus lives here (data-driven, no logic). */
 window.BTK = window.BTK || {};
 BTK.LAB = {
+  combat: { enabled: true, toxin: { id: 'metab', level: 2, hits: 3, interval: 8, damage: 1 }, brace: { id: 'carapace', level: 2, reduction: 0.3 }, precision: { id: 'reflex', level: 2, cancelCost: 14, windowBefore: 1, windowAfter: 2 } },
   // three laboratory levels; maxStage = the highest evolutionary form the equipment can support, adaptMax = highest adaptation level it can install
   levels: [null,
     { name: 'BACK-ROOM LAB', maxStage: 3, adaptMax: 1, text: 'BASIC FEEDING AND GENETIC WORK', chamber: 'tank1' },
@@ -32,10 +33,10 @@ BTK.LAB = {
   adapt: [
     { id: 'regen', name: 'VITALITY', stat: 'survive', goal: 80, cap: 60, hint: 'TAKE DAMAGE AND LIVE (HP)', minStage: 1, fx: 'MAX HEALTH', val: [0.08, 0.16, 0.24], cost: [{ money: 80, mats: { muscle: 3 } }, { money: 160, mats: { muscle: 5, rare: 1 } }, { money: 280, mats: { muscle: 7, rare: 2 } }] },
     { id: 'muscle', name: 'STRENGTH', stat: 'regular', goal: 25, cap: 15, hint: 'LAND REGULAR ATTACKS', minStage: 1, fx: 'STRIKE DAMAGE', val: [0.10, 0.20, 0.30], cost: [{ money: 60, mats: { muscle: 2 } }, { money: 140, mats: { muscle: 4, bone: 2 } }, { money: 260, mats: { muscle: 6, bone: 4 } }] },
-    { id: 'carapace', name: 'ARMOR', stat: 'block', goal: 12, cap: 8, hint: 'BLOCK ENEMY ATTACKS', minStage: 2, fx: 'DAMAGE REDUCTION', val: [0.06, 0.12, 0.18], cost: [{ money: 60, mats: { bone: 3 } }, { money: 140, mats: { bone: 6, neural: 1 } }, { money: 270, mats: { bone: 9, neural: 2 } }] },
-    { id: 'reflex', name: 'AGILITY', stat: 'evade', goal: 10, cap: 6, hint: 'DODGE ENEMY ATTACKS', minStage: 1, fx: 'SPEED', val: [0.05, 0.10, 0.15], cost: [{ money: 70, mats: { neural: 2 } }, { money: 150, mats: { neural: 4 } }, { money: 270, mats: { neural: 6, rare: 1 } }] },
+    { id: 'carapace', name: 'ARMOR', stat: 'block', goal: 12, cap: 8, hint: 'BLOCK ENEMY ATTACKS', minStage: 2, fx: 'DAMAGE REDUCTION', combatStat: 'ARMOR', combatTip: 'L2 HEAVY: BRACE', combatDetail: 'Level 2: One heavy-attack hit is reduced by 30% without interruption. Later hits still interrupt.', val: [0.06, 0.12, 0.18], cost: [{ money: 60, mats: { bone: 3 } }, { money: 140, mats: { bone: 6, neural: 1 } }, { money: 270, mats: { bone: 9, neural: 2 } }] },
+    { id: 'reflex', name: 'AGILITY', stat: 'evade', goal: 10, cap: 6, hint: 'DODGE ENEMY ATTACKS', minStage: 1, fx: 'SPEED', combatTip: 'L2 BIO: PRECISION', combatDetail: 'Level 2: A confirmed bio cancel costs 14 bio and has a wider timing window. Once per combo.', val: [0.05, 0.10, 0.15], cost: [{ money: 70, mats: { neural: 2 } }, { money: 150, mats: { neural: 4 } }, { money: 270, mats: { neural: 6, rare: 1 } }] },
     { id: 'tendril', name: 'ENDURANCE', stat: 'special', goal: 8, cap: 6, hint: 'LAND SPECIAL ATTACKS', minStage: 3, fx: 'STAMINA', val: [0.10, 0.20, 0.30], cost: [{ money: 90, mats: { neural: 2, muscle: 2 } }, { money: 180, mats: { neural: 4, rare: 1 } }, { money: 300, mats: { neural: 6, rare: 2 } }] },
-    { id: 'metab', name: 'METABOLISM', stat: 'hunt', goal: 3, cap: 1, hint: 'EXTRACT THE DRONE SAFELY', minStage: 1, fx: 'LOOT AND GROWTH', val: [0.10, 0.20, 0.30], cost: [{ money: 50, mats: { biomass: 6 } }, { money: 120, mats: { biomass: 10, bone: 2 } }, { money: 220, mats: { biomass: 14, bone: 4 } }] }],
+    { id: 'metab', name: 'METABOLISM', stat: 'hunt', goal: 3, cap: 1, hint: 'EXTRACT THE DRONE SAFELY', minStage: 1, fx: 'LOOT AND GROWTH', combatStat: 'LOOT', combatTip: 'L2 HIGH: TOXIN', combatDetail: 'Level 2: Loot and growth still improve. A clean high hit adds 3 toxin damage over time. Toxin cannot stack or knock out.', val: [0.10, 0.20, 0.30], cost: [{ money: 50, mats: { biomass: 6 } }, { money: 120, mats: { biomass: 10, bone: 2 } }, { money: 220, mats: { biomass: 14, bone: 4 } }] }],
   // championship ladder. Evolving from stage N needs the opponent of stage N beaten ONCE (d.beaten). Rematches pay prize[1] and never count again.
   // available:false = content not built yet: the entry stays locked, there is no placeholder fight, and any requirement that depends on it says so.
   champ: [

@@ -69,7 +69,7 @@
       Object.assign(this, { x: this.side === 0 ? c - sp : c + sp, y: K.GROUND, vx: 0, vy: 0, facing: this.side === 0 ? 1 : -1, state: 'intro',
         anim: 'idle', animT: 0, hp: S.hp, st: S.stamina, bio: S.bioStart, moveId: null, seq: 0, tick: 0, moveHit: false, moveNear: false,
         stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null, running: false, tapT: 0, tapDir: 0,
-        bioCancelUsed: false, guardWindow: 0, guardRearm: 0, guardHeld: false });
+        bioCancelUsed: false, guardWindow: 0, guardRearm: 0, guardHeld: false, braceUsed: false, toxin: null });
     }
     get crouching() { return !this.def.noCrouch && (this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow)); }      // noCrouch: a body too big to duck (it can still guard low, standing)
     /** feet off the ground in the jump or in an aerial attack (the pushbox vault and the AI both use this) */
@@ -115,7 +115,7 @@
     startMove(id) {
       const mv = this.def.moves[id], cfg = this.m.cfg;
       this.spend(mv.stamina); this.bio -= mv.bioCost || 0;
-      Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0 });
+      Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
       this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) { this.m.tele(this.side, 'specials'); if (this.m.burst) this.m.burst(this.x + this.facing * 18, this.y - 44, 0, 5, '#f5e07a', 1); }       // a special announces itself
       this.m.sfx(mv.sfx === 'chomp' ? 'windup' : 'swing');
     }
@@ -255,11 +255,12 @@
     /** a connected regular attack or sweep may cancel into the moves its data lists, if the player already pressed them (buffered) and can pay for them */
     cancelInto(mv) {
       const def = this.m.fighters && this.m.fighters[1 - this.side], extend = !!(K.POLISH.enabled && def && def.combo >= K.COMBO_LIMIT && !this.bioCancelUsed && def.state === 'hit');
-      if (extend && (!mv.bioCancel || this.seq < mv.active[1] || this.seq > mv.active[1] + 1 || this.bio < K.POLISH.bioCancelCost)) return null;
+      const precision = this.def.combatGenes && this.def.combatGenes.precision, cancelCost = precision ? precision.cancelCost : K.POLISH.bioCancelCost;
+      if (extend && (!mv.bioCancel || this.seq < mv.active[1] - (precision ? precision.windowBefore : 0) || this.seq > mv.active[1] + (precision ? precision.windowAfter : 1) || this.bio < cancelCost)) return null;
       for (const a of ['sp1', 'sp2', 'high', 'low', 'atk']) {
         const id = MOVE_OF[a], i = this.buffer.findIndex(b => b.a === a); if (i < 0 || (!K.POLISH.enabled && id === 'attack') || !(extend ? mv.bioCancel : mv.cancel || []).includes(id)) continue;
-        const nm = this.def.moves[id]; if ((nm.bioCost || 0) + (extend ? K.POLISH.bioCancelCost : 0) > this.bio || this.st < this.cost(nm.stamina)) continue;
-        this.buffer.splice(i, 1); if (extend) { this.bio -= K.POLISH.bioCancelCost; this.bioCancelUsed = true; this.m.callout('BIO CANCEL', '#8effc2', 3); this.m.burst(this.x, this.y - 42, this.facing, 7, '#5cd8a0', 1); } return id;
+        const nm = this.def.moves[id]; if ((nm.bioCost || 0) + (extend ? cancelCost : 0) > this.bio || this.st < this.cost(nm.stamina)) continue;
+        this.buffer.splice(i, 1); if (extend) { this.bio -= cancelCost; this.bioCancelUsed = true; if (precision) this.m.stats[this.side].precisionCancels++; this.m.callout(precision ? 'PRECISION CANCEL' : 'BIO CANCEL', '#8effc2', 3); this.m.burst(this.x, this.y - 42, this.facing, 7, '#5cd8a0', 1); } return id;
       }
       return null;
     }
@@ -282,7 +283,7 @@
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
       Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], projectiles: [], result: null, koT: 0,
-        stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, perfectBlocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0, counters: 0, combo: 0, comboDmg: 0, comboHits: 0 })), cmb: [0, 1].map(() => ({ n: 0, dmg: 0, hold: 0, bump: 0, hi: 0 })), call: null, ready: [false, false] });
+        stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, perfectBlocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0, counters: 0, combo: 0, comboDmg: 0, comboHits: 0, toxinApplications: 0, toxinDamage: 0, braces: 0, precisionCancels: 0 })), cmb: [0, 1].map(() => ({ n: 0, dmg: 0, hold: 0, bump: 0, hi: 0 })), call: null, ready: [false, false] });
     }
     whiff(side, id) { const w = this.stats[side].whiffs, k = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special'; w[k]++; }
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
@@ -324,6 +325,7 @@
       if (this.hitstop > 0) { this.hitstop--; return; }
       if (this.phase === 'fight') this.fightFrames++;
       F[0].update(this.phase === 'fight' ? inA : none, F[1]); F[1].update(this.phase === 'fight' ? inB : none, F[0]);
+      if (this.phase === 'fight') F.forEach(f => { const poison = f.toxin; if (!poison) return; if (--poison.tick > 0) return; const dmg = Math.min(poison.damage, Math.max(0, f.hp - 1)); f.hp -= dmg; this.stats[poison.side].toxinDamage += dmg; this.stats[poison.side].dealt += dmg; this.stats[f.side].taken += dmg; if (--poison.hits <= 0) f.toxin = null; else poison.tick = poison.interval; });
       if (this.phase === 'fight') F.forEach(f => { const t = this.stats[f.side]; if (!t.exhaustT && f.st <= 0.5 && !this.cfg.infiniteSt[f.side]) t.exhaustT = Math.max(1, this.fightFrames); });
       this.separate();
       if (this.phase === 'fight') { this.stepProj(); this.resolve(F[0], F[1]); this.resolve(F[1], F[0]); if (this.phase === 'fight' && this.timeLeft <= 0) this.finish(); }
@@ -393,6 +395,13 @@
         const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; if (!proj) { att.vx = 0; att.move(-dir * 3); } S[att.side].dealt += d; S[def.side].taken += d;
         this.hitstop = Math.round(mv.hitstop * 0.6); this.pop(def, 'CARAPACE', '#c9b27a'); this.sfx('block'); this.shake(1); this.burst(cx, cy, dir, 6, '#c9b27a', 1); return;
       }
+      const brace = K.POLISH.enabled && def.def.combatGenes && def.def.combatGenes.brace, heavy = def.moveId === 'high' || def.moveId === 'special1', active = def.moveDef && def.moveDef.active;
+      if (brace && heavy && def.state === 'move' && active && def.seq >= active[0] && def.seq <= active[1] && !def.braceUsed) {
+        const damage = Math.min(def.hp, Math.max(1, dmgBase * (1 - brace.reduction))); def.hp -= damage; def.braceUsed = true; def.flash = 2;
+        S[att.side].dealt += damage; S[def.side].taken += damage; S[def.side].braces++;
+        this.hitstop = Math.max(2, Math.round(mv.hitstop * 0.5)); this.pop(def, 'BRACED', '#d8c090'); this.sfx('block'); this.burst(cx, cy, dir, 6, '#d8c090', 1);
+        if (def.hp <= 0) this.ko(def, att); return;
+      }
       if (!proj && mv.stamina) att.st = Math.min(att.stats.stamina, att.st + att.cost(mv.stamina) * K.ST.refund);      // a landed blow keeps the pressure going
       const interrupted = def.state === 'move' && def.moveDef && def.moveDef.active && def.seq < def.moveDef.active[0];      // hit during its startup: a counter hit
       if (def.airborne) S[def.side].airHit++;
@@ -408,6 +417,8 @@
       def.state = 'hit'; def.stun = Math.max(10, Math.round(mv.hitstun * Math.pow(0.82, def.combo - 1))); def.setAnim('hit');
       def.vx = dir * mv.kb * (def.combo >= limit ? 1.8 : 1); def.flash = 3; def.moveId = null; def.lift = 0; def.airQ = null; def.buffer = [];
       def.bio = Math.min(def.stats.bio, def.bio + dmg * 0.5); if (!att.bioCancelUsed) att.bio = Math.min(att.stats.bio, att.bio + (mv.bio || 0));
+      const toxin = K.POLISH.enabled && att.def.combatGenes && att.def.combatGenes.toxin;
+      if (toxin && id === 'high' && !proj && !def.toxin && def.hp > 1) { def.toxin = { side: att.side, hits: toxin.hits, interval: toxin.interval, tick: toxin.interval, damage: toxin.damage }; S[att.side].toxinApplications++; this.pop(def, 'TOXIN', '#84d487'); this.burst(cx, cy, dir, 6, '#74c881', 1); }
       if (K.POLISH.enabled && def.combo >= K.POLISH.extendedComboLimit) { def.invuln = 18; this.callout('COMBO FINISH', '#f5b53a', 3); }
       const heal = (mv.heal || 0) + (mv.drain || 0);
       if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); this.num(att, h, '#7fbf8a'); }

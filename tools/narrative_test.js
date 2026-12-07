@@ -8,7 +8,7 @@ B.Render = { img: {}, panel: noop, text: noop, textW: s => String(s).length * 6,
 B.Audio = { crowd: noop }; B.Input = { label: a => a.toUpperCase() };
 const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; }, removeItem: k => delete st[k] };
 require('../src/save.js'); require('../src/lab.js'); require('../src/ui.js'); require('../src/labui.js'); require('../data/messages.js'); require('../src/msgs.js'); require('../src/mailui.js'); require('../src/tutorial.js');
-B.Game = function () {}; B.Game.prototype = {}; B.UI.notify = noop; require('../src/cine.js'); require('../data/cinematics.js'); require('../data/cine_intro_audio.js'); require('../data/cine_intro_fight.js'); require('../data/cine_intro.js');
+B.Game = function () {}; B.Game.prototype = {}; B.UI.notify = noop; require('../src/cine.js'); require('../data/cinematics.js'); require('../data/cine_intro_audio.js'); require('../data/cine_intro.js');
 const L = B.Lab, T = B.Tutorial, M = B.Msgs; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 
 // --- save validity: CONTINUE only for a real campaign save
@@ -61,6 +61,7 @@ d.beaten = ['leech']; M.check(); ok(d.msgs.winDebut, 'winning the debut unlocks 
 // --- cinematic definition
 const def = B.Cine.defs.intro, total = B.Cine.total(def) / 60;
 ok(def.scenes.length === 7, 'intro has seven scenes'); ok(total >= 36 && total <= 40, 'intro runs ' + total.toFixed(1) + ' s (36-40 s)');
+ok(def.scenes[0].dur <= 6 * 60, 'the arena standoff is only a few seconds');
 ok(def.scenes.every(s => s.sfx.every(e => e.t < s.dur) && s.lines.every(l => l[1] < l[2] && l[2] <= s.dur)), 'every sound and caption falls inside its scene');
 ok(def.scenes.every(s => s.lines.every(l => l[2] - l[1] >= 75 && (l[2] - l[1]) / 60 >= l[0].split(' ').length / 5)), 'every line stays up long enough to read');
 ok(def.scenes.every(s => s.lines.every((l, i) => !i || s.lines[i - 1][2] <= l[1])), 'two captions never share the screen');
@@ -70,12 +71,6 @@ let stops = 0; const real = def.audio.stop; def.audio.stop = () => { stops++; };
 let done = null; const gm = Object.create(B.Game.prototype); gm.state = 'x'; gm.t = 0; gm.beginCine('intro', s => { done = s; }); ok(gm.state === 'cine', 'cinematic starts'); gm.skipCine(); ok(done === true && !gm.cine, 'skip ends it immediately and reports skipped');
 gm.beginCine('intro', s => { done = s; }); for (let i = 0; i < B.Cine.total(def) + 5; i++) gm.stepCine(); ok(done === false && !gm.cine && stops === 2, 'it also ends by itself, and sound is stopped on both ways out'); def.audio.stop = real;
 let calls = 0; gm.beginCine('intro', () => { calls++; }); gm.skipCine(); gm.skipCine(); for (let i = 0; i < 40; i++) gm.stepCine(); ok(calls === 1, 'the game is started exactly once');
-// --- the exhibition fight in the opening: the real engine, the same result every time, and nothing of the campaign touched
-const I = B.Cine.introFight, save0 = JSON.stringify(B.Save.data) + st['btk.save.v1'], rnd = Math.random;
-const bout = () => { const f = I.advance(I.create(), def.scenes[0].dur); return [f.koAt, f.m.result && f.m.result.winner, f.m.fighters[0].hp, f.m.fighters[1].hp, f.m.fighters[0].x].join(); };
-const b1 = bout(); ok(b1 === bout(), 'the opening fight plays out identically every time');
-{ const f = I.advance(I.create(), def.scenes[0].dur); ok(f.koAt > I.BELL && f.koAt < def.scenes[0].dur - 90 && f.m.result.winner === 0, 'the Leech knocks the Spitter out with time to show the winner (tick ' + f.koAt + ')'); }
-ok(JSON.stringify(B.Save.data) + st['btk.save.v1'] === save0 && Math.random === rnd, 'it changes no save data and hands the random generator back');
 // --- music data
 require('../data/music.js'); const bars = t => t.layers[0].pat.length;
 ok(Object.keys(B.MUSIC).every(id => { const t = B.MUSIC[id]; return t.layers.every(l => l.pat.length === bars(t) && l.pat.every(r => r.length === 16 && /^[.\-0-9a-zA-Z]+$/.test(r))); }), 'every music layer has the same bar count and 16 steps per bar');

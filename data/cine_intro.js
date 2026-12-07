@@ -1,6 +1,6 @@
 /* The new-campaign opening, under 40 seconds, in the player's own words: the arena industry, the money running out, a lead from Mara, the organism,
-   the experiment, the failure, and the first way into The Pit. No person is ever drawn: the camera is the researcher. The exhibition fight is the
-   real combat engine (data/cine_intro_fight.js); the mail text is the game's own (data/messages.js); three illustrations (assets/cine).
+   the experiment, the failure, and the first way into The Pit. No person is ever drawn: the camera is the researcher. The arena shot is two
+   champions drawn from their own sheets; the mail text is the game's own (data/messages.js); three illustrations (assets/cine).
    One timeline: every picture and sound comes from the scene index and tick of src/cine.js. The sound lives in data/cine_intro_audio.js.
    Overlay coordinates are pixels of the 1536 x 1024 illustrations, so they stay on their object at any window size. */
 (function () {
@@ -51,30 +51,30 @@
     ctx.strokeStyle = '#1c0d0c'; ctx.strokeRect(PX - 3.5, PY - 3.5, PW + 7, PH + 7);
   }
 
-  // ---- the industry: a match from The Pit, as broadcast
-  function arena(ctx, t, dur, k, game, c) {
-    if (!c.fight || c.fight.n > t) c.fight = C.introFight.create(n => C.introAudio.cue('fx_' + n));      // a fresh fight per play; draws only ever move it forward
-    const f = C.introFight.advance(c.fight, t), m = f.m, camX = Math.round(f.cam);
+  // ---- the industry: two champions squaring off in The Pit, as broadcast. Both emotes are frames the artist drew (no rigged sheets):
+  // the Leech's victory rear-up and the Myceliarch's spore burst. Nothing fights, so nothing of the campaign is involved.
+  const MID = 600, BURST = [[0, 14], [1, 10], [2, 16], [3, 8], [4, 8], [5, 10], [6, 30], [7, 14]], BURST_LEN = BURST.reduce((n, s) => n + s[1], 0);
+  function burstFrame(t) { let u = t % BURST_LEN; for (const [frame, ticks] of BURST) { if (u < ticks) return frame; u -= ticks; } return 0; }
+  const champion = (def, anim, frame, x, facing) => ({ def, anim, frame: () => frame, x, y: B.K.GROUND, ground: B.K.GROUND, lift: 0, facing, flash: 0 });
+  function arena(ctx, t, dur) {
+    const camX = Math.round(MID - 240 - 30 + 60 * ease(t / dur));      // a slow pass from left to right
+    const leech = B.creatures.leechFirst, fungus = B.creatures.myceliarch, win = leech.anims.victory;
     rect(ctx, '#000000', PX - 3, PY - 3, PW + 6, PH + 6);
-    const shake = m.shakeT > 0 && m.shakeAmp ? (m.frame % 3) - 1 : 0;
     ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
-    ctx.translate(240 + shake, PY + 22 + shake); ctx.scale(0.75, 0.75); ctx.translate(-240, 0);      // three quarters size (a whole number of screen pixels at 1080p), so both fighters fit the panel
+    ctx.translate(240, PY + 22); ctx.scale(0.75, 0.75); ctx.translate(-240, 0);      // three quarters size (a whole number of screen pixels at 1080p), so both fit the panel
     R.arena(ctx, camX, 0, 5);
-    ctx.save(); ctx.translate(-camX, 0); R.stains(ctx, m); m.fighters.slice().sort((a, b) => (a.state === 'ko' ? -1 : 0) - (b.state === 'ko' ? -1 : 0)).forEach(x => R.fighter(ctx, x)); R.fx(ctx, m); ctx.restore();
+    ctx.save(); ctx.translate(-camX, 0);
+    if (leech.sheets) R.fighter(ctx, champion(leech, 'victory', Math.floor(t / win.ticks) % win.frames, MID - 115, 1));
+    if (fungus.sheets) R.fighter(ctx, champion(fungus, 'special1', burstFrame(t), MID + 105, -1));
+    ctx.restore();
     R.arena(ctx, camX, 5, 7);
     ctx.restore();
     // broadcast furniture
-    rect(ctx, 'rgba(8,3,5,0.78)', PX, PY, PW, 33);
+    rect(ctx, 'rgba(8,3,5,0.78)', PX, PY, PW, 24);
     R.text(ctx, 'THE PIT  -  CHAMPIONSHIP BROADCAST', 240, PY + 3, '#f5b53a', { align: 'center' });
     if ((t >> 5) % 2 === 0) rect(ctx, '#ff3a2a', PX + 8, PY + 4, 4, 4);
     R.text(ctx, 'LIVE', PX + 15, PY + 3, '#ff8a6a');
-    [['THE LEECH', m.fighters[0], PX + 8, 'left'], ['THE SPITTER', m.fighters[1], PX + PW - 128, 'right']].forEach(([name, x, bx, al]) => {
-      const share = clamp(x.hp / x.stats.hp), w = Math.round(120 * share);
-      R.text(ctx, name, al === 'left' ? bx : bx + 120, PY + 14, INK, { align: al }); rect(ctx, '#000000', bx - 1, PY + 24, 122, 6); rect(ctx, '#3a1414', bx, PY + 25, 120, 4); rect(ctx, share > 0.3 ? '#c8a028' : '#e0402c', al === 'left' ? bx : bx + 120 - w, PY + 25, w, 4);
-    });
-    const big = (s, col) => R.text(ctx, s, 240, PY + 62, col, { align: 'center', font: 'font_big', outline: true });
-    if (t >= C.introFight.BELL && t < C.introFight.BELL + 40) big('FIGHT', '#fff0b0');
-    if (f.koAt >= 0 && t > f.koAt + 24) { big('WINNER', '#f5b53a'); R.text(ctx, 'THE LEECH', 240, PY + 78, INK, { align: 'center', outline: true }); }
+    R.text(ctx, 'THE LEECH', PX + 8, PY + 14, INK); R.text(ctx, 'VS', 240, PY + 14, '#ff6a50', { align: 'center' }); R.text(ctx, 'THE MYCELIARCH', PX + PW - 8, PY + 14, INK, { align: 'right' });
     frame(ctx);
   }
 
@@ -225,9 +225,9 @@
   }
 
   const SCENES = [
-    { dur: 420, fadeIn: 24, fadeOut: 16, art: arena,
-      lines: [['We learned to rewrite life itself. Then we turned it into entertainment.', 20, 230], ['The arenas made fortunes. For those who could afford to compete.', 236, 420]],
-      sfx: [{ t: 1, n: 'crowdBed' }, { t: 60, n: 'bell' }, { t: 296, n: 'cheer' }] },      // the blows themselves come from the fight
+    { dur: 330, fadeIn: 20, fadeOut: 16, art: arena,
+      lines: [['We learned to rewrite life itself. Then we turned it into entertainment.', 14, 168], ['The arenas made fortunes. For those who could afford to compete.', 174, 330]],
+      sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 166, n: 'roar' }] },
     { dur: 390, fadeIn: 14, fadeOut: 12, art: money,
       lines: [['My funding was gone. My lab was falling apart.', 16, 186], ['One good fighter could change everything.', 262, 390]],
       sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: 190, n: 'mail' }] },
@@ -248,7 +248,7 @@
   ];
 
   C.defs.intro = { id: 'intro', hires: true, ownAudio: true, preload: Object.values(ART), audio: C.introAudio, scenes: SCENES,
-    load() { const d = B.creatures.spitter; if (R.loadOpponent && d && !d._loaded && !this.fetching) { this.fetching = true; R.loadOpponent(d).catch(() => {}).then(() => { this.fetching = false; }); } },      // the Spitter's sheets are normally fetched only for her own match
+    load() { const d = B.creatures.myceliarch; if (R.loadOpponent && d && !d._loaded && !this.fetching) { this.fetching = true; R.loadOpponent(d).catch(() => {}).then(() => { this.fetching = false; }); } },      // its sheets are normally fetched only for its own match
     waiting() { return !!this.fetching; },
     draw(ctx, c, game, k) {
       const s = SCENES[c.i], t = c.t;

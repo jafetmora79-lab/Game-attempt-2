@@ -41,17 +41,8 @@
   const CUES = {
     // the industry: a restrained crowd and the machinery of the arena
     crowdBed: () => bed('crowd', 0.8, [[50, 'sine', 0.025]], [['noiseBuf', 'bandpass', 520, 0.6, 0.05, 0.13, 0.02], ['noiseBuf', 'bandpass', 1500, 0.9, 0.016, 0.27, 0.008], ['rumbleBuf', 'lowpass', 200, 0.5, 0.25]]),
-    bell: () => { tone(880, 860, 0.8, 'sine', 0.22); tone(1320, 1300, 0.6, 'sine', 0.11); },
     cheer: () => { noise(1.7, 0.2, 700, 0.7, 0, 'bandpass', 0.45, 1500); noise(1.4, 0.12, 400, 0.7, 0.1, 'bandpass', 0.4, 900); },
-    fx_swing: () => noise(0.12, 0.16, 1800, 1.4),
-    fx_windup: () => { tone(90, 160, 0.18, 'sawtooth', 0.08); noise(0.16, 0.12, 700, 0.8); },
-    fx_spit: () => { noise(0.2, 0.3, 1400, 2.2); tone(380, 140, 0.18, 'sawtooth', 0.09); },
-    fx_block: () => { noise(0.08, 0.34, 2600, 3); tone(520, 300, 0.07, 'triangle', 0.17); },
-    fx_hit: () => { noise(0.12, 0.45, 900, 0.8); tone(180, 60, 0.12, 'square', 0.17); },
-    fx_hitheavy: () => { noise(0.22, 0.6, 500, 0.8); tone(120, 38, 0.25, 'sawtooth', 0.24); },
-    fx_ko: () => { tone(220, 40, 0.8, 'sawtooth', 0.22); noise(0.5, 0.4, 400, 0.8); },
-    fx_landheavy: () => { noise(0.12, 0.3, 220, 0.8); tone(95, 48, 0.14, 'sine', 0.18); },
-    fx_land: () => noise(0.07, 0.2, 300, 0.8),
+    roar: () => { tone(110, 62, 0.7, 'sawtooth', 0.09, 0, 0.15); noise(0.6, 0.18, 420, 1.2, 0.03, 'bandpass', 0.2, 260); },
     // the money running out: a tired room and the mail arriving
     office: () => { drop('crowd', 0.4); bed('lab', 0.8, [[55, 'sine', 0.03], [110.4, 'sine', 0.012]], [['rumbleBuf', 'lowpass', 180, 0.5, 0.22]]); },
     mail: () => { tone(1040, 1040, 0.05, 'square', 0.05); tone(1560, 1560, 0.07, 'square', 0.04, 0.07); },

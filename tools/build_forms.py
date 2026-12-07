@@ -67,6 +67,7 @@ def build_stage(n):
     # evolution sheets keep the full canvas (they morph between sizes)
     return dict(n=n, cell=cell, anchor=(ax, ay), bw=bw, bh=bh, cx=(i0b[0] + i0b[2]) / 2 - ax, sheets={k: len(v) for k, v in sheets.items()})
 def evolutions():
+    # OLD ART: the game's strips now come from tools/build_evolve_strips.py; run that again after this script
     for a in range(1, 6):
         fr = [bs.clean(ld(f'evolve{a}_{a + 1}_{i}.png')) for i in range(13)]; fr = despeckle(fr, False)
         save_sheet(f'assets/sprites/evolve{a}_{a + 1}.png', fr, (148, 112))

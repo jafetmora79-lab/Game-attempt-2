@@ -62,13 +62,25 @@
   }
   // ---- a short exchange in The Pit, using the champions' actual attack and hit sheets.
   const MID = 600;
-  function action(def, t, offset) {
-    const cycle = (t + offset) % 112;
-    const anim = cycle < 28 ? 'walk' : cycle < 60 ? 'attack' : cycle < 73 ? 'hit' : 'idle';
-    const sheet = def.anims[anim];
-    return [anim, Math.floor((cycle - (anim === 'walk' ? 0 : anim === 'attack' ? 28 : anim === 'hit' ? 60 : 73)) / (sheet.ticks || 5)) % sheet.frames];
+  function fightPose(def, name, t) {
+    const beats = name === 'leech'
+      ? [[0, 45, 'walk', 510, 565], [45, 64, 'idle', 565, 565], [64, 89, 'attack', 565, 565],
+         [89, 112, 'retreat', 565, 530], [112, 135, 'idle', 530, 530], [135, 165, 'jump', 530, 605],
+         [165, 186, 'high', 605, 605], [186, 203, 'hit', 605, 572], [203, 240, 'retreat', 572, 535],
+         [240, 268, 'idle', 535, 535], [268, 300, 'walk', 535, 584], [300, 326, 'low', 584, 584],
+         [326, 350, 'idle', 584, 584], [350, 381, 'jump', 584, 624], [381, 405, 'attack', 624, 624], [405, 430, 'retreat', 624, 570]]
+      : [[0, 48, 'walk', 740, 687], [48, 85, 'idle', 687, 687], [85, 99, 'hit', 687, 705],
+         [99, 145, 'walk', 705, 665], [145, 170, 'block', 665, 665], [170, 195, 'high', 665, 665],
+         [195, 220, 'idle', 665, 665], [220, 260, 'walk', 665, 628], [260, 285, 'idle', 628, 628],
+         [285, 315, 'attack', 628, 628], [315, 342, 'hit', 628, 655], [342, 380, 'walk', 655, 620],
+         [380, 407, 'hit', 620, 650], [407, 430, 'idle', 650, 650]];
+    const [start, end, anim, x0, x1] = beats.find(b => t < b[1]) || beats[beats.length - 1];
+    const a = def.anims[anim], progress = Math.min(1, (t - start) / (end - start));
+    const frame = Math.min(a.frames - 1, Math.floor(progress * a.frames));
+    const jump = anim === 'jump' ? Math.sin(progress * Math.PI) * (name === 'leech' ? 38 : 26) : 0;
+    return { def, anim, frame: () => frame, x: x0 + (x1 - x0) * progress,
+      y: B.K.GROUND, ground: B.K.GROUND, lift: jump, facing: name === 'leech' ? 1 : -1, flash: 0 };
   }
-  const champion = (def, anim, frame, x, facing) => ({ def, anim, frame: () => frame, x, y: B.K.GROUND, ground: B.K.GROUND, lift: 0, facing, flash: 0 });
   // one steady wide shot, seen on somebody's television: the broadcast is drawn to its own canvas and then shown as a tube picture
   const TV = { x: 22, y: PY + 5, w: 436, h: 206 };
   let FEED = null;
@@ -80,8 +92,9 @@
     g.save(); g.translate(240, PY + PH / 2); g.translate(-240, -142);
     R.arena(g, camX, 0, 5);
     g.save(); g.translate(-camX, 0);
-    if (leech.sheets) { const [anim, frame] = action(leech, t, 0); R.fighter(g, champion(leech, anim, frame, MID - 90 + Math.min(26, t % 112 / 3), 1)); }
-    if (fungus.sheets) { const [anim, frame] = action(fungus, t, 52); R.fighter(g, champion(fungus, anim, frame, MID + 90 - Math.min(22, t % 112 / 4), -1)); }
+    const beat = t * 430 / dur;
+    if (leech.sheets) R.fighter(g, fightPose(leech, 'leech', beat));
+    if (fungus.sheets) R.fighter(g, fightPose(fungus, 'fungus', beat));
     g.restore();
     R.arena(g, camX, 5, 7);
     g.restore();

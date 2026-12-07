@@ -40,7 +40,7 @@ function setupCancel() { const m = match(), [a,d] = m.fighters; a.state='move'; 
 // Player-style input sequence: no combo counter or move state is injected.
 {
  const m=match(), [a,d]=m.fighters; m.cfg.infiniteHp[1]=true; a.x=550; d.x=590; a.bio=100;
- const sequence={0:'atk',7:'low',21:'atk',32:'high',50:'atk',58:'high'}; let max=0, charged=0, lastBio=a.bio;
+ const sequence={0:'atk',7:'low',21:'atk',32:'low',50:'atk',58:'low'}; let max=0, charged=0, lastBio=a.bio;
  for(let t=0;t<120;t++){const input=B.emptyInput(), key=sequence[t]; if(key){input[key]=true;input.pressed[key]=true;}m.step(input,B.emptyInput());max=Math.max(max,m.cmb[0].hi);if(a.bio<lastBio)charged++;lastBio=a.bio;}
  check(max===6 && charged===1 && a.bio===80, 'six connected hits through normal inputs spend bio once');
  check(!a.bioCancelUsed && d.combo===0, 'recovery resets bio cancel allowance');

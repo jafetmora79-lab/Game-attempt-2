@@ -45,10 +45,8 @@
     M.aerial = { air: true, anim: a.anim, seq: a.seq.slice(), ticks: tk, active: a.active.slice(), level: 'high', box: { x: a.box.x, y: a.box.y + 12, w: a.box.w, h: Math.min(a.box.h + 22, 20 - (a.box.y + 12)) },
       dmg: Math.max(1, Math.round(a.dmg * 0.85)), hitstun: a.hitstun + 4, blockstun: Math.max(6, a.blockstun - 3), kb: a.kb, hitstop: a.hitstop, stamina: a.stamina + 5, bio: a.bio, landLag: 10, landLagHit: 5 };
     a.cancel = ['high', 'low', 'special1', 'special2'].filter(k => M[k] && startupOf(M[k]) <= a.hitstun - 1);
-    M.high.cancel = ['attack'].filter(k => startupOf(M[k]) <= M.high.hitstun - 1);
     M.low.cancel = ['attack', 'special1', 'special2'].filter(k => M[k] && startupOf(M[k]) <= M.low.hitstun - 1);
     a.bioCancel = ['high', 'low'].filter(k => M[k] && startupOf(M[k]) <= a.hitstun - 1);
-    M.high.bioCancel = ['attack'].filter(k => startupOf(M[k]) <= M.high.hitstun - 1);
     M.low.bioCancel = ['attack'].filter(k => startupOf(M[k]) <= M.low.hitstun - 1);
     return def;
   };
@@ -257,7 +255,7 @@
     /** a connected regular attack or sweep may cancel into the moves its data lists, if the player already pressed them (buffered) and can pay for them */
     cancelInto(mv) {
       const def = this.m.fighters && this.m.fighters[1 - this.side], extend = !!(K.POLISH.enabled && def && def.combo >= K.COMBO_LIMIT && !this.bioCancelUsed && def.state === 'hit');
-      if (extend && (!mv.bioCancel || this.bioCancelUsed || this.seq < mv.active[1] || this.seq > mv.active[1] + 1 || this.bio < K.POLISH.bioCancelCost)) return null;
+      if (extend && (!mv.bioCancel || this.seq < mv.active[1] || this.seq > mv.active[1] + 1 || this.bio < K.POLISH.bioCancelCost)) return null;
       for (const a of ['sp1', 'sp2', 'high', 'low', 'atk']) {
         const id = MOVE_OF[a], i = this.buffer.findIndex(b => b.a === a); if (i < 0 || (!K.POLISH.enabled && id === 'attack') || !(extend ? mv.bioCancel : mv.cancel || []).includes(id)) continue;
         const nm = this.def.moves[id]; if ((nm.bioCost || 0) + (extend ? K.POLISH.bioCancelCost : 0) > this.bio || this.st < this.cost(nm.stamina)) continue;

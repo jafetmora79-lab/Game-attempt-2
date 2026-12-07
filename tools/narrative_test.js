@@ -2,13 +2,13 @@
 global.window = global; Math.random = (() => { let s = 7; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
 const noop = () => {}; const mkctx = () => new Proxy({}, { get: (t, k) => k === 'drawImage' || typeof k === 'symbol' ? noop : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
 global.document = { createElement: () => ({ width: 0, height: 0, getContext: mkctx }) }; global.Image = function () { this.width = 10; this.height = 10; };
-require('../data/creatures.js'); require('../data/forms.js'); require('../data/roster.js'); require('../src/combat.js'); require('../data/lab.js'); require('../data/contracts.js'); require('../src/enemy.js');
+require('../data/creatures.js'); require('../data/forms.js'); require('../data/roster.js'); require('../data/spitter.js'); require('../src/combat.js'); require('../data/lab.js'); require('../data/contracts.js'); require('../src/enemy.js');
 const B = window.BTK; B.K = B.K || { W: 480, H: 270 }; let played = []; B.sound = n => played.push(n);
 B.Render = { img: {}, panel: noop, text: noop, textW: s => String(s).length * 6, tinted: noop, slice: noop, portrait: noop };
 B.Audio = { crowd: noop }; B.Input = { label: a => a.toUpperCase() };
 const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; }, removeItem: k => delete st[k] };
 require('../src/save.js'); require('../src/lab.js'); require('../src/ui.js'); require('../src/labui.js'); require('../data/messages.js'); require('../src/msgs.js'); require('../src/mailui.js'); require('../src/tutorial.js');
-B.Game = function () {}; B.Game.prototype = {}; B.UI.notify = noop; require('../src/cine.js'); require('../data/cinematics.js'); require('../data/cine_intro_audio.js'); require('../data/cine_intro.js');
+B.Game = function () {}; B.Game.prototype = {}; B.UI.notify = noop; require('../src/cine.js'); require('../data/cinematics.js'); require('../data/cine_intro_audio.js'); require('../data/cine_intro_fight.js'); require('../data/cine_intro.js');
 const L = B.Lab, T = B.Tutorial, M = B.Msgs; let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 
 // --- save validity: CONTINUE only for a real campaign save
@@ -26,7 +26,7 @@ played = []; M.check(); ok(played.length === 0, 'second check unlocks nothing');
 // --- new campaign: tutorial runs, diagnostic message arrives
 B.Save.reset(); d = L.d(); T.begin(d); ok(T.active(d) && T.cur(d) === 'opened', 'tutorial starts at the inspect step');
 fresh = M.check(); ok(fresh.some(m => m.id === 'diag007') && played.includes('msg'), 'diagnostic report arrives with a message sound');
-ok(M.list(d).map(m => m.id).join() === 'maraHello,diag007,termination' && M.unread(d) === 3, 'the campaign opens with the dismissal, the report and the offer, all unread');
+ok(M.list(d).map(m => m.id).join() === 'maraHello,diag007,maraTip,termination' && M.unread(d) === 4, 'the campaign opens with the dismissal, the lead, the report and the offer, all unread');
 M.list(d).forEach(m => M.read(d, m.id)); ok(M.unread(d) === 0, 'reading clears the indicator');
 ok(B.MESSAGES.every(m => B.SENDERS[m.from] && /@/.test(B.SENDERS[m.from].email) && B.SENDERS[m.from].sig.length), 'every letter has a sender with an address and a signature');
 
@@ -60,15 +60,22 @@ d.beaten = ['leech']; M.check(); ok(d.msgs.winDebut, 'winning the debut unlocks 
 
 // --- cinematic definition
 const def = B.Cine.defs.intro, total = B.Cine.total(def) / 60;
-ok(def.scenes.length === 5, 'intro has five scenes'); ok(total >= 25 && total <= 30, 'intro runs ' + total.toFixed(1) + ' s (25-30 s)');
-ok(def.scenes.every(s => s.sfx.every(e => e.t < s.dur) && s.line[1] < s.line[2] && s.line[2] <= s.dur), 'every sound and caption falls inside its scene');
-ok(def.scenes.map(s => s.line[0]).join('|') === "I found something buried deep beneath the surface.|I brought it back to the lab. I needed to understand what it was.|It wasn't just growing. It was adapting.|I thought I could control it.|I was wrong.", 'the five approved first-person lines, in order');
-ok(def.scenes.every(s => s.line[2] - s.line[1] >= 100), 'every line stays up long enough to read');
+ok(def.scenes.length === 7, 'intro has seven scenes'); ok(total >= 36 && total <= 40, 'intro runs ' + total.toFixed(1) + ' s (36-40 s)');
+ok(def.scenes.every(s => s.sfx.every(e => e.t < s.dur) && s.lines.every(l => l[1] < l[2] && l[2] <= s.dur)), 'every sound and caption falls inside its scene');
+ok(def.scenes.every(s => s.lines.every(l => l[2] - l[1] >= 75 && (l[2] - l[1]) / 60 >= l[0].split(' ').length / 5)), 'every line stays up long enough to read');
+ok(def.scenes.every(s => s.lines.every((l, i) => !i || s.lines[i - 1][2] <= l[1])), 'two captions never share the screen');
+ok(['maraTip', 'maraHello', 'termination'].every(id => { const m = B.MESSAGES.find(x => x.id === id); return m && m.cine && m.early; }), 'the letters on screen are the ones in the inbox');
 ok(def.preload.length === 3 && def.preload.every(p => require('fs').existsSync(__dirname + '/../' + p)), 'the three illustrations exist and are decoded before playback');
 let stops = 0; const real = def.audio.stop; def.audio.stop = () => { stops++; };
 let done = null; const gm = Object.create(B.Game.prototype); gm.state = 'x'; gm.t = 0; gm.beginCine('intro', s => { done = s; }); ok(gm.state === 'cine', 'cinematic starts'); gm.skipCine(); ok(done === true && !gm.cine, 'skip ends it immediately and reports skipped');
 gm.beginCine('intro', s => { done = s; }); for (let i = 0; i < B.Cine.total(def) + 5; i++) gm.stepCine(); ok(done === false && !gm.cine && stops === 2, 'it also ends by itself, and sound is stopped on both ways out'); def.audio.stop = real;
 let calls = 0; gm.beginCine('intro', () => { calls++; }); gm.skipCine(); gm.skipCine(); for (let i = 0; i < 40; i++) gm.stepCine(); ok(calls === 1, 'the game is started exactly once');
+// --- the exhibition fight in the opening: the real engine, the same result every time, and nothing of the campaign touched
+const I = B.Cine.introFight, save0 = JSON.stringify(B.Save.data) + st['btk.save.v1'], rnd = Math.random;
+const bout = () => { const f = I.advance(I.create(), def.scenes[0].dur); return [f.koAt, f.m.result && f.m.result.winner, f.m.fighters[0].hp, f.m.fighters[1].hp, f.m.fighters[0].x].join(); };
+const b1 = bout(); ok(b1 === bout(), 'the opening fight plays out identically every time');
+{ const f = I.advance(I.create(), def.scenes[0].dur); ok(f.koAt > I.BELL && f.koAt < def.scenes[0].dur - 90 && f.m.result.winner === 0, 'the Leech knocks the Spitter out with time to show the winner (tick ' + f.koAt + ')'); }
+ok(JSON.stringify(B.Save.data) + st['btk.save.v1'] === save0 && Math.random === rnd, 'it changes no save data and hands the random generator back');
 // --- music data
 require('../data/music.js'); const bars = t => t.layers[0].pat.length;
 ok(Object.keys(B.MUSIC).every(id => { const t = B.MUSIC[id]; return t.layers.every(l => l.pat.length === bars(t) && l.pat.every(r => r.length === 16 && /^[.\-0-9a-zA-Z]+$/.test(r))); }), 'every music layer has the same bar count and 16 steps per bar');

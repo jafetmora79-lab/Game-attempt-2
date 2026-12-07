@@ -21,7 +21,7 @@
     }
     return e.im;
   };
-  C.preload = d => { (d.preload || []).forEach(C.img); d.scenes.forEach(s => { (s.layers || []).forEach(l => { if (l.src) C.img(l.src); }); (s.preload || []).forEach(C.img); }); };
+  C.preload = d => { if (d.load) d.load(); (d.preload || []).forEach(C.img); d.scenes.forEach(s => { (s.layers || []).forEach(l => { if (l.src) C.img(l.src); }); (s.preload || []).forEach(C.img); }); };
   C.total = d => d.scenes.reduce((a, s) => a + s.dur, 0);
   G.beginCine = function (id, onDone) {
     const d = C.defs[id]; if (!d) { onDone && onDone(); return; } this.endCine(); C.preload(d);
@@ -36,7 +36,7 @@
   G.skipCine = function () { const c = this.cine; if (!c || c.done) return; this.endCine(); if (c.onDone) c.onDone(true); };
   G.stepCine = function () {
     const c = this.cine; if (!c || c.done) return;
-    if (!c.ready) { if ((c.def.preload || []).some(p => !C.imgs[p].settled) && ++c.waited < 600) return; c.ready = true; }      // the timeline does not start until the pictures are decoded
+    if (!c.ready) { if (((c.def.preload || []).some(p => !C.imgs[p].settled) || (c.def.waiting && c.def.waiting())) && ++c.waited < 600) return; c.ready = true; }      // the timeline does not start until the pictures are decoded
     const sc = c.def.scenes[c.i]; c.gt++;
     (sc.sfx || []).forEach(e => { if (c.t === e.t) { if (c.def.audio) c.def.audio.cue(e.n); else if (e.n.indexOf('crowd:') === 0) B.Audio.crowd(e.n.slice(6)); else B.sound(e.n); } });
     if (++c.t >= sc.dur) { c.t = 0; c.i++; if (c.i >= c.def.scenes.length) { this.endCine(); if (c.onDone) c.onDone(false); } }

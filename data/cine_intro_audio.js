@@ -39,8 +39,24 @@
     b.parts.forEach(p => { try { p.stop(t + fade + 0.05); } catch (e) {} });
   }
   const CUES = {
+    // the industry: a restrained crowd and the machinery of the arena
+    crowdBed: () => bed('crowd', 0.8, [[50, 'sine', 0.025]], [['noiseBuf', 'bandpass', 520, 0.6, 0.05, 0.13, 0.02], ['noiseBuf', 'bandpass', 1500, 0.9, 0.016, 0.27, 0.008], ['rumbleBuf', 'lowpass', 200, 0.5, 0.25]]),
+    bell: () => { tone(880, 860, 0.8, 'sine', 0.22); tone(1320, 1300, 0.6, 'sine', 0.11); },
+    cheer: () => { noise(1.7, 0.2, 700, 0.7, 0, 'bandpass', 0.45, 1500); noise(1.4, 0.12, 400, 0.7, 0.1, 'bandpass', 0.4, 900); },
+    fx_swing: () => noise(0.12, 0.16, 1800, 1.4),
+    fx_windup: () => { tone(90, 160, 0.18, 'sawtooth', 0.08); noise(0.16, 0.12, 700, 0.8); },
+    fx_spit: () => { noise(0.2, 0.3, 1400, 2.2); tone(380, 140, 0.18, 'sawtooth', 0.09); },
+    fx_block: () => { noise(0.08, 0.34, 2600, 3); tone(520, 300, 0.07, 'triangle', 0.17); },
+    fx_hit: () => { noise(0.12, 0.45, 900, 0.8); tone(180, 60, 0.12, 'square', 0.17); },
+    fx_hitheavy: () => { noise(0.22, 0.6, 500, 0.8); tone(120, 38, 0.25, 'sawtooth', 0.24); },
+    fx_ko: () => { tone(220, 40, 0.8, 'sawtooth', 0.22); noise(0.5, 0.4, 400, 0.8); },
+    fx_landheavy: () => { noise(0.12, 0.3, 220, 0.8); tone(95, 48, 0.14, 'sine', 0.18); },
+    fx_land: () => noise(0.07, 0.2, 300, 0.8),
+    // the money running out: a tired room and the mail arriving
+    office: () => { drop('crowd', 0.4); bed('lab', 0.8, [[55, 'sine', 0.03], [110.4, 'sine', 0.012]], [['rumbleBuf', 'lowpass', 180, 0.5, 0.22]]); },
+    mail: () => { tone(1040, 1040, 0.05, 'square', 0.05); tone(1560, 1560, 0.07, 'square', 0.04, 0.07); },
     // isolation: rock rumble and a thin draught far above
-    mine: () => bed('mine', 1.2, [[44, 'sine', 0.035]], [['rumbleBuf', 'lowpass', 130, 0.6, 0.4, 0.06, 0.12], ['noiseBuf', 'bandpass', 420, 2.5, 0.018, 0.11, 0.012]]),
+    mine: () => (drop('lab', 0.4), bed('mine', 1.2, [[44, 'sine', 0.035]], [['rumbleBuf', 'lowpass', 130, 0.6, 0.4, 0.06, 0.12], ['noiseBuf', 'bandpass', 420, 2.5, 0.018, 0.11, 0.012]])),
     torch: () => { noise(0.04, 0.5, 3200, 4); tone(1900, 900, 0.035, 'square', 0.08); tone(220, 120, 0.05, 'square', 0.1, 0.01); },
     stones: () => { for (let i = 0; i < 4; i++) noise(0.05, 0.14 - i * 0.025, 1400 + i * 500, 5, i * 0.11 + (i % 2) * 0.04); noise(0.5, 0.03, 600, 1, 0.05); },
     pulse: () => { tone(66, 40, 0.2, 'sine', 0.3); tone(54, 34, 0.26, 'sine', 0.22, 0.19); noise(0.25, 0.04, 260, 2); },

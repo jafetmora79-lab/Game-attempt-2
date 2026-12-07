@@ -6,7 +6,7 @@
 (function () {
   const B = window.BTK, R = B.Render, C = B.Cine;
   const W = 480, H = 270, PX = 0, PY = 24, PW = 480, PH = 216, IW = 1536, IH = 1024, CAP = 251, INK = '#efe4cc';      // widescreen: a 24 px bar above, a 30 px caption bar below
-  const ART = { discovery: 'assets/cine/cinematic_discovery.webp', experiment: 'assets/cine/cinematic_experiment.webp', containment: 'assets/cine/cinematic_containment.webp', hatch: 'assets/cine/specimen_hatch.webp' };
+  const ART = { discovery: 'assets/cine/cinematic_discovery.webp', experiment: 'assets/cine/cinematic_experiment.webp', containment: 'assets/cine/cinematic_containment.webp', hatch: 'assets/cine/specimen_hatch.webp', mailMonitor: 'assets/cine/industrial_mail_monitor.png' };
   const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, ramp = (t, a, b) => clamp((t - a) / (b - a)), ease = u => u * u * (3 - 2 * u);
   const rnd = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 11, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const rect = (ctx, col, x, y, w, h) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
@@ -131,28 +131,44 @@
     ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip(); ctx.translate(PX - cropX * 2, PY - cropY * 2); ctx.scale(2, 2); L.power = 1; L.drawScene(ctx, game, null, def); L.power = was; ctx.restore();      // an exact 2x crop
   }
   const mail = id => B.MESSAGES.find(m => m.id === id);
-  /** one letter from the real inbox: sender's picture, name, address, subject and its short form */
-  function letter(ctx, id, x, y, w, a) {
-    const m = mail(id), S = B.SENDERS[m.from]; if (a <= 0) return;
-    const body = m.cine.reduce((all, s) => all.concat(B.UI.wrapLines(s, w - 20)), []), h = 38 + body.length * 10;
-    ctx.globalAlpha = a; const dy = Math.round((1 - ease(a)) * 10);
-    rect(ctx, '#000000', x - 1, y + dy - 1, w + 2, h + 2); rect(ctx, '#20140f', x, y + dy, w, h); rect(ctx, m.col, x, y + dy, 2, h);
-    B.MailUI.face(ctx, m.from, x + 7, y + dy + 5, 18);
-    R.text(ctx, S.short, x + 30, y + dy + 5, '#ffe9b8', { shadow: false }); R.text(ctx, S.role || S.email, x + w - 6, y + dy + 5, '#8a7a68', { align: 'right', shadow: false });
-    R.text(ctx, m.title, x + 30, y + dy + 15, m.col, { shadow: false });
-    body.forEach((s, i) => R.text(ctx, s, x + 10, y + dy + 30 + i * 10, INK, { shadow: false }));
-    ctx.globalAlpha = 1;
-  }
-  const COL = 86, CW = 308;
+  /** All mail UI is clipped to the flat inner glass, leaving the original metal frame untouched. */
   function money(ctx, t, dur, k, game) {
-    rect(ctx, '#16151c', PX, PY, PW, PH);
-    for (let y = PY + 8; y < PY + PH; y += 12) rect(ctx, '#29242a', 20, y, 440, 1);
-    letter(ctx, 'termination', COL, PY + 10, CW, ramp(t, 14, 34));
-    const row = (y, name, value, col, t0) => { const a = ramp(t, t0, t0 + 14); if (a <= 0) return; ctx.globalAlpha = a; const dx = Math.round((1 - ease(a)) * -14); rect(ctx, 'rgba(8,20,14,0.94)', COL + dx, y, CW, 13); R.text(ctx, name, COL + 8 + dx, y + 3, '#8ac8a0', { shadow: false }); R.text(ctx, value, COL + CW - 8 + dx, y + 3, col, { align: 'right', shadow: false }); ctx.globalAlpha = 1; };
-    row(PY + 84, 'LABORATORY FUNDS', '$0', '#ff6a5a', 60);      // the real starting balance
-    row(PY + 99, 'RESEARCH FUNDING', 'TERMINATED', '#ff6a5a', 84);
-    row(PY + 114, 'SPECIMEN 007', 'DISPOSAL PENDING', '#f5b53a', 108);
-    letter(ctx, 'maraTip', COL, PY + 132, CW, ramp(t, 640, 664));
+    rect(ctx, '#130b0d', PX, PY, PW, PH);
+    const im = C.img(ART.mailMonitor); if (!im) return;
+    const scale = Math.min(PW / im.width, PH / im.height), dw = Math.round(im.width * scale), dh = Math.round(im.height * scale), dx = Math.round(PX + (PW - dw) / 2), dy = Math.round(PY + (PH - dh) / 2);
+    ctx.imageSmoothingEnabled = false; ctx.drawImage(im, dx, dy, dw, dh);
+    // The physical glass begins near (220,155) and ends near (1425,760) in the 1647x955 source.
+    // These conservative insets keep every glyph clear of the rounded bezel at all canvas sizes.
+    const sx = Math.round(dx + im.width * scale * 0.135), sy = Math.round(dy + im.height * scale * 0.17), sw = Math.round(im.width * scale * 0.73), sh = Math.round(im.height * scale * 0.62);
+    ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw, sh); ctx.clip();
+    const ink = '#b7dfb8', muted = '#77a184', amber = '#f5b53a', alarm = '#ff7660';
+    const brightness = 0.05 + 0.03 * Math.sin(t * 0.045);
+    rect(ctx, 'rgba(9,39,24,' + brightness + ')', sx, sy, sw, sh);
+    for (let y = sy + 1; y < sy + sh; y += 3) rect(ctx, 'rgba(4,16,10,0.16)', sx, y, sw, 1);
+    for (let i = 0; i < 6; i++) { const x = sx + 3 + Math.floor(rnd(i, t >> 3) * (sw - 6)), y = sy + 3 + Math.floor(rnd(i + 20, t >> 3) * (sh - 6)); rect(ctx, 'rgba(145,230,170,0.12)', x, y, 1, 1); }
+    const on = t >= 16 && !(t < 12 && (t >> 1) % 2);
+    if (!on) { if (t >= 4) rect(ctx, '#6daa83', sx + 12, sy + sh / 2, sw - 24, 1); ctx.restore(); return; }
+    const text = (s, x, y, col, opts) => R.text(ctx, s, x, y, col || ink, Object.assign({ shadow: false }, opts));
+    text('LABORATORY MAIL SYSTEM', sx + 6, sy + 5, ink);
+    text('INBOX ' + (t >= 640 ? '02' : t >= 14 ? '01' : '00') + '   UNREAD ' + (t >= 640 && t < 664 ? '01' : '00'), sx + sw - 6, sy + 15, muted, { align: 'right' });
+    rect(ctx, '#355943', sx + 5, sy + 25, sw - 10, 1);
+    const mara = t >= 664, incoming = t >= 14 && t < 34 || t >= 640 && t < 664;
+    if (incoming) { rect(ctx, '#26442c', sx + 5, sy + 28, sw - 10, 13); text('> INCOMING MESSAGE  [' + (t >= 640 ? 'MARA' : 'DR. VOSS') + ']', sx + 9, sy + 31, amber); }
+    if (t >= 34 && !(t >= 640 && t < 664)) {
+      const m = mail(mara ? 'maraTip' : 'termination'), sender = B.SENDERS[m.from], body = m.cine.flatMap(s => B.UI.wrapLines(s, sw - 16));
+      B.MailUI.face(ctx, m.from, sx + 7, sy + 31, 18);
+      text(sender.short, sx + 31, sy + 31, '#e2f2d7');
+      text(sender.role || sender.email, sx + 31, sy + 41, muted);
+      text(m.title, sx + 7, sy + 54, m.col);
+      rect(ctx, '#355943', sx + 6, sy + 65, sw - 12, 1);
+      body.slice(0, 5).forEach((line, i) => text(line, sx + 7, sy + 69 + i * 9, ink));
+      if ((t >> 4) % 2 === 0) rect(ctx, ink, sx + 7 + Math.min(sw - 17, R.textW(body[Math.min(body.length - 1, 4)] || '')), sy + 69 + Math.min(body.length - 1, 4) * 9, 3, 7);
+    }
+    const status = (i, label, value, color, at) => { if (t < 34) return; const y = sy + sh - 29 + i * 9, changed = t >= at; rect(ctx, 'rgba(6,21,13,0.82)', sx + 5, y - 1, sw - 10, 9); text(label, sx + 8, y, muted); text(changed ? value : '--', sx + sw - 8, y, changed ? color : muted, { align: 'right' }); if (changed && t < at + 12 && (t >> 2) % 2 === 0) rect(ctx, color, sx + sw - 4, y + 2, 2, 2); };
+    status(0, 'LABORATORY FUNDS', '$0', alarm, 60);
+    status(1, 'RESEARCH FUNDING', 'TERMINATED', alarm, 84);
+    status(2, 'SPECIMEN 007', 'DISPOSAL PENDING', amber, 108);
+    ctx.restore();
   }
 
   // ---- 1. the discovery: darkness, the torch clicks on, the thing in the wall

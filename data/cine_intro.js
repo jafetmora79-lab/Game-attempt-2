@@ -1,4 +1,4 @@
-/* The new-campaign opening, under 40 seconds, in the player's own words: the arena industry, the money running out, a lead from Mara, the organism,
+/* The new-campaign opening, about a minute, in the player's own words: the arena industry, the money running out, a lead from Mara, the organism,
    the experiment, the failure, and the first way into The Pit. No person is ever drawn: the camera is the researcher. The arena shot is two
    champions drawn from their own sheets; the mail text is the game's own (data/messages.js); three illustrations (assets/cine).
    One timeline: every picture and sound comes from the scene index and tick of src/cine.js. The sound lives in data/cine_intro_audio.js.
@@ -105,7 +105,7 @@
     row(PY + 80, 'LABORATORY FUNDS', '$0', '#ff6a5a', 60);      // the real starting balance
     row(PY + 95, 'RESEARCH FUNDING', 'WITHDRAWN', '#ff6a5a', 84);
     row(PY + 110, 'SPECIMEN 007', 'DISPOSAL PENDING', '#f5b53a', 108);
-    letter(ctx, 'maraTip', PX + 14, PY + 134, PW - 28, ramp(t, 190, 214));
+    letter(ctx, 'maraTip', PX + 14, PY + 134, PW - 28, ramp(t, 310, 334));
   }
 
   // ---- 1. the discovery: darkness, the torch clicks on, the thing in the wall
@@ -113,13 +113,13 @@
   let DARK = null;
   function discovery(ctx, t, dur, k) {
     panel(ctx, k, 'discovery', t, dur, [980, 500], 0.035, null, (g, im) => {
-      pulse(g, mask('discovery', im, SACS1, yellow), 0.2 + 0.45 * beats(t, [80, 160]) + 0.95 * beats(t, [262]), '230,220,60');
+      pulse(g, mask('discovery', im, SACS1, yellow), 0.2 + 0.45 * beats(t, [80, 200]) + 0.95 * beats(t, [380]), '230,220,60');
       add(g, () => { for (let i = 0; i < 38; i++) {      // dust hanging in the beam
         const u = (rnd(i, 1) + t * (0.0005 + rnd(i, 2) * 0.0007)) % 1, spread = 30 + 190 * u;
         const x = LENS[0] + (860 - LENS[0]) * u + (rnd(i, 3) - 0.5) * spread + Math.sin(t * 0.02 + i) * 10, y = LENS[1] + (440 - LENS[1]) * u + (rnd(i, 4) - 0.5) * spread + t * 0.05;
         rect(g, rgba('255,214,140', 0.15 + 0.3 * Math.abs(Math.sin(t * 0.035 + i * 2))), Math.round(x / 4) * 4, Math.round(y / 4) * 4, rnd(i, 5) > 0.8 ? 8 : 4, 4);
       } });
-      [[150, 640], [236, 1010], [290, 840]].forEach(([t0, x0], j) => { const d = t - t0; if (d < 0 || d > 70) return; for (let i = 0; i < 5; i++) rect(g, rgba('200,150,100', 0.8 - d / 90), Math.round((x0 + rnd(i, j) * 60) / 4) * 4, Math.round((70 + i * 22 + d * d * 0.09) / 4) * 4, 8, 8); });
+      [[150, 640], [290, 1010], [430, 840]].forEach(([t0, x0], j) => { const d = t - t0; if (d < 0 || d > 70) return; for (let i = 0; i < 5; i++) rect(g, rgba('200,150,100', 0.8 - d / 90), Math.round((x0 + rnd(i, j) * 60) / 4) * 4, Math.round((70 + i * 22 + d * d * 0.09) / 4) * 4, 8, 8); });
     });
     // the torch: nothing, then a cone from the lens, then the whole picture
     const on = t < 46 ? 0 : t < 49 ? 0.7 : t < 53 ? 0.15 : 1, open = ease(ramp(t, 70, 190)), flick = 0.05 * rnd(t >> 3, 9);
@@ -141,9 +141,9 @@
     const bw = Math.floor(w / n); for (let i = 0; i < n; i++) { const v = 0.25 + 0.75 * Math.abs(Math.sin(t * (0.021 + 0.007 * (i % 3)) + i * 1.9 + seed)); const bh = Math.round(h * v / 4) * 4; rect(g, col, x + i * bw, y + h - bh, bw - 4, bh); }
   }
   function experiment(ctx, t, dur, k) {
-    const busy = ramp(t, 240, 300);
+    const busy = ramp(t, 400, 480);
     panel(ctx, k, 'experiment', t, dur, [1300, 520], 0.03, null, (g, im) => {
-      pulse(g, mask('experiment', im, SACS2, yellow), 0.15 + (0.35 + 0.4 * busy) * beats(t, [100, 170, 240, 292, 336]), '230,220,60');
+      pulse(g, mask('experiment', im, SACS2, yellow), 0.15 + (0.35 + 0.4 * busy) * beats(t, [100, 210, 320, 420, 490, 548]), '230,220,60');
       g.save(); g.beginPath(); SCREENS2.forEach(r => g.rect(r[0], r[1], r[2], r[3])); g.clip();      // nothing leaves the glass of a screen
       rect(g, '#1c2408', 1243, 276, 76, 60); bars(g, 1246, 280, 70, 54, 5, t * (1 + busy * 2), '#c8cc2c', 1);
       rect(g, '#1c2408', 1392, 262, 64, 66); bars(g, 1394, 266, 60, 58, 5, t * (1 + busy * 2), '#c8cc2c', 4);
@@ -169,15 +169,15 @@
     let total = 0; const segs = []; for (let i = 1; i < line.length; i++) { const l = Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]); segs.push(l); total += l; }
     let run = 0; for (let i = 1; i < line.length; i++) { const l = segs[i - 1]; for (let d = 0; d < l; d += 4) { const at = (run + d) / total; if (at > u) return; const p = d / l, head = clamp(1 - (u - at) * 5); rect(g, rgba('255,246,214', a * (0.35 + 0.65 * head)), Math.round((line[i - 1][0] + (line[i][0] - line[i - 1][0]) * p) / 4) * 4, Math.round((line[i - 1][1] + (line[i][1] - line[i - 1][1]) * p) / 4) * 4, 4 + (head > 0.5 ? 4 : 0), 4); } run += l; }
   }
-  const FAIL = 360, BLACK = 384;
+  const FAIL = 480, BLACK = 504;
   function containment(ctx, t, dur, k) {
     if (t >= BLACK) { rect(ctx, '#000000', 0, 0, W, H); return; }
-    const alarm = ramp(t, 120, 270), wave = 0.5 + 0.5 * Math.sin(t * (0.07 + alarm * 0.05));      // under one flash a second: a swell, never a strobe
-    const press = ramp(t, 240, 270) * (t < FAIL ? 1 : 0), shake = press > 0 && t < 340 ? [Math.round((rnd(t, 1) - 0.5) * 2.4 * press * (1 - ramp(t, 300, 340))), Math.round((rnd(t, 2) - 0.5) * 2.4 * press * (1 - ramp(t, 300, 340)))] : null;
+    const alarm = ramp(t, 180, 390), wave = 0.5 + 0.5 * Math.sin(t * (0.07 + alarm * 0.05));      // under one flash a second: a swell, never a strobe
+    const press = ramp(t, 360, 390) * (t < FAIL ? 1 : 0), shake = press > 0 && t < 460 ? [Math.round((rnd(t, 1) - 0.5) * 2.4 * press * (1 - ramp(t, 420, 460))), Math.round((rnd(t, 2) - 0.5) * 2.4 * press * (1 - ramp(t, 420, 460)))] : null;
     panel(ctx, k, 'containment', t, dur, [768, 480], 0.035, shake, (g, im) => {
-      pulse(g, mask('containment', im, SACS3, yellow), 0.2 + 0.75 * beats(t, [30, 82, 118, 160, 190, 218, 242, 264, 284, 302, 318, 332, 346]), '255,210,60');
+      pulse(g, mask('containment', im, SACS3, yellow), 0.2 + 0.75 * beats(t, [30, 82, 134, 186, 238, 280, 310, 338, 362, 384, 404, 422, 438, 452, 466]), '255,210,60');
       pulse(g, mask('containment', im, LAMPS, red), 0.15 + (0.5 + 0.9 * alarm) * wave, '255,50,30');
-      add(g, () => { glow(g, 346, 162, 230, '255,40,20', 0.22 * alarm * wave); glow(g, 1208, 162, 230, '255,40,20', 0.22 * alarm * wave); glow(g, 780, 520, 330, '255,190,70', 0.07 * beats(t, [82, 160, 218, 264, 302, 332])); });
+      add(g, () => { glow(g, 346, 162, 230, '255,40,20', 0.22 * alarm * wave); glow(g, 1208, 162, 230, '255,40,20', 0.22 * alarm * wave); glow(g, 780, 520, 330, '255,190,70', 0.07 * beats(t, [82, 186, 280, 384, 422, 452])); });
       // the readings come apart
       rect(g, '#2a0606', 636, 838, 146, 62);
       const trace = x => { const q = (x + t * 3) % 72, spike = q > 30 && q < 44 ? (q < 37 ? -22 : 20) : 0; return Math.round((868 + spike * (0.6 + alarm * 0.5) + (rnd((x + t * 3) >> 3, 7) - 0.5) * 30 * alarm) / 4) * 4; };
@@ -186,7 +186,7 @@
       rect(g, '#240606', 1456, 580, 66, 72); bars(g, 1458, 582, 64, 68, 4, t * (1 + alarm * 4), '#e8281c', 3);
       add(g, () => { glow(g, 861, 876, 52, '255,60,30', alarm * (wave > 0.5 ? 0.7 : 0.15)); [866, 894, 920].forEach((y, i) => glow(g, 987, y, 22, '255,70,40', ((t >> 4) + i) % 3 === 0 ? 0.8 * (0.3 + alarm) : 0)); });
       // glass under pressure: each crack answers with a glint, then they all hold bright until it fails
-      CRACKS.forEach((line, i) => { const t0 = [232, 250, 262, 276, 292, 306, 244, 284, 320][i]; const d = t - t0; if (d < 0) return; add(g, () => crackGlint(g, line, d / 14, t > 344 ? 0.9 : clamp(1 - (d - 14) / 40) * 0.85 + 0.2)); });
+      CRACKS.forEach((line, i) => { const t0 = [352, 370, 382, 396, 412, 426, 364, 404, 440][i]; const d = t - t0; if (d < 0) return; add(g, () => crackGlint(g, line, d / 14, t > 464 ? 0.9 : clamp(1 - (d - 14) / 40) * 0.85 + 0.2)); });
     });
     if (t >= FAIL) {      // it gives way: one short white breath, the power drops
       const d = t - FAIL; rect(ctx, rgba('255,232,205', d < 3 ? 0.55 - d * 0.14 : 0), PX, PY, PW, PH); rect(ctx, rgba('0,0,0', d < 3 ? 0 : 0.35 + 0.65 * ramp(d, 3, 24) + (d > 9 && d < 14 ? 0.4 : 0)), PX, PY, PW, PH); frame(ctx);
@@ -201,7 +201,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
     ctx.globalCompositeOperation = 'multiply'; rect(ctx, 'rgb(' + Math.round(130 + 40 * wave * (1 - calm) + 90 * calm) + ',' + Math.round(30 + 160 * calm) + ',' + Math.round(34 + 140 * calm) + ')', PX, PY, PW, PH); ctx.globalCompositeOperation = 'source-over';
     const g = ctx.createRadialGradient(cx, cy, 30, cx, cy, 200); g.addColorStop(0, 'rgba(2,0,2,0)'); g.addColorStop(1, rgba('2,0,2', 0.9 - 0.3 * calm)); ctx.fillStyle = g; ctx.fillRect(PX, PY, PW, PH);
-    add(ctx, () => glow(ctx, cx, cy - 2, 34, '255,200,80', 0.4 * beats(t, [40, 100, 160])));      // the new thing in it, pulsing like the sacs did
+    add(ctx, () => glow(ctx, cx, cy - 2, 34, '255,200,80', 0.4 * beats(t, [40, 100, 160, 260, 360])));      // the new thing in it, pulsing like the sacs did
     ctx.restore();
     letter(ctx, 'maraHello', PX + 14, PY + 138, PW - 28, ramp(t, 140, 164));
     frame(ctx);
@@ -225,25 +225,25 @@
   }
 
   const SCENES = [
-    { dur: 330, fadeIn: 20, fadeOut: 16, art: arena,
-      lines: [['We learned to rewrite life itself. Then we turned it into entertainment.', 14, 168], ['The arenas made fortunes. For those who could afford to compete.', 174, 330]],
-      sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 166, n: 'roar' }] },
-    { dur: 390, fadeIn: 14, fadeOut: 12, art: money,
-      lines: [['My funding was gone. My lab was falling apart.', 16, 186], ['One good fighter could change everything.', 262, 390]],
-      sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: 190, n: 'mail' }] },
-    { dur: 330, fadeIn: 0, fadeOut: 14, art: discovery,
-      lines: [['Mara\'s tip led me beneath an abandoned excavation site.', 70, 190], ['It was a risk I couldn\'t afford not to take.', 196, 330]],
-      sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 160, n: 'pulse' }, { t: 236, n: 'stones' }, { t: 262, n: 'surge' }, { t: 290, n: 'stones' }] },
-    { dur: 330, fadeIn: 10, fadeOut: 10, art: experiment,
-      lines: [['If I could breed it, I could compete.', 34, 180], ['If I could compete, I could survive.', 188, 330]],
-      sfx: [{ t: 1, n: 'relay' }, { t: 3, n: 'labBed' }, { t: 90, n: 'beep' }, { t: 100, n: 'pulse' }, { t: 150, n: 'beep' }, { t: 170, n: 'pulse' }, { t: 210, n: 'beep' }, { t: 240, n: 'pulse' }, { t: 252, n: 'beep' }, { t: 270, n: 'beep' }, { t: 292, n: 'pulse' }, { t: 304, n: 'beep' }, { t: 318, n: 'beep' }] },
-    { dur: 420, fadeIn: 20, fadeOut: 0, art: containment,
-      lines: [['But this organism was unlike anything the industry had ever seen.', 54, 372]],
-      sfx: [{ t: 1, n: 'strainBed' }, { t: 30, n: 'pulse' }, { t: 60, n: 'beep' }, { t: 82, n: 'pulse' }, { t: 104, n: 'beep' }, { t: 118, n: 'pulse' }, { t: 130, n: 'stress' }, { t: 140, n: 'beep' }, { t: 160, n: 'surge' }, { t: 170, n: 'beep' }, { t: 196, n: 'beep' }, { t: 205, n: 'stress' }, { t: 216, n: 'beep' }, { t: 232, n: 'crack' }, { t: 236, n: 'beep' }, { t: 244, n: 'alarm' }, { t: 262, n: 'crack' }, { t: 292, n: 'crack' }, { t: 300, n: 'alarm' }, { t: 320, n: 'crack' }, { t: 334, n: 'stress' }, { t: FAIL, n: 'failure' }] },
-    { dur: 360, fadeIn: 40, fadeOut: 20, art: aftermath,
-      lines: [['The tank didn\'t hold. What I saved from it went into 007.', 30, 360]],
-      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 140, n: 'mail' }, { t: 160, n: 'pulse' }, { t: 330, n: 'hush' }] },
-    { dur: 132, fadeIn: 0, fadeOut: 30, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 54, 132]], captionY: 158,
+    { dur: 570, fadeIn: 20, fadeOut: 16, art: arena,
+      lines: [['We learned to rewrite life itself. Then we turned it into entertainment.', 14, 288], ['The arenas made fortunes. For those who could afford to compete.', 294, 570]],
+      sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 270, n: 'roar' }, { t: 296, n: 'cheer' }, { t: 470, n: 'roar' }] },
+    { dur: 630, fadeIn: 14, fadeOut: 12, art: money,
+      lines: [['My funding was gone. My lab was falling apart.', 16, 306], ['One good fighter could change everything.', 382, 630]],
+      sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: 310, n: 'mail' }] },
+    { dur: 570, fadeIn: 0, fadeOut: 14, art: discovery,
+      lines: [['Mara\'s tip led me beneath an abandoned excavation site.', 70, 310], ['It was a risk I couldn\'t afford not to take.', 316, 570]],
+      sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 200, n: 'pulse' }, { t: 290, n: 'stones' }, { t: 380, n: 'surge' }, { t: 430, n: 'stones' }] },
+    { dur: 570, fadeIn: 10, fadeOut: 10, art: experiment,
+      lines: [['If I could breed it, I could compete.', 34, 300], ['If I could compete, I could survive.', 308, 570]],
+      sfx: [{ t: 1, n: 'relay' }, { t: 3, n: 'labBed' }, { t: 90, n: 'beep' }, { t: 100, n: 'pulse' }, { t: 170, n: 'beep' }, { t: 210, n: 'pulse' }, { t: 270, n: 'beep' }, { t: 320, n: 'pulse' }, { t: 370, n: 'beep' }, { t: 420, n: 'pulse' }, { t: 432, n: 'beep' }, { t: 450, n: 'beep' }, { t: 490, n: 'pulse' }, { t: 504, n: 'beep' }, { t: 524, n: 'beep' }, { t: 548, n: 'pulse' }] },
+    { dur: 540, fadeIn: 20, fadeOut: 0, art: containment,
+      lines: [['But this organism was unlike anything the industry had ever seen.', 54, 492]],
+      sfx: [{ t: 1, n: 'strainBed' }, { t: 30, n: 'pulse' }, { t: 60, n: 'beep' }, { t: 82, n: 'pulse' }, { t: 120, n: 'beep' }, { t: 134, n: 'pulse' }, { t: 180, n: 'beep' }, { t: 186, n: 'pulse' }, { t: 232, n: 'beep' }, { t: 250, n: 'stress' }, { t: 260, n: 'beep' }, { t: 280, n: 'surge' }, { t: 290, n: 'beep' }, { t: 316, n: 'beep' }, { t: 325, n: 'stress' }, { t: 336, n: 'beep' }, { t: 352, n: 'crack' }, { t: 356, n: 'beep' }, { t: 364, n: 'alarm' }, { t: 382, n: 'crack' }, { t: 412, n: 'crack' }, { t: 420, n: 'alarm' }, { t: 440, n: 'crack' }, { t: 454, n: 'stress' }, { t: FAIL, n: 'failure' }] },
+    { dur: 480, fadeIn: 40, fadeOut: 20, art: aftermath,
+      lines: [['The tank didn\'t hold. What I saved from it went into 007.', 30, 480]],
+      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 140, n: 'mail' }, { t: 160, n: 'pulse' }, { t: 260, n: 'pulse' }, { t: 360, n: 'pulse' }, { t: 450, n: 'hush' }] },
+    { dur: 252, fadeIn: 0, fadeOut: 30, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 54, 252]], captionY: 158,
       sfx: [{ t: 4, n: 'reveal' }] }
   ];
 

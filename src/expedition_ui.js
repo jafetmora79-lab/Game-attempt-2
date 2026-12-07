@@ -278,7 +278,7 @@
   function drawRobot(ctx, run, ox, oy, t) {
     const r = run.robot, x = Math.round(r.x - ox), y = Math.round(r.y - oy), blink = r.hurt > 0 && (r.hurt >> 2) % 2, horiz = Math.abs(Math.cos(r.face)) > 0.5; if (blink) return;
     const out = G.expOutNow, gone = out ? Math.max(0, out.t - 16) / (OUTRO - 16) : 0;
-    if (G.expInNow) return;      // during the arrival the intro draws the drone itself, so it never jumps
+    if (G.expInNow && G.expInNow.t < B.ExpIntro.LAND) return;      // the elevator owns the drone until the world reveal begins
     if (RB.ok) shadow(ctx, x, y + 2, 11 * (1 - gone), 6 * (1 - gone)); else rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
     if (!RB.ok && RB.sheets[RB.tier] && RB.sheets[RB.tier].ok) RB.ok = true;
     if (RB.ok && RB.m) {

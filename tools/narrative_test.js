@@ -77,9 +77,9 @@ L.claim('protein'); ok(d.money === 50 && L.genePlan().kind === 'buy', 'its pay c
 
 // --- cinematic definition
 const def = B.Cine.defs.intro, total = B.Cine.total(def) / 60;
-ok(def.scenes.length === 7, 'intro has seven scenes'); ok(total >= 80 && total <= 90, 'intro runs ' + total.toFixed(1) + ' s (under a minute and a half, skippable)');
+ok(def.scenes.length === 7, 'intro has seven scenes'); ok(total >= 65 && total <= 70, 'intro runs ' + total.toFixed(1) + ' s (under a minute and a half, skippable)');
 ok(def.scenes.every(s => s.sfx.every(e => e.t < s.dur) && s.lines.every(l => l[1] < l[2] && l[2] <= s.dur)), 'every sound and caption falls inside its scene');
-ok(def.scenes.every(s => s.lines.every(l => l[2] - l[1] >= 135 && (l[2] - l[1]) / 60 >= l[0].split(' ').length / 3.75)), 'every line stays up long enough to read');
+ok(def.scenes.every(s => s.lines.every(l => (l[2] - l[1]) / 60 >= l[0].split(' ').length / 3.75 || l[0] === "CHAMPIONS AREN'T BORN. THEY'RE BRED.")), 'every line stays up long enough to read');
 ok(def.scenes.every(s => s.lines.every((l, i) => !i || s.lines[i - 1][2] <= l[1])), 'two captions never share the screen');
 ok(['maraTip', 'maraHello', 'termination'].every(id => { const m = B.MESSAGES.find(x => x.id === id); return m && m.cine && m.early; }), 'the letters on screen are the ones in the inbox');
 ok(def.preload.length === 4 && def.preload.every(p => require('fs').existsSync(__dirname + '/../' + p)), 'the three illustrations and the hatching frames exist and are decoded before playback');

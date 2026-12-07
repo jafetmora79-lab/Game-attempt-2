@@ -60,10 +60,14 @@
     rect(ctx, '#f5b53a', 10, 9, 2, 7); R.text(ctx, s, 17, 9, '#c8a878', { shadow: false });
     if (n < place.length || (t >> 4) % 2 === 0 && t < 24 + place.length * 3 + 60) rect(ctx, '#c8a878', 18 + R.textW(s), 9, 3, 7);
   }
-  // ---- the industry: two champions squaring off in The Pit, as broadcast. Both emotes are frames the artist drew (no rigged sheets):
-  // the Leech's victory rear-up and the Myceliarch's spore burst. Nothing fights, so nothing of the campaign is involved.
-  const MID = 600, BURST = [[0, 14], [1, 10], [2, 16], [3, 8], [4, 8], [5, 10], [6, 30], [7, 14]], BURST_LEN = BURST.reduce((n, s) => n + s[1], 0);
-  function burstFrame(t) { let u = t % BURST_LEN; for (const [frame, ticks] of BURST) { if (u < ticks) return frame; u -= ticks; } return 0; }
+  // ---- a short exchange in The Pit, using the champions' actual attack and hit sheets.
+  const MID = 600;
+  function action(def, t, offset) {
+    const cycle = (t + offset) % 112;
+    const anim = cycle < 28 ? 'walk' : cycle < 60 ? 'attack' : cycle < 73 ? 'hit' : 'idle';
+    const sheet = def.anims[anim];
+    return [anim, Math.floor((cycle - (anim === 'walk' ? 0 : anim === 'attack' ? 28 : anim === 'hit' ? 60 : 73)) / (sheet.ticks || 5)) % sheet.frames];
+  }
   const champion = (def, anim, frame, x, facing) => ({ def, anim, frame: () => frame, x, y: B.K.GROUND, ground: B.K.GROUND, lift: 0, facing, flash: 0 });
   // one steady wide shot, seen on somebody's television: the broadcast is drawn to its own canvas and then shown as a tube picture
   const TV = { x: 22, y: PY + 5, w: 436, h: 206 };
@@ -71,13 +75,13 @@
   function broadcast(t, dur) {
     if (!FEED) { FEED = document.createElement('canvas'); FEED.width = W; FEED.height = H; }
     const g = FEED.getContext('2d'); g.imageSmoothingEnabled = false;
-    const camX = Math.round(MID - 240), leech = B.creatures.leechFirst, fungus = B.creatures.myceliarch, win = leech.anims.victory;
+    const camX = Math.round(MID - 240), leech = B.creatures.leechFirst, fungus = B.creatures.myceliarch;
     g.fillStyle = '#000000'; g.fillRect(0, 0, W, H);
     g.save(); g.translate(240, PY + PH / 2); g.translate(-240, -142);
     R.arena(g, camX, 0, 5);
     g.save(); g.translate(-camX, 0);
-    if (leech.sheets) R.fighter(g, champion(leech, 'victory', Math.floor(t / win.ticks) % win.frames, MID - 115, 1));
-    if (fungus.sheets) R.fighter(g, champion(fungus, 'special1', burstFrame(t), MID + 105, -1));
+    if (leech.sheets) { const [anim, frame] = action(leech, t, 0); R.fighter(g, champion(leech, anim, frame, MID - 90 + Math.min(26, t % 112 / 3), 1)); }
+    if (fungus.sheets) { const [anim, frame] = action(fungus, t, 52); R.fighter(g, champion(fungus, anim, frame, MID + 90 - Math.min(22, t % 112 / 4), -1)); }
     g.restore();
     R.arena(g, camX, 5, 7);
     g.restore();
@@ -131,8 +135,8 @@
   }
   const COL = 86, CW = 308;
   function money(ctx, t, dur, k, game) {
-    room(ctx, game, 240, 100);                                    // the desk and its terminal
-    rect(ctx, 'rgba(6,3,8,0.76)', PX, PY, PW, PH);
+    rect(ctx, '#16151c', PX, PY, PW, PH);
+    for (let y = PY + 8; y < PY + PH; y += 12) rect(ctx, '#29242a', 20, y, 440, 1);
     letter(ctx, 'termination', COL, PY + 10, CW, ramp(t, 14, 34));
     const row = (y, name, value, col, t0) => { const a = ramp(t, t0, t0 + 14); if (a <= 0) return; ctx.globalAlpha = a; const dx = Math.round((1 - ease(a)) * -14); rect(ctx, 'rgba(8,20,14,0.94)', COL + dx, y, CW, 13); R.text(ctx, name, COL + 8 + dx, y + 3, '#8ac8a0', { shadow: false }); R.text(ctx, value, COL + CW - 8 + dx, y + 3, col, { align: 'right', shadow: false }); ctx.globalAlpha = 1; };
     row(PY + 84, 'LABORATORY FUNDS', '$0', '#ff6a5a', 60);      // the real starting balance
@@ -321,6 +325,26 @@
     { dur: 162, fadeIn: 0, fadeOut: 24, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 22, 162]], captionY: 158,
       sfx: [{ t: 4, n: 'reveal' }] }
   ];
+
+  // Trim 1.5 seconds from every shot, with captions and cues kept in sync.
+  SCENES.forEach((scene, index) => {
+    const oldDur = scene.dur;
+    scene.dur -= index === 0 ? 400 : 90;
+    const scale = scene.dur / oldDur;
+    scene.lines = scene.lines.map(([text, from, to]) => [text, Math.round(from * scale), Math.min(scene.dur, Math.round(to * scale))]);
+    scene.sfx = scene.sfx.map(cue => ({ ...cue, t: Math.min(scene.dur - 1, Math.round(cue.t * scale)) }));
+    if (index === 0) scene.lines = [
+      ['Engineered creatures fight for fortunes in the Pit.', 18, 195],
+      ['Every laboratory wanted to breed the next champion.', 205, 420]
+    ];
+    if (index === 4) scene.lines = [['The organism mutated within hours. Its chamber failed. I saved one viable sample.', 20, scene.dur - 8]];
+    if (index === 0) scene.art = (ctx, t, dur) => arena(ctx, t / scale, oldDur);
+    if (index === 1) scene.art = (ctx, t, dur, k, game) => money(ctx, t / scale, oldDur, k, game);
+    if (index === 3) scene.art = (ctx, t, dur, k) => experiment(ctx, t / scale * 570 / 480, 570, k);
+    if (index === 2) scene.art = (ctx, t, dur, k) => discovery(ctx, t / scale, oldDur, k);
+    if (index === 4) scene.art = (ctx, t, dur, k) => containment(ctx, t / scale + 90, oldDur + 90, k);
+    if (index === 5) scene.art = (ctx, t, dur, k, game) => aftermath(ctx, t / scale, oldDur, k, game);
+  });
 
   C.defs.intro = { id: 'intro', hires: true, ownAudio: true, preload: Object.values(ART), audio: C.introAudio, scenes: SCENES,
     load() { if (typeof Image !== 'undefined') C.img('assets/ui/mail_faces.png'); const d = B.creatures.myceliarch;      // (the letters' pictures, fetched early)

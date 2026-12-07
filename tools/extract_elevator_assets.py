@@ -2,7 +2,6 @@
 from pathlib import Path
 from PIL import Image
 import numpy as np
-from scipy.ndimage import distance_transform_edt
 
 ROOT = Path(__file__).resolve().parents[1] / 'assets/expedition/cinematic'
 PARTS = ROOT / 'parts'
@@ -11,16 +10,21 @@ PARTS.mkdir(parents=True, exist_ok=True)
 
 def extract(sheet, name, box):
     image = Image.open(ROOT / 'source' / sheet).convert('RGBA').crop(box)
-    pixels = image.load()
-    for y in range(image.height):
-        for x in range(image.width):
-            r, g, b, a = pixels[x, y]
-            if r > 105 and b > 100 and g < 145 and min(r, b) > g * 1.4:
-                pixels[x, y] = (0, 0, 0, 0)
     data = np.array(image)
-    distance = distance_transform_edt(data[:, :, 3] > 0)
-    edge = (distance <= 3) & (data[:, :, 0] > 75) & (data[:, :, 2] > 75) & (data[:, :, 0] > data[:, :, 1] * 1.25) & (data[:, :, 2] > data[:, :, 1] * 1.25)
-    data[edge, 3] = 0
+    rgb = data[:, :, :3].astype(np.int16)
+    # The sheet background is saturated hot magenta. Keep purple and brown metal intact.
+    chroma = (rgb[:, :, 0] >= 205) & (rgb[:, :, 2] >= 205) & (rgb[:, :, 1] <= 55)
+    data[chroma, 3] = 0
+    if name in {'door_left_panel', 'door_right_panel'} or name.startswith('wall_'):
+        # The sliding leaves are solid metal. Chroma-like shading inside them is artwork.
+        from scipy.ndimage import binary_fill_holes
+        solid = binary_fill_holes(data[:, :, 3] > 0)
+        data[solid, 3] = 255
+    from scipy.ndimage import distance_transform_edt
+    dist = distance_transform_edt(data[:, :, 3] > 0)
+    fringe = (dist <= 2) & (rgb[:, :, 0] > 130) & (rgb[:, :, 2] > 130) & (rgb[:, :, 1] < 90) & (abs(rgb[:, :, 0] - rgb[:, :, 2]) < 70)
+    if name not in {'door_left_panel', 'door_right_panel'} and not name.startswith('wall_'):
+        data[fringe, 3] = 0
     Image.fromarray(data).save(PARTS / (name + '.png'))
 
 

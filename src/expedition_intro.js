@@ -43,16 +43,16 @@
 
   /** Vertically tiled metal panels move behind the fixed guide beams and suspension cables. */
   function shaft(ctx, o, t) {
-    const L = LOOK[o.level] || LOOK[1], s = travel(t), offset = (s * 0.55) % 170;
+    const L = LOOK[o.level] || LOOK[1], s = travel(t), offset = (s * 0.48) % 170, nearOffset = (s * 0.62) % 170;
     rect(ctx, '#05040a', 0, 0, W, H);
     ctx.save(); ctx.beginPath(); ctx.rect(112, 0, 256, H); ctx.clip();
     for (let row = -1; row < 3; row++) {
-      const y = Math.round(row * 170 - offset);
+      const y = Math.round(row * 170 - offset), nearY = Math.round(row * 170 - nearOffset);
       ['wall_plain', row % 2 ? 'wall_vent' : 'wall_light', 'wall_cracked', 'wall_plain'].forEach((name, col) =>
         part(ctx, name, 114 + col * 63, y, 64, 170));
-      part(ctx, 'vent', 179, y + 45, 32, 32);
-      part(ctx, 'pipe_wall', 119, y + 25, 43, 73);
-      part(ctx, 'amber_light', 290, y + 105, 45, 20);
+      part(ctx, 'vent', 179, nearY + 45, 32, 32);
+      part(ctx, 'pipe_wall', 119, nearY + 25, 43, 73);
+      part(ctx, 'amber_light', 290, nearY + 105, 45, 20);
       if (o.level === 1) {
         rect(ctx, 'rgba(160,225,255,0.22)', 115, y + 145, 250, 2);
         rect(ctx, 'rgba(200,245,255,0.25)', 121, y + 17, 28, 2);
@@ -77,8 +77,9 @@
       part(ctx, 'emergency_pipe', 320, 176, 47, 42);
       part(ctx, 'door_light_red', 339, 228, 26, 10);
     }
-    ctx.fillStyle = 'rgba(' + L.rgb + ',0.12)'; ctx.fillRect(113, 0, 255, H);
-    for (let i = 0; i < 19; i++) {
+    rect(ctx, 'rgba(2,3,10,0.54)', 160, 0, 157, H);
+    ctx.fillStyle = 'rgba(' + L.rgb + ',' + (o.level === 1 ? 0.18 : 0.09) + ')'; ctx.fillRect(113, 0, 255, H);
+    for (let i = 0; i < (o.level === 1 ? 34 : 19); i++) {
       const x = 125 + rnd(i, 1) * 230;
       const y = ((rnd(i, 2) * H + t * L.fall * (0.4 + rnd(i, 3))) % H + H) % H;
       rect(ctx, L.bit, x, y, 1, 1);
@@ -88,20 +89,23 @@
 
   /** The platform is split into rear railing, deck and foreground skirt so the robot stands on it. */
   function platform(ctx, o, t, cx, cy, robot) {
-    const jolt = t > 116 && t < 126 ? (t % 2 ? 1 : -1) : 0;
-    const top = Math.round(cy - 70 + jolt), left = Math.round(cx - 95);
-    [left + 26, left + 157].forEach((x, i) => {
-      part(ctx, i ? 'cable_right' : 'cable_left', x, -3, 12, top + 82);
-      part(ctx, 'cable_clamp', x - 3, top + 54, 18, 40);
-    });
+    const impact = t >= 118 ? Math.max(0, 1 - (t - 118) / 12) : 0;
+    const vibration = t < 118 ? (t % 6 === 0 ? 1 : 0) : 0;
+    const jolt = Math.round(impact * Math.sin((t - 118) * 1.5) * 2 + vibration);
+    const top = Math.round(cy - 62 + jolt), left = Math.round(cx - 76);
+    const width = 151, rear = 34, deck = 29, front = 38;
     const im = art.platform;
+    const leftCable = left + 24, rightCable = left + width - 34;
+    [leftCable, rightCable].forEach((x, i) =>
+      part(ctx, i ? 'cable_right' : 'cable_left', x, -3, 10, top + 57));
     if (im && im.complete && im.naturalWidth) {
-      ctx.drawImage(im, 0, 0, 378, 84, left, top, 189, 42);
-      ctx.drawImage(im, 0, 84, 378, 72, left, top + 42, 189, 36);
+      ctx.drawImage(im, 0, 0, 378, 84, left, top, width, rear);
+      ctx.drawImage(im, 0, 84, 378, 72, left, top + rear, width, deck);
     }
-    if (robot) drone(ctx, o, cx, cy);
+    [leftCable, rightCable].forEach(x => part(ctx, 'cable_clamp', x - 4, top + 39, 18, 29));
+    if (robot) drone(ctx, o, cx, cy - 12 + jolt);
     if (im && im.complete && im.naturalWidth)
-      ctx.drawImage(im, 0, 156, 378, 94, left, top + 78, 189, 47);
+      ctx.drawImage(im, 0, 156, 378, 94, left, top + rear + deck, width, front);
   }
 
   /** depth readout, the level's name and what is waiting. One band at the top, one at the bottom: neither touches the drone */
@@ -136,34 +140,49 @@
 
   /** o = { t, level, name, danger, boss: name or '', at: [x, y] of the drone, sheet: { im, w, h, ax, ay, lights } }. world() draws the level underneath once the walls part. */
   /** The outer frame stays fixed while the heavy leaves slide behind its aperture. */
+  let doorLayer = null;
   function door(ctx, t) {
     const x = 137, y = 8, w = 206, h = 250;
     const unlock = clamp((t - I.SHUT - 12) / 12);
-    const opening = clamp((t - I.SHUT - 25) / 27);
+    const opening = clamp((t - I.SHUT - 25) / 18);
     const ease = opening * opening * (3 - 2 * opening);
     const pull = Math.round(ease * 76);
-    rect(ctx, '#07060a', 0, 0, W, y);
-    rect(ctx, '#07060a', 0, y + h, W, H - y - h);
-    rect(ctx, '#07060a', 0, 0, x, H);
-    rect(ctx, '#07060a', x + w, 0, W - x - w, H);
-    ctx.save(); ctx.beginPath(); ctx.rect(x + 30, y + 64, 146, 178); ctx.clip();
-    part(ctx, 'door_left_panel', x + 30 - pull, y + 64, 74, 158);
-    part(ctx, 'door_right_panel', x + 103 + pull, y + 64, 73, 158);
-    ctx.restore();
-    part(ctx, 'door_left_frame', x, y + 56, 31, 191);
-    part(ctx, 'door_right_frame', x + w - 31, y + 56, 31, 191);
-    part(ctx, 'door_top', x, y, w, 70);
-    part(ctx, unlock < 1 ? 'door_light_red' : 'door_light_amber', x + 86, y + 27, 34, 13);
-    if (unlock < 1) {
-      part(ctx, 'door_lock', x + 93, y + 108 - Math.round(unlock * 20), 20, 25);
-      part(ctx, 'door_lock', x + 93, y + 174 + Math.round(unlock * 20), 20, 25);
+    if (!doorLayer) { doorLayer = document.createElement('canvas'); doorLayer.width = W; doorLayer.height = H; }
+    const g = doorLayer.getContext('2d'); g.imageSmoothingEnabled = false;
+    g.clearRect(0, 0, W, H);
+    rect(g, '#09080e', 0, 0, W, H);
+    for (let row = -1; row < 2; row++) {
+      const yy = row * 170;
+      part(g, 'wall_plain', 0, yy, 68, 170);
+      part(g, 'wall_vent', 68, yy, 69, 170);
+      part(g, 'wall_vent', 343, yy, 69, 170);
+      part(g, 'wall_plain', 412, yy, 68, 170);
     }
+    rect(g, 'rgba(3,3,8,0.42)', 0, 0, W, H);
+    g.clearRect(x + 30, y + 64, 146, 178);
+    g.save(); g.beginPath(); g.rect(x + 30, y + 64, 146, 178); g.clip();
+    part(g, 'door_left_panel', x + 30 - pull, y + 64, 73, 178);
+    part(g, 'door_right_panel', x + 103 + pull, y + 64, 73, 178);
+    g.restore();
+    part(g, 'door_left_frame', x, y + 56, 31, 191);
+    part(g, 'door_right_frame', x + w - 31, y + 56, 31, 191);
+    part(g, 'door_top', x, y, w, 70);
+    part(g, 'door_track', x + 31, y + 238, 145, 21);
+    if (unlock < 1) {
+      part(g, 'door_light_red', x + 86, y + 27, 34, 13);
+      part(g, 'door_lock', x + 93, y + 108 - Math.round(unlock * 20), 20, 25);
+      part(g, 'door_lock', x + 93, y + 174 + Math.round(unlock * 20), 20, 25);
+    }
+    const exit = clamp((t - 194) / (I.LEN - 194));
+    const slide = Math.round(exit * (W / 2 + 12));
+    ctx.drawImage(doorLayer, 0, 0, W / 2, H, -slide, 0, W / 2, H);
+    ctx.drawImage(doorLayer, W / 2, 0, W / 2, H, W / 2 + slide, 0, W / 2, H);
   }
 
   I.draw = function (ctx, o, world) {
     const t = o.t, at = o.at || [W / 2, H / 2], cx = at[0], cy = at[1];
-    if (t < I.SHUT) { shaft(ctx, o, t); captions(ctx, o, t); platform(ctx, o, t, cx, cy, true); return; }
+    if (t < I.SHUT) { shaft(ctx, o, t); platform(ctx, o, t, cx, cy, true); captions(ctx, o, t); return; }
     world();
-    if (t < I.LEN - 8) door(ctx, t);
+    if (t < I.LEN) door(ctx, t);
   };
 })();

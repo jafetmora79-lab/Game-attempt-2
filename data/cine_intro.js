@@ -1,5 +1,6 @@
-/* The new-campaign opening, 26 seconds: the player's own memory of finding the organism, studying it and losing control of it.
-   No person is ever drawn: the camera is the researcher. Three illustrations (assets/cine), the real laboratory for the aftermath, the title logo.
+/* The new-campaign opening, under 40 seconds, in the player's own words: the arena industry, the money running out, a lead from Mara, the organism,
+   the experiment, the failure, and the first way into The Pit. No person is ever drawn: the camera is the researcher. The exhibition fight is the
+   real combat engine (data/cine_intro_fight.js); the mail text is the game's own (data/messages.js); three illustrations (assets/cine).
    One timeline: every picture and sound comes from the scene index and tick of src/cine.js. The sound lives in data/cine_intro_audio.js.
    Overlay coordinates are pixels of the 1536 x 1024 illustrations, so they stay on their object at any window size. */
 (function () {
@@ -48,6 +49,63 @@
   function frame(ctx) {
     ctx.strokeStyle = '#4a241c'; ctx.lineWidth = 1; ctx.strokeRect(PX - 1.5, PY - 1.5, PW + 3, PH + 3);
     ctx.strokeStyle = '#1c0d0c'; ctx.strokeRect(PX - 3.5, PY - 3.5, PW + 7, PH + 7);
+  }
+
+  // ---- the industry: a match from The Pit, as broadcast
+  function arena(ctx, t, dur, k, game, c) {
+    if (!c.fight || c.fight.n > t) c.fight = C.introFight.create(n => C.introAudio.cue('fx_' + n));      // a fresh fight per play; draws only ever move it forward
+    const f = C.introFight.advance(c.fight, t), m = f.m, camX = Math.round(f.cam);
+    rect(ctx, '#000000', PX - 3, PY - 3, PW + 6, PH + 6);
+    const shake = m.shakeT > 0 && m.shakeAmp ? (m.frame % 3) - 1 : 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
+    ctx.translate(240 + shake, PY + 22 + shake); ctx.scale(0.75, 0.75); ctx.translate(-240, 0);      // three quarters size (a whole number of screen pixels at 1080p), so both fighters fit the panel
+    R.arena(ctx, camX, 0, 5);
+    ctx.save(); ctx.translate(-camX, 0); R.stains(ctx, m); m.fighters.slice().sort((a, b) => (a.state === 'ko' ? -1 : 0) - (b.state === 'ko' ? -1 : 0)).forEach(x => R.fighter(ctx, x)); R.fx(ctx, m); ctx.restore();
+    R.arena(ctx, camX, 5, 7);
+    ctx.restore();
+    // broadcast furniture
+    rect(ctx, 'rgba(8,3,5,0.78)', PX, PY, PW, 33);
+    R.text(ctx, 'THE PIT  -  CHAMPIONSHIP BROADCAST', 240, PY + 3, '#f5b53a', { align: 'center' });
+    if ((t >> 5) % 2 === 0) rect(ctx, '#ff3a2a', PX + 8, PY + 4, 4, 4);
+    R.text(ctx, 'LIVE', PX + 15, PY + 3, '#ff8a6a');
+    [['THE LEECH', m.fighters[0], PX + 8, 'left'], ['THE SPITTER', m.fighters[1], PX + PW - 128, 'right']].forEach(([name, x, bx, al]) => {
+      const share = clamp(x.hp / x.stats.hp), w = Math.round(120 * share);
+      R.text(ctx, name, al === 'left' ? bx : bx + 120, PY + 14, INK, { align: al }); rect(ctx, '#000000', bx - 1, PY + 24, 122, 6); rect(ctx, '#3a1414', bx, PY + 25, 120, 4); rect(ctx, share > 0.3 ? '#c8a028' : '#e0402c', al === 'left' ? bx : bx + 120 - w, PY + 25, w, 4);
+    });
+    const big = (s, col) => R.text(ctx, s, 240, PY + 62, col, { align: 'center', font: 'font_big', outline: true });
+    if (t >= C.introFight.BELL && t < C.introFight.BELL + 40) big('FIGHT', '#fff0b0');
+    if (f.koAt >= 0 && t > f.koAt + 24) { big('WINNER', '#f5b53a'); R.text(ctx, 'THE LEECH', 240, PY + 78, INK, { align: 'center', outline: true }); }
+    frame(ctx);
+  }
+
+  // ---- the laboratory and its mail, as the game draws them
+  function room(ctx, game, cropX, cropY) {
+    const L = B.Lab, was = L.power;
+    ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip(); ctx.translate(PX - cropX * 2, PY - cropY * 2); ctx.scale(2, 2); L.power = 1; L.drawScene(ctx, game, null); L.power = was; ctx.restore();      // an exact 2x crop
+  }
+  const mail = id => B.MESSAGES.find(m => m.id === id);
+  /** one letter from the real inbox: sender's picture, name, address, subject and its short form */
+  function letter(ctx, id, x, y, w, a) {
+    const m = mail(id), S = B.SENDERS[m.from]; if (a <= 0) return;
+    const body = m.cine.reduce((all, s) => all.concat(B.UI.wrapLines(s, w - 20)), []), h = 38 + body.length * 10;
+    ctx.globalAlpha = a; const dy = Math.round((1 - ease(a)) * 10);
+    rect(ctx, '#000000', x - 1, y + dy - 1, w + 2, h + 2); rect(ctx, '#20140f', x, y + dy, w, h); rect(ctx, m.col, x, y + dy, 2, h);
+    B.MailUI.face(ctx, m.from, x + 8, y + dy + 5);
+    R.text(ctx, S.short, x + 30, y + dy + 5, '#ffe9b8', { shadow: false }); R.text(ctx, S.email, x + w - 6, y + dy + 5, '#8a7a68', { align: 'right', shadow: false });
+    R.text(ctx, m.title, x + 30, y + dy + 15, m.col, { shadow: false });
+    body.forEach((s, i) => R.text(ctx, s, x + 10, y + dy + 30 + i * 10, INK, { shadow: false }));
+    ctx.globalAlpha = 1;
+  }
+  function money(ctx, t, dur, k, game) {
+    rect(ctx, '#000000', PX - 3, PY - 3, PW + 6, PH + 6);
+    room(ctx, game, 312, 100);                                    // the desk and its terminal
+    rect(ctx, 'rgba(6,3,8,0.74)', PX, PY, PW, PH);
+    letter(ctx, 'termination', PX + 14, PY + 10, PW - 28, ramp(t, 14, 34));
+    const row = (y, name, value, col, t0) => { const a = ramp(t, t0, t0 + 14); if (a <= 0) return; ctx.globalAlpha = a; rect(ctx, 'rgba(8,20,14,0.94)', PX + 14, y, PW - 28, 13); R.text(ctx, name, PX + 22, y + 3, '#8ac8a0', { shadow: false }); R.text(ctx, value, PX + PW - 22, y + 3, col, { align: 'right', shadow: false }); ctx.globalAlpha = 1; };
+    row(PY + 80, 'LABORATORY FUNDS', '$0', '#ff6a5a', 60);      // the real starting balance
+    row(PY + 95, 'RESEARCH FUNDING', 'WITHDRAWN', '#ff6a5a', 84);
+    row(PY + 110, 'SPECIMEN 007', 'DISPOSAL PENDING', '#f5b53a', 108);
+    letter(ctx, 'maraTip', PX + 14, PY + 134, PW - 28, ramp(t, 190, 214));
   }
 
   // ---- 1. the discovery: darkness, the torch clicks on, the thing in the wall
@@ -135,31 +193,30 @@
     }
   }
 
-  // ---- 4. the aftermath: the game's own laboratory, dark, on emergency light, with something small still in the tank
+  // ---- afterwards: the game's own laboratory, still standing. Red light dies away, 007 is in the tank, and a letter arrives
   function aftermath(ctx, t, dur, k, game) {
     rect(ctx, '#000000', PX - 3, PY - 3, PW + 6, PH + 6);
-    const L = B.Lab, was = L.power;
+    room(ctx, game, 156, 104);                                    // around the containment tank
+    const calm = ease(ramp(t, 20, 170)), wave = 0.5 + 0.5 * Math.sin(t * 0.055), cx = PX + (240 - 156) * 2, cy = PY + (150 - 104) * 2;
     ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
-    ctx.translate(PX - 156 * 2, PY - 78 * 2); ctx.scale(2, 2); L.power = 1; L.drawScene(ctx, game, null); L.power = was;      // an exact 2x crop around the containment tank
+    ctx.globalCompositeOperation = 'multiply'; rect(ctx, 'rgb(' + Math.round(130 + 40 * wave * (1 - calm) + 90 * calm) + ',' + Math.round(30 + 160 * calm) + ',' + Math.round(34 + 140 * calm) + ')', PX, PY, PW, PH); ctx.globalCompositeOperation = 'source-over';
+    const g = ctx.createRadialGradient(cx, cy, 30, cx, cy, 200); g.addColorStop(0, 'rgba(2,0,2,0)'); g.addColorStop(1, rgba('2,0,2', 0.9 - 0.3 * calm)); ctx.fillStyle = g; ctx.fillRect(PX, PY, PW, PH);
+    add(ctx, () => glow(ctx, cx, cy - 2, 34, '255,200,80', 0.4 * beats(t, [40, 100, 160])));      // the new thing in it, pulsing like the sacs did
     ctx.restore();
-    const wave = 0.5 + 0.5 * Math.sin(t * 0.055), dying = rnd(t >> 2, 3) > 0.9 ? 0.1 : 0, cx = PX + (240 - 156) * 2, cy = PY + (150 - 78) * 2;
-    ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
-    ctx.globalCompositeOperation = 'multiply'; rect(ctx, 'rgb(' + Math.round(96 + 70 * wave) + ',24,26)', PX, PY, PW, PH); ctx.globalCompositeOperation = 'source-over';
-    const g = ctx.createRadialGradient(cx, cy, 18, cx, cy, 190); g.addColorStop(0, rgba('2,0,2', 0.1 + dying)); g.addColorStop(1, rgba('2,0,2', 0.9)); ctx.fillStyle = g; ctx.fillRect(PX, PY, PW, PH);
-    add(ctx, () => { glow(ctx, PX + PW * (0.5 + 0.45 * Math.sin(t * 0.03)), PY, 150, '255,40,20', 0.18 * wave); if (beats(t, [70, 150]) > 0) glow(ctx, cx, cy - 2, 22, '255,140,60', 0.55 * beats(t, [70, 150])); });
-    ctx.restore(); frame(ctx);
+    letter(ctx, 'maraHello', PX + 14, PY + 138, PW - 28, ramp(t, 140, 164));
+    frame(ctx);
   }
 
   // ---- 5. the title
   function title(ctx, t) {
     rect(ctx, '#050304', 0, 0, W, H);
     const A = B.TitleArt; if (!A) return;
-    A.logo(ctx, 80, t, 80 + 320 * ease(ramp(t, 30, 150)));
-    const lit = ease(ramp(t, 8, 64)); rect(ctx, rgba('5,3,4', 1 - lit), 0, 0, W, 180);
+    A.logo(ctx, 80, t, 80 + 320 * ease(ramp(t, 20, 120)));
+    const lit = ease(ramp(t, 4, 44)); rect(ctx, rgba('5,3,4', 1 - lit), 0, 0, W, 180);
     add(ctx, () => glow(ctx, 240, 108, 170, '200,60,30', 0.1 * lit));
   }
 
-  // ---- captions: the researcher remembering, in one place under the picture
+  // ---- captions: the researcher remembering, in one place under the picture (each entry: text, from tick, to tick)
   function caption(ctx, s, t, t0, t1, y) {
     const a = Math.min(ramp(t, t0, t0 + 24), 1 - ramp(t, t1 - 20, t1)); if (a <= 0) return;
     const lines = B.UI.wrapLines(s, 330); ctx.globalAlpha = a;
@@ -168,25 +225,37 @@
   }
 
   const SCENES = [
-    { dur: 360, fadeIn: 0, fadeOut: 14, art: discovery, line: ['I found something buried deep beneath the surface.', 96, 360],
+    { dur: 420, fadeIn: 24, fadeOut: 16, art: arena,
+      lines: [['We learned to rewrite life itself. Then we turned it into entertainment.', 20, 230], ['The arenas made fortunes. For those who could afford to compete.', 236, 420]],
+      sfx: [{ t: 1, n: 'crowdBed' }, { t: 60, n: 'bell' }, { t: 296, n: 'cheer' }] },      // the blows themselves come from the fight
+    { dur: 390, fadeIn: 14, fadeOut: 12, art: money,
+      lines: [['My funding was gone. My lab was falling apart.', 16, 186], ['One good fighter could change everything.', 262, 390]],
+      sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: 190, n: 'mail' }] },
+    { dur: 330, fadeIn: 0, fadeOut: 14, art: discovery,
+      lines: [['Mara\'s tip led me beneath an abandoned excavation site.', 70, 190], ['It was a risk I couldn\'t afford not to take.', 196, 330]],
       sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 160, n: 'pulse' }, { t: 236, n: 'stones' }, { t: 262, n: 'surge' }, { t: 290, n: 'stones' }] },
-    { dur: 360, fadeIn: 10, fadeOut: 10, art: experiment, line: ['I brought it back to the lab. I needed to understand what it was.', 50, 360],
-      sfx: [{ t: 1, n: 'relay' }, { t: 3, n: 'labBed' }, { t: 90, n: 'beep' }, { t: 100, n: 'pulse' }, { t: 150, n: 'beep' }, { t: 170, n: 'pulse' }, { t: 210, n: 'beep' }, { t: 240, n: 'pulse' }, { t: 252, n: 'beep' }, { t: 270, n: 'beep' }, { t: 292, n: 'pulse' }, { t: 304, n: 'beep' }, { t: 318, n: 'beep' }, { t: 336, n: 'pulse' }, { t: 344, n: 'beep' }] },
-    { dur: 420, fadeIn: 20, fadeOut: 0, art: containment, line: ['It wasn\'t just growing. It was adapting.', 54, 372],
+    { dur: 330, fadeIn: 10, fadeOut: 10, art: experiment,
+      lines: [['If I could breed it, I could compete.', 34, 180], ['If I could compete, I could survive.', 188, 330]],
+      sfx: [{ t: 1, n: 'relay' }, { t: 3, n: 'labBed' }, { t: 90, n: 'beep' }, { t: 100, n: 'pulse' }, { t: 150, n: 'beep' }, { t: 170, n: 'pulse' }, { t: 210, n: 'beep' }, { t: 240, n: 'pulse' }, { t: 252, n: 'beep' }, { t: 270, n: 'beep' }, { t: 292, n: 'pulse' }, { t: 304, n: 'beep' }, { t: 318, n: 'beep' }] },
+    { dur: 420, fadeIn: 20, fadeOut: 0, art: containment,
+      lines: [['But this organism was unlike anything the industry had ever seen.', 54, 372]],
       sfx: [{ t: 1, n: 'strainBed' }, { t: 30, n: 'pulse' }, { t: 60, n: 'beep' }, { t: 82, n: 'pulse' }, { t: 104, n: 'beep' }, { t: 118, n: 'pulse' }, { t: 130, n: 'stress' }, { t: 140, n: 'beep' }, { t: 160, n: 'surge' }, { t: 170, n: 'beep' }, { t: 196, n: 'beep' }, { t: 205, n: 'stress' }, { t: 216, n: 'beep' }, { t: 232, n: 'crack' }, { t: 236, n: 'beep' }, { t: 244, n: 'alarm' }, { t: 262, n: 'crack' }, { t: 292, n: 'crack' }, { t: 300, n: 'alarm' }, { t: 320, n: 'crack' }, { t: 334, n: 'stress' }, { t: FAIL, n: 'failure' }] },
-    { dur: 240, fadeIn: 40, fadeOut: 30, art: aftermath, line: ['I thought I could control it.', 50, 196],
-      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'fizz' }, { t: 70, n: 'pulse' }, { t: 128, n: 'fizz' }, { t: 150, n: 'pulse' }, { t: 204, n: 'hush' }] },
-    { dur: 180, fadeIn: 0, fadeOut: 34, art: title, line: ['I was wrong.', 70, 180], captionY: 158,
-      sfx: [{ t: 10, n: 'reveal' }] }
+    { dur: 360, fadeIn: 40, fadeOut: 20, art: aftermath,
+      lines: [['The tank didn\'t hold. What I saved from it went into 007.', 30, 360]],
+      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 140, n: 'mail' }, { t: 160, n: 'pulse' }, { t: 330, n: 'hush' }] },
+    { dur: 132, fadeIn: 0, fadeOut: 30, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 54, 132]], captionY: 158,
+      sfx: [{ t: 4, n: 'reveal' }] }
   ];
 
   C.defs.intro = { id: 'intro', hires: true, ownAudio: true, preload: Object.values(ART), audio: C.introAudio, scenes: SCENES,
+    load() { const d = B.creatures.spitter; if (R.loadOpponent && d && !d._loaded && !this.fetching) { this.fetching = true; R.loadOpponent(d).catch(() => {}).then(() => { this.fetching = false; }); } },      // the Spitter's sheets are normally fetched only for her own match
+    waiting() { return !!this.fetching; },
     draw(ctx, c, game, k) {
       const s = SCENES[c.i], t = c.t;
       rect(ctx, '#050304', 0, 0, W, H);
-      s.art(ctx, t, s.dur, k, game);
+      s.art(ctx, t, s.dur, k, game, c);
       const dim = Math.max(s.fadeIn ? 1 - t / s.fadeIn : 0, s.fadeOut ? 1 - (s.dur - t) / s.fadeOut : 0);
       if (dim > 0) rect(ctx, rgba('0,0,0', dim), 0, 0, W, H);
-      caption(ctx, s.line[0], t, s.line[1], s.line[2], s.captionY || CAP);
+      s.lines.forEach(([text, t0, t1]) => caption(ctx, text, t, t0, t1, s.captionY || CAP));
     } };
 })();

@@ -60,16 +60,16 @@
     const send = say => term('hunt', say, btn('Send the drone into Cold Storage.', 'send1'));
     const out = (() => {
       switch (s) {
-        case 'opened': return at('chamber', 'Click the tank and meet your specimen.');
+        case 'opened': return at('chamber', 'Your one shot at The Pit. Click the tank.');
         case 'read': return o === 'chamber' ? btn('Its health and growth. Now close the panel.', 'close') : at('chamber', 'Click the tank again.');
-        case 'hunting': case 'moved': case 'collected': case 'pulsed': case 'extracted': return send('It is starving. Open the computer terminal.');
+        case 'hunting': case 'moved': case 'collected': case 'pulsed': case 'extracted': return send('It must grow to fight. Open the terminal.');
         case 'treated': return at('medical', 'The medical station heals it. Take a look.');
         case 'fed': if (!B.MAT_ORDER.some(m => (L.inv()[m] || 0) > 0)) return send('Nothing to feed it. Open the terminal.');
           return at('chamber', 'Feed it what the drone brought back.') || (ui.tab.chamber !== 'feed' ? btn('Open the FEED tab.', 'tab:feed') : btn('Choose a material and feed it.', 'feed'));
         case 'invested': if (!T.canInvest()) return null;      // nothing affordable yet: play on
-          return at('analyzer', 'Open the genetic analyzer.') || btn('Buy one upgrade. It is permanent.', 'buy');
+          return at('analyzer', 'Upgrades win fights. Open the analyzer.') || btn('Buy one upgrade. It is permanent.', 'buy');
         case 'evolved': if (!L.evoStatus().ok) return null;
-          return at('chamber', 'It is ready. Go to the tank.') || (ui.tab.chamber !== 'evolve' ? btn('Open the EVOLVE tab.', 'tab:evolve') : btn('EVOLVE it.', 'evolve'));
+          return at('chamber', 'Stage II gets it in the Pit. Go to the tank.') || (ui.tab.chamber !== 'evolve' ? btn('Open the EVOLVE tab.', 'tab:evolve') : btn('EVOLVE it.', 'evolve'));
         case 'invited': if (!d.msgs || !d.msgs.invitePit) return null;
           return term('msgs', 'You have mail. Open the terminal.', ui.mailOpen && ui.mailOpen !== 'invitePit' ? btn('Back to the inbox.', 'mailback') : btn('Read the letter from the Pit.', 'mail:invitePit'));
         case 'trained': return term('train', 'Let it practise first. Open the terminal.', btn('Practise on the training worm.', 'train'));

@@ -107,7 +107,13 @@
       switch (n) {
         // ---- combat (unchanged character)
         case 'hit': this.noise(0.12, 0.7, 900); this.tone(180, 60, 0.12, 'square', 0.25); break;
+        case 'hitlow': this.noise(0.1, 0.6, 520); this.tone(105, 48, 0.13, 'triangle', 0.22); break;
+        case 'hitheavy': this.noise(0.17, 0.7, 580); this.tone(115, 42, 0.19, 'sawtooth', 0.28); break;
         case 'hitheavy': this.noise(0.22, 0.9, 500); this.tone(120, 38, 0.25, 'sawtooth', 0.35); this.tone(260, 90, 0.1, 'square', 0.2); if (R() < 0.7) this.crowd('gasp'); break;
+        case 'brace': this.noise(0.1, 0.42, 430); this.tone(80, 45, 0.17, 'triangle', 0.22); break;
+        case 'bioCancel': this.tone(190, 420, 0.1, 'triangle', 0.13); this.noise(0.06, 0.13, 1600); break;
+        case 'precisionCancel': this.tone(320, 740, 0.09, 'triangle', 0.18); this.noise(0.04, 0.1, 2400); break;
+        case 'comboFinish': this.tone(200, 70, 0.2, 'sawtooth', 0.2); break;
         case 'block': this.noise(0.08, 0.5, 2600, 0, 3); this.tone(520, 300, 0.07, 'triangle', 0.25); break;
         case 'swing': this.noise(0.12, 0.25, 1800, 0, 1.4); break;
         case 'spit': this.noise(0.2, 0.45, 1400, 0, 2.2); this.tone(380, 140, 0.18, 'sawtooth', 0.14); this.tone(90, 60, 0.2, 'square', 0.1); break;

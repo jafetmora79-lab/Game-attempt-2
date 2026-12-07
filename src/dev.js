@@ -13,6 +13,15 @@
     fill($('selP'), ids, 'stage2'); fill($('selO'), ids, 'leechFirst'); fill($('vc'), ids, 'stage2');
     g.muteSfx = true; g.player = B.creatures.stage2; g.enemy = B.creatures.leechFirst; start(); fillAnims(); timing(); colText();
     ['selP', 'selO'].forEach(i => $(i).onchange = () => { g.player = B.creatures[$('selP').value]; g.enemy = B.creatures[$('selO').value]; start(); timing(); colText(); });
+    $('combatLoad').onclick = () => {
+      const stage = $('combatPreset').value, gene = $('combatGene').value;
+      $('selP').value = stage; $('selO').value = stage === 'stage2' ? 'leechFirst' : 'butcher';
+      B.K.POLISH.enabled = $('combatPolish').checked;
+      const lab = B.Lab.lab(), original = lab.adapt; lab.adapt = gene ? { [gene]: 2 } : {};
+      try { g.player = B.Lab.bred(B.creatures[stage]); } finally { lab.adapt = original; }
+      g.enemy = B.creatures[$('selO').value]; $('dummy').value = 'cpu'; $('p1ctl').value = 'human'; start(); timing(); colText();
+    };
+    $('combatPolish').onchange = () => { B.K.POLISH.enabled = $('combatPolish').checked; start(); };
     $('selArena') && ($('selArena').onchange = start); $('preVesper') && ($('preVesper').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'vesper'); g.introSeen = {}; const d = B.creatures[e.creature]; Promise.all([B.Arena.use('hollow'), B.Render.loadOpponent(d, e)]).then(() => g.beginIntro(e)); }); $('preSpitter') && ($('preSpitter').onclick = () => { const e = B.LAB.champ.find(x => x.id === 'spitter'); g.introSeen = {}; const d = B.creatures[e.creature]; Promise.all([B.Arena.use('corrosion'), B.Render.loadOpponent(d, e)]).then(() => g.beginIntro(e)); });
     B.PREVIEW = true;      // previews never write the campaign save
     const pre = id => { const e = B.LAB.champ.find(x => x.id === id), d = B.creatures[e.creature]; g.introSeen = {}; Promise.all([B.Render.loadOpponent(d, e), B.Render.loadIntroArt(e), e.arena && B.Arena ? B.Arena.use(e.arena) : null]).then(() => g.beginIntro(e)); };

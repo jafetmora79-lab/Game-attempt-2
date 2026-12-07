@@ -15,6 +15,7 @@ const box={x:0,y:0,w:20,h:20};
  const d=base();d.lab.adapt.carapace=2;const defender=B.Lab.bred(B.creatures.stage2),m=fight(B.creatures.leechFirst,defender),[a,b]=m.fighters;
  a.state='move';a.moveId='attack';b.state='move';b.moveId='high';b.seq=b.moveDef.active[0];const hp=b.hp;m.strike(a,b,a.moveDef,box,box);
  ok(b.state==='move'&&b.braceUsed&&b.hp<hp&&m.stats[1].braces===1,'armor braces once during committed high, taking damage');
+ ok(m.stats[0].hits.atk===1&&m.stats[0].dealt>0&&m.stats[1].taken===m.stats[0].dealt,'brace counts a landed hit and damage for progression telemetry');
  m.strike(a,b,a.moveDef,box,box);ok(b.state==='hit'&&m.stats[1].braces===1,'second hit interrupts; brace does not stack');
 }
 {

@@ -260,7 +260,7 @@
       for (const a of ['sp1', 'sp2', 'high', 'low', 'atk']) {
         const id = MOVE_OF[a], i = this.buffer.findIndex(b => b.a === a); if (i < 0 || (!K.POLISH.enabled && id === 'attack') || !(extend ? mv.bioCancel : mv.cancel || []).includes(id)) continue;
         const nm = this.def.moves[id]; if ((nm.bioCost || 0) + (extend ? cancelCost : 0) > this.bio || this.st < this.cost(nm.stamina)) continue;
-        this.buffer.splice(i, 1); if (extend) { this.bio -= cancelCost; this.bioCancelUsed = true; if (precision) this.m.stats[this.side].precisionCancels++; this.m.callout(precision ? 'PRECISION CANCEL' : 'BIO CANCEL', '#8effc2', 3); this.m.burst(this.x, this.y - 42, this.facing, 7, '#5cd8a0', 1); } return id;
+        this.buffer.splice(i, 1); if (extend) { this.bio -= cancelCost; this.bioCancelUsed = true; if (precision) this.m.stats[this.side].precisionCancels++; this.m.callout(precision ? 'PRECISION CANCEL' : 'BIO CANCEL', '#8effc2', 3); this.m.burst(this.x + this.facing * 12, this.y - 42, this.facing, precision ? 9 : 6, precision ? '#9bf7dc' : '#5cd8a0', 1); this.m.sfx(precision ? 'precisionCancel' : 'bioCancel'); } return id;
       }
       return null;
     }
@@ -325,7 +325,7 @@
       if (this.hitstop > 0) { this.hitstop--; return; }
       if (this.phase === 'fight') this.fightFrames++;
       F[0].update(this.phase === 'fight' ? inA : none, F[1]); F[1].update(this.phase === 'fight' ? inB : none, F[0]);
-      if (this.phase === 'fight') F.forEach(f => { const poison = f.toxin; if (!poison) return; if (--poison.tick > 0) return; const dmg = Math.min(poison.damage, Math.max(0, f.hp - 1)); f.hp -= dmg; this.stats[poison.side].toxinDamage += dmg; this.stats[poison.side].dealt += dmg; this.stats[f.side].taken += dmg; if (--poison.hits <= 0) f.toxin = null; else poison.tick = poison.interval; });
+      if (this.phase === 'fight') F.forEach(f => { const poison = f.toxin; if (!poison) return; if (--poison.tick > 0) return; const dmg = Math.min(poison.damage, Math.max(0, f.hp - 1)); f.hp -= dmg; this.stats[poison.side].toxinDamage += dmg; this.stats[poison.side].dealt += dmg; this.stats[f.side].taken += dmg; if (dmg) this.burst(f.x, f.y - 42, 0, 2, '#74c881', 1); if (--poison.hits <= 0) f.toxin = null; else poison.tick = poison.interval; });
       if (this.phase === 'fight') F.forEach(f => { const t = this.stats[f.side]; if (!t.exhaustT && f.st <= 0.5 && !this.cfg.infiniteSt[f.side]) t.exhaustT = Math.max(1, this.fightFrames); });
       this.separate();
       if (this.phase === 'fight') { this.stepProj(); this.resolve(F[0], F[1]); this.resolve(F[1], F[0]); if (this.phase === 'fight' && this.timeLeft <= 0) this.finish(); }
@@ -377,7 +377,7 @@
           def.setAnim(def.blockLow && !def.def.noCrouch ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.2;
           att.state = 'hit'; att.stun = K.POLISH.perfectBlockCounterStun; att.moveId = null; att.lift = 0; att.airQ = null; att.vx = -dir * 1.5; att.setAnim('hit'); att.buffer = [];
           S[def.side].blocks++; S[def.side].perfectBlocks++; this.hitstop = Math.max(2, Math.round(mv.hitstop * 0.5));
-          this.pop(def, 'PERFECT BLOCK', '#8effc2'); this.callout('COUNTER WINDOW', '#8effc2', 3); this.sfx('counter'); this.burst(cx, cy, -dir, 8, '#8effc2', 1); return;
+          this.pop(def, 'PERFECT BLOCK', '#8effc2'); this.callout('COUNTER WINDOW', '#8effc2', 3); this.sfx('counter'); this.burst(cx, cy, -dir, 8, '#8effc2', 1); this.burst(cx - dir * 8, cy, -dir, 3, '#f2fff4', 1); return;
         }
         const cost = dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
         def.guardWindow = 0;
@@ -398,8 +398,8 @@
       const brace = K.POLISH.enabled && def.def.combatGenes && def.def.combatGenes.brace, heavy = def.moveId === 'high' || def.moveId === 'special1', active = def.moveDef && def.moveDef.active;
       if (brace && heavy && def.state === 'move' && active && def.seq >= active[0] && def.seq <= active[1] && !def.braceUsed) {
         const damage = Math.min(def.hp, Math.max(1, dmgBase * (1 - brace.reduction))); def.hp -= damage; def.braceUsed = true; def.flash = 2;
-        S[att.side].dealt += damage; S[def.side].taken += damage; S[def.side].braces++;
-        this.hitstop = Math.max(2, Math.round(mv.hitstop * 0.5)); this.pop(def, 'BRACED', '#d8c090'); this.sfx('block'); this.burst(cx, cy, dir, 6, '#d8c090', 1);
+        S[att.side].hits[kind]++; S[att.side].dealt += damage; S[def.side].taken += damage; S[def.side].braces++;
+        this.hitstop = Math.max(2, Math.round(mv.hitstop * 0.5)); this.pop(def, 'BRACED', '#d8c090'); this.sfx('brace'); this.burst(cx, cy, dir, 6, '#d8c090', 1);
         if (def.hp <= 0) this.ko(def, att); return;
       }
       if (!proj && mv.stamina) att.st = Math.min(att.stats.stamina, att.st + att.cost(mv.stamina) * K.ST.refund);      // a landed blow keeps the pressure going
@@ -419,12 +419,13 @@
       def.bio = Math.min(def.stats.bio, def.bio + dmg * 0.5); if (!att.bioCancelUsed) att.bio = Math.min(att.stats.bio, att.bio + (mv.bio || 0));
       const toxin = K.POLISH.enabled && att.def.combatGenes && att.def.combatGenes.toxin;
       if (toxin && id === 'high' && !proj && !def.toxin && def.hp > 1) { def.toxin = { side: att.side, hits: toxin.hits, interval: toxin.interval, tick: toxin.interval, damage: toxin.damage }; S[att.side].toxinApplications++; this.pop(def, 'TOXIN', '#84d487'); this.burst(cx, cy, dir, 6, '#74c881', 1); }
-      if (K.POLISH.enabled && def.combo >= K.POLISH.extendedComboLimit) { def.invuln = 18; this.callout('COMBO FINISH', '#f5b53a', 3); }
+      if (K.POLISH.enabled && def.combo >= K.POLISH.extendedComboLimit) { def.invuln = 18; this.callout('COMBO FINISH', '#f5b53a', 3); this.burst(cx, cy, dir, 10, '#f5b53a', 1); this.sfx('comboFinish'); }
       const heal = (mv.heal || 0) + (mv.drain || 0);
       if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); this.num(att, h, '#7fbf8a'); }
       S[att.side].hits[kind]++; S[att.side].dealt += dmg; S[def.side].taken += dmg;
       this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
-      this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : 'hit'); this.burst(cx, cy, dir, kind === 'special' ? 16 : 9, '#9c1c1c', 2);
+      this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : K.POLISH.enabled && kind === 'high' ? 'hitheavy' : K.POLISH.enabled && kind === 'low' ? 'hitlow' : 'hit'); this.burst(cx, cy, dir, K.POLISH.enabled ? (kind === 'special' ? 14 : kind === 'high' ? 11 : 8) : (kind === 'special' ? 16 : 9), K.POLISH.enabled && kind === 'special' ? '#a2cc6e' : '#9c1c1c', 2);
+      if (K.POLISH.enabled && kind === 'low') this.burst(cx, def.ground - 3, dir, 5, '#8a7a6a', 1);
       if (def.hp <= 0) this.ko(def, att);
     }
     /** PROJECTILES: a separate engine-controlled effect, spawned by a move's `spawn` list on its release frame (never part of the body sprite).
@@ -453,7 +454,7 @@
     splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 4, y: K.GROUND + 3, w: 8, life: 600, acid: 1 }); if (this.stains.length > 70) this.stains.shift(); } }
     ko(def, att) {
       def.state = 'ko'; def.setAnim('hit'); def.animT = 6; def.vx = att.facing * 3.3; def.vy = -4.4; def.koFly = true; def.koBounce = 0; def.lift = 0; def.moveId = null; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
-      this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
+      this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4); if (K.POLISH.enabled) this.burst(def.x, def.y - 42, att.facing, 10, '#b53029', 2); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
     }
     /** best-of-N: after each knockout (or time-out) either the next round starts or the match is decided. cfg.rounds = 1 keeps the old single-round behaviour. */
     afterKo() {

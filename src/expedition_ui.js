@@ -587,7 +587,7 @@
     const m = RB.m, tier = RB.tier, sheet = m && RB.ok ? { im: RB.im, w: m.w, h: m.h, ax: m.ax, ay: m.ay, lights: (c, x, y) => { c.save(); c.scale(ZOOM, ZOOM); F.lights(c, m.tiers[tier - 1].views[4], x / ZOOM, y / ZOOM, this.t, { tier }); c.restore(); } } : null;
     const r = this.exp.robot, cam = this.expCam, at = [Math.round((r.x - cam.x) * ZOOM), Math.round((r.y - cam.y) * ZOOM)];      // where the drone stands on screen once the run starts
     B.ExpIntro.draw(ctx, Object.assign({ sheet, at, skipKey: '[' + key('evolve') + ']' }, o), () => { this.drawExpWorld(ctx); this.drawExpLamp(ctx); });
-    const hud = Math.max(0, Math.min(1, (o.t - B.ExpIntro.LEN + 24) / 24)); if (hud > 0) { ctx.save(); ctx.globalAlpha = hud; this.drawExpHud(ctx); this.drawExpMonitor(ctx); ctx.restore(); }
+    const hud = Math.max(0, Math.min(1, (o.t - 194) / (B.ExpIntro.LEN - 194))); if (hud > 0) { ctx.save(); ctx.globalAlpha = hud; this.drawExpHud(ctx); this.drawExpMonitor(ctx); ctx.restore(); }
   };
   /** the result screen: what was banked into the laboratory, or what was lost */
   G.drawExpSum = function (ctx) {

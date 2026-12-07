@@ -31,11 +31,15 @@
     PARTS.forEach(name => {
       if (art[name]) return;
       const im = new Image();
-      im.src = 'assets/expedition/cinematic/parts/' + name + '.png?v=' + (B.VERSION || 1);
       art[name] = im;
+      im.src = 'assets/expedition/cinematic/parts/' + name + '.png?v=' + (B.VERSION || 1);
+      im._decoded = false;
+      const loaded = im.decode ? im.decode() : new Promise((resolve, reject) => { im.onload = resolve; im.onerror = reject; });
+      loaded.then(() => { im._decoded = true; }).catch(() => { im._failed = true; });
     });
   };
-  I.ready = () => PARTS.every(name => !art[name] || (art[name].complete !== false && (art[name].naturalWidth || art[name].width)));
+  I.ready = () => PARTS.every(name => art[name] && art[name]._decoded);
+  I.failed = () => PARTS.some(name => art[name] && art[name]._failed);
   function part(ctx, name, x, y, w, h) {
     const im = art[name];
     if (im && im.complete && im.naturalWidth) ctx.drawImage(im, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -102,7 +106,6 @@
       ctx.drawImage(im, 0, 0, 378, 84, left, top, width, rear);
       ctx.drawImage(im, 0, 84, 378, 72, left, top + rear, width, deck);
     }
-    [leftCable, rightCable].forEach(x => part(ctx, 'cable_clamp', x - 4, top + 39, 18, 29));
     if (robot) drone(ctx, o, cx, cy - 12 + jolt);
     if (im && im.complete && im.naturalWidth)
       ctx.drawImage(im, 0, 156, 378, 94, left, top + rear + deck, width, front);

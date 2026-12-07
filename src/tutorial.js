@@ -1,13 +1,13 @@
 /* First-time tutorial, built into the real campaign (no separate mode). It is a flag machine: every step has a flag that is set by a REAL event
-   (inspected the chamber, sent the drone, drove it, harvested, stunned, extracted, fed the specimen, evolved, read the invitation, trained).
+   (inspected the chamber, sent the drone, drove it, harvested, stunned, extracted, fed the specimen, took a contract, evolved, read the invitation, trained).
    The current step is the first one whose flag is not set, and setting a flag also sets every earlier one, so doing things out of order never traps the player.
    Nothing is granted. While a step has something to point at, the screen dims around it and only it answers (plus closing a panel, the menu and SKIP);
    if the thing is not on screen, nothing is blocked. State: save.tut = { on, f:{}, brief, legacy? }. Old saves get { on:false, legacy:1 }. */
 (function () {
   const B = window.BTK, R = B.Render, K = B.K, U = B.UI, In = B.Input, L = B.Lab, T = B.Tutorial = {};
-  const ORDER = ['opened', 'read', 'hunting', 'moved', 'collected', 'pulsed', 'extracted', 'treated', 'fed', 'invested', 'evolved', 'invited', 'trained', 'briefed'];
+  const ORDER = ['opened', 'read', 'hunting', 'moved', 'collected', 'pulsed', 'extracted', 'treated', 'fed', 'contracted', 'invested', 'evolved', 'invited', 'trained', 'briefed'];
   T.ORDER = ORDER;
-  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.evolved && !f.invested) f.invested = 1; if (f.extracted) f.pulsed = 1; if (f.briefed) f.trained = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
+  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.evolved && !f.invested) f.invested = 1; if (f.invested && !f.contracted) f.contracted = 1; if (f.extracted) f.pulsed = 1; if (f.briefed) f.trained = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
   T.begin = d => { d.tut = { on: true, f: {} }; d.msgs = {}; d.anticipated = 0; };
   T.active = d => { const t = T.ensure(d); return t.on; };
   T.skip = d => { const t = T.ensure(d); t.on = false; t.skipped = 1; B.Save.save(); U.notify('Tutorial skipped. Objectives still guide you.', U.C.dim, null); };
@@ -16,8 +16,6 @@
   /** called by the Game when the campaign starts or the lab is entered after the intro cinematic: the lab begins mostly powered down and comes up over a few seconds */
   T.enterLab = g => { if (!T.active(L.d())) return; if (B.Cine && B.Cine.img) B.Cine.img('assets/expedition/robot.png'); L.power = 0.16; L.powerTarget = 1; L.ui.t0 = g.t; B.sound('power'); };
   T.prompt = (key) => '[' + In.label(key).replace(/Shift(Left|Right)/g, 'SHIFT').replace('SHIFT/SHIFT', 'SHIFT') + ']';
-  /** is any genetic upgrade within reach right now */
-  T.canInvest = () => B.LAB.adapt.some(a => { const q = L.adaptState(a); return q.s === 'buy' && L.afford(q.cost); });
   T.info = d => {
     if (!T.active(d)) return null; const s = T.cur(d); if (!s) return null;
     switch (s) {
@@ -28,7 +26,10 @@
       case 'moved': case 'collected': case 'pulsed': case 'extracted': return { where: 'lab', obj: 'Finish the drone practice run. Send the drone into Cold Storage again.', target: 'terminal', tab: 'hunt' };
       case 'treated': return { where: 'lab', obj: 'Visit the medical station. Basic recovery is free; complete recovery costs funds.', target: 'medical' };
       case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed' };
-      case 'invested': return !T.canInvest() ? { where: 'lab', obj: null } : { where: 'lab', obj: 'Strengthen the specimen. Open the genetic analyzer and buy an upgrade.', target: 'analyzer' };
+      case 'contracted': return { where: 'lab', obj: 'Contracts pay cash. Accept one at the computer terminal, CONTRACTS tab.', target: 'terminal', tab: 'contracts' };
+      case 'invested': { const p = L.genePlan(); if (!p) return { where: 'lab', obj: null };
+        if (p.kind !== 'buy' && L.claimable().length) return { where: 'lab', obj: 'A contract is done. Claim your pay at the terminal.', target: 'terminal', tab: 'contracts' };
+        return { where: 'lab', obj: L.geneText(p), target: p.kind === 'buy' ? 'analyzer' : 'terminal', tab: p.kind === 'sell' ? 'market' : p.kind === 'gather' ? 'hunt' : undefined }; }
       case 'evolved': return { where: 'lab', obj: null };      // the regular objective already says what the next evolution needs
       case 'invited': return { where: 'lab', obj: 'A message is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' };
       case 'trained': return { where: 'lab', obj: 'Practise on the training worm: computer terminal, TRAINING tab.', target: 'terminal', tab: 'train' };
@@ -44,19 +45,20 @@
       L.stepPower();
       const o = L.ui.open; if (o === 'chamber') { t.openT = (t.openT || 0) + 1; T.mark(d, 'opened'); } else if (t.openT) { if (t.f.opened) T.mark(d, 'read'); t.openT = 0; }
       if (T.cur(d) === 'treated' && (o === 'medical' || L.hp() >= 0.999)) T.mark(d, 'treated');      // an unhurt specimen has nothing to learn there yet
+      if (T.cur(d) === 'contracted' && (d.contract || (d.claim || []).length || (d.contractsDone || []).length || !L.contractList().length)) T.mark(d, 'contracted');      // only on its own turn: taking one early must not skip feeding
       if (L.stageInvest(1) > 0 || L.totalInvest() > 0) T.mark(d, 'invested');
       if (L.stage() >= 2) T.mark(d, 'evolved');
     }
   };
   T.input = function () {};      // the old hunt reported key presses here; the drone lessons read the run itself
   // ---------------------------------------------------------------- the guide: what to click next, said in one line
-  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, treated: 3, fed: 4, invested: 5, evolved: 6, invited: 7, trained: 8, briefed: 9 }, STEPS = 9;
+  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, treated: 3, fed: 4, contracted: 5, invested: 6, evolved: 7, invited: 8, trained: 9, briefed: 10 }, STEPS = 10;
   /** { say, st: station id } or { say, ids: [button ids] }, or null when the player is free to do as they like */
   T.guide = (d, ui) => {
     if (!T.active(d)) return null; const s = T.cur(d), o = ui.open; if (!s || o === 'menu') return null;
     const at = (station, say) => o === station ? null : o ? { say: 'Close this panel first.', ids: ['close'] } : { say, st: station };
     const btn = (say, ...ids) => ({ say, ids });
-    const term = (tab, say, then) => at('terminal', say) || (ui.tab.terminal !== tab ? btn('Open the ' + { hunt: 'EXPLORE', msgs: 'MAIL', train: 'TRAINING', champ: 'THE PIT' }[tab] + ' tab.', 'tab:' + tab) : then);
+    const term = (tab, say, then) => at('terminal', say) || (ui.tab.terminal !== tab ? btn('Open the ' + { market: 'MARKET', contracts: 'CONTRACTS', hunt: 'EXPLORE', msgs: 'MAIL', train: 'TRAINING', champ: 'THE PIT' }[tab] + ' tab.', 'tab:' + tab) : then);
     const send = say => term('hunt', say, btn('Send the drone into Cold Storage.', 'send1'));
     const out = (() => {
       switch (s) {
@@ -66,8 +68,12 @@
         case 'treated': return at('medical', 'The medical station heals it. Take a look.');
         case 'fed': if (!B.MAT_ORDER.some(m => (L.inv()[m] || 0) > 0)) return send('Nothing to feed it. Open the terminal.');
           return at('chamber', 'Feed it what the drone brought back.') || (ui.tab.chamber !== 'feed' ? btn('Open the FEED tab.', 'tab:feed') : btn('Choose a material and feed it.', 'feed'));
-        case 'invested': if (!T.canInvest()) return null;      // nothing affordable yet: play on
-          return at('analyzer', 'Upgrades win fights. Open the analyzer.') || btn('Buy one upgrade. It is permanent.', 'buy');
+        case 'contracted': return term('contracts', 'Contracts pay cash. Open the terminal.', btn('Accept one, then fill it on a drone run.', ...L.contractList().filter(c => L.contractState(c) === 'open').map(c => 'accept:' + c.id)));
+        case 'invested': { const p = L.genePlan(); if (!p) return null;
+          if (p.kind !== 'buy' && L.claimable().length) return term('contracts', 'Your contract is done. Open the terminal.', btn('CLAIM your pay.', ...L.claimable().map(id => 'claim:' + id)));
+          if (p.kind === 'gather') return null;      // out of reach: play on, the objective box says what is missing
+          if (p.kind === 'sell') return term('market', 'Upgrades cost money. Open the terminal.', btn('Sell spare ' + B.MATERIALS[p.sell].short.toLowerCase() + ' for money: $' + d.money + ' of $' + p.cost.money + '.', 'sell:' + p.sell));
+          return at('analyzer', 'Upgrades win fights. Open the analyzer.') || btn('Buy one upgrade. It is permanent.', 'buy'); }
         case 'evolved': if (!L.evoStatus().ok) return null;
           return at('chamber', 'Stage II gets it in the Pit. Go to the tank.') || (ui.tab.chamber !== 'evolve' ? btn('Open the EVOLVE tab.', 'tab:evolve') : btn('EVOLVE it.', 'evolve'));
         case 'invited': if (!d.msgs || !d.msgs.invitePit) return null;
@@ -107,7 +113,7 @@
   // ---------------------------------------------------------------- the quick intro: the whole game on one card, once
   T.briefing = (d, ui) => T.active(d) && !d.tut.brief && !ui.naming && !ui.open && T.cur(d) === 'opened';
   T.closeBriefing = (d, ui) => { d.tut.brief = 1; ui.briefing = false; B.Save.save(); B.sound('ok'); };
-  const PLAN = [['1  SALVAGE', 'Your drone brings', 'back food and scrap', 'from the levels below.'], ['2  BREED', 'Feed the specimen,', 'upgrade its genes', 'and evolve it.'], ['3  FIGHT', 'Win in The Pit.', 'The prize money', 'keeps you alive.']];
+  const PLAN = [['1  SALVAGE', 'Your drone brings', 'tissue. Sell it or', 'fill contracts.'], ['2  BREED', 'Feed the specimen,', 'upgrade its genes', 'and evolve it.'], ['3  FIGHT', 'Win in The Pit.', 'The prize money', 'keeps you alive.']];
   T.drawBriefing = function (ctx, g, ui) {
     ui.modalAt = ui.btns.length; rect(ctx, 'rgba(3,2,4,0.8)', 0, 0, K.W, K.H); R.panel(ctx, 30, 36, 420, 198);
     R.text(ctx, 'HOW YOU STAY ALIVE', 240, 46, '#f5b53a', { align: 'center', font: 'font_big', outline: true });

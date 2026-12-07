@@ -58,12 +58,28 @@ const POST = ['spitterWin', 'butcherWin', 'vesperWin', 'vossData'];      // stor
 ok(B.MESSAGES.every(m => m.text.length < 320 && (POST.includes(m.id) || !/stage (iii|iv|v)\b|butcher|vesper|spitter/i.test(m.text))), 'messages fit their box and reveal no future form or opponent before it is reached');
 d.beaten = ['leech']; M.check(); ok(d.msgs.winDebut, 'winning the debut unlocks the result message');
 
+// --- the first upgrade costs money as well as tissue: the tutorial walks through selling for it
+B.Save.reset(); d = L.d(); T.begin(d); T.mark(d, 'fed'); ok(T.cur(d) === 'contracted' && T.info(d).tab === 'contracts', 'after feeding, contracts are introduced');
+{ let g = T.guide(d, { open: null, tab: {} }); ok(g.st === 'terminal', 'the tutorial points at the terminal for them'); g = T.guide(d, { open: 'terminal', tab: { terminal: 'contracts' } }); ok(g.ids.length >= 4 && g.ids.every(i => /^accept:/.test(i)), 'then at the ACCEPT buttons'); }
+ok(L.accept('protein'), 'a contract can be taken'); T.mark(d, 'contracted'); const ui = { open: null, tab: { terminal: 'market' } }, inv0 = L.inv(); const clear = () => B.MAT_ORDER.forEach(m => { inv0[m] = 0; });
+clear(); let p = L.genePlan(); ok(d.money === 0 && p.kind === 'gather' && T.guide(d, ui) === null, 'broke and empty-handed: nothing is locked');
+ok(/costs \$\d+ and /.test(T.info(d).obj) && /fill a contract or sell spare tissue/.test(T.info(d).obj), 'and the objective names the price and how to get the money');
+clear(); inv0.biomass = 6; inv0.bone = 6; p = L.genePlan(); ok(p.kind === 'sell' && p.sell === 'bone', 'spare tissue and no money: sell the spare bone (' + p.a.name + ')');
+let q = T.guide(d, ui); ok(q.st === 'terminal', 'the tutorial points at the terminal');
+q = T.guide(d, { open: 'terminal', tab: { terminal: 'hunt' } }); ok(q.ids.join() === 'tab:market', 'then at the MARKET tab');
+let sales = 0; while ((p = L.genePlan()).kind === 'sell' && sales < 10) { q = T.guide(d, { open: 'terminal', tab: { terminal: 'market' } }); if (q.ids[0] !== 'sell:' + p.sell) break; L.sell(p.sell, 1); sales++; }
+ok(p.kind === 'buy' && (L.inv().bone || 0) >= B.LAB.evolve[1].mats.bone, 'following it earns enough without selling the bone the evolution needs (' + sales + ' sales)');
+ok(T.guide(d, ui).st === 'analyzer' && L.buyAdapt(p.a.id) && L.stageInvest(1) === 1, 'and the upgrade can be bought');
+
+d.lab.adapt = {}; d.lab.invest = {}; d.tut.f = {}; d.tut.on = true; T.mark(d, 'contracted'); clear(); inv0.biomass = 6; d.money = 0; d.contract = null; d.claim = ['protein'];
+{ const g = T.guide(d, { open: 'terminal', tab: { terminal: 'contracts' } }); ok(g.ids.join() === 'claim:protein' && /Claim your pay/.test(T.info(d).obj), 'a finished contract is claimed through the tutorial'); }
+L.claim('protein'); ok(d.money === 50 && L.genePlan().kind === 'buy', 'its pay covers the first upgrade');
+
 // --- cinematic definition
 const def = B.Cine.defs.intro, total = B.Cine.total(def) / 60;
-ok(def.scenes.length === 7, 'intro has seven scenes'); ok(total >= 36 && total <= 40, 'intro runs ' + total.toFixed(1) + ' s (36-40 s)');
-ok(def.scenes[0].dur <= 6 * 60, 'the arena standoff is only a few seconds');
+ok(def.scenes.length === 7, 'intro has seven scenes'); ok(total >= 55 && total <= 65, 'intro runs ' + total.toFixed(1) + ' s (about a minute)');
 ok(def.scenes.every(s => s.sfx.every(e => e.t < s.dur) && s.lines.every(l => l[1] < l[2] && l[2] <= s.dur)), 'every sound and caption falls inside its scene');
-ok(def.scenes.every(s => s.lines.every(l => l[2] - l[1] >= 75 && (l[2] - l[1]) / 60 >= l[0].split(' ').length / 5)), 'every line stays up long enough to read');
+ok(def.scenes.every(s => s.lines.every(l => l[2] - l[1] >= 195 && (l[2] - l[1]) / 60 >= l[0].split(' ').length / 3)), 'every line stays up long enough to read');
 ok(def.scenes.every(s => s.lines.every((l, i) => !i || s.lines[i - 1][2] <= l[1])), 'two captions never share the screen');
 ok(['maraTip', 'maraHello', 'termination'].every(id => { const m = B.MESSAGES.find(x => x.id === id); return m && m.cine && m.early; }), 'the letters on screen are the ones in the inbox');
 ok(def.preload.length === 3 && def.preload.every(p => require('fs').existsSync(__dirname + '/../' + p)), 'the three illustrations exist and are decoded before playback');

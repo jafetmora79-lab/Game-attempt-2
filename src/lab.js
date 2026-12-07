@@ -83,6 +83,29 @@
       if (this.totalInvest() >= C.adaptCap[st]) return { s: 'form', text: 'BODY AT ITS LIMIT. EVOLVE.' };
       return { s: 'buy', cost: a.cost[l] };
     },
+    /** the nearest genetic upgrade from where the player stands: 'buy' it now, 'sell' spare tissue for the missing money, or 'gather' more.
+        Spare = not needed by that upgrade and not needed as catalyst for the next evolution */
+    genePlan() {
+      const d = this.d(), inv = this.inv(), req = C.evolve[this.stage()], keep = (req && req.mats) || {}, price = m => B.MATERIALS[m].price; let best = null;
+      C.adapt.forEach(a => {
+        const s = this.adaptState(a); if (s.s !== 'buy') return;
+        const mats = s.cost.mats, lack = {}, spare = {}; let lackValue = 0, spareValue = 0;
+        Object.keys(mats).forEach(m => { const n = mats[m] - (inv[m] || 0); if (n > 0) { lack[m] = n; lackValue += n * price(m); } });
+        B.MAT_ORDER.forEach(m => { const n = (inv[m] || 0) - (mats[m] || 0) - (keep[m] || 0); if (n > 0) { spare[m] = n; spareValue += n * price(m); } });
+        const money = Math.max(0, s.cost.money - d.money), far = lackValue + Math.max(0, money - spareValue);
+        if (best && (far > best.far || (far === best.far && money >= best.money))) return;
+        best = { a, cost: s.cost, lack, money, far, kind: this.afford(s.cost) ? 'buy' : !lackValue && money <= spareValue ? 'sell' : 'gather', sell: Object.keys(spare).sort((x, y) => price(y) - price(x))[0] || null };
+      });
+      return best;
+    },
+    /** one sentence for the objective box: what the upgrade costs and how to get there */
+    geneText(p) {
+      const name = p.a.name.charAt(0) + p.a.name.slice(1).toLowerCase(), tissue = Object.keys(p.cost.mats).map(m => p.cost.mats[m] + ' ' + B.MATERIALS[m].short.toLowerCase()).join(' and ');
+      if (p.kind === 'buy') return 'Buy ' + name + ' at the genetic analyzer.';
+      const price = name + ' costs $' + p.cost.money + ' and ' + tissue + '. ';
+      if (p.kind === 'sell') return price + 'For the money, sell spare tissue or fill a contract at the terminal.';
+      return price + (p.money ? 'Money: fill a contract or sell spare tissue at the terminal.' : 'The drone brings the tissue.');
+    },
     buyAdapt(id) { const a = C.adapt.find(x => x.id === id); if (!a) return false; const s = this.adaptState(a); if (s.s !== 'buy' || !this.afford(s.cost)) return false; this.pay(s.cost); const lab = this.lab(), st = this.stage(); lab.adapt[id] = this.lvl(id) + 1; lab.invest = lab.invest || {}; lab.invest[st] = (lab.invest[st] || 0) + 1; this.save(); return true; },
     // ------------------------------------------------------------ laboratory levels
     upgradeLab() { const n = C.levels[this.level() + 1]; if (!n || !this.afford(n.cost)) return false; this.pay(n.cost); this.lab().level++; this.save(); return true; },

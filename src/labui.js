@@ -264,6 +264,7 @@
   // INTERFACE (built from src/ui.js): global HUD, objective tracker, station panels, terminal. Everything below draws with the shared kit.
   // =====================================================================================================================
   const UC = U.C, P = { x: 55, y: 24, w: 370, h: 240 }, IN = { x: P.x + 10, y: P.y + 46, w: P.w - 20 }, LIMIT = P.y + P.h - 24, Y0 = P.y + 32;
+  const WIDE = { x: 6, y: 23, w: 468, h: 245 }, BOX = { analyzer: WIDE };      // decluttered screens use nearly the whole picture; the rest keep P until they are redone
   const cap1 = w => w.charAt(0) + w.slice(1).toLowerCase();
   const cap = s => cap1(String(s));
   const sentence = s => { s = String(s).toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); };
@@ -312,8 +313,8 @@
     if (o.target) { const s = ST[o.target], bob = Math.round(Math.sin(ui.t * 0.12) * 2), ax = s.x + (s.w >> 1), ay = Math.max(24, s.y - 14) + bob; ctx.fillStyle = UC.ink; ctx.fillRect(ax - 5, ay - 1, 11, 3); ctx.fillRect(ax - 3, ay + 2, 7, 3); ctx.fillRect(ax - 1, ay + 5, 3, 3); ctx.fillStyle = UC.amb; ctx.fillRect(ax - 4, ay, 9, 1); ctx.fillRect(ax - 2, ay + 2, 5, 1); ctx.fillRect(ax, ay + 4, 1, 2); glow(ctx, ax, s.y + (s.h >> 1), 34, '245,181,58', 0.1 + 0.05 * Math.sin(ui.t * 0.12)); }
   }
   function frame(ctx, id) {
-    const d = L.d(), open = Math.min(1, ui.openT); const p = U.panelBox(ctx, P.x, P.y, P.w, P.h, TITLES[id] || id.toUpperCase(), closePanel, open); p.x = IN.x; p.w = IN.w; p.top = IN.y;
-    d.seen = d.seen || {}; const tt = id === 'chamber' && B.Tutorial ? B.Tutorial.tip(d, ui.openT2 = (ui.openT2 || 0) + 1) : null; if (!ui.guide && (tt || (id !== 'menu' && !d.seen[id]))) { U.inset(ctx, P.x + 8, P.y + P.h - 20, P.w - 16, 13, tt ? '#0f2a1c' : '#2a2010'); ctx.drawImage(U.icon('stage'), P.x + 12, P.y + P.h - 18); T(ctx, tt || STATION_TIP[id], P.x + 26, P.y + P.h - 16, tt ? '#9affc4' : UC.hi, { shadow: false }); }
+    const d = L.d(), open = Math.min(1, ui.openT), Q = BOX[id] || P; const p = U.panelBox(ctx, Q.x, Q.y, Q.w, Q.h, TITLES[id] || id.toUpperCase(), closePanel, open); p.x = Q.x + 10; p.w = Q.w - 20; p.top = Q.y + 46;
+    d.seen = d.seen || {}; const tt = id === 'chamber' && B.Tutorial ? B.Tutorial.tip(d, ui.openT2 = (ui.openT2 || 0) + 1) : null; if (!ui.guide && (tt || (id !== 'menu' && !d.seen[id]))) { U.inset(ctx, Q.x + 8, Q.y + Q.h - 20, Q.w - 16, 13, tt ? '#0f2a1c' : '#2a2010'); ctx.drawImage(U.icon('stage'), Q.x + 12, Q.y + Q.h - 18); T(ctx, tt || STATION_TIP[id], Q.x + 26, Q.y + Q.h - 16, tt ? '#9affc4' : UC.hi, { shadow: false }); }
     return p;
   }
   const tabs = (ctx, list, cur, set, y) => { y = y || P.y + 26; let x = IN.x; const w = Math.floor((IN.w - (list.length - 1) * 3) / list.length); list.forEach(([id, lab]) => { U.tab(ctx, x, y, w, 13, lab, cur === id, () => { set(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); x += w + 3; }); };
@@ -359,24 +360,30 @@
     p.done();
   }
   // ------------------------------------------------------------------------------------------------ GENETIC ANALYZER
+  // one line per attribute: what it is, what the next level gives, what it costs. Everything longer is on hover
+  const SHORT_LOCK = s => s.s === 'lab' ? 'Lab level ' + (L.level() + 1) : /LIMIT/.test(s.text) ? 'Evolve first' : s.text.replace('NEEDS STAGE', 'Stage');
   function pAnalyzer(ctx) {
-    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], cw = 172, ch = 46, top = Y0, nv = C.adapt.length;
+    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, top = WIDE.y + 27, rh = 27;
     C.adapt.forEach((a, i) => {
-      const cx = IN.x + (i % 2) * (cw + 6), cy = top + Math.floor(i / 2) * (ch + 3), s = L.adaptState(a), l = L.lvl(a.id), n = a.val.length;
-      const state = s.s === 'max' ? 'installed' : s.s === 'buy' ? 'available' : 'locked', tint = { installed: '#2a2412', available: '#142a1a', locked: '#181212' }[state];
-      U.inset(ctx, cx, cy, cw, ch, tint); ctx.fillStyle = { installed: UC.amb, available: '#4fc880', locked: '#4a3a34' }[state]; ctx.fillRect(cx + 1, cy + 1, 2, ch - 2);
-      U.socket(ctx, U.adaptIcon(a.id), cx + 6, cy + 4, 18, state === 'locked'); T(ctx, a.name, cx + 28, cy + 4, state === 'locked' ? UC.mute : UC.txt); U.pips(ctx, cx + cw - 24, cy + 5, l, n, UC.grn);
-      const fx = a.fx.toLowerCase(), ben = l === 0 ? 'Next: +' + Math.round(a.val[0] * 100) + '% ' + fx : l >= n ? '+' + Math.round(a.val[n - 1] * 100) + '% ' + fx : '+' + Math.round(a.val[l - 1] * 100) + '% now, +' + Math.round(a.val[l] * 100) + '% next'; T(ctx, ben, cx + 28, cy + 14, state === 'locked' ? UC.mute : UC.grn, { shadow: false });
-      U.tipAt(cx, cy, cw, 24, a.name + ': +' + Math.round(a.val[0] * 100) + '% / +' + Math.round(a.val[1] * 100) + '% / +' + Math.round(a.val[2] * 100) + '% ' + fx + '. Each level is permanent and counts as genetic development.');
-      if (s.s === 'form') { ctx.drawImage(U.icon('lock'), cx + 8, cy + 30); T(ctx, 'Needs ' + s.text.replace('NEEDS ', '').replace('STAGE', 'Stage'), cx + 22, cy + 32, UC.mute); }
-      else if (s.s === 'lab') { ctx.drawImage(U.icon('lock'), cx + 8, cy + 30); T(ctx, 'Needs lab level ' + (L.level() + 1), cx + 22, cy + 32, UC.mute); }
-      else if (s.s === 'max') { ctx.drawImage(U.icon('check'), cx + 8, cy + 30); T(ctx, 'Fully developed', cx + 22, cy + 32, UC.amb); }
-      else { const c = s.cost; let x = cx + 8; ctx.drawImage(U.icon('money'), x, cy + 30); T(ctx, '$' + c.money, x + 12, cy + 32, d_(c.money, L.d().money)); x += 14 + R.textW('$' + c.money) + 6; Object.keys(c.mats).forEach(k => { ctx.drawImage(U.icon(k), x, cy + 30); T(ctx, String(c.mats[k]), x + 12, cy + 32, d_(c.mats[k], L.inv()[k] || 0)); x += 14 + R.textW(String(c.mats[k])) + 5; }); const aff = L.afford(c); U.btn(ctx, cx + cw - 46, cy + 30, 42, 13, 'BUY', () => { if (L.buyAdapt(a.id)) { B.sound('ok'); U.notify(a.name.charAt(0) + a.name.slice(1).toLowerCase() + ' level ' + L.lvl(a.id) + ' installed', UC.grn, U.adaptIcon(a.id)); ui.flash = 14; } else B.sound('ui'); }, { on: aff, kind: 'primary', why: 'Not enough. Sell spares at the market for money.', id: 'buy' }); }
+      const y = top + i * rh, s = L.adaptState(a), l = L.lvl(a.id), n = a.val.length, open = s.s === 'buy', max = s.s === 'max', fx = a.fx.toLowerCase(), name = a.name.charAt(0) + a.name.slice(1).toLowerCase();
+      U.inset(ctx, x, y, w, rh - 2, max ? '#2a2412' : open ? '#142a1a' : '#181212'); ctx.fillStyle = max ? UC.amb : open ? '#4fc880' : '#4a3a34'; ctx.fillRect(x + 1, y + 1, 2, rh - 4);
+      U.socket(ctx, U.adaptIcon(a.id), x + 8, y + 3, 19, !open && !max); T(ctx, a.name, x + 34, y + 9, open || max ? UC.txt : UC.mute);
+      T(ctx, '+' + Math.round(a.val[Math.min(l, n - 1)] * 100) + '% ' + fx, x + 120, y + 9, max ? UC.amb : open ? UC.grn : UC.mute, { shadow: false });
+      U.pips(ctx, x + 258, y + 10, l, n, UC.grn);
+      U.tipAt(x, y, 284, rh - 2, name + ': +' + a.val.map(v => Math.round(v * 100) + '%').join(' / +') + ' ' + fx + '. Permanent, and counts as genetic development.');
+      const cx = x + 292;
+      if (max) { ctx.drawImage(U.icon('check'), cx, y + 7); T(ctx, 'Maxed', cx + 14, y + 9, UC.amb); }
+      else if (!open) { ctx.drawImage(U.icon('lock'), cx, y + 7); T(ctx, SHORT_LOCK(s), cx + 14, y + 9, UC.mute); }
+      else {
+        const c = s.cost; let tx = cx; ctx.drawImage(U.icon('money'), tx, y + 7); T(ctx, '$' + c.money, tx + 12, y + 9, d_(c.money, L.d().money)); tx += 14 + R.textW('$' + c.money) + 6;
+        Object.keys(c.mats).forEach(k => { ctx.drawImage(U.icon(k), tx, y + 7); T(ctx, String(c.mats[k]), tx + 12, y + 9, d_(c.mats[k], L.inv()[k] || 0)); U.tipAt(tx, y + 5, 22, 14, c.mats[k] + ' ' + NAMES[k].toLowerCase() + ' (you have ' + (L.inv()[k] || 0) + ')'); tx += 14 + R.textW(String(c.mats[k])) + 6; });
+        U.btn(ctx, x + w - 50, y + 5, 44, 15, 'BUY', () => { if (L.buyAdapt(a.id)) { B.sound('ok'); U.notify(name + ' level ' + L.lvl(a.id) + ' installed', UC.grn, U.adaptIcon(a.id)); ui.flash = 14; } else B.sound('ui'); }, { on: L.afford(c), kind: 'primary', why: 'Not enough. Sell spares or fill a contract for money.', id: 'buy' });
+      }
     });
-    // genetic development of the current stage + what the laboratory notices (never a lineage, a form or a score)
-    const y = top + 3 * (ch + 3) + 1; if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest); T(ctx, 'GENETIC DEVELOPMENT', IN.x, y, UC.dim); U.bar(ctx, IN.x + 118, y + 1, 140, 5, have / req.invest, have >= req.invest ? U.GREEN : U.AMBER, { key: 'gdev' }); T(ctx, have + ' / ' + req.invest + (have >= req.invest ? '  READY' : ''), IN.x + 264, y, have >= req.invest ? UC.grn : UC.txt, { shadow: false }); }
-    else T(ctx, 'FINAL FORM: NO FURTHER DEVELOPMENT REQUIRED', IN.x, y, UC.dim);
-    const ob = B.Lineage && B.Lineage.observations ? B.Lineage.observations() : []; (ob.length ? ob : ['No significant genetic change recorded yet.']).slice(0, 2).forEach((t, k) => T(ctx, t, IN.x, y + 10 + k * 9, ob.length ? UC.hi : UC.mute, { shadow: false }));
+    // how far this stage is towards evolving, and the one thing the laboratory has noticed (never a lineage, a form or a score)
+    const y = top + C.adapt.length * rh + 5; if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest; T(ctx, 'EVOLUTION READINESS', x, y, UC.dim); U.bar(ctx, x + 134, y + 1, 220, 6, have / req.invest, ready ? U.GREEN : U.AMBER, { key: 'gdev' }); T(ctx, have + ' / ' + req.invest + (ready ? '  READY' : ''), x + 364, y, ready ? UC.grn : UC.txt, { shadow: false }); U.tipAt(x, y - 3, w, 13, 'Genetic development: upgrades bought at this stage. ' + req.invest + ' needed before it can evolve.'); }
+    else T(ctx, 'FINAL FORM', x, y, UC.dim);
+    const ob = B.Lineage && B.Lineage.observations ? B.Lineage.observations() : []; if (ob.length) T(ctx, ob[0], x, y + 13, UC.hi, { shadow: false });
     p.done();
   }
   const d_ = (need, have) => have >= need ? UC.txt : UC.red;

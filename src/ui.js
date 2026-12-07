@@ -60,7 +60,8 @@
   U.text = T;
   /** greedy word wrap; returns the y after the last line */
   U.wrap = function (ctx, str, x, y, w, c, lh) { let line = ''; lh = lh || 10; String(str).split(' ').forEach(wd => { const t = line ? line + ' ' + wd : wd; if (R.textW(t) > w && line) { T(ctx, line, x, y, c); y += lh; line = wd; } else line = t; }); if (line) { T(ctx, line, x, y, c); y += lh; } return y; };
-  U.wrapLines = function (str, w) { const out = []; let line = ''; String(str).split(' ').forEach(wd => { const t = line ? line + ' ' + wd : wd; if (R.textW(t) > w && line) { out.push(line); line = wd; } else line = t; }); if (line) out.push(line); return out; };
+  U.wrapLines = function (str, w) { const out = []; let line = ''; String(str).split(' ').forEach(word => { let wd = word; while (R.textW(wd) > w && wd.length > 1) { let n = 1; while (n < wd.length && R.textW(wd.slice(0, n + 1)) <= w) n++; if (line) { out.push(line); line = ''; } out.push(wd.slice(0, n)); wd = wd.slice(n); } const t = line ? line + ' ' + wd : wd; if (R.textW(t) > w && line) { out.push(line); line = wd; } else line = t; }); if (line) out.push(line); return out; };
+  U.fitText = (s, w) => { s = String(s); if (R.textW(s) <= w) return s; while (s.length && R.textW(s + '...') > w) s = s.slice(0, -1); return s + '...'; };
   // ---------------------------------------------------------------- panels
   /** industrial plate. open (0..1) shutters the plate open from its centre line */
   U.plate = function (ctx, x, y, w, h, o) { o = o || {}; R.panel(ctx, x, y, w, h, o.kind === 'btn' ? 'btn' : o.kind === 'sel' ? 'sel' : undefined); };
@@ -116,7 +117,8 @@
   U.drawTips = function (ctx) {
     for (let i = tips.length - 1; i >= 0; i--) {
       const t = tips[i]; if (!U.hover(t.x, t.y, t.w, t.h)) continue; const maxw = 168, lines = U.wrapLines(t.text, maxw - 10), w = Math.min(maxw, Math.max(...lines.map(l => R.textW(l))) + 10), h = lines.length * 10 + 6;
-      let x = Math.min(K.W - w - 2, Math.max(2, t.x + (t.w >> 1) - (w >> 1))), y = t.y + t.h + 3; if (y + h > K.H - 2) y = t.y - h - 3;
+      if (S.open && t.y < 21) { const help = U.wrapLines(t.text, 433); ctx.fillStyle = C.ink; ctx.fillRect(2, 1, 448, 19); ctx.fillStyle = '#2a1816'; ctx.fillRect(3, 2, 446, 17); help.slice(0, 2).forEach((line, j) => T(ctx, line, 8, 3 + j * 8, C.txt, { shadow: false })); return; }
+      let x = Math.min(K.W - w - 2, Math.max(2, t.x + (t.w >> 1) - (w >> 1))), y = t.y + t.h + 3; if (y + h > K.H - 2) y = t.y - h - 3; y = Math.max(2, Math.min(K.H - h - 2, y));
       ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1816'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#6a4a30'; ctx.fillRect(x, y, w, 1);
       lines.forEach((l, j) => T(ctx, l, x + 5, y + 4 + j * 10, j === 0 && lines.length > 1 && /:/.test(l) ? C.hi : C.txt, { shadow: false })); return;
     }

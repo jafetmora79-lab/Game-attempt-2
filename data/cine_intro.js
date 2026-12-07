@@ -307,14 +307,13 @@
     add(ctx, () => glow(ctx, cx + m.x * 2, cy - 2 - LIFT * 2 + m.y * 2, 34, '255,200,80', 0.4 * beats(t, [40, 100, 160, 260, 360, 560, 720, 880, 1030])));      // the new thing in it, pulsing like the sacs did
     ctx.restore();
     creep(ctx, t, cx + m.x * 2, cy - LIFT * 2 + m.y * 2);
-    letter(ctx, 'maraHello', COL, PY + 145, CW, ramp(t, 450, 474));      // low enough to leave the creature in view
   }
 
   // ---- 5. the title
   function title(ctx, t) {
     rect(ctx, '#050304', 0, 0, W, H);
     const A = B.TitleArt; if (!A) return;
-    A.logo(ctx, 80, t, 80 + 320 * ease(ramp(t, 20, 120)));
+    A.logo(ctx, 80, t, 80 + 320 * ease(ramp(t, 12, 92)));
     const lit = ease(ramp(t, 4, 44)); rect(ctx, rgba('5,3,4', 1 - lit), 0, 0, W, 180);
     add(ctx, () => glow(ctx, 240, 108, 170, '200,60,30', 0.1 * lit));
   }
@@ -344,10 +343,10 @@
     { dur: 450, fadeIn: 20, fadeOut: 0, art: (ctx, t, dur, k) => containment(ctx, t + 90, dur + 90, k), place: 'CONTAINMENT  /  HOUR SIX',
       lines: [['The organism mutated at an impossible rate. Within hours, it had outgrown its containment chamber. I barely managed to extract a viable genetic sample.', 2, 450]],
       sfx: [{ t: 1, n: 'strainBed' }, { t: 30, n: 'beep' }, { t: 44, n: 'pulse' }, { t: 90, n: 'beep' }, { t: 96, n: 'pulse' }, { t: 142, n: 'beep' }, { t: 160, n: 'stress' }, { t: 170, n: 'beep' }, { t: 190, n: 'surge' }, { t: 200, n: 'beep' }, { t: 226, n: 'beep' }, { t: 235, n: 'stress' }, { t: 246, n: 'beep' }, { t: 262, n: 'crack' }, { t: 266, n: 'beep' }, { t: 274, n: 'alarm' }, { t: 292, n: 'crack' }, { t: 322, n: 'crack' }, { t: 330, n: 'alarm' }, { t: 350, n: 'crack' }, { t: 364, n: 'stress' }, { t: FAIL - 90, n: 'failure' }] },
-    { dur: 1100, fadeIn: 40, fadeOut: 20, art: aftermath, place: 'MY LABORATORY  /  MORNING',
-      lines: [['I introduced the recovered genetic material into Specimen 007. After years of failed experiments, it finally began to evolve.', 30, 430], ['I didn\'t need to create the perfect organism anymore. I needed to create a winner.', 770, 1090]],
-      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 160, n: 'pulse' }, { t: 260, n: 'pulse' }, { t: 360, n: 'pulse' }, { t: 450, n: 'mail' }, { t: 560, n: 'pulse' }, { t: 720, n: 'pulse' }, { t: 850, n: 'pulse' }, { t: 980, n: 'pulse' }, { t: 1070, n: 'hush' }] },
-    { dur: 162, fadeIn: 0, fadeOut: 24, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 22, 162]], captionY: 158,
+    { dur: 480, fadeIn: 40, fadeOut: 18, art: aftermath,
+      lines: [['I gave the sample to Specimen 007. At last, it evolved.', 30, 270], ['I needed a fighter who could win.', 280, 475]],
+      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 160, n: 'pulse' }, { t: 260, n: 'pulse' }, { t: 360, n: 'pulse' }, { t: 465, n: 'hush' }] },
+    { dur: 210, fadeIn: 12, fadeOut: 24, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 22, 210]], captionY: 158,
       sfx: [{ t: 4, n: 'reveal' }] }
   ];
 
@@ -388,7 +387,7 @@
       }
       const dim = Math.max(s.fadeIn ? 1 - t / s.fadeIn : 0, s.fadeOut ? 1 - (s.dur - t) / s.fadeOut : 0);
       if (dim > 0 && !(s.off && t > s.dur - 22)) rect(ctx, rgba('0,0,0', dim), 0, 0, W, H);
-      if (wide) bars2(ctx, s.place, t);
+      if (wide) bars2(ctx, null, t);
       s.lines.forEach(([text, t0, t1]) => caption(ctx, text, t, t0, t1, s.captionY || CAP));
     } };
 })();

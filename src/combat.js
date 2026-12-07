@@ -9,6 +9,7 @@
     SIMUL: 3,        // two buttons pressed within this many ticks count as ONE gesture (jump + attack = aerial attack)
     AIR_MIN: 10,     // an aerial attack needs this much height under the feet, so it can never start on the floor
     AIR_PEND: 30 };  // a jump + attack gesture keeps its aerial attack pending this long
+  K.POLISH = { enabled: true, bioCancelCost: 20, extendedComboLimit: 6, perfectBlockWindow: 5, perfectBlockRearm: 18, perfectBlockRefund: 4, perfectBlockCounterStun: 11 };
   const ACTIONS = ['left', 'right', 'jump', 'crouch', 'atk', 'high', 'low', 'block', 'sp1', 'sp2', 'feed', 'evolve', 'sprint'];
   B.emptyInput = () => { const i = { pressed: {} }; ACTIONS.forEach(a => { i[a] = false; i.pressed[a] = false; }); return i; };
   const MOVE_OF = { atk: 'attack', high: 'high', low: 'low', sp1: 'special1', sp2: 'special2' };
@@ -45,6 +46,9 @@
       dmg: Math.max(1, Math.round(a.dmg * 0.85)), hitstun: a.hitstun + 4, blockstun: Math.max(6, a.blockstun - 3), kb: a.kb, hitstop: a.hitstop, stamina: a.stamina + 5, bio: a.bio, landLag: 10, landLagHit: 5 };
     a.cancel = ['high', 'low', 'special1', 'special2'].filter(k => M[k] && startupOf(M[k]) <= a.hitstun - 1);
     M.low.cancel = ['special1', 'special2'].filter(k => M[k] && startupOf(M[k]) <= M.low.hitstun - 1);
+    a.bioCancel = ['high', 'low'].filter(k => M[k] && startupOf(M[k]) <= a.hitstun - 1);
+    M.high.bioCancel = ['attack'].filter(k => startupOf(M[k]) <= M.high.hitstun - 1);
+    M.low.bioCancel = ['attack'].filter(k => startupOf(M[k]) <= M.low.hitstun - 1);
     return def;
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -65,7 +69,8 @@
       const S = this.stats, c = (this.m.bounds ? (this.m.bounds.l + this.m.bounds.r) / 2 : 600), sp = this.m.startGap || 120;
       Object.assign(this, { x: this.side === 0 ? c - sp : c + sp, y: K.GROUND, vx: 0, vy: 0, facing: this.side === 0 ? 1 : -1, state: 'intro',
         anim: 'idle', animT: 0, hp: S.hp, st: S.stamina, bio: S.bioStart, moveId: null, seq: 0, tick: 0, moveHit: false, moveNear: false,
-        stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null, running: false, tapT: 0, tapDir: 0 });
+        stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null, running: false, tapT: 0, tapDir: 0,
+        bioCancelUsed: false, guardWindow: 0, guardRearm: 0, guardHeld: false });
     }
     get crouching() { return !this.def.noCrouch && (this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow)); }      // noCrouch: a body too big to duck (it can still guard low, standing)
     /** feet off the ground in the jump or in an aerial attack (the pushbox vault and the AI both use this) */
@@ -104,7 +109,7 @@
       const t = d.ticks || 4, i = Math.floor(this.animT / t);
       return d.loop ? i % d.frames : Math.min(d.frames - 1, i);
     }
-    queue(inp) { for (const a of ['atk', 'high', 'low', 'sp1', 'sp2', 'jump']) if (inp.pressed[a]) this.buffer.push({ a, t: K.BUF, f: this.m.frame | 0 }); }
+    queue(inp) { for (const a of ['atk', 'high', 'low', 'sp1', 'sp2', 'jump']) if (inp.pressed[a] && !this.buffer.some(b => b.a === a)) { if (this.buffer.length >= 2) this.buffer.shift(); this.buffer.push({ a, t: K.BUF, f: this.m.frame | 0 }); } }
     /** what an action costs in stamina, and paying it (which pauses the recovery for a moment) */
     cost(v) { return v * this.m.cfg.stMul * K.ST.cost; }
     spend(v) { this.st = Math.max(0, this.st - this.cost(v)); this.stRest = K.ST.rest; }
@@ -118,6 +123,8 @@
     update(inp, opp) {
       const m = this.m, cfg = m.cfg;
       if (this.invuln > 0) this.invuln--; if (this.flash > 0) this.flash--;
+      if (this.guardWindow > 0) this.guardWindow--; if (this.guardRearm > 0) this.guardRearm--;
+      if (!inp.block) this.guardHeld = false;
       if (cfg.infiniteSt[this.side]) this.st = this.stats.stamina; if (cfg.infiniteHp[this.side]) this.hp = this.stats.hp;
       this.buffer = this.buffer.filter(b => --b.t > 0);
       // breath comes back whatever the body is doing, except while guarding, reeling or beaten
@@ -151,7 +158,7 @@
       const was = this.state; this.vx = 0;
       if (was === 'hit' && this.combo >= K.COMBO_LIMIT) this.invuln = 18;      // a combo can never run forever
       if (was === 'guardbreak') this.invuln = 12;
-      this.combo = 0; this.state = (was === 'blockstun' && inp.block) ? 'block' : 'idle';
+      this.combo = 0; this.state = (was === 'blockstun' && inp.block) ? 'block' : 'idle'; this.buffer = [];
     }
     runFree(inp, opp) {
       const S = this.stats; if (this.m.freeFacing) { const d = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); if (d) this.facing = d; } else this.face(opp); this.vx = 0; this.lift = 0;
@@ -172,6 +179,8 @@
       }
       if (inp.block) {
         if (this.st <= 0) { this.guardBreak(); return; }
+        if (K.POLISH.enabled && inp.pressed.block && !this.guardHeld && !this.guardRearm) { this.guardWindow = K.POLISH.perfectBlockWindow; this.guardRearm = K.POLISH.perfectBlockRearm; }
+        this.guardHeld = true;
         this.state = 'block'; this.blockLow = !!inp.crouch; this.setAnim(this.blockLow && !this.def.noCrouch ? 'lowblock' : 'block'); this.st = Math.max(0, this.st - S.blockDrain);
         if (this.st <= 0) this.guardBreak();
         return;
@@ -226,7 +235,7 @@
     }
     runMove(opp) {
       const mv = this.moveDef; if (!mv) { this.state = 'idle'; return; }
-      if (mv.cancel && this.moveHit) { const nx = this.cancelInto(mv); if (nx) { this.startMove(nx); return; } }
+      if (this.moveHit) { const nx = this.cancelInto(mv); if (nx) { this.startMove(nx); return; } }
       if (mv.air) {         // airborne move: gravity and the jump's own momentum keep running, the attack only adds its animation and hitbox
         this.lift = 0; this.move(this.vx); this.fall(); if (this.y >= this.ground - 0.001) { this.landFromMove(mv, opp); return; }
         if (++this.tick >= mv.ticks[this.seq]) { this.tick = 0; this.seq++; if (this.seq >= mv.seq.length) { this.whiffed('aerial'); this.state = 'air'; this.moveId = null; this.setAnim('jump'); this.animT = 14; } }
@@ -246,11 +255,14 @@
     }
     /** a connected regular attack or sweep may cancel into the moves its data lists, if the player already pressed them (buffered) and can pay for them */
     cancelInto(mv) {
+      const def = this.m.fighters && this.m.fighters[1 - this.side], extend = !!(K.POLISH.enabled && def && def.combo >= K.COMBO_LIMIT && def.state === 'hit');
+      if (extend && (!mv.bioCancel || this.bioCancelUsed || this.seq < mv.active[1] || this.seq > mv.active[1] + 1 || this.bio < K.POLISH.bioCancelCost)) return null;
       for (const a of ['sp1', 'sp2', 'high', 'low']) {
-        const id = MOVE_OF[a], i = this.buffer.findIndex(b => b.a === a); if (i < 0 || !mv.cancel.includes(id)) continue;
-        const nm = this.def.moves[id]; if ((nm.bioCost || 0) > this.bio || this.st < this.cost(nm.stamina)) continue;
-        this.buffer.splice(i, 1); return id;
+        const id = MOVE_OF[a], i = this.buffer.findIndex(b => b.a === a); if (i < 0 || !(extend ? mv.bioCancel : mv.cancel || []).includes(id)) continue;
+        const nm = this.def.moves[id]; if ((nm.bioCost || 0) + (extend ? K.POLISH.bioCancelCost : 0) > this.bio || this.st < this.cost(nm.stamina)) continue;
+        this.buffer.splice(i, 1); if (extend) { this.bio -= K.POLISH.bioCancelCost; this.bioCancelUsed = true; this.m.callout('BIO CANCEL', '#8effc2', 3); this.m.burst(this.x, this.y - 42, this.facing, 7, '#5cd8a0', 1); } return id;
       }
+      if (extend) { const i = this.buffer.findIndex(b => b.a === 'atk'); if (i >= 0 && mv.bioCancel.includes('attack') && this.st >= this.cost(this.def.moves.attack.stamina)) { this.buffer.splice(i, 1); this.bio -= K.POLISH.bioCancelCost; this.bioCancelUsed = true; this.m.callout('BIO CANCEL', '#8effc2', 3); return 'attack'; } }
       return null;
     }
     guardBreak() {
@@ -272,7 +284,7 @@
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
       Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], projectiles: [], result: null, koT: 0,
-        stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0, counters: 0, combo: 0, comboDmg: 0, comboHits: 0 })), cmb: [0, 1].map(() => ({ n: 0, dmg: 0, hold: 0, bump: 0, hi: 0 })), call: null, ready: [false, false] });
+        stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, perfectBlocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0, counters: 0, combo: 0, comboDmg: 0, comboHits: 0 })), cmb: [0, 1].map(() => ({ n: 0, dmg: 0, hold: 0, bump: 0, hi: 0 })), call: null, ready: [false, false] });
     }
     whiff(side, id) { const w = this.stats[side].whiffs, k = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special'; w[k]++; }
     tele(side, key) { const s = this.stats[side]; if (typeof s[key] === 'number') s[key]++; }
@@ -289,7 +301,7 @@
     tickFeedback() {
       const F = this.fighters;
       for (let s = 0; s < 2; s++) { const c = this.cmb[s], d = F[1 - s]; if (c.bump > 0) c.bump--;
-        if (c.n > 0 && c.hold === 0 && d.state !== 'hit' && d.state !== 'guardbreak') c.hold = 70;        // the opponent recovered: the combo is over, its result is held briefly, then fades
+        if (c.n > 0 && c.hold === 0 && d.state !== 'hit' && d.state !== 'guardbreak') { c.hold = 70; F[s].bioCancelUsed = false; }        // the opponent recovered: the combo is over, its result is held briefly, then fades
         else if (c.hold > 0 && --c.hold === 0) { c.n = 0; c.dmg = 0; } }
       if (this.call && --this.call.life <= 0) this.call = null;
       const f = F[0], sp = ['special1', 'special2'].some(k => { const mv = f.def.moves[k]; return mv && !mv.utility && f.bio >= mv.bioCost && f.st >= mv.stamina; });
@@ -310,7 +322,7 @@
         if (this.pt >= 190) { this.phase = 'fight'; this.pt = 0; F.forEach(f => { f.state = 'idle'; }); }
         F.forEach((f, i) => f.update(none, F[1 - i])); return;
       }
-      F[0].queue(inA); F[1].queue(inB);
+      if (this.phase === 'fight') { F[0].queue(inA); F[1].queue(inB); }
       if (this.hitstop > 0) { this.hitstop--; return; }
       if (this.phase === 'fight') this.fightFrames++;
       F[0].update(this.phase === 'fight' ? inA : none, F[1]); F[1].update(this.phase === 'fight' ? inB : none, F[0]);
@@ -360,7 +372,15 @@
       const kind = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special';
       const dmgBase = mv.dmg * cfg.dmgMul * cfg.sideDmg[att.side] * (1 - (def.stats.armor || 0)), S = this.stats;
       if (blocked) {
+        if (K.POLISH.enabled && !proj && ['attack', 'high', 'low'].includes(id) && def.guardWindow > 0 && def.state === 'block') {
+          def.guardWindow = 0; def.state = 'blockstun'; def.stun = 4; def.st = Math.min(def.stats.stamina, def.st + K.POLISH.perfectBlockRefund);
+          def.setAnim(def.blockLow && !def.def.noCrouch ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.2;
+          att.state = 'hit'; att.stun = K.POLISH.perfectBlockCounterStun; att.moveId = null; att.lift = 0; att.airQ = null; att.vx = -dir * 1.5; att.setAnim('hit'); att.buffer = [];
+          S[def.side].blocks++; S[def.side].perfectBlocks++; this.hitstop = Math.max(2, Math.round(mv.hitstop * 0.5));
+          this.pop(def, 'PERFECT BLOCK', '#8effc2'); this.callout('COUNTER WINDOW', '#8effc2', 3); this.sfx('counter'); this.burst(cx, cy, -dir, 8, '#8effc2', 1); return;
+        }
         const cost = dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
+        def.guardWindow = 0;
         def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow && !def.def.noCrouch ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; if (!proj) att.vx = 0;
         if (!proj && (def.x <= this.bounds.l + 20 || def.x >= this.bounds.r - 20)) att.move(-dir * 6);     // cornered: the attacker is pushed back instead
         def.hp = Math.max(1, def.hp - dmgBase * 0.1); def.st = Math.max(0, def.st - cost); def.bio = Math.min(def.stats.bio, def.bio + 3);
@@ -379,15 +399,18 @@
       const interrupted = def.state === 'move' && def.moveDef && def.moveDef.active && def.seq < def.moveDef.active[0];      // hit during its startup: a counter hit
       if (def.airborne) S[def.side].airHit++;
       const punish = !def.activeNow && (def.state === 'land' || (def.state === 'move' && def.moveDef && def.moveDef.active && def.seq > def.moveDef.active[1])); if (punish) S[att.side].punishes++;      // hit while the opponent was recovering from its own move
-      const scale = [1, 1, 0.85, 0.7, 0.55][Math.min(def.combo, 4)], dmg = Math.min(dmgBase * scale, def.hp);
+      const limit = K.POLISH.enabled && att.bioCancelUsed ? K.POLISH.extendedComboLimit : K.COMBO_LIMIT;
+      if (K.POLISH.enabled && def.combo >= limit && (def.state === 'hit' || def.state === 'guardbreak')) return;
+      const scale = [1, 1, 0.85, 0.7, 0.55, 0.45, 0.4][Math.min(def.combo, 6)], dmg = Math.min(dmgBase * scale, def.hp);
       def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;
       def.hp = Math.max(cfg.infiniteHp[def.side] ? def.stats.hp : 0, def.hp - dmg);
       this.comboHit(att, def, dmg); this.num(def, dmg, dmg >= 10 ? '#f5b53a' : '#f0e8d0');
       if (interrupted) { S[att.side].counters++; this.callout('COUNTER HIT', '#ffb040', 2); } else if (punish) this.callout('PUNISH', '#f5e0a0', 1);
       if (def.airborne && def.combo >= 2) this.callout('AIR COMBO', '#9cd0ff', 2);
       def.state = 'hit'; def.stun = Math.max(10, Math.round(mv.hitstun * Math.pow(0.82, def.combo - 1))); def.setAnim('hit');
-      def.vx = dir * mv.kb * (def.combo >= K.COMBO_LIMIT ? 1.8 : 1); def.flash = 3; def.moveId = null; def.lift = 0; def.airQ = null;
-      def.bio = Math.min(def.stats.bio, def.bio + dmg * 0.5); att.bio = Math.min(att.stats.bio, att.bio + (mv.bio || 0));
+      def.vx = dir * mv.kb * (def.combo >= limit ? 1.8 : 1); def.flash = 3; def.moveId = null; def.lift = 0; def.airQ = null; def.buffer = [];
+      def.bio = Math.min(def.stats.bio, def.bio + dmg * 0.5); if (!att.bioCancelUsed) att.bio = Math.min(att.stats.bio, att.bio + (mv.bio || 0));
+      if (K.POLISH.enabled && def.combo >= K.POLISH.extendedComboLimit) { def.invuln = 18; this.callout('COMBO FINISH', '#f5b53a', 3); }
       const heal = (mv.heal || 0) + (mv.drain || 0);
       if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); this.num(att, h, '#7fbf8a'); }
       S[att.side].hits[kind]++; S[att.side].dealt += dmg; S[def.side].taken += dmg;

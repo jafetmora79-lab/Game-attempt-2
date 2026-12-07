@@ -1,7 +1,7 @@
 """Stage III forms of the Juggernaut and Nightmare lineages, built from the approved reference bases (assets/source/lineages/*_III_exact.png).
  python tools/build_lineage3.py
 Writes assets/sprites/<id>/<anim>.png and data/lineage_forms.js (BTK.lineageForms). Idle and victory are procedural breathing from the exact reference (same method as every
-shipped form); every other state is a TEMPORARY pose (row squash, lean) flagged temp:true, to be replaced by the approved PixelLab set in Phase D. No credits are spent here."""
+shipped form); (WARNING: re-running this would undo tools/anim/branch_recolour.py and branch_moves.py.) Every other state is a TEMPORARY pose (row squash, lean) flagged temp:true, to be replaced by the approved PixelLab set in Phase D. No credits are spent here."""
 import os, sys, json
 import numpy as np
 from PIL import Image

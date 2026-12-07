@@ -1,3 +1,4 @@
+# NOTE: its sheets are no longer used (the rig tore the art); see tools/anim/leech_poses.py. Running this overwrites the artist's frames.
 """THE LEECH (and the first-fight Leech, same art): a plump grub with the ringed mouth at the RIGHT (nativeFacing +1) and five pairs of leg spurs. Joints measured on the approved idle frame (168x104, feet anchor (82,96)); cell widened to 200 so lunges never clip.
 Identity: a crawling grub. The body NEVER lengthens or shortens: the five leg spurs step in a front-to-back wave (metachronal gait) while the whole body hunches and bobs; attacks coil the body back and the head ring pitches about the neck, then the body pounces as one piece.
 Rig: tools/anim/rig2d.py (body ellipse + five 2-bone legs with IK + one rigid head chain). python tools/anim/leech.py"""

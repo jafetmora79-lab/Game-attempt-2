@@ -9,8 +9,8 @@ function setupCancel() { const m = match(), [a,d] = m.fighters; a.state='move'; 
 {
  const {a,d}=setupCancel(), before=a.bio;
  check(a.cancelInto(a.moveDef)==='high' && a.bio===before-K.POLISH.bioCancelCost && a.bioCancelUsed, 'valid confirmed bio cancel pays once');
- a.buffer=[{a:'high',t:6,f:1}]; check(a.cancelInto(a.moveDef)===null && a.bio===before-K.POLISH.bioCancelCost, 'second bio cancel in one combo rejected');
- d.state='idle'; a.bioCancelUsed=false; check(a.cancelInto(a.moveDef)==='high' && a.bio===before-K.POLISH.bioCancelCost, 'ordinary cancel costs no bio');
+ a.buffer=[{a:'high',t:6,f:1}]; check(a.cancelInto(a.moveDef)==='high' && a.bio===before-K.POLISH.bioCancelCost, 'later normal links do not charge another bio cancel');
+ d.state='idle'; a.bioCancelUsed=false; a.buffer=[{a:'high',t:6,f:1}]; check(a.cancelInto(a.moveDef)==='high' && a.bio===before-K.POLISH.bioCancelCost, 'ordinary cancel costs no bio');
 }
 { const {a}=setupCancel(); a.moveHit=false; const before=a.bio; a.runMove({state:'idle'}); check(a.bio===before && !a.bioCancelUsed, 'miss cannot trigger bio cancel'); }
 { const {a}=setupCancel(); a.seq=0; check(a.cancelInto(a.moveDef)===null, 'bio cancel outside active window rejected'); }
@@ -36,5 +36,28 @@ function setupCancel() { const m = match(), [a,d] = m.fighters; a.state='move'; 
  m.strike(a,d,mv,box,box); check(d.hp===hp, 'normal combo stops at three hits');
  a.bioCancelUsed=true; m.strike(a,d,mv,box,box); check(d.hp<hp && d.combo===4, 'paid chain can pass three hits');
  d.combo=5; d.invuln=0; m.strike(a,d,mv,box,box); check(d.combo===6 && d.invuln>0, 'sixth hit ends extended combo with protection');
+}
+// Player-style input sequence: no combo counter or move state is injected.
+{
+ const m=match(), [a,d]=m.fighters; m.cfg.infiniteHp[1]=true; a.x=550; d.x=590; a.bio=100;
+ const sequence={0:'atk',7:'low',21:'atk',32:'high',50:'atk',58:'high'}; let max=0, charged=0, lastBio=a.bio;
+ for(let t=0;t<120;t++){const input=B.emptyInput(), key=sequence[t]; if(key){input[key]=true;input.pressed[key]=true;}m.step(input,B.emptyInput());max=Math.max(max,m.cmb[0].hi);if(a.bio<lastBio)charged++;lastBio=a.bio;}
+ check(max===6 && charged===1 && a.bio===80, 'six connected hits through normal inputs spend bio once');
+ check(!a.bioCancelUsed && d.combo===0, 'recovery resets bio cancel allowance');
+}
+{
+ const was=K.POLISH.enabled; K.POLISH.enabled=false;
+ const m=match(), [a,d]=m.fighters; const press=B.emptyInput(); press.pressed.atk=true;
+ a.queue(press);a.queue(press);a.queue(press);check(a.buffer.length===3, 'disabled polish restores original input queue');
+ a.state='move';a.moveId='high';a.moveHit=true;a.seq=a.moveDef.active[1];a.buffer=[{a:'atk',t:6,f:1}];d.state='hit';d.combo=3;a.bio=100;
+ check(a.cancelInto(a.moveDef)===null && a.bio===100, 'disabled polish restores original cancel table');
+ const box={x:0,y:0,w:20,h:20};d.invuln=0;const hp=d.hp;m.strike(a,d,a.moveDef,box,box);
+ check(d.hp<hp && d.combo===4, 'disabled polish restores original damage chain');
+ K.POLISH.enabled=was;
+}
+{
+ const m=match(), [a,d]=m.fighters, mv=a.def.moves.low, box={x:0,y:0,w:20,h:20};
+ d.state='block';d.blockLow=false;d.guardWindow=4;a.state='move';a.moveId='low';const hp=d.hp;m.strike(a,d,mv,box,box);
+ check(d.hp<hp && m.stats[1].perfectBlocks===0, 'high guard cannot perfect-block a low strike');
 }
 if(failures) { console.log(failures+' FAILED'); process.exitCode=1; } else console.log('ALL PASSED');

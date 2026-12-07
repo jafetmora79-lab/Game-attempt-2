@@ -87,22 +87,27 @@
   }
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
-    ctx.save(); ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip();
+    const cine = B.EvoFX && B.EvoFX.state && (evo || typeof def === 'function'), room = ctx; if (cine) ctx = B.EvoFX.tankLayer();
+    ctx.save(); if (!cine) { ctx.beginPath(); ctx.rect(r.x, r.y, r.w, r.h); ctx.clip(); }
     tankGlow(ctx, 0.3 + 0.05 * Math.min(2, glowK), '4,40,24', 1.25);
     ctx.save(); ctx.translate(TCX, r.y + r.h - 3); ctx.scale(1, 0.06); { const sg = ctx.createRadialGradient(0, 0, 0, 0, 0, (r.w - 40) / 2); sg.addColorStop(0, 'rgba(8,4,6,0.5)'); sg.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = sg; ctx.fillRect(-r.w / 2, -r.w / 2, r.w, r.w); } ctx.restore();
     const eln = evo && evo.from >= 3 && B.Lineage && B.Lineage.current && B.Lineage.current() !== 'devourer' ? B.Lineage.current() : null;
-    if (eln) B.Lineage.evoForms(ctx, evo, eln);
-    else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 148, 0, 148, 112, TCX - 73, TBASE - 106, 148, 112); }
+    const tank = ctx; if (cine) { B.EvoFX.rear(tank); ctx = B.EvoFX.bodyLayer(); }
+    if (typeof def === 'function') def(ctx);   // a sequence draws its own creature here, behind the liquid and the glass like any specimen
+    else if (eln) B.Lineage.evoForms(ctx, evo, eln);
+    else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 164, 0, 164, 126, TCX - 82, TBASE - 122, 164, 126); }   // cell and feet point: tools/build_evolve_strips.py
     else if (d) {
       const live = !def && SCN === 2, pv = live ? petState(d, r) : null, an = pv ? pv.anim : 'idle', sh = d.sheets[an] || d.sheets.idle, a = d.anims[an] || d.anims.idle, fi = pv && pv.fi !== null ? pv.fi : Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor, px = pv ? Math.round(pv.P.px) : 0, fc = pv ? pv.P.face : 1;
       if (fc < 0) { ctx.save(); ctx.translate(TCX + px, 0); ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, TBASE - ay, cw, ch); ctx.restore(); } else ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX + px - ax, TBASE - ay, cw, ch);
       if (pv) pv.P.imp = pv.P.imp.filter(im => { im.t++; const k = im.t / 30; if (k >= 1) return false; ctx.strokeStyle = `rgba(225,255,238,${(0.75 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(im.x, im.y, 2 + k * 7, 3 + k * 22, 0, 0, 7); ctx.stroke(); if (k < 0.5) for (let c = 0; c < 5; c++) { const an2 = (c - 2) * 0.55, l = 6 + (c % 2) * 5; ctx.beginPath(); ctx.moveTo(im.x, im.y + 0.5); ctx.lineTo(Math.round(im.x - im.side * Math.cos(an2) * l), Math.round(im.y + Math.sin(an2) * l * 1.6) + 0.5); ctx.stroke(); } return true; });
     }
+    if (cine) { ctx = tank; B.EvoFX.body(ctx); B.EvoFX.front(ctx); }
     tankGlow(ctx, 0.2, '40,200,120', 1.25);
     ui.bub.forEach(b => { ctx.fillStyle = 'rgba(190,255,220,0.6)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), b.r, b.r); ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.fillRect(Math.round(b.x + Math.sin(b.y * 0.15) * 2), Math.round(b.y), 1, 1); });
     { const vf = (x, w, a) => { const lg = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); lg.addColorStop(0, 'rgba(200,255,230,0)'); lg.addColorStop(0.25, `rgba(200,255,230,${a})`); lg.addColorStop(0.7, `rgba(200,255,230,${a})`); lg.addColorStop(1, 'rgba(200,255,230,0)'); ctx.fillStyle = lg; ctx.fillRect(x, r.y, w, r.h); }; vf(r.x + 8, 4, 0.1); vf(r.x + 16, 1, 0.1); const eg = ctx.createLinearGradient(r.x + r.w - 10, 0, r.x + r.w, 0); eg.addColorStop(0, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,0.3)'); ctx.fillStyle = eg; ctx.fillRect(r.x + r.w - 10, r.y, 10, r.h); }
     ctx.restore();
     if (SCN === 2) tankGlow(ctx, Math.min(0.5, 0.12 + 0.1 * glowK), '63,191,128'); else glow(ctx, TCX, Math.round(r.y + r.h / 2), Math.max(80, Math.round(r.w * 0.62)), '63,191,128', Math.min(0.55, 0.14 + 0.1 * glowK));
+    if (cine) B.EvoFX.endTank(room);
   }
   // per-station reactions. heat[id] eases 0..1 while the pointer is over (or the panel is open at) the station; everything is drawn as small pixel marks, never a full-screen layer
   const NC = 18;   // ECG trace columns
@@ -154,8 +159,8 @@
     s = ST.medical; h = H('medical'); const M = SCN === 1 ? { bx: s.x + 6, by: s.y + 34, gx: s.x + 17, gy: s.y + 21 } : { bx: 114, by: 156, gx: 100, gy: 158 }; medicalTrace(ctx, t, ph, h, M);
     // CONTAINMENT CHAMBER: glass rim glow, side tubes pulse, extra bubbles; stronger while feeding or evolving
     h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
-    if (h > 0.02) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); glow(ctx, TCX, 122, 90, '90,255,180', 0.12 * h); }
-    for (const tx of [r.x - 8, r.x + r.w + 7]) for (let y = r.y + 4; y < r.y + r.h - 2; y += 6) { const k = (Math.sin((y - t * (0.9 + 2 * h)) * 0.12) + 1) / 2; ctx.fillStyle = `rgba(90,255,170,${0.1 + 0.55 * k * (0.35 + 0.65 * h)})`; ctx.fillRect(tx, y, 2, 4); }
+    if (h > 0.02 && !(B.EvoFX && B.EvoFX.state)) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); glow(ctx, TCX, 122, 90, '90,255,180', 0.12 * h); }
+    if (!(B.EvoFX && B.EvoFX.state)) for (const tx of [r.x - 8, r.x + r.w + 7]) for (let y = r.y + 4; y < r.y + r.h - 2; y += 6) { const k = (Math.sin((y - t * (0.9 + 2 * h)) * 0.12) + 1) / 2; ctx.fillStyle = `rgba(90,255,170,${0.1 + 0.55 * k * (0.35 + 0.65 * h)})`; ctx.fillRect(tx, y, 2, 4); }
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 30) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 40), Math.round(130 - ((t * 0.8 + i * 20) % 70)), 1, 1); }
     // LAB UPGRADES: a piston and gear tick; the level lamps already show progress
@@ -205,7 +210,7 @@
     medicalTrace(ctx, t, ph, H('medical'), { bx: 114, by: 153, gx: 100, gy: 158 });
     // CHAMBER: rim light, side tubes pulse, extra bubbles while feeding or evolving
     h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
-    if (h > 0.02) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); tankGlow(ctx, 0.14 * h, '90,255,180'); }
+    if (h > 0.02 && !(B.EvoFX && B.EvoFX.state)) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); tankGlow(ctx, 0.14 * h, '90,255,180'); }
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 40) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 60), Math.round(150 - ((t * 0.8 + i * 20) % 90)), 1, 1); }
     // specimen name plate: SPECIMEN + the name the player gave it (or its registry number)
@@ -561,33 +566,20 @@
     if (m === e.morph) B.sound('evoReveal');
     if (m > e.morph && t % 9 === 0 && R() < 0.6) B.sound('evoSparkle');
   };
-  function evoArc(ctx, x0, y0, x1, y1, seed, a) {
-    ctx.strokeStyle = 'rgba(190,255,235,' + a.toFixed(2) + ')'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x0 + 0.5, y0 + 0.5);
-    for (let i = 1; i < 8; i++) { const u = i / 8, o = (hash(seed + i) - 0.5) * 18 * Math.sin(u * Math.PI); ctx.lineTo(Math.round(x0 + (x1 - x0) * u + o) + 0.5, Math.round(y0 + (y1 - y0) * u + o * 0.6) + 0.5); }
-    ctx.lineTo(x1 + 0.5, y1 + 0.5); ctx.stroke();
-  }
   L.drawEvolve = function (ctx, g) {
     const e = g.ev, t = e.t, m = t - e.pre, TK = C.evolveTicks, charge = Math.min(1, t / e.pre), mph = Math.max(0, Math.min(1, m / e.morph)), after = Math.max(0, m - e.morph), climaxAt = 7 * TK;
-    let shake = t < e.pre ? charge * 1.2 : m < e.morph ? 1 + Math.sin(mph * Math.PI) * 1.5 : Math.max(0, 1 - after / 20);
-    if (m >= climaxAt && m < climaxAt + 26) shake += 4 * (1 - (m - climaxAt) / 26);
+    // the camera only moves for the burst and the climax; before that the strain shows in the machine itself (evofx.js)
+    const shake = m >= climaxAt && m < climaxAt + 26 ? 4 * (1 - (m - climaxAt) / 26) : m >= 0 && m < 12 ? 2 * (1 - m / 12) : 0;
+    const lin = (B.Lineage && B.Lineage.current && B.Lineage.current()) || 'devourer';
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); ctx.save(); if (shake > 0.2) ctx.translate(Math.round((hash(t) - 0.5) * 2 * shake), Math.round((hash(t + 99) - 0.5) * 2 * shake));
+    B.EvoFX.begin({ mode: 'evo', t, pre: e.pre, morph: e.morph, tk: TK, col: e.from >= 3 && lin !== 'devourer' ? B.LINEAGES[lin].col : '#6ee8a8' });
     L.drawScene(ctx, g, e);
     // the room dims toward the tank, then brightens with the transformation
-    const dim = t < e.pre ? 0.15 + 0.3 * charge : Math.max(0, 0.45 - mph * 0.5); ctx.fillStyle = `rgba(6,4,10,${dim.toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H);
-    // CHARGE: arcs jump from the stations into the tank; the glass rim pulses with the heartbeat
-    if (t < e.pre + 20) { const n = Math.floor(1 + charge * 4); ['lab', 'terminal', 'analyzer', 'medical'].forEach((id, i) => { if (i >= n) return; if ((t + i * 5) % 6 > 3) return; const s = ST[id]; evoArc(ctx, Math.round(s.x + s.w / 2), Math.round(s.y + s.h / 2), TCX + Math.round((hash(t + i) - 0.5) * 50), 100 + Math.round(hash(t * 2 + i) * 50), (t >> 1) * 7 + i * 31, 0.35 + 0.5 * charge); }); }
-    glow(ctx, TCX, 120, 70 + 50 * charge, '156,240,196', 0.08 + 0.3 * charge * (0.6 + 0.4 * Math.sin(t * (0.2 + charge * 0.5))));
-    // MORPH: light column, DNA helix orbiting the tank, a ring of light on every frame change
-    if (m >= 0 && m < e.morph + 30) { const col = m < e.morph ? Math.min(1, m / 20) : Math.max(0, 1 - (m - e.morph) / 30), w = 14 + Math.round(8 * Math.sin(t * 0.3));
-      for (let yy = 10; yy < TBASE; yy += 4) { const f = Math.sin(Math.PI * (yy - 10) / (TBASE - 10)), cw = w * 2.2, hg = ctx.createLinearGradient(TCX - cw, 0, TCX + cw, 0), ca = (0.08 + 0.2 * col) * f; hg.addColorStop(0, 'rgba(210,255,238,0)'); hg.addColorStop(0.5, `rgba(214,255,240,${ca.toFixed(3)})`); hg.addColorStop(1, 'rgba(210,255,238,0)'); ctx.fillStyle = hg; ctx.fillRect(TCX - cw, yy, cw * 2, 4); }
-      for (let i = 0; i < 26; i++) { const a = t * 0.07 + i * 0.52, rad = 46 + 6 * Math.sin(t * 0.05 + i), x = TCX + Math.cos(a) * rad, y = TBASE - ((t * 1.1 + i * 8) % 150), z = Math.sin(a), strand = i % 2; ctx.fillStyle = strand ? `rgba(120,255,200,${0.5 + 0.4 * z})` : `rgba(255,210,120,${0.5 + 0.4 * z})`; const sz = z > 0 ? 2 : 1; ctx.fillRect(Math.round(x), Math.round(y), sz, sz); if (i % 4 === 0 && z > 0) { ctx.fillStyle = 'rgba(190,255,225,0.25)'; ctx.fillRect(Math.round(TCX - Math.cos(a) * rad), Math.round(y), Math.round(Math.cos(a) * rad * 2), 1); } }
-      const k = (m % TK) / TK; if (m < e.morph) { const rr = 24 + k * 100; ctx.strokeStyle = `rgba(170,255,215,${(0.55 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(TCX, 128, rr, rr * 0.55, 0, 0, 7); ctx.stroke(); } }
-    // CLIMAX: white flash that burns off, rays, a ring that races to the edges
-    if (m >= climaxAt && m < climaxAt + 50) { const u = (m - climaxAt) / 50, f = Math.pow(1 - u, 1.6); ctx.fillStyle = `rgba(235,255,245,${(0.85 * f).toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H);
-      ctx.strokeStyle = `rgba(230,255,240,${(0.6 * (1 - u)).toFixed(2)})`; ctx.lineWidth = 1; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832 + 0.2 * Math.sin(t * 0.02), r0 = 20 + u * 40, r1 = 60 + u * 260; ctx.beginPath(); ctx.moveTo(TCX + Math.cos(a) * r0, 120 + Math.sin(a) * r0 * 0.7); ctx.lineTo(TCX + Math.cos(a) * r1, 120 + Math.sin(a) * r1 * 0.7); ctx.stroke(); }
-      ctx.beginPath(); ctx.ellipse(TCX, 128, 10 + u * 300, 6 + u * 170, 0, 0, 7); ctx.stroke(); }
-    // REVEAL: warm afterglow and sparkles rising from the new body
-    if (m >= e.morph) { const u = Math.min(1, after / 60); glow(ctx, TCX, 120, 110, '255,225,150', 0.16 * (1 - u * 0.4)); for (let i = 0; i < 22; i++) { const px = TCX + (hash(i * 3) - 0.5) * 120, py = TBASE - ((after * (0.5 + hash(i) * 0.9) + i * 17) % 160); if ((after + i * 5) % 18 < 11) { ctx.fillStyle = i % 3 ? 'rgba(255,240,180,0.85)' : 'rgba(170,255,215,0.85)'; ctx.fillRect(Math.round(px), Math.round(py), 1 + (i % 3 === 0 ? 1 : 0), 1 + (i % 3 === 0 ? 1 : 0)); } } }
+    const dim = t < e.pre ? 0.15 + 0.3 * charge : Math.max(0, 0.45 - mph * 0.5); B.EvoFX.dim(ctx, dim);
+    B.EvoFX.outside(ctx); B.EvoFX.end();
+    // CLIMAX: the white flash swells just before the hit and burns off
+    const flash = m < climaxAt ? 0.22 * Math.pow(Math.max(0, 1 - (climaxAt - m) / 12), 2) : m < climaxAt + 50 ? 0.8 * Math.pow(1 - (m - climaxAt) / 50, 2.2) : 0;
+    if (flash > 0.004) { ctx.fillStyle = `rgba(235,255,245,${flash.toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H); }
     ctx.restore();
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 18); ctx.fillRect(0, 252, K.W, 18);
     T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true });

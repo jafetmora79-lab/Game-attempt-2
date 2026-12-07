@@ -293,20 +293,6 @@
       if (tr.carcassNear && !tr.ready) { R.text(ctx, '[' + In.label('feed') + '] HOLD TO FEED', o.x, o.y - 22, '#3fbf80', { align: 'center', outline: true }); }
       ctx.restore(); ctx.restore(); R.trainHud(ctx, this);
     }
-    drawEvolve(ctx) {
-      const e = this.ev, t = e.t, fr = Math.min(12, Math.floor(t / 40)), im = R.img.evolve1, ph = t / e.dur;
-      ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); R.arena(ctx, 480, 0, 5);
-      ctx.fillStyle = `rgba(10,6,8,${0.55 + 0.25 * Math.sin(t / 22)})`; ctx.fillRect(0, 0, K.W, K.H);
-      const glow = Math.sin(ph * Math.PI); ctx.fillStyle = `rgba(63,191,128,${0.10 + 0.22 * glow})`; ctx.fillRect(0, 150, K.W, 90);
-      ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 20); ctx.fillRect(0, 250, K.W, 20);
-      const ex = 240 - 74, ey = 130 - 56 + 20; ctx.drawImage(im, fr * 148, 0, 148, 112, ex, ey, 148, 112);
-      for (let i = 0; i < 14; i++) { const a = (t * 0.03 + i) * 1.7, r = 40 + (t * 0.7 + i * 23) % 70; ctx.fillStyle = i % 2 ? '#3fbf80' : '#9cf0c4'; ctx.fillRect(Math.round(240 + Math.cos(a) * r), Math.round(200 - ((t * 0.9 + i * 31) % 120)), 2, 2); }
-      R.text(ctx, 'EVOLUTION', 240, 30, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
-      R.text(ctx, 'STAGE I  SPECIMEN   >>   STAGE II  ADAPTATION', 240, 52, '#d8d0c0', { align: 'center' });
-      const spent = Math.round(e.from * (1 - ph)); R.text(ctx, 'BIOMASS CONSUMED  ' + (Math.round(e.from) - spent) + ' / ' + Math.round(e.from), 240, 232, '#3fbf80', { align: 'center' });
-      R.bar(ctx, 140, 244, 200, 4, 1 - ph, ['#1f6a46', '#3fbf80', '#9cf0c4'], false);
-      R.text(ctx, ph < 0.35 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : ph < 0.75 ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.', 240, 70, '#a8905a', { align: 'center' });
-    }
     drawCard(ctx) {
       ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); R.arena(ctx, 480, 0, 5); ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(0, 0, K.W, K.H);
       R.panel(ctx, 70, 18, 340, 234); R.text(ctx, 'STAGE II  -  ADAPTATION', 240, 28, '#f5b53a', { font: 'font_big', align: 'center', outline: true });

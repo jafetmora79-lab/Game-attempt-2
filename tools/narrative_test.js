@@ -82,7 +82,7 @@ ok(def.scenes.every(s => s.sfx.every(e => e.t < s.dur) && s.lines.every(l => l[1
 ok(def.scenes.every(s => s.lines.every(l => (l[2] - l[1]) / 60 >= l[0].split(' ').length / 3.75 || l[0] === "CHAMPIONS AREN'T BORN. THEY'RE BRED.")), 'every line stays up long enough to read');
 ok(def.scenes.every(s => s.lines.every((l, i) => !i || s.lines[i - 1][2] <= l[1])), 'two captions never share the screen');
 ok(['maraTip', 'maraHello', 'termination'].every(id => { const m = B.MESSAGES.find(x => x.id === id); return m && m.cine && m.early; }), 'the letters on screen are the ones in the inbox');
-ok(def.preload.length === 4 && def.preload.every(p => require('fs').existsSync(__dirname + '/../' + p)), 'the three illustrations and the hatching frames exist and are decoded before playback');
+ok(def.preload.length === 5 && def.preload.every(p => require('fs').existsSync(__dirname + '/../' + p)), 'the illustrations, monitor and hatching frames exist and are decoded before playback');
 let stops = 0; const real = def.audio.stop; def.audio.stop = () => { stops++; };
 let done = null; const gm = Object.create(B.Game.prototype); gm.state = 'x'; gm.t = 0; gm.beginCine('intro', s => { done = s; }); ok(gm.state === 'cine', 'cinematic starts'); gm.skipCine(); ok(done === true && !gm.cine, 'skip ends it immediately and reports skipped');
 gm.beginCine('intro', s => { done = s; }); for (let i = 0; i < B.Cine.total(def) + 5; i++) gm.stepCine(); ok(done === false && !gm.cine && stops === 2, 'it also ends by itself, and sound is stopped on both ways out'); def.audio.stop = real;

@@ -10,7 +10,7 @@
   /* one art set per level: the same names and (except for level 2's neural node) the same rectangles, so only the images change */
   const SETS = [null, { atlas: 'atlas', kit: 'wallkit4', r: B.EXPEDITION_ART || {} }, { atlas: 'atlas_l2', kit: 'wallkit4_l2', r: B.EXPEDITION_ART_L2 || B.EXPEDITION_ART || {} }, { atlas: 'atlas_l3', kit: 'wallkit4_l3', r: B.EXPEDITION_ART_L3 || B.EXPEDITION_ART || {} }].map(s => s && { art: { im: null, ok: false, r: s.r, rects: s.r, file: s.atlas }, kit: { im: null, ok: false, file: s.kit } });
   let ART = SETS[1].art, KIT = SETS[1].kit;
-  function loadImg(o) { if (o.im || typeof Image === 'undefined') return; const i = o.im = new Image(); i.onload = () => { o.ok = true; }; i.src = 'assets/expedition/' + o.file + '.png?v=' + (B.VERSION || 1); if (i.complete && i.width) o.ok = true; }
+  function loadImg(o) { if (o.im || typeof Image === 'undefined') return; const i = o.im = new Image(); i.src = 'assets/expedition/' + o.file + '.png?v=' + (B.VERSION || 1); const loaded = i.decode ? i.decode() : new Promise((resolve, reject) => { i.onload = resolve; i.onerror = reject; }); loaded.then(() => { o.ok = true; }).catch(() => { o.failed = true; }); }
   function loadArt(level) { const s = SETS[level] || SETS[1]; ART = s.art; KIT = s.kit; if (!Object.keys(ART.r).length) return; loadImg(KIT); loadImg(ART); }
   /* the relay and battery sheet (tools/build_exped_props.py): relays 50x50 on row 0 (off, 4 throw frames, running), battery cells 36x36 on row 1 */
   const PROPS = { im: null, ok: false, file: 'props' };
@@ -26,12 +26,20 @@
   const RB = { im: null, ok: false, tier: 1, sheets: {}, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
   function loadRobot(tier) {
     if (!RB.m || typeof Image === 'undefined') return; RB.tier = tier = RB.m.tiers[tier - 1] ? tier : 1;
-    let s = RB.sheets[tier]; if (!s) { s = RB.sheets[tier] = { im: new Image(), ok: false }; s.im.onload = () => { s.ok = true; if (RB.tier === tier) { RB.im = s.im; RB.ok = true; } }; s.im.src = 'assets/expedition/' + RB.m.tiers[tier - 1].img + '.png?v=' + (B.VERSION || 1); if (s.im.complete && s.im.width) s.ok = true; }
+    let s = RB.sheets[tier]; if (!s) { s = RB.sheets[tier] = { im: new Image(), ok: false }; s.im.src = 'assets/expedition/' + RB.m.tiers[tier - 1].img + '.png?v=' + (B.VERSION || 1); const loaded = s.im.decode ? s.im.decode() : new Promise((resolve, reject) => { s.im.onload = resolve; s.im.onerror = reject; }); loaded.then(() => { s.ok = true; if (RB.tier === tier) { RB.im = s.im; RB.ok = true; } }).catch(() => { s.failed = true; }); }
     RB.im = s.im; RB.ok = s.ok;
   }
   /** screen-space direction -> sheet row. 0 = north (up), clockwise in 45 degree steps. Hysteresis: the current sector only changes once the heading is clearly (>= 29 deg, not 22.5) inside another one. */
   const DIR_HYST = 29 * Math.PI / 180;
   function pickDir(cur, vx, vy) { const a = Math.atan2(vx, -vy), sector = (((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8); if (cur == null) return sector; let d = a - cur * Math.PI / 4; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) > DIR_HYST ? sector : cur; }
+  G.preloadExpeditionAssets = function () {
+    if (B.ExpIntro) B.ExpIntro.preload();
+    SETS.forEach((set, level) => { if (!level) return; loadImg(set.art); loadImg(set.kit); loadMonsters(level); });
+    loadImg(PROPS); loadImg(DOORS);
+    ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt);
+    if (RB.m) RB.m.tiers.forEach((_, i) => loadRobot(i + 1));
+    this.prepareExpLayers();
+  };
   const F = B.RobotFX, OUTRO = 54;
   const BOT_STRIDE = 4;   // logical px of real travel per driving frame (the cycle has 4 frames)
   const D = B.ExpeditionDecor;
@@ -51,12 +59,13 @@
   G.startExpedition = function (o) {
     o = o || {}; const level = X.levels[o.level] ? o.level : 1, lab = B.Lab && this.S() ? B.Lab : null, dr = lab ? lab.drone() : { tier: 1, saw: true }, T1 = X.drones[dr.tier], home = !lab || lab.bossHome(level);
     const tut = !!(B.Tutorial && this.S() && o.seed == null && level === 1 && B.Tutorial.active(this.S()) && !this.S().tut.f.extracted); if (tut) o.seed = 4242;
+    if (o.intro && this.canvas && typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = this.canvas.width; cv.height = this.canvas.height; cv.getContext('2d').drawImage(this.canvas, 0, 0); this.expHoldFrame = cv; }
     const run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies, tutorial: tut, robot: { hull: T1.hull, battery: T1.battery, cargo: T1.cargo }, saw: dr.saw, locks: true, cells: true, noBoss: !home });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
     run.on('full', e => this.openBag(e.target)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
     run.on('lock', e => { const k = run.lock; if (e === 'relay') this.expMsg('RELAY ' + run.relaysOn() + '/' + k.relays + ' ONLINE. THE NOISE CARRIES.', C.warn); else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
-    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(DOORS); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, waiting: true, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam(); const job = lab && lab.activeContract(); if (job && !tut) this.expMsg('ORDER: ' + job.text, C.warn); if (!home && !tut) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim);
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) B.Tutorial.mark(d, 'hunting'); }
   };
@@ -85,7 +94,19 @@
   /** the arrival: lift, doors, set-down. Harvest / pulse / extract skips straight to the set-down. */
   G.stepExpIntro = function (inp) {
     const o = this.expIn, I = B.ExpIntro;
-    if (!I.ready() && (o.wait = (o.wait || 0) + 1) < 300) return;
+    if (o.waiting) {
+      if (!I.ready() || !ART.ok || !KIT.ok || !PROPS.ok || !DOORS.ok || !RB.ok || (MS && !MS.ok)) return;
+      if (!o.prep) {
+        o.prep = true;
+        const idle = window.requestIdleCallback || (f => setTimeout(f, 0));
+        prepareWorldLayer(this.exp).then(() => {
+          idle(() => { this.exp.decor = this.exp.decor || D.build(this.exp.world, this.exp.seed);
+            this.prepareExpLayers().then(() => { o.waiting = false; }).catch(error => { o.error = String(error); });
+          });
+        }).catch(error => { o.error = String(error); });
+      }
+      return;
+    }
     o.t++;
     if (o.t > 20 && o.t < I.SHUT - 14 && (inp.pressed.feed || inp.pressed.block || inp.pressed.evolve || inp.pressed.atk)) o.t = I.SHUT - 14;
     if (!this.muteSfx) { if (o.t === 2 || o.t === I.SHUT - 4) B.sound('door'); else if (o.t === I.LAND) B.sound('power'); }
@@ -122,6 +143,22 @@
     const L = B.ExpeditionWorldArt.build(run.world, run.seed, atlas, kit);
     if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !im.data) { const cv = document.createElement('canvas'); cv.width = L.w; cv.height = L.h; cv.getContext('2d').putImageData(new ImageData(L.data, L.w, L.h), 0, 0); L.img = cv; } else L.img = { data: L.data, width: L.w, height: L.h };
     WL.key = key; WL.v = L; run.layer = L; return L;
+  }
+  let PREP_WORKER = null, prepId = 0;
+  function prepareWorldLayer(run) {
+    if (run.layer) return Promise.resolve(run.layer);
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return Promise.resolve(worldLayer(run));
+    if (!PREP_WORKER) PREP_WORKER = new Worker('src/expedition_prepare_worker.js?v=' + (B.VERSION || 1));
+    return new Promise((resolve, reject) => {
+      const id = ++prepId;
+      const onMessage = e => { if (e.data.id !== id) return; PREP_WORKER.removeEventListener('message', onMessage);
+        if (e.data.error) { reject(new Error(e.data.error)); return; }
+        const layer = { ...e.data }; delete layer.id; run.layer = layer; resolve(layer);
+      };
+      PREP_WORKER.addEventListener('message', onMessage);
+      const set = SETS[run.world.level] || SETS[1];
+      PREP_WORKER.postMessage({ id, world: run.world, seed: run.seed, atlas: set.art.file, kit: set.kit.file, rects: set.art.rects, version: B.VERSION || 1 });
+    });
   }
   const LK = 32 / T;   // layer pixels per logical pixel
   /** toxic pools: the liquid itself is in the static layer; here only the life in it moves (bubbles that grow and burst, a drifting reflection, a faint emissive glow) */
@@ -571,6 +608,19 @@
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const d = Math.hypot(x - W, (y - H) * 1.15), k = Math.max(0, Math.min(1, (d - 55) / 150)), i = (y * w + x) * 4; data[i] = 3; data[i + 1] = 4; data[i + 2] = 6; data[i + 3] = Math.round(255 * 0.6 * k * k * (3 - 2 * k)); }
     return overlay(data, w, h);
   }
+  let layerWorker = null, layerPromise = null;
+  G.prepareExpLayers = function () {
+    if (LAMP && TUBE) return Promise.resolve();
+    if (layerPromise) return layerPromise;
+    if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') { LAMP = buildLamp(); TUBE = buildTube(); return Promise.resolve(); }
+    layerPromise = new Promise((resolve, reject) => {
+      layerWorker = new Worker('src/expedition_layers_worker.js?v=' + (B.VERSION || 1));
+      layerWorker.onmessage = e => { LAMP = e.data.lamp; TUBE = e.data.tube; layerWorker.terminate(); layerWorker = null; resolve(); };
+      layerWorker.onerror = reject;
+      layerWorker.postMessage({});
+    });
+    return layerPromise;
+  };
   G.drawExpLamp = function (ctx) { const r = this.exp.robot, x = Math.round((r.x - this.expCam.x) * ZOOM), y = Math.round((r.y - this.expCam.y) * ZOOM) - 8; ctx.drawImage(LAMP || (LAMP = buildLamp()), 0, 0, W * 2, H * 2, x - W, y - H, W * 2, H * 2); };
   G.drawExpMonitor = function (ctx) {
     const t = this.t, cv = ctx.canvas;
@@ -583,6 +633,7 @@
   };
   G.drawExpedition = function (ctx) {
     const o = this.expIn;
+    if (o && o.waiting) { if (this.expHoldFrame) ctx.drawImage(this.expHoldFrame, 0, 0, W, H); else { ctx.fillStyle = '#080609'; ctx.fillRect(0, 0, W, H); } if (o.error || B.ExpIntro.failed()) { ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(48, 102, W - 96, 56); R.text(ctx, 'EXPEDITION ART COULD NOT LOAD', W / 2, 119, '#ff8a6a', { align: 'center' }); R.text(ctx, 'RELOAD TO TRY AGAIN', W / 2, 136, '#e8dcc0', { align: 'center' }); } return; }
     if (!o) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); if (this.expBag) this.drawBag(ctx); return; }
     const m = RB.m, tier = RB.tier, sheet = m && RB.ok ? { im: RB.im, w: m.w, h: m.h, ax: m.ax, ay: m.ay, lights: (c, x, y) => { c.save(); c.scale(ZOOM, ZOOM); F.lights(c, m.tiers[tier - 1].views[4], x / ZOOM, y / ZOOM, this.t, { tier }); c.restore(); } } : null;
     const r = this.exp.robot, cam = this.expCam, at = [Math.round((r.x - cam.x) * ZOOM), Math.round((r.y - cam.y) * ZOOM)];      // where the drone stands on screen once the run starts

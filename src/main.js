@@ -27,6 +27,7 @@
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i && !d.lazy);
       await R.loadAll(all, p => { this.progress = p; }); R.lift(all); R.procWalk(all); await R.loadFeeding(); await R.loadEnemies();
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title'; this.tsub = 'splash';
+      if (this.preloadExpeditionAssets) (window.requestIdleCallback || (f => setTimeout(f, 0)))(() => this.preloadExpeditionAssets());
       if (B.Cine && B.Cine.defs.intro) B.Cine.preload(B.Cine.defs.intro);      // fetched while the player is on the title screen, so NEW GAME starts at once
       if (this.opts.onReady) this.opts.onReady(this);
     }

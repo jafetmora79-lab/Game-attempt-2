@@ -11,7 +11,7 @@ function near(m, d) { m.fighters[0].x = 200; m.fighters[1].x = 200 + d; m.fighte
 // 1 intro/countdown reaches fight
 { const m = mk(); ok(m.phase === 'fight', 'intro and countdown reach the fight phase'); }
 // 2 regular attack connects at close range, consumes stamina, builds bio
-{ const m = mk(); near(m, 70); const s0 = m.fighters[0].st; run(m, 1, press('atk')); run(m, 40); ok(m.fighters[1].hp < 90, 'regular attack damages ' + m.fighters[1].hp.toFixed(1)); ok(m.fighters[0].st < s0, 'attack costs stamina'); ok(m.fighters[0].bio > 0, 'bio builds on hit'); }
+{ const m = mk(); near(m, 70); const s0 = m.fighters[0].st; run(m, 1, press('atk')); const paid = m.fighters[0].st; run(m, 40); ok(m.fighters[1].hp < 90, 'regular attack damages ' + m.fighters[1].hp.toFixed(1)); ok(paid < s0, 'attack costs stamina'); ok(m.fighters[0].bio > 0, 'bio builds on hit'); }
 // 3 attack out of range misses (no invisible damage)
 { const m = mk(); near(m, 250); run(m, 1, press('atk')); run(m, 60); ok(m.fighters[1].hp === 90, 'out of range = no damage'); }
 // 4 high attack avoided by crouching, low avoided by jumping

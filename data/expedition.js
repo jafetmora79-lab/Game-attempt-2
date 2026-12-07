@@ -42,12 +42,12 @@ BTK.EXPEDITION = {
   repeatPay: 0.5,                                                        // a boss killed again gives this share of its haul
   // collectible resources: weight = cargo units used by one unit, value = lab value shown on the HUD
   resources: {
-    biomass: { name: 'BIOMASS', short: 'BIO', weight: 1, col: '#c8553a', lab: 'biomass', amount: [3, 5] },
-    muscle: { name: 'MUSCLE TISSUE', short: 'MUS', weight: 2, col: '#d4607a', lab: 'muscle', amount: [1, 2] },
-    bone: { name: 'BONE', short: 'BONE', weight: 2, col: '#e0d4b0', lab: 'bone', amount: [1, 3] },
-    genetic: { name: 'NEURAL TISSUE', short: 'NEU', weight: 2, col: '#8fd0f0', lab: 'neural', amount: [1, 2] },     // level 2 only
-    sample: { name: 'RARE SAMPLE', short: 'RARE', weight: 3, col: '#f0d060', lab: 'rare', amount: [1, 1] },     // level 3 only
-    scrap: { name: 'SCRAP METAL', short: 'SCR', weight: 1, col: '#9aa4b0', lab: 'scrap', amount: [1, 3] }          // builds and upgrades the drone
+    biomass: { name: 'BIOMASS', short: 'BIO', weight: 1, col: '#c8553a', lab: 'biomass', use: 'The basic food of 007.', amount: [3, 5] },
+    muscle: { name: 'MUSCLE TISSUE', short: 'MUS', weight: 2, col: '#d4607a', lab: 'muscle', use: 'Rich food, and a catalyst for evolving.', amount: [1, 2] },
+    bone: { name: 'BONE', short: 'BONE', weight: 2, col: '#e0d4b0', lab: 'bone', use: 'Food, and a catalyst for evolving.', amount: [1, 3] },
+    genetic: { name: 'NEURAL TISSUE', short: 'NEU', weight: 2, col: '#8fd0f0', lab: 'neural', use: 'Food, and the catalyst of the later forms.', amount: [1, 2] },     // level 2 only
+    sample: { name: 'RARE SAMPLE', short: 'RARE', weight: 3, col: '#f0d060', lab: 'rare', use: 'The richest food, needed for the final form.', amount: [1, 1] },     // level 3 only
+    scrap: { name: 'SCRAP METAL', short: 'SCR', weight: 1, col: '#9aa4b0', lab: 'scrap', use: 'Builds and upgrades the drone and its bone saw. Not food.', amount: [1, 3] }          // builds and upgrades the drone
   },
   // level 1: what lies on the floor (weights), what the hidden chambers hold, and which boss waits at the far end
   levels: [null, { id: 1, name: 'COLD STORAGE', mix: { biomass: 0.4, muscle: 0.24, bone: 0.2, scrap: 0.16 }, chamberMix: { muscle: 0.4, bone: 0.4, scrap: 0.2 }, boss: 'frostback', part: 'FROZEN ORGAN', danger: 2, lock: { relays: 2 } },

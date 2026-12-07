@@ -20,8 +20,8 @@ g.startExpedition({ seed: 5, noEnemies: true }); ok(g.state === 'exped' && g.exp
 let err = null; try { for (let i = 0; i < 30; i++) { tick(); drawAll(); } } catch (e) { err = e; } ok(!err, 'the world and HUD draw every frame without errors' + (err ? err.stack : ''));
 const x0 = g.exp.robot.x; press('KeyD'); In.menuQ.length = 0; tick(30); release('KeyD'); ok(g.exp.robot.x > x0 + 10, 'the player\'s own bound keys (right = D) move the robot');
 press('ArrowUp'); In.menuQ.length = 0; const y0 = g.exp.robot.y; tick(20); release('ArrowUp'); ok(g.exp.robot.y < y0 || g.exp.robot.vy < 0, 'arrow keys also steer the robot');
-// harvest with the FEED / HARVEST key next to a node
-const n = g.exp.nodes[0]; g.exp.robot.x = n.x; g.exp.robot.y = n.y; press('KeyF'); In.menuQ.length = 0; tick(80); release('KeyF'); ok(n.depleted && g.exp.cargoUsed() > 0, 'holding the harvest key collects the node'); drawAll();
+// harvest with the INTERACT key (E) next to a node
+const n = g.exp.nodes[0]; g.exp.robot.x = n.x; g.exp.robot.y = n.y; press('KeyE'); In.menuQ.length = 0; tick(80); release('KeyE'); ok(n.depleted && g.exp.cargoUsed() > 0, 'holding the harvest key collects the node'); drawAll();
 // pulse on the BLOCK key (edge) costs battery
 const b0 = g.exp.robot.battery; press('Space'); In.menuQ.length = 0; tick(2); release('Space'); ok(g.exp.robot.pulseCd > 0 && g.exp.robot.battery < b0 - 3, 'the pulse fires from the block key');
 // pause -> menu -> resume, nothing runs while paused

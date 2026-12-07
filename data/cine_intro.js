@@ -6,7 +6,7 @@
 (function () {
   const B = window.BTK, R = B.Render, C = B.Cine;
   const W = 480, H = 270, PX = 0, PY = 24, PW = 480, PH = 216, IW = 1536, IH = 1024, CAP = 251, INK = '#efe4cc';      // widescreen: a 24 px bar above, a 30 px caption bar below
-  const ART = { discovery: 'assets/cine/cinematic_discovery.webp', experiment: 'assets/cine/cinematic_experiment.webp', containment: 'assets/cine/cinematic_containment.webp' };
+  const ART = { discovery: 'assets/cine/cinematic_discovery.webp', experiment: 'assets/cine/cinematic_experiment.webp', containment: 'assets/cine/cinematic_containment.webp', hatch: 'assets/cine/specimen_hatch.webp' };
   const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, ramp = (t, a, b) => clamp((t - a) / (b - a)), ease = u => u * u * (3 - 2 * u);
   const rnd = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 11, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const rect = (ctx, col, x, y, w, h) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };
@@ -65,35 +65,56 @@
   const MID = 600, BURST = [[0, 14], [1, 10], [2, 16], [3, 8], [4, 8], [5, 10], [6, 30], [7, 14]], BURST_LEN = BURST.reduce((n, s) => n + s[1], 0);
   function burstFrame(t) { let u = t % BURST_LEN; for (const [frame, ticks] of BURST) { if (u < ticks) return frame; u -= ticks; } return 0; }
   const champion = (def, anim, frame, x, facing) => ({ def, anim, frame: () => frame, x, y: B.K.GROUND, ground: B.K.GROUND, lift: 0, facing, flash: 0 });
-  const CUT = 455;
+  // one steady wide shot, seen on somebody's television: the broadcast is drawn to its own canvas and then shown as a tube picture
+  const TV = { x: 22, y: PY + 5, w: 436, h: 206 };
+  let FEED = null;
+  function broadcast(t, dur) {
+    if (!FEED) { FEED = document.createElement('canvas'); FEED.width = W; FEED.height = H; }
+    const g = FEED.getContext('2d'); g.imageSmoothingEnabled = false;
+    const camX = Math.round(MID - 240), leech = B.creatures.leechFirst, fungus = B.creatures.myceliarch, win = leech.anims.victory;
+    g.fillStyle = '#000000'; g.fillRect(0, 0, W, H);
+    g.save(); g.translate(240, PY + PH / 2); g.translate(-240, -142);
+    R.arena(g, camX, 0, 5);
+    g.save(); g.translate(-camX, 0);
+    if (leech.sheets) R.fighter(g, champion(leech, 'victory', Math.floor(t / win.ticks) % win.frames, MID - 115, 1));
+    if (fungus.sheets) R.fighter(g, champion(fungus, 'special1', burstFrame(t), MID + 105, -1));
+    g.restore();
+    R.arena(g, camX, 5, 7);
+    g.restore();
+    return FEED;
+  }
+  const rounded = (ctx, x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   function arena(ctx, t, dur) {
-    const wide = t >= CUT, u = ease(wide ? ramp(t, CUT, dur) : ramp(t, 0, CUT)), camX = Math.round(MID - 240 - 30 + 60 * ease(t / dur));
-    const leech = B.creatures.leechFirst, fungus = B.creatures.myceliarch, win = leech.anims.victory;
-    // [world x, world y, zoom] at the middle of the picture: close from the Leech across to the Myceliarch, then wide and drifting in
-    const fx = wide ? MID : MID - 105 + 205 * u, fy = wide ? 142 : 168, z = wide ? 1 + 0.07 * u : 1.7;
-    rect(ctx, '#000000', PX, PY, PW, PH);
-    ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
-    ctx.translate(240, PY + PH / 2); ctx.scale(z, z); ctx.translate(-240 - (fx - camX - 240) * (wide ? 0 : 1), -fy);
-    R.arena(ctx, camX, 0, 5);
-    ctx.save(); ctx.translate(-camX, 0);
-    if (leech.sheets) R.fighter(ctx, champion(leech, 'victory', Math.floor(t / win.ticks) % win.frames, MID - 115, 1));
-    if (fungus.sheets) R.fighter(ctx, champion(fungus, 'special1', burstFrame(t), MID + 105, -1));
+    const feed = broadcast(t, dur), { x, y, w, h } = TV;
+    rect(ctx, '#050304', PX, PY, PW, PH);
+    ctx.fillStyle = '#1b1412'; rounded(ctx, x - 12, y - 4, w + 24, h + 8, 16); ctx.fill();              // the set
+    ctx.fillStyle = '#34261f'; rounded(ctx, x - 5, y - 2, w + 10, h + 4, 20); ctx.fill();
+    ctx.save(); rounded(ctx, x, y, w, h, 18); ctx.clip();
+    const flick = 0.94 + 0.06 * rnd(t >> 1, 3), tear = rnd(t >> 3, 21) > 0.9 ? Math.floor(rnd(t >> 3, 22) * (PH - 12)) : -1;
+    ctx.globalAlpha = flick; ctx.drawImage(feed, PX, PY, PW, PH, x, y, w, h);
+    ctx.globalAlpha = 0.22; ctx.drawImage(feed, PX, PY, PW, PH, x + 2, y, w, h); ctx.globalAlpha = 1;      // a weak aerial: a ghost image beside the picture
+    if (tear >= 0) ctx.drawImage(feed, PX, PY + tear, PW, 10, x + (rnd(t, 23) > 0.5 ? 7 : -7), y + Math.round(tear * h / PH), w, 10);
+    rect(ctx, 'rgba(60,110,150,0.10)', x, y, w, h);                                                     // the cold cast of the tube
+    for (let yy = y; yy < y + h; yy += 3) rect(ctx, 'rgba(0,0,0,0.34)', x, yy, w, 1);                   // scanlines
+    const band = y + ((t * 0.9) % (h + 60)) - 30; rect(ctx, 'rgba(220,235,255,0.05)', x, band, w, 30); rect(ctx, 'rgba(220,235,255,0.06)', x, band + 10, w, 10);
+    for (let i = 0; i < 160; i++) rect(ctx, i % 2 ? 'rgba(235,245,255,0.20)' : 'rgba(0,0,0,0.30)', x + Math.floor(rnd(i, t) * w), y + Math.floor(rnd(i + 97, t) * h), 2, 1);
+    const v = ctx.createRadialGradient(x + w / 2, y + h / 2, h * 0.45, x + w / 2, y + h / 2, w * 0.62); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.75)'); ctx.fillStyle = v; ctx.fillRect(x, y, w, h);
+    const gl = ctx.createLinearGradient(x, y, x + w * 0.45, y + h * 0.7); gl.addColorStop(0, 'rgba(255,255,255,0.09)'); gl.addColorStop(0.5, 'rgba(255,255,255,0.02)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = gl; ctx.fillRect(x, y, w, h);      // glare on the glass
+    // the broadcast's own titles, at full sharpness so they can be read through the filter
+    rect(ctx, 'rgba(8,3,5,0.82)', x, y, w, 27);
+    R.text(ctx, 'THE PIT  -  CHAMPIONSHIP BROADCAST', 240, y + 5, '#f5b53a', { align: 'center' });
+    if ((t >> 5) % 2 === 0) rect(ctx, '#ff3a2a', x + 16, y + 6, 4, 4);
+    R.text(ctx, 'LIVE', x + 23, y + 5, '#ff8a6a');
+    R.text(ctx, 'THE LEECH', x + 16, y + 16, INK); R.text(ctx, 'VS', 240, y + 16, '#ff6a50', { align: 'center' }); R.text(ctx, 'THE MYCELIARCH', x + w - 16, y + 16, INK, { align: 'right' });
     ctx.restore();
-    R.arena(ctx, camX, 5, 7);
-    ctx.restore();
-    if (t >= CUT && t < CUT + 8) rect(ctx, rgba('255,240,220', 0.45 * (1 - (t - CUT) / 8)), PX, PY, PW, PH);      // a flashbulb on the cut
-    // broadcast furniture
-    rect(ctx, 'rgba(8,3,5,0.78)', PX, PY, PW, 24);
-    R.text(ctx, 'THE PIT  -  CHAMPIONSHIP BROADCAST', 240, PY + 3, '#f5b53a', { align: 'center' });
-    if ((t >> 5) % 2 === 0) rect(ctx, '#ff3a2a', PX + 8, PY + 4, 4, 4);
-    R.text(ctx, 'LIVE', PX + 15, PY + 3, '#ff8a6a');
-    R.text(ctx, 'THE LEECH', PX + 8, PY + 14, INK); R.text(ctx, 'VS', 240, PY + 14, '#ff6a50', { align: 'center' }); R.text(ctx, 'THE MYCELIARCH', PX + PW - 8, PY + 14, INK, { align: 'right' });
+    ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2; rounded(ctx, x, y, w, h, 18); ctx.stroke();
+    rect(ctx, '#7affb0', x + w + 7, y + h - 8, 2, 2);
   }
 
   // ---- the laboratory and its mail, as the game draws them
-  function room(ctx, game, cropX, cropY) {
+  function room(ctx, game, cropX, cropY, def) {
     const L = B.Lab, was = L.power;
-    ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip(); ctx.translate(PX - cropX * 2, PY - cropY * 2); ctx.scale(2, 2); L.power = 1; L.drawScene(ctx, game, null); L.power = was; ctx.restore();      // an exact 2x crop
+    ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip(); ctx.translate(PX - cropX * 2, PY - cropY * 2); ctx.scale(2, 2); L.power = 1; L.drawScene(ctx, game, null, def); L.power = was; ctx.restore();      // an exact 2x crop
   }
   const mail = id => B.MESSAGES.find(m => m.id === id);
   /** one letter from the real inbox: sender's picture, name, address, subject and its short form */
@@ -208,15 +229,56 @@
   }
 
   // ---- afterwards: the game's own laboratory, still standing. Red light dies away, 007 is in the tank, and a letter arrives
+  /* 007 waking in its tank (tools/build_hatch.py: 12 columns of 125 x 100 frames, twice the lab's pixel density): a closed ball that unfolds its limbs and opens its eye.
+     The sheet is used only for the unfolding (its first three rows; the first row's last two frames run ahead of where the second starts). On a twitch it hands over to the
+     game's own stage I sprite, so what stands in the tank at the end is exactly the creature the player gets (the sheet's finished body is missing its lower middle tentacle). */
+  const UNFOLD = Array.from({ length: 36 }, (_, i) => i).filter(i => i !== 10 && i !== 11), HATCH_AT = 40, HATCH_TICKS = 9, FORMED = HATCH_AT + UNFOLD.length * HATCH_TICKS, SWAP = 12;
+  /** drawn around the creature's middle: the unfolding frames, crossing over into the real idle animation */
+  function specimen(g, t, sheet) {
+    const real = B.STAGES[1], u = ramp(t, FORMED - SWAP / 2, FORMED + SWAP / 2);
+    if (u < 1) { const i = UNFOLD[Math.max(0, Math.min(UNFOLD.length - 1, Math.floor((t - HATCH_AT) / HATCH_TICKS)))]; g.drawImage(sheet, (i % 12) * 125, Math.floor(i / 12) * 100, 125, 100, -31, -21.5, 62.5, 50); }
+    if (u > 0 && real.sheets) { const a = real.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = real.cell, was = g.globalAlpha; g.globalAlpha = was * u; g.drawImage(real.sheets.idle, fi * cw, 0, cw, ch, -66, -42, cw, ch); g.globalAlpha = was; }
+  }
+  /* it hangs almost still in the liquid, and now and then it twitches: a sharp little jerk that dies out in a sixth of a second. Most fall on the heartbeats, a few come between.
+     [tick, direction, strength]. Offsets are whole screen pixels (half a lab pixel). */
+  const LIFT = 17, half = v => Math.round(v * 2) / 2;
+  const TWITCH = [[100, 1, 0.7], [160, -1, 1], [186, 1, 0.6], [260, -1, 1], [342, 1, 1], [346, -1, 1], [374, -1, 0.7], [560, -1, 0.8], [720, 1, 0.8], [734, 1, 0.5], [880, -1, 0.6], [1030, 1, 0.7]];
+  const JERK = [1, -0.7, 0.45, -0.2, 0.1];
+  function drift(t) {
+    const q = TWITCH.find(e => t >= e[0] && t < e[0] + JERK.length * 2), j = q ? JERK[(t - q[0]) >> 1] * q[1] * q[2] : 0;
+    return { x: half(j * 2), y: half(Math.sin(t * 0.045) * 1.2 - Math.abs(j)), rock: j * 0.09 };
+  }
+  /* while it changes the picture turns wrong: a sick cast, the room closing in around the tank with each heartbeat, red blooms on the twitches, a doubled image,
+     torn lines and grain. It all lets go once the creature has formed. */
+  const dread = t => ramp(t, HATCH_AT - 20, HATCH_AT + 50) * (1 - ramp(t, FORMED + 8, FORMED + 62));
+  function creep(ctx, t, cx, cy) {
+    const w = dread(t); if (w <= 0) return;
+    const beat = Math.pow(Math.max(0, Math.sin(t * 0.105)), 6), jolt = TWITCH.some(e => t >= e[0] && t < e[0] + 7) ? 1 : 0, cv = ctx.canvas;
+    ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
+    if (cv) {      // a second image sliding off the first, and lines torn sideways on a jolt
+      const s = cv.width / W, slip = Math.round(2 + 2 * Math.sin(t * 0.07) + 4 * jolt);
+      ctx.globalAlpha = 0.17 * w; ctx.drawImage(cv, PX * s, PY * s, PW * s, PH * s, PX + slip, PY, PW, PH); ctx.drawImage(cv, PX * s, PY * s, PW * s, PH * s, PX - slip, PY + 1, PW, PH); ctx.globalAlpha = 1;
+      for (let i = 0; i < 2 + 4 * jolt; i++) { if (!jolt && rnd(t >> 3, i + 40) < 0.7) continue; const y = PY + Math.floor(rnd(t >> 2, i + 41) * (PH - 8)), h = 2 + Math.floor(rnd(t >> 2, i + 42) * 5); ctx.drawImage(cv, PX * s, y * s, PW * s, h * s, PX + Math.round((rnd(t >> 2, i + 43) - 0.5) * 14), y, PW, h); }
+    }
+    ctx.globalCompositeOperation = 'multiply'; rect(ctx, 'rgb(255,' + Math.round(255 - 8 * w - 60 * jolt * w) + ',' + Math.round(255 - 55 * w) + ')', PX, PY, PW, PH); ctx.globalCompositeOperation = 'source-over';
+    const v = ctx.createRadialGradient(cx, cy, 52 - 10 * beat, cx, cy, 250 - 45 * beat); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.55, rgba('6,0,2', 0.16 * w)); v.addColorStop(1, rgba('4,0,1', 0.68 * w)); ctx.fillStyle = v; ctx.fillRect(PX, PY, PW, PH);
+    rect(ctx, rgba('150,0,10', (0.09 * beat + 0.12 * jolt) * w), PX, PY, PW, PH);
+    if (rnd(t >> 2, 77) > 0.88) rect(ctx, rgba('0,0,0', 0.18 * w), PX, PY, PW, PH);      // the power dips
+    for (let y = PY; y < PY + PH; y += 3) rect(ctx, rgba('0,0,0', 0.18 * w), PX, y, PW, 1);
+    for (let i = 0; i < 220; i++) rect(ctx, i % 3 ? rgba('0,0,0', 0.4 * w) : rgba('210,255,190', 0.16 * w), PX + Math.floor(rnd(i, t >> 1) * PW), PY + Math.floor(rnd(i + 131, t >> 1) * PH), 2, 1);
+    ctx.restore();
+  }
   function aftermath(ctx, t, dur, k, game) {
-    room(ctx, game, 120, 96);                                    // around the containment tank
+    const sheet = C.img(ART.hatch), m = drift(t);
+    room(ctx, game, 120, 96, sheet ? (g, cx, base) => { g.save(); g.translate(cx + m.x, base - LIFT - 20 + m.y); g.rotate(m.rock); specimen(g, t, sheet); g.restore(); } : undefined);      // around the containment tank
     const calm = ease(ramp(t, 20, 170)), wave = 0.5 + 0.5 * Math.sin(t * 0.055), cx = PX + (240 - 120) * 2, cy = PY + (150 - 96) * 2;
     ctx.save(); ctx.beginPath(); ctx.rect(PX, PY, PW, PH); ctx.clip();
     ctx.globalCompositeOperation = 'multiply'; rect(ctx, 'rgb(' + Math.round(130 + 40 * wave * (1 - calm) + 90 * calm) + ',' + Math.round(30 + 160 * calm) + ',' + Math.round(34 + 140 * calm) + ')', PX, PY, PW, PH); ctx.globalCompositeOperation = 'source-over';
     const g = ctx.createRadialGradient(cx, cy, 30, cx, cy, 200); g.addColorStop(0, 'rgba(2,0,2,0)'); g.addColorStop(1, rgba('2,0,2', 0.9 - 0.3 * calm)); ctx.fillStyle = g; ctx.fillRect(PX, PY, PW, PH);
-    add(ctx, () => glow(ctx, cx, cy - 2, 34, '255,200,80', 0.4 * beats(t, [40, 100, 160, 260, 360, 560, 720, 880, 1030])));      // the new thing in it, pulsing like the sacs did
+    add(ctx, () => glow(ctx, cx + m.x * 2, cy - 2 - LIFT * 2 + m.y * 2, 34, '255,200,80', 0.4 * beats(t, [40, 100, 160, 260, 360, 560, 720, 880, 1030])));      // the new thing in it, pulsing like the sacs did
     ctx.restore();
-    letter(ctx, 'maraHello', COL, PY + 132, CW, ramp(t, 450, 474));
+    creep(ctx, t, cx + m.x * 2, cy - LIFT * 2 + m.y * 2);
+    letter(ctx, 'maraHello', COL, PY + 145, CW, ramp(t, 450, 474));      // low enough to leave the creature in view
   }
 
   // ---- 5. the title
@@ -238,25 +300,25 @@
   }
 
   const SCENES = [
-    { dur: 920, fadeIn: 20, fadeOut: 16, art: arena, place: 'THE PIT  /  FIGHT NIGHT', off: true,
-      lines: [['Humanity learned to rewrite the very fabric of life. It wasn\'t long before someone found a way to profit from it.', 14, 444], ['Engineered creatures became the stars of a new bloodsport. Millions watched. Fortunes were made. And laboratories competed to breed the perfect killer.', 460, 920]],
-      sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 270, n: 'roar' }, { t: 461, n: 'cheer' }, { t: 640, n: 'roar' }, { t: 800, n: 'cheer' }] },
-    { dur: 1160, fadeIn: 14, fadeOut: 12, art: money, place: 'MY LABORATORY  /  A BACK ROOM',
+    { dur: 830, fadeIn: 20, fadeOut: 16, art: arena, place: 'THE PIT  /  FIGHT NIGHT', off: true,
+      lines: [['Humanity learned to rewrite the very fabric of life. It wasn\'t long before someone found a way to profit from it.', 10, 410], ['Engineered creatures became the stars of a new bloodsport. Millions watched. Fortunes were made. And laboratories competed to breed the perfect killer.', 416, 830]],
+      sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 250, n: 'roar' }, { t: 416, n: 'cheer' }, { t: 580, n: 'roar' }, { t: 730, n: 'cheer' }] },
+    { dur: 1070, fadeIn: 14, fadeOut: 12, art: money, place: 'MY LABORATORY  /  A BACK ROOM',
       lines: [['I spent years developing Specimen 007. But my research produced nothing worth selling, and my investors finally lost patience.', 16, 426], ['Without funding, I was days away from losing everything. That\'s when Mara, a fight promoter from the Pit, contacted me.', 440, 890]],
       sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: 640, n: 'mail' }] },
-    { dur: 1090, fadeIn: 0, fadeOut: 14, art: discovery, place: 'OLD EXCAVATION  /  LOWEST SHAFT',
-      lines: [['I had spent my career creating life in a laboratory. Now I was digging through abandoned mines, hoping to save what little I had left.', 54, 594], ['What I found down there was unlike anything I had ever studied. It was alive, growing and adapting without any human intervention.', 606, 1086]],
-      sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 200, n: 'pulse' }, { t: 290, n: 'stones' }, { t: 380, n: 'surge' }, { t: 430, n: 'stones' }, { t: 640, n: 'pulse' }, { t: 700, n: 'stones' }, { t: 760, n: 'pulse' }, { t: 880, n: 'surge' }, { t: 960, n: 'stones' }, { t: 1000, n: 'pulse' }] },
-    { dur: 570, fadeIn: 10, fadeOut: 10, art: experiment, place: 'MY LABORATORY  /  THAT NIGHT',
-      lines: [['If I could harness its regenerative properties, I could finish 007. A successful fighter would pay my debts and keep my laboratory alive.', 34, 540]],
-      sfx: [{ t: 1, n: 'relay' }, { t: 3, n: 'labBed' }, { t: 90, n: 'beep' }, { t: 100, n: 'pulse' }, { t: 170, n: 'beep' }, { t: 210, n: 'pulse' }, { t: 270, n: 'beep' }, { t: 320, n: 'pulse' }, { t: 370, n: 'beep' }, { t: 420, n: 'pulse' }, { t: 432, n: 'beep' }, { t: 450, n: 'beep' }, { t: 490, n: 'pulse' }, { t: 504, n: 'beep' }, { t: 524, n: 'beep' }, { t: 548, n: 'pulse' }] },
-    { dur: 540, fadeIn: 20, fadeOut: 0, art: containment, place: 'CONTAINMENT  /  HOUR SIX',
-      lines: [['The organism mutated at an impossible rate. Within hours, it had outgrown its containment chamber. I barely managed to extract a viable genetic sample.', 12, 504]],
-      sfx: [{ t: 1, n: 'strainBed' }, { t: 30, n: 'pulse' }, { t: 60, n: 'beep' }, { t: 82, n: 'pulse' }, { t: 120, n: 'beep' }, { t: 134, n: 'pulse' }, { t: 180, n: 'beep' }, { t: 186, n: 'pulse' }, { t: 232, n: 'beep' }, { t: 250, n: 'stress' }, { t: 260, n: 'beep' }, { t: 280, n: 'surge' }, { t: 290, n: 'beep' }, { t: 316, n: 'beep' }, { t: 325, n: 'stress' }, { t: 336, n: 'beep' }, { t: 352, n: 'crack' }, { t: 356, n: 'beep' }, { t: 364, n: 'alarm' }, { t: 382, n: 'crack' }, { t: 412, n: 'crack' }, { t: 420, n: 'alarm' }, { t: 440, n: 'crack' }, { t: 454, n: 'stress' }, { t: FAIL, n: 'failure' }] },
-    { dur: 1190, fadeIn: 40, fadeOut: 20, art: aftermath, place: 'MY LABORATORY  /  MORNING',
-      lines: [['I introduced the recovered genetic material into Specimen 007. After years of failed experiments, it finally began to evolve.', 30, 430], ['I didn\'t need to create the perfect organism anymore. I needed to create a winner.', 860, 1180]],
-      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 160, n: 'pulse' }, { t: 260, n: 'pulse' }, { t: 360, n: 'pulse' }, { t: 450, n: 'mail' }, { t: 560, n: 'pulse' }, { t: 720, n: 'pulse' }, { t: 880, n: 'pulse' }, { t: 1030, n: 'pulse' }, { t: 1160, n: 'hush' }] },
-    { dur: 252, fadeIn: 0, fadeOut: 30, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 54, 252]], captionY: 158,
+    { dur: 1000, fadeIn: 0, fadeOut: 14, art: discovery, place: 'OLD EXCAVATION  /  LOWEST SHAFT',
+      lines: [['I had spent my career creating life in a laboratory. Now I was digging through abandoned mines, hoping to save what little I had left.', 48, 516], ['What I found down there was unlike anything I had ever studied. It was alive, growing and adapting without any human intervention.', 524, 996]],
+      sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 200, n: 'pulse' }, { t: 290, n: 'stones' }, { t: 380, n: 'surge' }, { t: 430, n: 'stones' }, { t: 640, n: 'pulse' }, { t: 700, n: 'stones' }, { t: 760, n: 'pulse' }, { t: 880, n: 'surge' }, { t: 940, n: 'stones' }, { t: 975, n: 'pulse' }] },
+    { dur: 480, fadeIn: 10, fadeOut: 10, art: (ctx, t, dur, k) => experiment(ctx, t * 570 / 480, 570, k), place: 'MY LABORATORY  /  THAT NIGHT',
+      lines: [['If I could harness its regenerative properties, I could finish 007. A successful fighter would pay my debts and keep my laboratory alive.', 14, 478]],
+      sfx: [{ t: 1, n: 'relay' }, { t: 3, n: 'labBed' }, { t: 76, n: 'beep' }, { t: 84, n: 'pulse' }, { t: 143, n: 'beep' }, { t: 177, n: 'pulse' }, { t: 227, n: 'beep' }, { t: 269, n: 'pulse' }, { t: 312, n: 'beep' }, { t: 354, n: 'pulse' }, { t: 364, n: 'beep' }, { t: 379, n: 'beep' }, { t: 413, n: 'pulse' }, { t: 424, n: 'beep' }, { t: 441, n: 'beep' }, { t: 461, n: 'pulse' }] },
+    { dur: 450, fadeIn: 20, fadeOut: 0, art: (ctx, t, dur, k) => containment(ctx, t + 90, dur + 90, k), place: 'CONTAINMENT  /  HOUR SIX',
+      lines: [['The organism mutated at an impossible rate. Within hours, it had outgrown its containment chamber. I barely managed to extract a viable genetic sample.', 2, 450]],
+      sfx: [{ t: 1, n: 'strainBed' }, { t: 30, n: 'beep' }, { t: 44, n: 'pulse' }, { t: 90, n: 'beep' }, { t: 96, n: 'pulse' }, { t: 142, n: 'beep' }, { t: 160, n: 'stress' }, { t: 170, n: 'beep' }, { t: 190, n: 'surge' }, { t: 200, n: 'beep' }, { t: 226, n: 'beep' }, { t: 235, n: 'stress' }, { t: 246, n: 'beep' }, { t: 262, n: 'crack' }, { t: 266, n: 'beep' }, { t: 274, n: 'alarm' }, { t: 292, n: 'crack' }, { t: 322, n: 'crack' }, { t: 330, n: 'alarm' }, { t: 350, n: 'crack' }, { t: 364, n: 'stress' }, { t: FAIL - 90, n: 'failure' }] },
+    { dur: 1100, fadeIn: 40, fadeOut: 20, art: aftermath, place: 'MY LABORATORY  /  MORNING',
+      lines: [['I introduced the recovered genetic material into Specimen 007. After years of failed experiments, it finally began to evolve.', 30, 430], ['I didn\'t need to create the perfect organism anymore. I needed to create a winner.', 770, 1090]],
+      sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 160, n: 'pulse' }, { t: 260, n: 'pulse' }, { t: 360, n: 'pulse' }, { t: 450, n: 'mail' }, { t: 560, n: 'pulse' }, { t: 720, n: 'pulse' }, { t: 850, n: 'pulse' }, { t: 980, n: 'pulse' }, { t: 1070, n: 'hush' }] },
+    { dur: 162, fadeIn: 0, fadeOut: 24, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 22, 162]], captionY: 158,
       sfx: [{ t: 4, n: 'reveal' }] }
   ];
 

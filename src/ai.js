@@ -6,6 +6,8 @@
    Personalities are data (data/ai_profiles.js). Difficulty is data (B.DIFFICULTY). Public interface kept: new B.AI(match, side, level), .set(level), .rng, .input(). */
 (function () {
   const B = window.BTK, K = B.K;
+  /** [damage dealt by the player, damage dealt by the opponent] in a campaign fight */
+  B.ASSIST = { easy: [1.2, 0.75], normal: [0.9, 1], hard: [0.8, 1.1] };
   B.DIFFICULTY = {
     easy:   { reaction: 30, think: 22, aggression: 0.3, block: 0.28, mistake: 0.3, sharp: 0.9, learn: 0.2, predict: 0, combo: 0.1, anti: 0.2 },
     normal: { reaction: 16, think: 13, aggression: 0.55, block: 0.6,  mistake: 0.12, sharp: 2.0, learn: 0.6,  predict: 0.5, combo: 0.5, anti: 0.6 },

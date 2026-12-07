@@ -34,7 +34,7 @@ const step = (m, a, b, n) => { for (let i = 0; i < (n || 1); i++) m.step(a || id
 { const m = mk('stage2', 'leechFirst'), [a] = m.fighters; a.x = 500; m.fighters[1].x = 1000; a.st = a.stats.jumpCost + 3; step(m, press('jump', 'atk')); step(m, null, null, 6);
   ok(a.state !== 'move' && a.st >= 0, 'aerial attack needs stamina: with too little the jump happens, the attack is refused and stamina never goes negative'); }
 { const m = mk('stage2', 'leechFirst'), [a] = m.fighters; a.x = 500; m.fighters[1].x = 1000; const s0 = a.st; step(m, press('jump', 'atk')); step(m, null, null, 4); const mv = a.def.moves.aerial;
-  ok(Math.abs((s0 - a.stats.jumpCost - mv.stamina) - a.st) < 0.6 && mv.stamina > a.def.moves.attack.stamina, 'aerial costs the jump plus an attack that is dearer than the ground attack (' + mv.stamina + ' vs ' + a.def.moves.attack.stamina + ')'); }
+  ok(Math.abs((s0 - a.cost(a.stats.jumpCost) - a.cost(mv.stamina)) - a.st) < 0.6 && mv.stamina > a.def.moves.attack.stamina, 'aerial costs the jump plus an attack that is dearer than the ground attack (' + mv.stamina + ' vs ' + a.def.moves.attack.stamina + ')'); }
 // ---------------------------------------------------------------- 3 hitboxes in world space, hits, anti-air, cross-over
 { const m = mk('stage2', 'stage3'), [a, b] = m.fighters; a.x = 500; b.x = 590; step(m, press('jump', 'atk', 'right')); const ys = []; for (let i = 0; i < 12; i++) { step(m); if (a.state === 'move') ys.push(a.hitRect.y0); }
   ok(ys.length > 4 && ys[0] !== ys[ys.length - 1] && ys.every(y => y < K.GROUND), 'the aerial hitbox follows the airborne position in world space'); }

@@ -467,9 +467,18 @@
     y += 6; if (L.d().stage < 5) { T(ctx, 'Evolution adds more moves.', x0, y, UC.mute, { shadow: false }); y += 12; }
     U.btn(ctx, x0 + (w - 130) / 2, y, 130, 20, 'START TRAINING', () => g.beginPractice(), { kind: 'primary', id: 'train' });
   }
-  function pTerminal(ctx, g) {
-    const p = frame(ctx, 'terminal'); tabs(ctx, [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], ui.tab.terminal, id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; });
-    const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y; ctx.drawImage(U.icon('money'), P.x + P.w - 92, P.y + 11); T(ctx, '$' + d.money, P.x + P.w - 78, P.y + 13, UC.amb);
+  const TERM_SLOTS = [[60, 111], [122, 173], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)
+  function pTerminal(ctx, g) {      // on the bezel the content area is inset 7 px from the screen edge
+    const inset = R.img.term_lab ? 7 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
+    try { termBody(ctx, g); } finally { IN.x = sx; IN.w = sw; }
+  }
+  function termBody(ctx, g) {
+    const TB = R.img.term_lab, tl = [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], setTab = id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; };
+    let p; if (TB) {      // the generated terminal: tabs in its slots, content on its screen (x 66..411, y 69..236)
+      ctx.drawImage(TB, 0, 23); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); });
+      U.btn(ctx, 430, 33, 15, 19, 'X', closePanel, { kind: 'danger', clip: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
+    } else { p = frame(ctx, 'terminal'); tabs(ctx, tl, ui.tab.terminal, setTab); }
+    const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 5 : 0);
     if (tab === 'market') {
       // the market only buys: everything the specimen needs has to be brought up by the drone or won in The Pit
       const total = B.MAT_ORDER.reduce((a, m) => a + (L.inv()[m] || 0) * B.MATERIALS[m].price, 0);

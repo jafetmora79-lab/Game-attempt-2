@@ -134,6 +134,12 @@
     if (!on && o.why) U.tipAt(x, y, w, h, o.why); else if (o.tip) U.tipAt(x, y, w, h, o.tip);
     return hov;
   };
+  /** Text-only tab sitting in a slot of a generated bezel: selected = amber label with a glow and underline, hover = brighter. */
+  U.slotTab = function (ctx, x, y, w, h, label, cur, fn, id) {
+    const hov = U.hover(x, y, w, h);
+    if (cur) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = C.amb; ctx.fillRect(x + 2, y + h - 2, w - 4, 1); } else if (hov) { ctx.fillStyle = 'rgba(255,220,160,0.12)'; ctx.fillRect(x, y, w, h); }
+    T(ctx, label, x + Math.round((w - R.textW(label)) / 2), y + Math.round((h - 7) / 2), cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
+  };
   U.tab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);
     if (R.img.tab) R.slice(ctx, R.img[cur ? 'tab_on' : hov ? 'tab_hov' : 'tab'], x, y, w, h + 2, 5);

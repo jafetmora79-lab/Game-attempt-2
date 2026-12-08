@@ -108,3 +108,7 @@ TWd = 340; THd = round(im.height * TWd / im.width)
 ch = [np.array(Image.fromarray(pm[..., i], 'F').resize((TWd, THd), Image.BOX)) for i in range(4)]; o = np.dstack(ch); al = o[..., 3:] / 255
 o[..., :3] = np.where(al > 0.05, o[..., :3] / np.maximum(al, 0.05), 0); o[..., 3] = np.where(o[..., 3] < 128, 0, 255)
 Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), 'RGBA').save(OUT + 'term_handheld.png'); print('term_handheld', TWd, THd, 'screen', round(272 * TWd / im.width), round(140 * TWd / im.width), round(1386 * TWd / im.width), round(790 * TWd / im.width))
+
+# ---- computer terminal bezel (tab slots on top, big screen): scaled so the screen opening is ~ 348 x 167, then cropped to the lab area (480 x 247, drawn at y = 23 under the HUD)
+im = Image.open(SRC + 'terminal_lab_tabs.webp').convert('RGB'); sc = 0.324; big = im.resize((round(im.width * sc), round(im.height * sc)), Image.BOX)
+big.crop((32, 23, 512, 270)).save(OUT + 'term_lab.png')

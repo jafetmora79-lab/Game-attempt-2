@@ -1,4 +1,4 @@
-/* Expedition touch controls feed the existing Input actions; canvas taps still serve menus and lab. */
+/* Touch controls feed the existing Input actions; canvas taps still serve menus and lab. */
 (function () {
   const B = window.BTK, In = B.Input;
   if (!(navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia('(pointer: coarse)').matches))) return;
@@ -18,10 +18,10 @@
   const set = (a, on) => { if (on && !held.has(a)) { held.add(a); In.touchDown.add(a); In.touchEdge.add(a); } else if (!on && held.has(a)) { held.delete(a); In.touchDown.delete(a); } };
   let joyId = null;
   const release = () => { for (const a of [...held]) set(a, false); root.querySelectorAll('.b').forEach(e => e.resetTouch && e.resetTouch()); joy.classList.remove('on'); nub.style.transform = ''; joyId = null; };
-  const button = (label, action, style) => {
-    const e = document.createElement('div'); e.className = 'b'; e.textContent = label; Object.assign(e.style, style); let id = null;
+  const button = (label, action, style, group) => {
+    const e = document.createElement('div'); e.className = 'b'; e.textContent = label; e.dataset.group = group; Object.assign(e.style, style); let id = null;
     e.addEventListener('pointerdown', ev => { ev.preventDefault(); ev.stopPropagation(); if (id !== null) return; id = ev.pointerId; e.setPointerCapture(id); e.classList.add('on');
-      const g = window.game; if (action === 'pause' && g && g.state === 'pause' && g.back === 'exped') g.menuKey('back'); else set(action, true); });
+      const g = window.game; if (action === 'pause' && g && g.state === 'pause') g.menuKey('back'); else set(action, true); });
     const up = ev => { if (id !== ev.pointerId) return; id = null; e.classList.remove('on'); set(action, false); };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => e.addEventListener(t, up)); e.resetTouch = () => { id = null; e.classList.remove('on'); }; root.appendChild(e); return e;
   };
@@ -33,12 +33,19 @@
   joy.addEventListener('pointermove', ev => { if (ev.pointerId === joyId) move(ev); });
   const joyUp = ev => { if (ev.pointerId !== joyId) return; joyId = null; joy.classList.remove('on'); nub.style.transform = ''; directions.forEach(a => set(a, false)); };
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => joy.addEventListener(t, joyUp));
-  button('WORK', 'evolve', { right: right(12), bottom: bottom(13), width: '64px', height: '64px' });
-  button('PULSE', 'block', { right: right(84), bottom: bottom(20), width: '57px', height: '57px' });
-  button('CARGO', 'sp2', { right: right(15), bottom: bottom(86), width: '56px', height: '42px' });
-  button('II', 'pause', { right: right(12), top: 'calc(8px + env(safe-area-inset-top))', width: '40px', height: '38px' });
+  button('WORK', 'evolve', { right: right(12), bottom: bottom(13), width: '64px', height: '64px' }, 'exped');
+  button('PULSE', 'block', { right: right(84), bottom: bottom(20), width: '57px', height: '57px' }, 'exped');
+  button('CARGO', 'sp2', { right: right(15), bottom: bottom(86), width: '56px', height: '42px' }, 'exped');
+  [['LOW', 'low', 120, 12], ['BLOCK', 'block', 66, 12], ['ATK', 'atk', 12, 12], ['SP1', 'sp1', 120, 66], ['HIGH', 'high', 66, 66], ['SP2', 'sp2', 12, 66]].forEach(([label, action, x, y]) => button(label, action, { right: right(x), bottom: bottom(y), width: '48px', height: '48px' }, 'fight'));
+  button('FEED', 'feed', { right: right(120), bottom: bottom(122), width: '48px', height: '42px' }, 'world');
+  button('USE', 'evolve', { right: right(66), bottom: bottom(122), width: '48px', height: '42px' }, 'world');
+  button('RUN', 'sprint', { right: right(12), bottom: bottom(122), width: '48px', height: '42px' }, 'world');
+  button('II', 'pause', { right: right(12), top: 'calc(8px + env(safe-area-inset-top))', width: '40px', height: '38px' }, 'pause');
   addEventListener('blur', release); document.addEventListener('visibilitychange', () => { if (document.hidden) release(); });
   document.addEventListener('contextmenu', ev => ev.preventDefault());
-  const update = () => { const g = window.game, active = g && (g.state === 'exped' || (g.state === 'pause' && g.back === 'exped')); if (!active || document.hidden) release(); root.style.display = active ? 'block' : 'none'; joy.style.display = g && g.state === 'exped' ? 'flex' : 'none'; root.querySelectorAll('.b').forEach(e => { e.style.display = g && (g.state === 'exped' || e.textContent === 'II') ? 'flex' : 'none'; }); };
+  let lastState = null;
+  const update = () => { const g = window.game, st = g && g.state, play = ['exped', 'match', 'hunt', 'training'].includes(st), paused = st === 'pause' && ['exped', 'match', 'hunt', 'training'].includes(g.back), active = play || paused;
+    if (!active || document.hidden || st !== lastState) release(); lastState = st; root.style.display = active ? 'block' : 'none'; joy.style.display = play ? 'flex' : 'none';
+    root.querySelectorAll('.b').forEach(e => { const group = e.dataset.group; e.style.display = (group === 'pause' && active) || (group === 'exped' && st === 'exped') || (group === 'fight' && (st === 'match' || st === 'hunt')) || (group === 'world' && (st === 'hunt' || st === 'training')) ? 'flex' : 'none'; }); };
   setInterval(update, 100); update();
 })();

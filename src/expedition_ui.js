@@ -448,9 +448,13 @@
   }
   /** top-right panel: sector / time / room type, then the explored map: floors, outlined walls, remembered resource nodes, the pad once seen, a pulsing marker for the robot */
   function drawMini(ctx, run, t, ord, typ) {
-    const m = miniLayer(run), w = run.world, r = run.robot, S = m.S, pw = Math.max(122, m.PW + 12), ph = m.PH + 31, px = W - pw - 3, py = 3, mx = px + Math.round((pw - m.PW) / 2), my = py + 25;
+    const m = miniLayer(run), w = run.world, r = run.robot, pw = 122, ph = 80, px = W - pw - 3, py = 3;
+    const mapW = pw - 12, mapH = ph - 31, S = Math.min(m.S, mapW / m.tw, mapH / m.th);
+    const drawW = m.tw * S, drawH = m.th * S, mx = px + Math.round((pw - drawW) / 2), my = py + 25 + Math.round((mapH - drawH) / 2);
     R.panel(ctx, px, py, pw, ph); R.text(ctx, X.levels[w.level].name, px + 7, py + 5, C.warn, { shadow: false }); R.text(ctx, mm(run.frame / 60), px + pw - 7, py + 5, C.txt, { align: 'right', shadow: false }); R.text(ctx, typ, px + 7, py + 15, C.dim, { shadow: false });
-    rect(ctx, '#0a0b10', mx - 1, my - 1, m.PW + 2, m.PH + 2); ctx.drawImage(m.img, 0, 0, m.PW, m.PH, mx, my, m.PW, m.PH);
+    rect(ctx, '#0a0b10', mx - 1, my - 1, drawW + 2, drawH + 2);
+    ctx.save(); ctx.beginPath(); ctx.rect(mx, my, drawW, drawH); ctx.clip(); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(m.img, 0, 0, m.PW, m.PH, mx, my, drawW, drawH);
     const at = (tx, ty) => [mx + (tx - m.a) * S, my + (ty - m.b) * S];
     run.nodes.forEach(n => { const tx = Math.floor(n.x / T), ty = Math.floor(n.y / T); if (!run.seen[ty * w.cols + tx] || n.depleted) return; const q = at(tx, ty); rect(ctx, X.resources[n.kind].col, q[0], q[1], S, S); });
     const pt = Math.floor(w.pad.x / T), pty = Math.floor(w.pad.y / T); if (run.seen[pty * w.cols + pt]) { const q = at(pt, pty), on = (t >> 4) % 2; rect(ctx, on ? '#ffffff' : '#5ae6e6', q[0] - 1, q[1] - 1, S + 2, S + 2); }
@@ -458,6 +462,7 @@
     run.relays.forEach(k => { const tx = Math.floor(k.x / T), ty = Math.floor(k.y / T); if (!run.seen[ty * w.cols + tx]) return; const q = at(tx, ty); rect(ctx, k.on ? '#6fd08c' : '#ff8a3a', q[0] - 1, q[1] - 1, S + 2, S + 2); });
     { const e = run.elite; if (e && !run.code && !e.dead && run.vis[Math.floor(e.y / T) * w.cols + Math.floor(e.x / T)]) { const q = at(Math.floor(e.x / T), Math.floor(e.y / T)); rect(ctx, '#ffd040', q[0] - 1, q[1] - 1, S + 2, S + 2); } }
     const q = at(Math.floor(r.x / T), Math.floor(r.y / T)), pulse = (t >> 3) % 2; rect(ctx, 'rgba(90,230,230,' + (pulse ? 0.9 : 0.4) + ')', q[0] - 2, q[1] - 2, S + 4, S + 4); rect(ctx, '#ffffff', q[0], q[1], S, S);
+    ctx.restore();
   }
   /** practice run: a bouncing arrow over whatever the current lesson is about (nearest pod, the hunter, the pad) */
   function lessonArrow(ctx, run, ox, oy, t) {

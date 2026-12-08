@@ -83,3 +83,6 @@ The drone collects now, so METABOLISM no longer advertises loot. Menu stat is GR
 
 ### Drone content update
 Modules now have three levels (level N needs the MK N drone; costs up to $480 + 28 scrap) and two new ones: SCANNER (+1/+2/+3 fog view radius, `S.vision`, read by the fog of war) and HULL PLATING (+15/+30/+50 hull). The bay shows three modules per page with a MORE MODULES button (the tab has no room for six rows). Saves from the two-level version stay valid. `node tools/drone_modules_test.js`.
+
+## First bout (new campaigns only; src/main.js `startPrologue`, `B.PROLOGUE` in src/ai.js)
+Judges and new players get a fight within about a minute: after the intro cinematic a one-round exhibition (the Pit's house fighter, a Stage II body, vs the Leech on easy AI, damage x1.6 given / x0.4 taken, control hints shown for 25 s). Nothing is rewarded, recorded or lost (no `storyEnd`); the specimen is untouched. End menu CONTINUE / REMATCH, pause menu BACK TO THE LAB skips it; both call `finishPrologue()` which sets `save.prologue = 1` and continues to the lab, naming and tutorial. Continuing an old save never plays it. Stage I cannot fight (30 hp, one 2-damage attack), which is why the house fighter is Stage II. Proxy AI wins: easy 83%, normal about 99%. Not hand-played.

@@ -58,8 +58,14 @@
     /** new campaign: the skippable cinematic, then the (still dim) laboratory and the first tutorial step. Continuing a save never plays it. */
     newCampaign() {
       const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
-      this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); });
+      this.beginCine('intro', () => this.startPrologue());
     }
+    /** FIRST BOUT (new campaigns only): a short, forgiving exhibition fight right after the intro, so a first-time player is fighting within about two minutes. It uses the Pit's house fighter (Stage II body) against the Leech with generous assists; nothing is rewarded, recorded or lost, and the specimen is untouched. */
+    startPrologue() {
+      const entry = B.LAB.champ[0], go = () => { this.mode = 'prologue'; this.player = B.Lab.bred(B.STAGES[2]); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true, rounds: 1, sideDmg: B.PROLOGUE.sideDmg.slice() }); this.mode = 'prologue'; this.ai = new B.AI(this.match, 1, 'easy'); this.back = 'match'; };
+      if (entry.arena && B.Arena) B.Arena.use(entry.arena).then(go).catch(go); else go();
+    }
+    finishPrologue() { const d = this.S(); d.prologue = 1; B.Save.save(); this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); }
     toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; this.dummy = null; this.practice = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => this.toLab()); } }      // the campaign ending plays once, on the way back to the lab after the final victory
     toTitle() { if (B.Arena) B.Arena.stop(); this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
@@ -172,12 +178,14 @@
       if (this.state === 'title') { if (this.tsub === 'options') { const v = SETTINGS.vol, f = k => '  < ' + Math.round(v[k] * 10) + ' >'; return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'MASTER' + f('master'), 'MUSIC' + f('music'), 'AMBIENCE' + f('amb'), 'EFFECTS' + f('sfx'), 'BACK']; } if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['SETTINGS', 'CONTROLS', 'CREDITS']); }
       if (this.state === 'expsum') return ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
       if (this.state === 'pause' && this.back === 'exped') return ['RESUME', 'CONTROLS', 'ABANDON EXPEDITION'];
+      if (this.state === 'pause' && this.mode === 'prologue' && this.back === 'match') return ['RESUME', 'CONTROLS', 'BACK TO THE LAB'];
       if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
+      if (this.state === 'end' && this.mode === 'prologue') return ['CONTINUE', 'REMATCH'];
       if (this.state === 'end') return this.mode === 'story' ? ['REMATCH', 'BACK TO THE LAB', 'QUIT TO TITLE'] : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
     }
-    again() { if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
+    again() { if (this.mode === 'prologue') this.startPrologue(); else if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
     menuKey(k) {
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
       if (this.state === 'extsum') { if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { this.sum.sel = 1 - (this.sum.sel | 0); B.sound('ui'); } else if (this.sum.t > 20 && (k === 'ok' || k === 'back')) { const feedNow = k === 'ok' && this.sum.sel === 1; this.toLab(this.sum.msg); if (feedNow) { B.Lab.ui.open = 'chamber'; B.Lab.ui.tab.chamber = 'feed'; } } return; }
@@ -202,8 +210,8 @@
       } else if (k === 'ok') {
         B.sound('ok'); const s = it[this.menuSel];
         if (s === 'NEW GAME') { B.Save.reset(); this.newCampaign(); }
-        else if (s === 'CONTINUE') this.toLab();
-        else if (s === 'BACK TO THE LAB') this.toLab();
+        else if (s === 'CONTINUE') { if (this.mode === 'prologue' && this.state === 'end') this.finishPrologue(); else this.toLab(); }
+        else if (s === 'BACK TO THE LAB') { if (this.mode === 'prologue') this.finishPrologue(); else this.toLab(); }
         else if (s === 'BEGIN THE FIRST FIGHT') this.startFight();
         else if (s === 'REMATCH') this.again();
         else if (s === 'SKIP TUTORIAL') { B.Tutorial.skip(this.S()); }
@@ -320,8 +328,8 @@
         if (m.cfg.rounds > 1 && m.pt < 120) R.text(ctx, 'ROUND ' + m.round, 240, 66, '#d8d0c0', { font: 'font_big', align: 'center', outline: true });
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
-      } else if (m.phase === 'fight' && m.fightFrames < 420) {
-        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], ['BACK', 'Block'], ['DOWN+BACK', 'Low block'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, (420 - m.fightFrames) / 60));
+      } else if (m.phase === 'fight' && m.fightFrames < (this.mode === 'prologue' ? 1500 : 420)) {
+        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], ['BACK', 'Block'], ['DOWN+BACK', 'Low block'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, ((this.mode === 'prologue' ? 1500 : 420) - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       }

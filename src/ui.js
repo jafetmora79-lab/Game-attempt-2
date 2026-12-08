@@ -77,8 +77,8 @@
   U.panelBox = function (ctx, x, y, w, h, title, close, open) {
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
-    R.panel(ctx, x, y, w, h); if (R.img.titlebar) R.slice(ctx, R.img.titlebar, x + 4, y + 4, w - 8, 17); else { ctx.fillStyle = '#2a1618'; ctx.fillRect(x + 4, y + 4, w - 8, 17); ctx.fillStyle = '#4a2a22'; ctx.fillRect(x + 4, y + 4, w - 8, 1); ctx.fillStyle = C.ink; ctx.fillRect(x + 4, y + 21, w - 8, 1); ctx.fillStyle = '#6a4a30'; ctx.fillRect(x + 4, y + 22, w - 8, 1); }
-    T(ctx, title, x + 14, y + 8, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 20, y + 5, 14, 13, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    R.panel(ctx, x, y, w, h); if (R.img.titlebar) { ctx.drawImage(R.img.titlebar, 0, 0, R.img.titlebar.width, R.img.titlebar.height, x + 5, y + 5, w - 10, 16); ctx.fillStyle = C.ink; ctx.fillRect(x + 5, y + 21, w - 10, 1); } else { ctx.fillStyle = '#2a1618'; ctx.fillRect(x + 4, y + 4, w - 8, 17); ctx.fillStyle = '#4a2a22'; ctx.fillRect(x + 4, y + 4, w - 8, 1); ctx.fillStyle = C.ink; ctx.fillRect(x + 4, y + 21, w - 8, 1); ctx.fillStyle = '#6a4a30'; ctx.fillRect(x + 4, y + 22, w - 8, 1); }
+    T(ctx, title, x + 12, y + 9, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 21, y + 6, 14, 13, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons

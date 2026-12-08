@@ -47,7 +47,13 @@ def tone(im, sat, val):      # the generated primary buttons glow far too hot at
 for nm, o in zip(names2, row2): tone(trim(cut(a, bg, bbox(o), 0, size=(64, 18))), 0.86, 0.9).save(OUT + nm + '.png')
 # ---- title bar plate, tabs, bar frame and the close button
 a, bg, objs = load('kit_frames.webp'); tb = [o for o in objs if 500 < (o[1].stop - o[1].start) < 600 and 90 < (o[0].stop - o[0].start) < 120][0]
-tbi = cut(a, bg, bbox(tb), 0, size=(88, 17)); tbi.crop((24, 0, 64, 17)).save(OUT + 'titlebar.png')      # only the plain middle of the plate: the end caps looked cluttered at game size
+tbi = cut(a, bg, bbox(tb), 0, size=(88, 17)).crop((2, 2, 86, 15))      # the plate at native size: 84 x 13
+def tb_extend(im, rows=3, at=8):      # make the plate taller by repeating one flat interior row (lossless: the interior is flat), so the bar fits text + a close button without any scaling
+    px = np.array(im); return Image.fromarray(np.concatenate([px[:at + 1], np.repeat(px[at:at + 1], rows, axis=0), px[at + 1:]]), 'RGBA')
+tbe = tb_extend(tbi); TBH = tbe.height; capw = 12
+capL = tbe.crop((0, 0, capw, TBH)); capR = capL.transpose(Image.FLIP_LEFT_RIGHT)
+mid = tbe.crop((24, 0, 24 + 16, TBH)); tile = Image.new('RGBA', (32, TBH)); tile.paste(mid, (0, 0)); tile.paste(mid.transpose(Image.FLIP_LEFT_RIGHT), (16, 0))      # mirrored pair: wraps with no seam
+capL.save(OUT + 'tb_l.png'); capR.save(OUT + 'tb_r.png'); tile.save(OUT + 'tb_m.png')
 a, bg, objs = load('kit_controls.webp')
 tabs = sorted([o for o in objs if 290 < (o[1].stop - o[1].start) < 340 and 85 < (o[0].stop - o[0].start) < 110 and 300 < o[0].start < 340], key=lambda o: o[1].start)
 for nm, o in zip(['tab', 'tab_hov', 'tab_on'], tabs): trim(cut(a, bg, bbox(o), 0, size=(48, 15))).save(OUT + nm + '.png')

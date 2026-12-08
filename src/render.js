@@ -5,7 +5,7 @@
   const R = B.Render = { img: {}, tints: {}, fx: null };
   // the world art is 1200 px wide (2.5 screens): layers 1 and 3 scroll slower than the camera (depth), the rest move 1:1 with the fighters
   const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [1, 1, 1, 1, 1, 1, 1];      // the PixelLab arena is one 1:1 layer, so floor, pillar and fighters never drift apart
-  const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
+  const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'button_dn', 'button_dis', 'button_pri', 'button_prihov', 'button_pridn', 'button_pridis', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
   const load = src => new Promise((res, rej) => {
     let attempt = 0, timer;
     const fetchImage = () => {
@@ -68,7 +68,7 @@
     S(b, 0, W - 2 * b, b, x + b, y, w - 2 * b, b); S(b, H - b, W - 2 * b, b, x + b, y + h - b, w - 2 * b, b); S(0, b, b, H - 2 * b, x, y + b, b, h - 2 * b); S(W - b, b, b, H - 2 * b, x + w - b, y + b, b, h - 2 * b);
     S(b, b, W - 2 * b, H - 2 * b, x + b, y + b, w - 2 * b, h - 2 * b);
   };
-  R.panel = (ctx, x, y, w, h, sel) => R.slice(ctx, R.img[sel === 'sel' ? 'button_sel' : sel === 'btn' ? 'button' : 'panel'], x, y, w, h);
+  R.panel = (ctx, x, y, w, h, sel) => R.slice(ctx, R.img[sel === 'sel' ? 'button_sel' : sel === 'btn' ? 'button' : sel && R.img[sel] ? sel : 'panel'] || R.img[sel && R.img[sel] ? sel : 'panel'] || R.img.panel, x, y, w, h);      // sel may also name any loaded 9-slice (button_pri, button_dis, ...)
 
   // ------------------------------------------------------------------ scene
   // Cheering crowd: the silhouettes in the arena image are cut into 5 px slices (only slices that really contain crowd, found once from the pixels);

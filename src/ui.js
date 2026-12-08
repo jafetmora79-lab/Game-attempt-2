@@ -37,7 +37,13 @@
   const ADAPT_ICON = { carapace: 'carapace', muscle: 'muscleAd', reflex: 'reflex', tendril: 'tendril', regen: 'regen', metab: 'metab' };
   U.adaptIcon = id => ADAPT_ICON[id] || 'metab';
   const cache = {};
-  U.icon = function (name, grey) {
+  // the generated icon set (assets/ui/icons_kit.png, 32 px cells): used once it has loaded, the hand-drawn 10 px icons above are the fallback
+  const KIT = { biomass: 0, muscle: 1, bone: 2, neural: 3, rare: 4, scrap: 5, heart: 6, claws: 7, shield: 8, bolt: 9, spore: 10, flame: 11, coin: 12, lock: 13, check: 14, cross: 15, drone: 16, battery: 17, crate: 18, hull: 19, scanner: 20, arm: 21, coil: 22, mail: 23, warning: 24, skull: 25, star: 26, dna: 27 };
+  const KITMAP = { money: 'coin', stage: 'star', carapace: 'shield', muscleAd: 'claws', reflex: 'bolt', tendril: 'spore', regen: 'heart', metab: 'flame', kill: 'skull' };
+  U.icon = function (name, grey, size) {
+    const kn = KITMAP[name] || name, ki = KIT[kn], at = ki !== undefined ? U.lazy('assets/ui/icons_kit.png') : null, sz = size || 12;
+    if (at) { const key = 'k:' + name + sz + (grey ? '!' : ''); if (cache[key]) return cache[key]; const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(at, (ki % 8) * 32, Math.floor(ki / 8) * 32, 32, 32, 0, 0, sz, sz);
+      if (grey) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(30,22,20,0.7)'; g.fillRect(0, 0, sz, sz); } return (cache[key] = c); }
     const key = name + (grey ? '!' : ''); if (cache[key]) return cache[key];
     const rows = G[name], p = PAL[name] || PAL.rare, c = document.createElement('canvas'); c.width = c.height = 10; const g = c.getContext('2d');
     rows.forEach((r, y) => { for (let x = 0; x < 10; x++) { const ch = r[x]; if (ch === '.') continue; g.fillStyle = ch === 'k' ? C.ink : grey ? (ch === 'h' ? '#7a6a5a' : ch === 'b' ? '#3a2e28' : '#56483c') : ch === 'a' ? p[0] : ch === 'b' ? p[1] : p[2]; g.fillRect(x, y, 1, 1); } });
@@ -47,7 +53,7 @@
   /** icon in a small recessed socket (the "slot" look); s is the socket size (default 14) */
   U.socket = function (ctx, name, x, y, s, grey) {
     s = s || 14; ctx.fillStyle = C.ink; ctx.fillRect(x, y, s, s); ctx.fillStyle = '#2a1c1a'; ctx.fillRect(x + 1, y + 1, s - 2, s - 2); ctx.fillStyle = '#1a1010'; ctx.fillRect(x + 1, y + 1, s - 2, 1); ctx.fillRect(x + 1, y + 1, 1, s - 2);
-    ctx.drawImage(U.icon(name, grey), x + ((s - 10) >> 1), y + ((s - 10) >> 1));
+    { const sz = s >= 18 ? 16 : 12, ic = U.icon(name, grey, sz); ctx.drawImage(ic, x + ((s - ic.width) >> 1), y + ((s - ic.height) >> 1)); }
   };
   // ---------------------------------------------------------------- frame state shared with the screen that is drawing (set by U.begin)
   let S = { btns: [], mx: -1, my: -1 }, tips = [], press = null;
@@ -79,9 +85,8 @@
   /** kind: primary (amber on burgundy), secondary, danger. o.on false = disabled; o.why = reason shown on hover; o.icon = icon name */
   U.btn = function (ctx, x, y, w, h, label, fn, o) {
     o = o || {}; const on = o.on !== false, hov = on && U.hover(x, y, w, h), dn = on && U.pressed(x, y), kind = o.kind || 'secondary', oy = dn ? 1 : 0;
-    if (!on) { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#241a18'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = '#31241f'; ctx.fillRect(x + 1, y + 1, w - 2, 1); }
-    else R.panel(ctx, x, y + oy, w, h, kind === 'primary' || hov || dn ? 'sel' : 'btn');
-    if (on && kind === 'primary' && !dn) { ctx.fillStyle = 'rgba(255,224,138,' + (0.1 + 0.08 * Math.sin(S.t * 0.12 || 0)) + ')'; ctx.fillRect(x + 3, y + 3, w - 6, 1); }
+    const pri = kind === 'primary', skin = !on ? (pri ? 'button_pridis' : 'button_dis') : dn ? (pri ? 'button_pridn' : 'button_dn') : pri ? (hov ? 'button_prihov' : 'button_pri') : hov ? 'button_sel' : 'button';      // the generated button kit: normal, hover, pressed, disabled, in both flavours
+    R.panel(ctx, x, y + (on ? 0 : 0), w, h, skin);
     const col = !on ? C.mute : kind === 'danger' ? (hov ? '#ffb0a0' : C.red) : kind === 'primary' ? C.hi : hov ? C.hi : C.txt;
     const iw = o.icon ? 12 : 0, tw = R.textW(label), tx = x + Math.round((w - tw - iw) / 2) + iw, ty = y + oy + Math.round((h - 7) / 2);
     if (o.icon) ctx.drawImage(U.icon(o.icon, !on), tx - 12, y + oy + Math.round((h - 10) / 2));

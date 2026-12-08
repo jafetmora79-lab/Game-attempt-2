@@ -322,10 +322,14 @@
   }
   function frame(ctx, id) {
     const d = L.d(), open = Math.min(1, ui.openT), Q = BOX[id] || P; const p = U.panelBox(ctx, Q.x, Q.y, Q.w, Q.h, TITLES[id] || id.toUpperCase(), closePanel, open); p.x = Q.x + 10; p.w = Q.w - 20; p.top = Q.y + 46;
-    d.seen = d.seen || {}; const tt = id === 'chamber' && B.Tutorial ? B.Tutorial.tip(d, ui.openT2 = (ui.openT2 || 0) + 1) : null; if (id === 'terminal' && !ui.guide && !d.seen[id]) { U.inset(ctx, Q.x + 8, Q.y + Q.h - 20, Q.w - 16, 13, '#2a2010'); ctx.drawImage(U.icon('stage'), Q.x + 12, Q.y + Q.h - 18); T(ctx, STATION_TIP[id], Q.x + 26, Q.y + Q.h - 16, UC.hi, { shadow: false }); } if (tt && id === 'chamber') U.tipAt(Q.x + 8, Q.y + 5, Q.w - 36, 18, tt);
+    d.seen = d.seen || {}; const tt = id === 'chamber' && B.Tutorial ? B.Tutorial.tip(d, ui.openT2 = (ui.openT2 || 0) + 1) : null; if (id === 'terminal' && !ui.guide && !d.seen[id]) { U.inset(ctx, Q.x + 10, Q.y + Q.h - 24, Q.w - 20, 14, '#2a2010'); ctx.drawImage(U.icon('stage'), Q.x + 14, Q.y + Q.h - 23); T(ctx, STATION_TIP[id], Q.x + 28, Q.y + Q.h - 21, UC.hi, { shadow: false }); } if (tt && id === 'chamber') U.tipAt(Q.x + 8, Q.y + 5, Q.w - 36, 18, tt);
     return p;
   }
-  const tabs = (ctx, list, cur, set, y, area) => { y = y || P.y + 26; let x = area ? area.x : IN.x; const width = area ? area.w : IN.w, w = Math.floor((width - (list.length - 1) * 3) / list.length); list.forEach(([id, lab]) => { U.tab(ctx, x, y, w, 13, lab, cur === id, () => { set(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); x += w + 3; }); };
+  const tabs = (ctx, list, cur, set, y, area) => {      // tab widths follow their labels (plus padding), spread to fill the row
+    y = y || P.y + 26; let x = area ? area.x : IN.x; const width = area ? area.w : IN.w, gap = 3, need = list.map(([, lab]) => R.textW(lab) + 16), spare = width - (list.length - 1) * gap - need.reduce((a, b) => a + b, 0);
+    const ws = spare >= 0 ? need.map((n, i) => n + Math.floor(spare / list.length) + (i === list.length - 1 ? spare % list.length : 0)) : list.map(() => Math.floor((width - (list.length - 1) * gap) / list.length));
+    list.forEach(([id, lab], i) => { U.tab(ctx, x, y, ws[i], 13, lab, cur === id, () => { set(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); x += ws[i] + gap; });
+  };
   const feed = (g, m, n) => { let got = 0, used = 0; for (let i = 0; i < n && (L.inv()[m] || 0) > 0; i++) { got += L.feed(m); used++; } if (!used) return; if (B.Tutorial) B.Tutorial.mark(L.d(), 'fed'); got = Math.round(got * 10) / 10; B.sound('feed'); setTimeout(() => B.sound('grow'), 260); ui.flash = 18; ui.pulse.feed = 90; ui.fx.push({ txt: '+' + got + ' GROWTH', x: 245, y: 118, t: 0 }); U.notify('Fed ' + used + ' ' + B.MATERIALS[m].short.toLowerCase() + ': +' + got + ' growth', UC.grn, m); for (let i = 0; i < 8; i++) bubble(); };
   const nice = n => n.split(' ').map(cap1).join(' ');
   const hintFor = it => it.gene ? 'Buy at the analyzer. Sell spares for money.' : it.unavailable ? 'This opponent is not built yet.' : it.beat ? 'Win the championship fight at the terminal.' : it.lab ? 'Upgrade the lab (lab station).' : it.label === 'GROWTH' ? 'Feed the specimen (Feed tab).' : 'Need ' + (it.need - it.have) + ' more: send the drone exploring.';
@@ -545,7 +549,8 @@
     p.done();
   }
   function pMenu(ctx, g) {
-    const p = U.panelBox(ctx, 170, 80, 140, 92, 'LABORATORY', closePanel, 1); U.btn(ctx, 182, 110, 116, 18, 'CONTROLS', () => { g.from = 'lab'; g.state = 'controls'; g.sel = 0; }); U.btn(ctx, 182, 134, 116, 18, 'QUIT TO TITLE', () => g.toTitle(), { kind: 'danger' }); p.done();
+    const p = U.panelBox(ctx, 170, 72, 140, 118, 'PAUSED', null, 1);
+    U.btn(ctx, 182, 104, 116, 20, 'RESUME', () => { ui.open = null; B.sound('ui'); }, { kind: 'primary', id: 'resume' }); U.btn(ctx, 182, 128, 116, 20, 'CONTROLS', () => { g.from = 'lab'; g.state = 'controls'; g.sel = 0; }); U.btn(ctx, 182, 152, 116, 20, 'QUIT TO TITLE', () => g.toTitle(), { kind: 'danger', art: true }); p.done();
   }
   L.say = (s, col) => U.notify(sentence(s), col, null);
   // ---- naming: a typed name for the specimen. First time (after the intro) and again any time from the chamber (RENAME).

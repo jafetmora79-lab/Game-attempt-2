@@ -7,7 +7,7 @@
   const BG = 'assets/mutation/bg.png', SHEET = 'assets/mutation/sheet.png';
   const M = { pod0: [0, 0, 46, 95], pod1: [47, 0, 45, 94], pod2: [93, 0, 46, 94], pod3: [140, 0, 45, 94], inj0: [186, 0, 77, 54], inj1: [264, 0, 65, 71], inj2: [330, 0, 73, 80], ico_claw: [0, 96, 41, 42], ico_shield: [42, 96, 41, 42], ico_eye: [84, 96, 41, 42], ico_flesh: [126, 96, 42, 42], ico_spore: [169, 96, 41, 42], ico_flame: [211, 96, 41, 42], slot0: [253, 96, 41, 42], slot1: [295, 96, 41, 42], slot2: [337, 96, 42, 42], bar: [0, 139, 252, 36], needle: [253, 139, 9, 31], sweet: [307, 139, 39, 18], danger: [263, 139, 43, 19] };
   const ICON = { muscle: 'ico_claw', carapace: 'ico_shield', reflex: 'ico_eye', regen: 'ico_flesh', tendril: 'ico_spore', metab: 'ico_flame' };
-  const CH = { x: 14, y: 11, w: 224, h: 15 }, BX = 114, BY = 206;      // the channel inside the bar sprite, and where the bar sits on screen
+  const CH = { x: 17, y: 10, w: 218, h: 17 }, BX = 114, BY = 206;      // the channel inside the bar sprite, and where the bar sits on screen
   const T = (ctx, s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
   const sheet = () => U.lazy(SHEET), bg = () => U.lazy(BG);
   S.preload = () => { sheet(); bg(); };
@@ -106,13 +106,14 @@
     const chx = BX + CH.x, chy = BY + CH.y;
     {
       const zx = Math.round(chx + (sp.c - sp.zone / 2) * CH.w), zw = Math.round(sp.zone * CH.w);
-      spr(ctx, 'danger', chx, chy, Math.max(0, zx - chx), CH.h); spr(ctx, 'danger', zx + zw, chy, Math.max(0, chx + CH.w - zx - zw), CH.h); spr(ctx, 'sweet', zx, chy, zw, CH.h);
+      { const im = sheet(), m = M.danger; if (im) for (let off = 0, tw = m[2] - 6; off < CH.w; off += tw) { const cw = Math.min(tw, CH.w - off); ctx.drawImage(im, m[0] + 3, m[1], cw, m[3], chx + off, chy, cw, CH.h); } }      // red tiled (not stretched) across the whole channel, no black gaps
+      spr(ctx, 'sweet', zx, chy, zw, CH.h);
       ctx.fillStyle = '#ffe08a'; const pw = Math.max(2, Math.round(sp.perf * CH.w)); ctx.fillRect(Math.round(chx + sp.c * CH.w - pw / 2), chy + 1, pw, CH.h - 2); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(Math.round(chx + sp.c * CH.w - pw / 2), chy + 1, pw, 2);
       const nx = Math.round(chx + (sp.ph === 'ready' || sp.ph === 'arm' ? 0 : sp.pos) * CH.w); spr(ctx, 'needle', nx - 4, chy - 8);
     }
     // one clear line in a dark strip above the bar: what to do now
     const say = sp.ph === 'ready' ? (sp.fix ? 'RE-SPLICE TO STABILIZE: ' : '') + 'CLICK BEGIN. THEN CLICK WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.' : sp.ph === 'arm' ? 'ARMING THE INJECTOR...' : sp.ph === 'sweep' ? 'CLICK OR PRESS ENTER NOW TO INJECT' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.fix ? (sp.grade === 'perfect' ? 'Perfect: $' + sp.back + ' of the fee returned. Full effect restored.' : sp.grade === 'miss' ? 'Fee spent. Still unstable: press RE-SPLICE at the analyzer to try again.' : 'Full effect restored.') : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Installed, but UNSTABLE: stat bonus -30%. Materials returned. Re-splice it at the analyzer.' : 'Permanent. It will shape the next evolution.';
-    if (say) { const w = Math.min(430, R.textW(say) + 20), x0 = Math.round(240 - w / 2); ctx.fillStyle = 'rgba(6,3,5,0.88)'; ctx.fillRect(x0, 184, w, 15); ctx.fillStyle = sp.ph === 'sweep' && (t >> 4) % 2 ? '#ffe08a' : '#4a3326'; ctx.fillRect(x0, 184, w, 1); ctx.fillRect(x0, 198, w, 1); T(ctx, say, 240, 188, sp.ph === 'sweep' ? '#ffe08a' : '#e8dcc0', { align: 'center', shadow: false }); }
+    if (say) { const w = Math.min(430, R.textW(say) + 20), x0 = Math.round(240 - w / 2);  T(ctx, say, 240, 189, sp.ph === 'sweep' ? '#ffe08a' : '#e8dcc0', { align: 'center', outline: true }); }
     // prompts and buttons
     ui.modalAt = ui.btns.length;
     if (sp.ph === 'ready') {

@@ -82,7 +82,12 @@
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, M.height); ctx.clip();
     for (let tx = x; tx < x + w; tx += M.width) ctx.drawImage(M, tx, y);
     ctx.restore(); ctx.fillStyle = '#12060a'; ctx.fillRect(x, y, 1, M.height); ctx.fillRect(x + w - 1, y, 1, M.height);
-    const H = M.height; [[0, 0, 1], [w - 1, 0, -1]].forEach(([cx, , d]) => { [[0, 0], [d, 0], [2 * d, 0], [3 * d, 0], [0, 1], [d, 1], [0, 2]].forEach(([dx, dy]) => { ctx.fillRect(x + cx + dx, y + dy, 1, 1); ctx.fillRect(x + cx + dx, y + H - 1 - dy, 1, 1); }); });      // rounded corners: a 4 px arc cut from every corner of the plate
+    const H = M.height, R_ = 7;      // rounded corners: a true quarter circle (radius 7) cut from every corner, with a 1 px dark rim following the arc
+    for (let dy = 0; dy < R_; dy++) for (let dx = 0; dx < R_; dx++) {
+      const dist = Math.hypot(R_ - 0.5 - dx, R_ - 0.5 - dy); if (dist <= R_ - 1) continue;
+      const out = dist > R_; ctx.fillStyle = '#12060a';
+      [[x + dx, y + dy], [x + w - 1 - dx, y + dy], [x + dx, y + H - 1 - dy], [x + w - 1 - dx, y + H - 1 - dy]].forEach(([px, py]) => { if (out) ctx.clearRect(px, py, 1, 1); ctx.fillRect(px, py, 1, 1); });
+    }
     ctx.imageSmoothingEnabled = sm;
   };
   /** Close button drawn pixel by pixel (9 x 9, 1 px clear of both rails). (x, y, w, h) is the hit box; the art is centred in it. */

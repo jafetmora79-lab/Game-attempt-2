@@ -24,5 +24,12 @@ const box={x:0,y:0,w:20,h:20},hit=(m,id)=>{const [a,b]=m.fighters;a.state='move'
  const m=fight(B.creatures.stage4,bred(2,{regen:2})),[a,b]=m.fighters;hit(m,'high');let t=0;while(b.state==='hit'&&t++<200)m.step(B.emptyInput(),B.emptyInput());
  const m0=fight(B.creatures.stage4,bred(2,{})),[a0,b0]=m0.fighters;hit(m0,'high');t=0;while(b0.state==='hit'&&t++<200)m0.step(B.emptyInput(),B.emptyInput());
  console.log('     wake protection',b0.invuln,'->',b.invuln);ok(b.invuln===b0.invuln+8&&b.invuln<=40,'vitality level 2 adds 8 protected ticks after a launch, not unlimited');}
+{ // METABOLISM: bio from landed hits scales with level, is capped by the bio pool, and gives nothing on a bio-cancelled chain
+ const gain=(adapt,cancelled)=>{const m=fight(bred(2,adapt),B.creatures.leechFirst),[a,b]=m.fighters;a.bio=0;a.bioCancelUsed=!!cancelled;const mv=a.def.moves.attack;hit(m,'attack');return a.bio};
+ const g0=gain({}),g3=gain({metab:3});console.log('     bio per hit',g0,'->',g3);
+ ok(g3>g0&&Math.abs(g3-g0*1.3)<0.01,'metabolism level 3 raises bio per landed hit by 30%');
+ ok(gain({metab:3},true)===0,'no bio gain during an extended (bio-cancelled) combo');
+ const m=fight(bred(2,{metab:3}),B.creatures.leechFirst),a=m.fighters[0];a.bio=a.stats.bio;hit(m,'attack');ok(a.bio<=a.stats.bio,'bio never exceeds the pool');
+ ok(B.Lab.lootBonus===undefined,'loot bonus retired (drone modules will carry it)');}
 {const P=B.K.POLISH.enabled;B.K.POLISH.enabled=false;const m=fight(bred(4,{muscle:2}),B.creatures.leechFirst);hit(m,'high');ok((m.stats[0].staggers||0)===0,'polish kill switch disables the new genes');B.K.POLISH.enabled=P;}
 console.log(failures?failures+' FAILED':'ALL PASSED');if(failures)process.exitCode=1;

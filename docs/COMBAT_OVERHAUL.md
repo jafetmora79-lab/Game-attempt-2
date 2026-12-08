@@ -71,3 +71,6 @@ Measured with the proxy AI (Stage III, seed 9, N=100; the proxy is not a human).
 * Strike damage up about 20%: attack 9->11, high 14->16, low 10->12, charge 17->19 (ranking attack < high < charge kept).
 * HIGH overhead gets existing `carapace` armor on its windup frames 4-7 at x0.75 damage (no flinch, damage still taken), so a single poke no longer cancels his heaviest swing.
 After: normal 35-37% / hard 94%. The expert proxy still wins about 94% on hard; the old `combat_overhaul_test` check "Butcher is harder than the Leech" (normal <= Leech+8, hard <= Leech-20) still fails because the Leech itself is now 24% / 97% under the same proxy, so it compares against numbers that no longer hold. Human play-testing should decide whether more is needed.
+
+## METABOLISM rework (drone era)
+The drone collects now, so METABOLISM no longer advertises loot. Menu stat is GROWTH AND BIO: feeding growth (`growthMul`, unchanged) and bio from landed hits x(1+level bonus) (`stats.bioGain`, set in `Lab.bred`, used in `Match.strike`; no gain during a bio-cancelled chain, capped by the bio pool). Level 2 toxin unchanged. `Lab.lootBonus` and its use in the old platformer hunt were removed; the old hunt keeps its own loot scaling. Loot-style bonuses will move to drone modules (EXPLORE tab, not built yet).

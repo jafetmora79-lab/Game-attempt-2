@@ -432,7 +432,7 @@
       if (K.LAUNCH.enabled && !proj && id === K.LAUNCH.move && (att.def.stage || 0) >= K.LAUNCH.minStage && def.combo === 1 && !def.launched && def.hp > 0 && def.y >= def.ground - 1) {
         Object.assign(def, { launched: true, airT: 0, vy: -K.LAUNCH.vy, vx: dir * K.LAUNCH.vx, y: def.ground - 1 }); def.stun = Math.max(def.stun, 20); S[att.side].launches = (S[att.side].launches || 0) + 1; this.callout('LAUNCH', '#9cd0ff', 2);
       }
-      def.bio = Math.min(def.stats.bio, def.bio + dmg * 0.5); if (!att.bioCancelUsed) att.bio = Math.min(att.stats.bio, att.bio + (mv.bio || 0));
+      def.bio = Math.min(def.stats.bio, def.bio + dmg * 0.5); if (!att.bioCancelUsed) att.bio = Math.min(att.stats.bio, att.bio + (mv.bio || 0) * (att.stats.bioGain || 1));
       const toxin = K.POLISH.enabled && att.def.combatGenes && att.def.combatGenes.toxin;
       if (toxin && id === 'high' && !proj && !def.toxin && def.hp > 1) { def.toxin = { side: att.side, hits: toxin.hits, interval: toxin.interval, tick: toxin.interval, damage: toxin.damage }; S[att.side].toxinApplications++; this.pop(def, 'TOXIN', '#84d487'); this.burst(cx, cy, dir, 6, '#74c881', 1); }
       if (K.POLISH.enabled && def.combo >= K.POLISH.extendedComboLimit) { def.invuln = 18; this.callout('COMBO FINISH', '#f5b53a', 3); this.burst(cx, cy, dir, 10, '#f5b53a', 1); this.sfx('comboFinish'); }

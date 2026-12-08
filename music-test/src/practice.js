@@ -4,7 +4,7 @@
    Nothing is granted; only `d.trained` is saved (default off). */
 (function () {
   const B = window.BTK, R = B.Render, G = B.Game.prototype, In = B.Input, P = B.Practice = {};
-  const key = a => '[' + In.label(a).replace(/Shift(Left|Right)/g, 'SHIFT').replace('SHIFT/SHIFT', 'SHIFT') + ']';
+  const key = a => a === 'block' ? '[BACK]' : '[' + In.label(a).replace(/Shift(Left|Right)/g, 'SHIFT').replace('SHIFT/SHIFT', 'SHIFT') + ']';
   const ACT = { attack: 'atk', high: 'high', low: 'low', special1: 'sp1', special2: 'sp2' }, SHORT = { attack: 'ATTACK', high: 'HIGH', low: 'LOW', special1: 'SPECIAL', special2: 'SPECIAL 2' };
   P.MODES = ['STANDS', 'BLOCKS', 'HITS BACK']; P.mode = 0;
   /** the checklist for a given hero definition: [id, label, key action, done(stats)] */
@@ -60,7 +60,7 @@
     // left: the move list and the best combo
     const st = g.match.stats[0], mh = 58 + p.moves.length * 10; box(ctx, 4, y, 168, mh); line('MOVES', 9, y + 3, '#6fd8a0');
     p.moves.forEach((mv, i) => { const yy = y + 14 + i * 10; line(mv.text, 9, yy, '#d8f0e0'); line(mv.keys, 168, yy, '#f5b53a', { align: 'right' }); });
-    line('TAP BLOCK ON IMPACT: PARRY', 9, y + mh - 42, '#9dc9b2');
+    line('TAP BACK ON IMPACT: PARRY', 9, y + mh - 42, '#9dc9b2');
     line('HIT THEN PRESS NEXT MOVE', 9, y + mh - 32, '#9dc9b2');
     line(B.K.POLISH.enabled ? 'AFTER 3 HITS: ' + (g.player.combatGenes && g.player.combatGenes.precision ? '14' : '20') + ' BIO CANCEL' : '3 HIT COMBO LIMIT', 9, y + mh - 22, '#9dc9b2');
     line(st.combo >= 2 ? 'BEST COMBO ' + st.combo + ' HITS, ' + Math.round(st.comboDmg) + ' DMG' : 'BEST COMBO: NONE YET', 9, y + mh - 11, '#f5b53a');

@@ -12,7 +12,7 @@
       if (me.exhaustT && (op.guardBreaks >= 1 || me.tired >= 2)) add('stamina', 2 + op.guardBreaks * 1.5 + me.tired * 0.3, 'You ran out of stamina at ' + secs(me.exhaustT) + ' of ' + secs(dur) + (op.guardBreaks ? ' and were guard-broken ' + op.guardBreaks + 'x' : '') + (me.tired ? ', ' + me.tired + ' moves failed as TIRED' : '') + '.',
         'Every block and swing costs stamina. Back off or crouch to recover, and spend it on attacks that connect.');
       // 2. unblocked lows
-      if (op.hits.low >= 2 && taken > 0 && op.hits.low / taken >= 0.3) add('lows', op.hits.low * 0.9, 'Low attacks hit you ' + op.hits.low + ' of ' + taken + ' times.', 'Hold ' + L('block') + ' + ' + L('crouch') + ' to guard low, or jump over the sweep.');
+      if (op.hits.low >= 2 && taken > 0 && op.hits.low / taken >= 0.3) add('lows', op.hits.low * 0.9, 'Low attacks hit you ' + op.hits.low + ' of ' + taken + ' times.', 'Hold down + back to guard low, or jump over the sweep.');
       // 3. jumps punished
       if (me.airHit >= 2 || (me.jumps >= 3 && me.airHit / me.jumps >= 0.4)) add('jumps', me.airHit * 1.3, me.airHit + ' of your ' + me.jumps + ' jumps were hit in the air.', 'Jump from outside their reach, or press ' + L('jump') + ' + ' + L('atk') + ' together for an air attack of your own.');
       // 4. heavy attacks missing
@@ -20,7 +20,7 @@
       // 5. defensive development
       if (taken >= 5 && me.blocks / (me.blocks + taken) < 0.15) {
         const a = lab && B.LAB ? B.LAB.adapt.find(x => x.id === 'carapace') : null, p = a && lab.lab().prog[a.id] != null ? lab.lab().prog[a.id] : null;
-        add('defense', taken * 0.45, 'You blocked ' + me.blocks + ' of the ' + (me.blocks + taken) + ' attacks that landed.', 'Hold ' + L('block') + ' as the opponent winds up' + (a && p != null && p < a.goal ? '. Blocking also builds ' + a.name + ' (' + p + '/' + a.goal + ').' : '.'));
+        add('defense', taken * 0.45, 'You blocked ' + me.blocks + ' of the ' + (me.blocks + taken) + ' attacks that landed.', 'Hold back as the opponent winds up' + (a && p != null && p < a.goal ? '. Blocking also builds ' + a.name + ' (' + p + '/' + a.goal + ').' : '.'));
       }
       return out.sort((a, b) => b.sev - a.sev).slice(0, 3);
     }

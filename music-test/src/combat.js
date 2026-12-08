@@ -310,6 +310,14 @@
     shake(a) { this.shakeAmp = Math.max(this.shakeAmp, a); this.shakeT = 8; if (B.Arena && B.Arena.ready) { const f = this.fighters; B.Arena.event('hit', a, f && f.length > 1 ? (f[0].x + f[1].x) / 2 : 600); } }   // arenas react to impacts (visual only)
     evaded(def) { if (def.state === 'ko') return; this.stats[def.side].evades++; this.pop(def, 'EVADED', '#d8d0c0'); }
     get timeLeft() { return Math.max(0, Math.ceil(this.cfg.timer - this.fightFrames / 60)); }
+    /** Human fight controls: walk back normally, guard when an attack reaches the exchange. */
+    backGuardInput(inp) {
+      const me = this.fighters[0], foe = this.fighters[1], away = foe.x >= me.x ? 'left' : 'right';
+      const reach = Math.abs(foe.x - me.x), threat = (foe.state === 'move' && reach < 220) ||
+        this.projectiles.some(p => p.side === 1 && Math.abs(p.x - me.x) < 180);
+      if (!inp[away] || !threat) return inp;
+      return Object.assign({}, inp, { block: true, pressed: Object.assign({}, inp.pressed, { block: !!(inp.pressed.block || inp.pressed[away]) }) });
+    }
     step(inA, inB) {
       if (!this.startHp) this.startHp = this.fighters.map(f => f.hp / f.stats.hp);
       this.frame++; this.updateFx(); this.tickFeedback(); this.fighters.forEach(f => { if (f.def.drips) this.bladeFx(f); });

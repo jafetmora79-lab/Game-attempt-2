@@ -55,3 +55,10 @@ Seeded balance (AI as player proxy vs opponent AI, normal, N=40): Stage II vs Le
 
 ## Phase D: launcher (`K.LAUNCH` in `src/combat.js`, `node tools/launcher_test.js`)
 Stage IV and V only (`minStage` 4). A clean opening HIGH (combo hit 1, grounded target, not already launched) pops the opponent (`vy` 7, about 66 px, about 43 ticks). Follow-up is the existing jump + attack aerial; it works about 20-33 ticks after the launch (the launching heavy has to finish recovering first) and counts against the combo budget. One launch per combo, none on projectiles, no relaunch; landing grants 18 ticks of protection; `maxAir` forces descent as a safety net; `K.LAUNCH.enabled=false` turns it off. No new art. Stage III's HIGH is head-high and whiffs on the Leech and Butcher (pre-existing), so it was not given the launch. Enemies do not use it (their defs have no stage). Browser-checked in the dev room with real key presses; feel is not human-tested.
+
+## Phase C: remaining adaptations (`C.combat` in `data/lab.js`, `node tools/genetic_combat2_test.js`)
+Derived from existing adaptation levels (no save fields), all level 2, switched off by `K.POLISH.enabled` or `LAB.combat.enabled`:
+* VITALITY `rise`: +8 protected ticks after landing from a launch or a full combo (finite, not immunity).
+* STRENGTH `stagger`: +3 hitstun on an opening HIGH (combo hit 1-2). Visible mainly against non-launching forms; a launched body is airborne anyway.
+* ENDURANCE `chain`: a cancelled-into move costs 25% less stamina (minimum 1).
+Together with the earlier AGILITY precision, ARMOR brace and METABOLISM toxin, all six adaptations now have a combat property. Menu tips/tooltips come from `combatTip/combatDetail`.

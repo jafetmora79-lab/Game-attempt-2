@@ -116,7 +116,8 @@
     spend(v) { this.st = Math.max(0, this.st - this.cost(v)); this.stRest = K.ST.rest; }
     startMove(id) {
       const mv = this.def.moves[id], cfg = this.m.cfg;
-      this.spend(mv.stamina); this.bio -= mv.bioCost || 0;
+      const chain = K.POLISH.enabled && this.chained && this.def.combatGenes && this.def.combatGenes.chain; this.chained = false;
+      this.spend(chain ? Math.min(mv.stamina, Math.max(chain.min, mv.stamina * (1 - chain.discount))) : mv.stamina); this.bio -= mv.bioCost || 0;
       Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
       this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) { this.m.tele(this.side, 'specials'); if (this.m.burst) this.m.burst(this.x + this.facing * 18, this.y - 44, 0, 5, '#f5e07a', 1); }       // a special announces itself
       this.m.sfx(mv.sfx === 'chomp' ? 'windup' : 'swing');
@@ -157,7 +158,7 @@
     fall() { const g = this.ground; this.y += this.vy; this.vy += this.stats.gravity; if (this.vy >= 0 && this.y >= g) { this.y = g; this.vy = 0; } }
     endStun(inp) {
       const was = this.state; this.vx = 0;
-      if (was === 'hit' && (this.combo >= K.COMBO_LIMIT || this.launched)) this.invuln = Math.max(this.invuln, K.LAUNCH.landInvuln);      // a combo can never run forever
+      if (was === 'hit' && (this.combo >= K.COMBO_LIMIT || this.launched)) { const rise = K.POLISH.enabled && this.def.combatGenes && this.def.combatGenes.rise; this.invuln = Math.max(this.invuln, K.LAUNCH.landInvuln) + (rise ? rise.invuln : 0); }      // a combo can never run forever
       if (was === 'guardbreak') this.invuln = 12;
       this.launched = false; this.airT = 0;
       this.combo = 0; this.state = (was === 'blockstun' && inp.block) ? 'block' : 'idle'; this.buffer = [];
@@ -237,7 +238,7 @@
     }
     runMove(opp) {
       const mv = this.moveDef; if (!mv) { this.state = 'idle'; return; }
-      if (this.moveHit) { const nx = this.cancelInto(mv); if (nx) { this.startMove(nx); return; } }
+      if (this.moveHit) { const nx = this.cancelInto(mv); if (nx) { this.chained = true; this.startMove(nx); return; } }
       if (mv.air) {         // airborne move: gravity and the jump's own momentum keep running, the attack only adds its animation and hitbox
         this.lift = 0; this.move(this.vx); this.fall(); if (this.y >= this.ground - 0.001) { this.landFromMove(mv, opp); return; }
         if (++this.tick >= mv.ticks[this.seq]) { this.tick = 0; this.seq++; if (this.seq >= mv.seq.length) { this.whiffed('aerial'); this.state = 'air'; this.moveId = null; this.setAnim('jump'); this.animT = 14; } }
@@ -427,6 +428,7 @@
       if (def.airborne && def.combo >= 2) this.callout('AIR COMBO', '#9cd0ff', 2);
       def.state = 'hit'; def.stun = Math.max(10, Math.round(mv.hitstun * Math.pow(0.82, def.combo - 1))); def.setAnim('hit');
       def.vx = dir * mv.kb * (def.combo >= limit ? 1.8 : 1); def.flash = 3; def.moveId = null; def.lift = 0; def.airQ = null; def.buffer = [];
+      const stagger = K.POLISH.enabled && !proj && id === 'high' && def.combo <= 2 && att.def.combatGenes && att.def.combatGenes.stagger; if (stagger) { def.stun += stagger.stun; S[att.side].staggers = (S[att.side].staggers || 0) + 1; }
       if (K.LAUNCH.enabled && !proj && id === K.LAUNCH.move && (att.def.stage || 0) >= K.LAUNCH.minStage && def.combo === 1 && !def.launched && def.hp > 0 && def.y >= def.ground - 1) {
         Object.assign(def, { launched: true, airT: 0, vy: -K.LAUNCH.vy, vx: dir * K.LAUNCH.vx, y: def.ground - 1 }); def.stun = Math.max(def.stun, 20); S[att.side].launches = (S[att.side].launches || 0) + 1; this.callout('LAUNCH', '#9cd0ff', 2);
       }

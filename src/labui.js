@@ -465,7 +465,7 @@
   }
   function pTerminal(ctx, g) {
     const p = frame(ctx, 'terminal'); tabs(ctx, [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], ui.tab.terminal, id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; });
-    const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y; ctx.drawImage(U.icon('money'), P.x + P.w - 70, P.y + 6); T(ctx, '$' + d.money, P.x + P.w - 56, P.y + 8, UC.amb);
+    const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y; ctx.drawImage(U.icon('money'), P.x + P.w - 92, P.y + 11); T(ctx, '$' + d.money, P.x + P.w - 78, P.y + 13, UC.amb);
     if (tab === 'market') {
       // the market only buys: everything the specimen needs has to be brought up by the drone or won in The Pit
       const total = B.MAT_ORDER.reduce((a, m) => a + (L.inv()[m] || 0) * B.MATERIALS[m].price, 0);

@@ -119,9 +119,9 @@
       const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : hov ? '#fff0c0' : C.hi, { shadow: on });
       S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
     }
-    if (o.art && R.img.btn_buy) {      // the generated BUY plate: 4 states, 9 px corners kept whole, live text on top
+    if ((o.art !== undefined ? o.art : h >= 20 && w >= 32 && kind !== 'danger') && R.img.btn_buy) {      // the generated BUY plate: 4 states, 9 px corners kept whole, live text on top
       R.slice(ctx, R.img[!on ? 'btn_buy_dis' : dn ? 'btn_buy_dn' : hov ? 'btn_buy_hov' : 'btn_buy'], x, y, w, h, 9);
-      const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : '#fff0c0', { shadow: on });
+      const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : kind === 'primary' || o.art ? '#fff0c0' : hov ? C.hi : C.txt, { shadow: on });
       S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
     }
     const pri = kind === 'primary', skin = !on ? (pri ? 'button_pridis' : 'button_dis') : dn ? (pri ? 'button_pridn' : 'button_dn') : pri ? (hov ? 'button_prihov' : 'button_pri') : hov ? 'button_sel' : 'button';      // the generated button kit: normal, hover, pressed, disabled, in both flavours

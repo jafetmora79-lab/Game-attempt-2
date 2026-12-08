@@ -104,7 +104,7 @@
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
     R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 6, y + 6, w - 12);
-    T(ctx, title, x + 22, y + 12, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 36, y + 7, 15, 19, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    T(ctx, title, x + 22, y + 13, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 33, y + 7, 15, 19, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons
@@ -145,7 +145,7 @@
   /** fill bar. cols = [dark, mid, light]. ghost = preview fraction drawn lighter beyond frac. key animates the fill smoothly. */
   U.bar = function (ctx, x, y, w, h, frac, cols, o) {
     o = o || {}; frac = Math.max(0, Math.min(1, frac || 0)); const k = o.key || (x + ',' + y); const cur = anim[k] === undefined ? (anim[k] = frac) : (anim[k] += (frac - anim[k]) * 0.25); if (Math.abs(frac - anim[k]) < 0.004) anim[k] = frac;
-    if (R.img.bar_frame) { R.slice(ctx, R.img.bar_frame, x - 3, y - 3, w + 6, h + 6, 5); ctx.fillStyle = '#1a0e10'; ctx.fillRect(x, y, w, h); } else { ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, h); }
+    if (R.img.bar_frame && o.frame !== false) { R.slice(ctx, R.img.bar_frame, x - 3, y - 3, w + 6, h + 6, 5); ctx.fillStyle = '#1a0e10'; ctx.fillRect(x, y, w, h); } else { ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, h); }
     const n = Math.round(w * cur); cols = cols || ['', '#7a2a24', '#e0584a'];
     if (o.ghost !== undefined && o.ghost > frac) { const gn = Math.round(w * Math.min(1, o.ghost)); ctx.fillStyle = 'rgba(255,240,180,0.45)'; ctx.fillRect(x + n, y, Math.max(0, gn - n), h); }
     ctx.fillStyle = cols[1]; ctx.fillRect(x, y, n, h); ctx.fillStyle = cols[2]; ctx.fillRect(x, y, n, Math.max(1, h >> 1)); if (h >= 6) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y, n, 1); }

@@ -309,10 +309,10 @@
   function header(ctx) {
     const d = L.d(), s = L.stage(), def = B.STAGES[s], hp = L.hp(), inv = L.inv(), mx = L.bred(def).stats.hp, cur = Math.round(hp * mx);
     R.panel(ctx, 0, 0, K.W, 21);
-    const moneyText = '$' + compact(d.money), moneyW = Math.max(45, R.textW(moneyText) + 17), stageW = 58, hpW = 104, matW = Math.floor((K.W - 34 - moneyW - stageW - hpW) / B.MAT_ORDER.length); let hx = 6;
+    const moneyText = '$' + compact(d.money), moneyW = Math.max(45, R.textW(moneyText) + 17), stageW = 60, hpW = 112, matW = Math.floor((K.W - 34 - moneyW - stageW - hpW) / B.MAT_ORDER.length); let hx = 6;
     ctx.drawImage(U.icon('money'), hx, 5); T(ctx, moneyText, hx + 13, 7, UC.amb); U.tipAt(hx, 2, moneyW, 17, 'Money: $' + d.money + '. Earned by selling materials and winning fights.'); hx += moneyW;
     ctx.drawImage(U.icon('stage'), hx, 5); T(ctx, 'STAGE ' + ROMAN[s], hx + 13, 7, UC.txt); U.tipAt(hx, 2, stageW, 17, 'Evolutionary stage: ' + def.title + '. Evolve at the containment chamber.'); hx += stageW;
-    ctx.drawImage(U.icon('heart'), hx, 5); U.bar(ctx, hx + 13, 7, 36, 7, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'hdrhp' }); T(ctx, cur + '/' + mx, hx + 53, 7, hp < 0.35 ? UC.red : UC.txt); U.tipAt(hx, 2, hpW, 17, 'Health of your specimen: ' + cur + ' of ' + mx + '. Heal at the medical station.'); hx += hpW;
+    ctx.drawImage(U.icon('heart'), hx, 5); U.bar(ctx, hx + 14, 8, 38, 5, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'hdrhp', frame: false }); T(ctx, cur + '/' + mx, hx + 58, 7, hp < 0.35 ? UC.red : UC.txt); U.tipAt(hx, 2, hpW, 17, 'Health of your specimen: ' + cur + ' of ' + mx + '. Heal at the medical station.'); hx += hpW;
     B.MAT_ORDER.forEach(m => { ctx.drawImage(U.icon(m), hx, 5); T(ctx, compact(inv[m] || 0), hx + 12, 7, inv[m] ? UC.txt : UC.mute); U.tipAt(hx, 2, matW, 17, 'Owned: ' + (inv[m] || 0) + '. ' + matTip(m)); hx += matW; });
     U.btn(ctx, 452, 3, 22, 15, '=', () => { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); }, { id: 'menu' });
   }
@@ -388,7 +388,6 @@
     const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, rh = 23, pitch = 25, top = 64;
     const COL = { name: 30, lvl: 126, ben: 214, req: 318 };
     T(ctx, 'ADAPTATION', x + COL.name, 52, UC.dim); T(ctx, 'LEVEL', x + COL.lvl, 52, UC.dim); T(ctx, 'NEXT BENEFIT', x + COL.ben, 52, UC.dim); T(ctx, 'REQUIREMENTS', x + COL.req, 52, UC.dim);
-    ctx.fillStyle = '#4a3326'; ctx.fillRect(x, 60, w, 1); ctx.fillStyle = 'rgba(224,160,48,0.55)'; ctx.fillRect(x, 60, 40, 1);
     C.adapt.forEach((a, i) => {
       const y = top + i * pitch, state = L.adaptState(a), l = L.lvl(a.id), n = a.val.length, max = state.s === 'max', locked = state.s !== 'buy' && !max, cost = state.cost, can = !!cost && L.afford(cost), unst = L.unstable(a.id), name = cap1(a.name.toLowerCase());
       U.inset(ctx, x, y, w, rh, max ? '#2a2412' : can ? '#18251a' : '#1d1715'); ctx.fillStyle = unst ? UC.red : max ? UC.amb : can ? UC.grn : locked ? UC.mute : UC.red; ctx.fillRect(x + 1, y + 1, 2, rh - 2);

@@ -308,13 +308,13 @@
   L.objective = objective;
   function header(ctx) {
     const d = L.d(), s = L.stage(), def = B.STAGES[s], hp = L.hp(), inv = L.inv(), mx = L.bred(def).stats.hp, cur = Math.round(hp * mx);
-    R.panel(ctx, 0, 0, K.W, 21);
-    const moneyText = '$' + compact(d.money), moneyW = Math.max(45, R.textW(moneyText) + 17), stageW = 60, hpW = 112, matW = Math.floor((K.W - 34 - moneyW - stageW - hpW) / B.MAT_ORDER.length); let hx = 6;
-    ctx.drawImage(U.icon('money'), hx, 5); T(ctx, moneyText, hx + 13, 7, UC.amb); U.tipAt(hx, 2, moneyW, 17, 'Money: $' + d.money + '. Earned by selling materials and winning fights.'); hx += moneyW;
-    ctx.drawImage(U.icon('stage'), hx, 5); T(ctx, 'STAGE ' + ROMAN[s], hx + 13, 7, UC.txt); U.tipAt(hx, 2, stageW, 17, 'Evolutionary stage: ' + def.title + '. Evolve at the containment chamber.'); hx += stageW;
-    ctx.drawImage(U.icon('heart'), hx, 5); U.bar(ctx, hx + 14, 8, 38, 5, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'hdrhp', frame: false }); T(ctx, cur + '/' + mx, hx + 58, 7, hp < 0.35 ? UC.red : UC.txt); U.tipAt(hx, 2, hpW, 17, 'Health of your specimen: ' + cur + ' of ' + mx + '. Heal at the medical station.'); hx += hpW;
-    B.MAT_ORDER.forEach(m => { ctx.drawImage(U.icon(m), hx, 5); T(ctx, compact(inv[m] || 0), hx + 12, 7, inv[m] ? UC.txt : UC.mute); U.tipAt(hx, 2, matW, 17, 'Owned: ' + (inv[m] || 0) + '. ' + matTip(m)); hx += matW; });
-    U.btn(ctx, 452, 3, 22, 15, '=', () => { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); }, { id: 'menu' });
+    const BARW = 438; U.plateBox(ctx, 2, 0, BARW, 23);      // the resource bar is a plate in the header's style; the menu button has its own box (below)
+    const moneyText = '$' + compact(d.money), moneyW = Math.max(45, R.textW(moneyText) + 17), stageW = 60, hpW = 112, matW = Math.floor((BARW - 36 - moneyW - stageW - hpW) / B.MAT_ORDER.length); let hx = 16;
+    ctx.drawImage(U.icon('money'), hx, 6); T(ctx, moneyText, hx + 14, 8, UC.amb); U.tipAt(hx, 2, moneyW, 19, 'Money: $' + d.money + '. Earned by selling materials and winning fights.'); hx += moneyW;
+    ctx.drawImage(U.icon('stage'), hx, 6); T(ctx, 'STAGE ' + ROMAN[s], hx + 14, 8, UC.txt); U.tipAt(hx, 2, stageW, 19, 'Evolutionary stage: ' + def.title + '. Evolve at the containment chamber.'); hx += stageW;
+    ctx.drawImage(U.icon('heart'), hx, 6); U.bar(ctx, hx + 14, 9, 38, 5, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'hdrhp', frame: false }); T(ctx, cur + '/' + mx, hx + 58, 8, hp < 0.35 ? UC.red : UC.txt); U.tipAt(hx, 2, hpW, 19, 'Health of your specimen: ' + cur + ' of ' + mx + '. Heal at the medical station.'); hx += hpW;
+    B.MAT_ORDER.forEach(m => { ctx.drawImage(U.icon(m), hx, 6); T(ctx, compact(inv[m] || 0), hx + 13, 8, inv[m] ? UC.txt : UC.mute); U.tipAt(hx, 2, matW, 19, 'Owned: ' + (inv[m] || 0) + '. ' + matTip(m)); hx += matW; });
+    U.btn(ctx, 444, 0, 34, 23, '=', () => { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); }, { id: 'menu', art: true });
   }
   function objectiveBar(ctx) {
     if (ui.open || ui.guide || ui.briefing) return; const o = objective(), lines = U.wrapLines(o.text, 212), h = 18 + lines.length * 10; R.panel(ctx, 4, 24, 230, h); T(ctx, 'OBJECTIVE', 12, 30, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 12, 40 + i * 10, UC.txt, { shadow: false }));

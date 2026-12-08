@@ -91,3 +91,10 @@ Judges and new players get a fight within about a minute: after the intro cinema
 - Tutorial: medical, contract and training lessons auto-complete (7 guided steps). The first practice drone run pays a one-time care package (+$60, 14 biomass, 2 muscle, 6 bone) so one run covers the first upgrade and the first evolution.
 - Load: `industrial_mail_monitor.png` (1.67 MB) is now WebP (134 KB). Stage III-V and lineage forms (except the saved stage) stream in after the title via `R.loadLate`. Title ready in ~0.8 s locally (was ~1.7 s).
 - Opening fight removed (playtest feedback: a fight before the specimen evolves breaks the story). New campaigns go intro -> lab again; the first Pit fight is after the first evolution. `startPrologue` stays in `src/main.js`, unused.
+
+## Mutation Chamber (gene splice)
+- BUY at the genetic analyzer opens a full-screen chamber (`src/splice.js`, art in `assets/mutation/`: `bg.png`, `sheet.png` + `sheet.json`, sliced from the generated images). BEGIN SPLICE arms the injector; a needle sweeps the bar; click/Enter fires it. QUICK skips the timing (plain GOOD).
+- PERFECT (gold centre): half the money comes back. GOOD (green): installed. MISS: installed but UNSTABLE (effect x0.7, `C.splice.unstableMul`) and further upgrades of that gene are blocked until FIX $20 x level at the analyzer. Cost is only paid when the needle fires; cancelling is free.
+- Difficulty: zone narrows 3% per level, needle speeds up per level. During the tutorial the zone is wide and a miss is forgiven.
+- New save field: `lab.unstable` (optional). Rules: `Lab.spliceCommit/stabilize/stabilizeCost/unstable`; test: `tools/splice_test.js`. `tools/pub.sh` now also copies `assets/mutation`.
+- Not done yet (second pass): stabilizer choices from the drone haul, risky overclock splice, per-gene tint on the specimen.

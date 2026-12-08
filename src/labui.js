@@ -36,7 +36,7 @@
          ST: { analyzer: { x: 24, y: 132, w: 60, h: 90 }, medical: { x: 86, y: 132, w: 58, h: 90 }, chamber: { x: 150, y: 8, w: 218, h: 200 }, lab: { x: 366, y: 132, w: 42, h: 92 }, terminal: { x: 410, y: 130, w: 64, h: 92 } } } };
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [], confirm: null, openT: 2 };
   const panelRect = id => id === 'menu' ? { x: 170, y: 80, w: 140, h: 92 } : { x: 55, y: 24, w: 370, h: 240 };
-  L.enter = function (g, msg) { syncScene(); ui.open = null; ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
+  L.enter = function (g, msg) { syncScene(); ui.open = null; ui.splice = null; if (B.Splice) B.Splice.preload(); ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
   L.say = (s, col) => { ui.msg = s; ui.msgT = 220; ui.msgCol = col || AMB; };
   const bubble = () => ui.bub.push({ x: tankRect.x + 8 + Math.random() * (tankRect.w - 16), y: tankRect.y + tankRect.h - 4, v: 0.25 + Math.random() * 0.4, r: Math.random() < 0.3 ? 2 : 1 });
   function btn(ctx, x, y, w, h, label, fn, on, col) {
@@ -378,17 +378,19 @@
     const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, y0 = GRID.contentY, rh = 27;
     T(ctx, 'ADAPTATION', x + 32, y0, UC.dim); T(ctx, 'LEVEL', x + 132, y0, UC.dim); T(ctx, 'NEXT BENEFIT', x + 177, y0, UC.dim); T(ctx, 'REQUIREMENTS', x + 288, y0, UC.dim);
     C.adapt.forEach((a, i) => {
-      const y = y0 + 12 + i * rh, state = L.adaptState(a), l = L.lvl(a.id), n = a.val.length, max = state.s === 'max', locked = state.s !== 'buy' && !max, cost = state.cost, can = !!cost && L.afford(cost), name = cap1(a.name.toLowerCase());
+      const y = y0 + 12 + i * rh, state = L.adaptState(a), l = L.lvl(a.id), n = a.val.length, max = state.s === 'max', locked = state.s !== 'buy' && !max, cost = state.cost, can = !!cost && L.afford(cost), unst = L.unstable(a.id), name = cap1(a.name.toLowerCase());
       U.inset(ctx, x, y, w, rh - 2, max ? '#2a2412' : can ? '#18251a' : '#1d1715'); ctx.fillStyle = max ? UC.amb : can ? UC.grn : locked ? UC.mute : UC.red; ctx.fillRect(x + 1, y + 1, 2, rh - 4);
       U.socket(ctx, U.adaptIcon(a.id), x + 7, y + 3, 19, locked); T(ctx, U.fitText(name, 96), x + 32, y + 9, locked ? UC.mute : UC.txt);
-      T(ctx, l + '/' + n, x + 132, y + 9, max ? UC.amb : UC.txt); U.pips(ctx, x + 158, y + 10, l, n, UC.grn);
+      T(ctx, l + '/' + n, x + 132, y + 9, unst ? UC.red : max ? UC.amb : UC.txt); if (unst) T(ctx, 'UNSTABLE', x + 132, y + 17, UC.red); U.pips(ctx, x + 158, y + 10, l, n, UC.grn);
       if (a.combatTip) { T(ctx, U.fitText(max ? 'Fully developed' : '+' + Math.round(a.val[l] * 100) + '% ' + (a.combatStat || a.fx), 82), x + 201, y + 5, max ? UC.amb : locked ? UC.mute : UC.grn); T(ctx, U.fitText(a.combatTip, 82), x + 201, y + 14, l >= 2 ? UC.grn : UC.dim); U.tipAt(x + 177, y, 111, rh - 2, a.combatDetail); }
       else U.wrapLines(max ? 'Fully developed' : '+' + Math.round(a.val[l] * 100) + '% ' + a.fx.toLowerCase(), 82).slice(0, 2).forEach((line, j) => T(ctx, line, x + 201, y + 5 + j * 9, max ? UC.amb : locked ? UC.mute : UC.grn));
       const cx = x + 288, bx = x + w - 48;
-      if (max) { ctx.drawImage(U.icon('check'), cx, y + 8); T(ctx, 'MAX', cx + 15, y + 9, UC.amb); }
+      if (max && unst) U.btn(ctx, bx - 8, y + 4, 52, 18, 'FIX $' + L.stabilizeCost(a.id).money, () => { if (L.stabilize(a.id)) { B.sound('ok'); ui.flash = 10; } else B.sound('ui'); }, { on: L.d().money >= L.stabilizeCost(a.id).money, kind: 'primary', why: 'Not enough money.', id: 'fix' });
+      else if (max) { ctx.drawImage(U.icon('check'), cx, y + 8); T(ctx, 'MAX', cx + 15, y + 9, UC.amb); }
       else if (locked) { ctx.drawImage(U.icon('lock'), cx, y + 8); T(ctx, U.fitText(SHORT_LOCK(state), bx - cx - 17), cx + 14, y + 9, UC.mute); }
       else { const mats = Object.keys(cost.mats); let tx = cx; ctx.drawImage(U.icon('money'), tx, y + 8); tx += 12; T(ctx, String(cost.money), tx, y + 9, d_(cost.money, L.d().money)); tx += R.textW(String(cost.money)) + 5; mats.forEach(k => { ctx.drawImage(U.icon(k), tx, y + 8); tx += 12; T(ctx, String(cost.mats[k]), tx, y + 9, d_(cost.mats[k], L.inv()[k] || 0)); tx += R.textW(String(cost.mats[k])) + 5; });
-        U.btn(ctx, bx, y + 4, 44, 18, 'BUY', () => { if (L.buyAdapt(a.id)) { B.sound('ok'); U.notify(name + ' level ' + L.lvl(a.id) + ' installed', UC.grn, U.adaptIcon(a.id)); ui.flash = 14; } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy' }); }
+        if (unst) U.btn(ctx, bx - 8, y + 4, 52, 18, 'FIX $' + L.stabilizeCost(a.id).money, () => { if (L.stabilize(a.id)) { B.sound('ok'); U.notify(name + ' stabilized', UC.grn, U.adaptIcon(a.id)); ui.flash = 10; } else B.sound('ui'); }, { on: L.d().money >= L.stabilizeCost(a.id).money, kind: 'primary', why: 'Not enough money.', id: 'fix' });
+        else U.btn(ctx, bx, y + 4, 44, 18, 'BUY', () => { if (can) { if (B.Splice) B.Splice.begin(a.id); else if (L.buyAdapt(a.id)) { B.sound('ok'); ui.flash = 14; } } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy' }); }
     });
     const fy = y0 + 12 + C.adapt.length * rh + 5; U.inset(ctx, x, fy, w, 28, '#241a10');
     if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest, count = have + ' / ' + req.invest; T(ctx, 'EVOLUTION READINESS', x + 7, fy + 4, UC.amb); T(ctx, count, x + w - 8, fy + 4, ready ? UC.grn : UC.txt, { align: 'right' }); U.bar(ctx, x + 7, fy + 17, w - 14, 6, have / req.invest, ready ? U.GREEN : U.AMBER, { key: 'gdev' }); U.tipAt(x, fy, w, 28, 'Genetic development: upgrades purchased this stage. ' + req.invest + ' needed to evolve.'); }
@@ -561,7 +563,7 @@
     ui.hover = null; if (!ui.open && !ui.confirm) Object.keys(ST).forEach(id => { const s = ST[id]; if (ui.mx >= s.x && ui.mx < s.x + s.w && ui.my >= s.y && ui.my < s.y + s.h) ui.hover = id; });
     Object.keys(ST).forEach(id => { const tgt = id === ui.hover || id === ui.open ? 1 : 0; ui.heat[id] = (ui.heat[id] || 0) + (tgt - (ui.heat[id] || 0)) * 0.15; });
     if (ui.hover) { const s = ST[ui.hover], lw = R.textW(s.label) + 12, lx = Math.max(2, Math.min(K.W - lw - 2, s.x + s.w / 2 - lw / 2)), ly = Math.max(24, s.y - 15); R.panel(ctx, lx, ly, lw, 14); T(ctx, s.label, lx + 6, ly + 4, UC.amb); }
-    ui.briefing = !!(B.Tutorial && B.Tutorial.briefing(L.d(), ui)); ui.guide = B.Tutorial && !ui.briefing && !ui.naming ? B.Tutorial.guide(L.d(), ui) : null;
+    ui.briefing = !!(B.Tutorial && B.Tutorial.briefing(L.d(), ui)); ui.guide = B.Tutorial && !ui.briefing && !ui.naming && !ui.splice ? B.Tutorial.guide(L.d(), ui) : null;
     objectiveBar(ctx); ui.alerts = (L.d().claim || []).length > 0;
     { const un = B.Msgs ? B.Msgs.unread(L.d()) : 0; if (un && !(ui.open === 'terminal')) { const on = (g.t >> 4) % 2; ctx.fillStyle = on ? '#ff5a40' : '#7a2a20'; ctx.fillRect(468, 118, 4, 4); if (on) { ctx.fillStyle = 'rgba(255,90,64,0.25)'; ctx.fillRect(466, 116, 8, 8); } } }
     if (B.Tutorial) { B.Tutorial.drawAnt(ctx); B.Tutorial.drawAnalysis(ctx); }
@@ -569,6 +571,7 @@
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
     ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
     U.notePos = ui.open && ui.open !== 'menu' ? { x: 240, y: P.y + 5, max: 220 } : ui.guide ? { x: 240, y: 204, max: 330 } : null;
+    if (ui.splice && B.Splice) { ui.gate = null; B.Splice.draw(ctx, g, ui); }
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);
   };
   // ---- EVOLUTION: charge (arcs, heartbeat), morph (helix, light column, a shock ring and a crunch on every frame change, climax flash), reveal (sparkles, chord, title)
@@ -609,6 +612,7 @@
   };
   L.click = function (g, x, y) {
     ui.mx = x; ui.my = y; const inside = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+    if (ui.splice) { const sp = ui.splice; if (sp.ph === 'sweep') { B.Splice.hit(); return; } for (let i = ui.btns.length - 1; i >= (ui.modalAt || 0); i--) { const b = ui.btns[i]; if (inside(b)) { if (b.on) b.fn(); else B.sound('ui'); return; } } if (sp.ph === 'result') B.Splice.hit(); return; }
     if (ui.gate && !ui.confirm && !ui.naming && ui.open !== 'menu') {      // the tutorial is pointing at something: only that, the exits and SKIP answer
       const hit = ui.btns.slice().reverse().find(inside), exit = hit && (hit.id === 'skip' || hit.id === 'menu' || hit.id === 'close');
       if (!exit && !ui.gate.some(inside)) { ui.nope = 24; B.sound('ui'); return; }
@@ -619,5 +623,5 @@
     const id = Object.keys(ST).find(k => { const s = ST[k]; return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h; }); if (id) { ui.open = id; B.sound('door'); } else ui.open = null;
   };
   L.move = (x, y) => { ui.mx = x; ui.my = y; };
-  L.key = function (g, k) { if (ui.naming) return; if (ui.briefing && k !== 'back') { B.Tutorial.closeBriefing(L.d(), ui); return; } if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
+  L.key = function (g, k) { if (ui.splice) { B.Splice.key(k); return; } if (ui.naming) return; if (ui.briefing && k !== 'back') { B.Tutorial.closeBriefing(L.d(), ui); return; } if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
 })();

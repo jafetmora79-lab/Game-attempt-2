@@ -548,9 +548,11 @@
     }
     p.done();
   }
-  function pMenu(ctx, g) {
-    const p = U.panelBox(ctx, 170, 72, 140, 118, 'PAUSED', null, 1);
-    U.btn(ctx, 182, 104, 116, 20, 'RESUME', () => { ui.open = null; B.sound('ui'); }, { kind: 'primary', id: 'resume' }); U.btn(ctx, 182, 128, 116, 20, 'CONTROLS', () => { g.from = 'lab'; g.state = 'controls'; g.sel = 0; }); U.btn(ctx, 182, 152, 116, 20, 'QUIT TO TITLE', () => g.toTitle(), { kind: 'danger', art: true }); p.done();
+  function pMenu(ctx, g) {      // pause menu on the generated handheld terminal: its screen opening is x 125..352, y 68..201
+    const H = R.img.term_handheld, pr = { x: 70, y: 40 };
+    if (H) ctx.drawImage(H, pr.x, pr.y); else R.panel(ctx, 170, 72, 140, 118);
+    const title = 'PAUSED'; T(ctx, title, Math.round(238.5 - R.textW(title) / 2), 88, UC.amb); ctx.fillStyle = 'rgba(224,160,48,0.45)'; ctx.fillRect(165, 100, 147, 1);
+    U.btn(ctx, 164, 108, 150, 20, 'RESUME', () => { ui.open = null; B.sound('ui'); }, { kind: 'primary', id: 'resume' }); U.btn(ctx, 164, 132, 150, 20, 'CONTROLS', () => { g.from = 'lab'; g.state = 'controls'; g.sel = 0; }); U.btn(ctx, 164, 156, 150, 20, 'QUIT TO TITLE', () => g.toTitle(), { kind: 'danger', art: true });
   }
   L.say = (s, col) => U.notify(sentence(s), col, null);
   // ---- naming: a typed name for the specimen. First time (after the intro) and again any time from the chamber (RENAME).

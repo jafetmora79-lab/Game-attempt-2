@@ -190,7 +190,7 @@
       const f = F[i], d = f.def, left = i === 0, bx = left ? 46 : 480 - 46 - 150, px = left ? 4 : 436;
       R.portrait(ctx, d, px + 4, 8); ctx.drawImage(R.img.portrait_frame, px, 4);
       if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px + 4, 8, 32, 32); }
-      R.text(ctx, d.name, left ? bx : bx + 150, 3, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right' });
+      R.text(ctx, left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, left ? bx : bx + 150, 3, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right' });
       bar(ctx, bx + 4, 18, 142, 6, f.hp / f.stats.hp, COL.hp, !left, g.ghost[i]); ctx.drawImage(R.img.bar_hp, bx, 14);
       const sx = left ? bx : bx + 150 - 110;
       bar(ctx, sx + 3, 33, 104, 4, f.st / f.stats.stamina, COL.st, !left); ctx.drawImage(R.img.bar_small, sx, 30);

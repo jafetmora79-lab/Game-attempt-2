@@ -98,3 +98,4 @@ Judges and new players get a fight within about a minute: after the intro cinema
 - Difficulty: zone narrows 3% per level, needle speeds up per level. During the tutorial the zone is wide and a miss is forgiven.
 - New save field: `lab.unstable` (optional). Rules: `Lab.spliceCommit/stabilize/stabilizeCost/unstable`; test: `tools/splice_test.js`. `tools/pub.sh` now also copies `assets/mutation`.
 - Not done yet (second pass): stabilizer choices from the drone haul, risky overclock splice, per-gene tint on the specimen.
+- Unstable rework (playtest feedback): a miss now returns the materials (only the money is lost). FIX became RE-SPLICE: the same bay with a 1.5x wider zone, a fee per attempt ($20 x level), a hit stabilizes it (perfect returns half the fee), a miss leaves it unstable so it can be tried again. Unstable = stat bonus x0.7 and no further upgrades of that gene until stable; combat traits (L2+) stay active. Hovering UNSTABLE explains it.

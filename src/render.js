@@ -5,7 +5,7 @@
   const R = B.Render = { img: {}, tints: {}, fx: null };
   // the world art is 1200 px wide (2.5 screens): layers 1 and 3 scroll slower than the camera (depth), the rest move 1:1 with the fighters
   const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [1, 1, 1, 1, 1, 1, 1];      // the PixelLab arena is one 1:1 layer, so floor, pillar and fighters never drift apart
-  const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'button_dn', 'button_dis', 'button_pri', 'button_prihov', 'button_pridn', 'button_pridis', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
+  const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'button_dn', 'button_dis', 'button_pri', 'button_prihov', 'button_pridn', 'button_pridis', 'titlebar', 'tab', 'tab_hov', 'tab_on', 'bar_frame', 'btn_close', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
   const load = src => new Promise((res, rej) => {
     let attempt = 0, timer;
     const fetchImage = () => {

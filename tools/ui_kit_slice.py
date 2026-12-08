@@ -45,6 +45,16 @@ def tone(im, sat, val):      # the generated primary buttons glow far too hot at
     h = im.convert('RGB').convert('HSV'); px = np.array(h).astype(float); px[..., 1] *= sat; px[..., 2] *= val
     out = Image.fromarray(np.clip(px, 0, 255).astype(np.uint8), 'HSV').convert('RGB'); out.putalpha(im.getchannel('A')); return out
 for nm, o in zip(names2, row2): tone(trim(cut(a, bg, bbox(o), 0, size=(64, 18))), 0.86, 0.9).save(OUT + nm + '.png')
+# ---- title bar plate, tabs, bar frame and the close button
+a, bg, objs = load('kit_frames.webp'); tb = [o for o in objs if 500 < (o[1].stop - o[1].start) < 600 and 90 < (o[0].stop - o[0].start) < 120][0]
+cut(a, bg, bbox(tb), 0, size=(88, 17)).save(OUT + 'titlebar.png')
+a, bg, objs = load('kit_controls.webp')
+tabs = sorted([o for o in objs if 290 < (o[1].stop - o[1].start) < 340 and 85 < (o[0].stop - o[0].start) < 110 and 300 < o[0].start < 340], key=lambda o: o[1].start)
+for nm, o in zip(['tab', 'tab_hov', 'tab_on'], tabs): trim(cut(a, bg, bbox(o), 0, size=(48, 15))).save(OUT + nm + '.png')
+fr = [o for o in objs if 780 < (o[1].stop - o[1].start) < 840 and 85 < (o[0].stop - o[0].start) < 110][0]
+trim(cut(a, bg, bbox(fr), 0, size=(120, 11))).save(OUT + 'bar_frame.png')
+xs = [o for o in objs if 85 < (o[1].stop - o[1].start) < 100 and 85 < (o[0].stop - o[0].start) < 95 and o[0].start > 700]; xs = sorted(xs, key=lambda o: o[1].start)
+trim(cut(a, bg, bbox(xs[-1]), 0, size=(14, 14))).save(OUT + 'btn_close.png')
 # ---- icons: 32 px cells; the game scales them down when it draws
 a, bg, objs = load('kit_icons.webp'); ic = [o for o in objs if (o[1].stop - o[1].start) * (o[0].stop - o[0].start) > 6000]
 rows = [sorted([o for o in ic if lo <= o[0].start < hi], key=lambda o: o[1].start) for lo, hi in ((0, 350), (350, 640), (640, 9999))]

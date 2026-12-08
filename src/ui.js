@@ -77,14 +77,16 @@
   U.panelBox = function (ctx, x, y, w, h, title, close, open) {
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
-    R.panel(ctx, x, y, w, h); ctx.fillStyle = '#2a1618'; ctx.fillRect(x + 4, y + 4, w - 8, 17); ctx.fillStyle = '#4a2a22'; ctx.fillRect(x + 4, y + 4, w - 8, 1); ctx.fillStyle = C.ink; ctx.fillRect(x + 4, y + 21, w - 8, 1); ctx.fillStyle = '#6a4a30'; ctx.fillRect(x + 4, y + 22, w - 8, 1);
-    T(ctx, title, x + 10, y + 8, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 21, y + 5, 14, 13, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    R.panel(ctx, x, y, w, h); if (R.img.titlebar) R.slice(ctx, R.img.titlebar, x + 4, y + 4, w - 8, 17); else { ctx.fillStyle = '#2a1618'; ctx.fillRect(x + 4, y + 4, w - 8, 17); ctx.fillStyle = '#4a2a22'; ctx.fillRect(x + 4, y + 4, w - 8, 1); ctx.fillStyle = C.ink; ctx.fillRect(x + 4, y + 21, w - 8, 1); ctx.fillStyle = '#6a4a30'; ctx.fillRect(x + 4, y + 22, w - 8, 1); }
+    T(ctx, title, x + 14, y + 8, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 20, y + 5, 14, 13, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons
   /** kind: primary (amber on burgundy), secondary, danger. o.on false = disabled; o.why = reason shown on hover; o.icon = icon name */
   U.btn = function (ctx, x, y, w, h, label, fn, o) {
     o = o || {}; const on = o.on !== false, hov = on && U.hover(x, y, w, h), dn = on && U.pressed(x, y), kind = o.kind || 'secondary', oy = dn ? 1 : 0;
+    if (label === 'X' && kind === 'danger' && R.img.btn_close && on) { ctx.drawImage(R.img.btn_close, x, y + oy, w, h); if (hov) { ctx.fillStyle = 'rgba(255,220,180,0.22)'; ctx.fillRect(x + 1, y + 1 + oy, w - 2, h - 2); }
+      S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); return hov; }
     const pri = kind === 'primary', skin = !on ? (pri ? 'button_pridis' : 'button_dis') : dn ? (pri ? 'button_pridn' : 'button_dn') : pri ? (hov ? 'button_prihov' : 'button_pri') : hov ? 'button_sel' : 'button';      // the generated button kit: normal, hover, pressed, disabled, in both flavours
     R.panel(ctx, x, y + (on ? 0 : 0), w, h, skin);
     const col = !on ? C.mute : kind === 'danger' ? (hov ? '#ffb0a0' : C.red) : kind === 'primary' ? C.hi : hov ? C.hi : C.txt;
@@ -97,7 +99,8 @@
   };
   U.tab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);
-    if (cur) { R.panel(ctx, x, y, w, h + 2, 'sel'); ctx.fillStyle = C.amb; ctx.fillRect(x + 3, y + h, w - 6, 1); } else { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = hov ? '#3a2620' : '#2a1c1a'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); }
+    if (R.img.tab) R.slice(ctx, R.img[cur ? 'tab_on' : hov ? 'tab_hov' : 'tab'], x, y, w, h + 2, 5);
+    else if (cur) { R.panel(ctx, x, y, w, h + 2, 'sel'); ctx.fillStyle = C.amb; ctx.fillRect(x + 3, y + h, w - 6, 1); } else { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = hov ? '#3a2620' : '#2a1c1a'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); }
     T(ctx, label, x + Math.round((w - R.textW(label)) / 2), y + Math.round((h - 7) / 2) + 1, cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
   };
   // ---------------------------------------------------------------- bars
@@ -105,7 +108,7 @@
   /** fill bar. cols = [dark, mid, light]. ghost = preview fraction drawn lighter beyond frac. key animates the fill smoothly. */
   U.bar = function (ctx, x, y, w, h, frac, cols, o) {
     o = o || {}; frac = Math.max(0, Math.min(1, frac || 0)); const k = o.key || (x + ',' + y); const cur = anim[k] === undefined ? (anim[k] = frac) : (anim[k] += (frac - anim[k]) * 0.25); if (Math.abs(frac - anim[k]) < 0.004) anim[k] = frac;
-    ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, h);
+    if (R.img.bar_frame) { R.slice(ctx, R.img.bar_frame, x - 3, y - 3, w + 6, h + 6, 5); ctx.fillStyle = '#1a0e10'; ctx.fillRect(x, y, w, h); } else { ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, h); }
     const n = Math.round(w * cur); cols = cols || ['', '#7a2a24', '#e0584a'];
     if (o.ghost !== undefined && o.ghost > frac) { const gn = Math.round(w * Math.min(1, o.ghost)); ctx.fillStyle = 'rgba(255,240,180,0.45)'; ctx.fillRect(x + n, y, Math.max(0, gn - n), h); }
     ctx.fillStyle = cols[1]; ctx.fillRect(x, y, n, h); ctx.fillStyle = cols[2]; ctx.fillRect(x, y, n, Math.max(1, h >> 1)); if (h >= 6) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y, n, 1); }

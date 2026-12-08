@@ -375,7 +375,7 @@
   // one line per attribute: what it is, what the next level gives, what it costs. Everything longer is on hover
   const SHORT_LOCK = s => s.s === 'lab' ? 'Lab level ' + (L.level() + 1) : /LIMIT/.test(s.text) ? 'Evolve first' : s.text.replace('NEEDS STAGE', 'Stage');
   function pAnalyzer(ctx) {
-    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, y0 = GRID.contentY, rh = 27;
+    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, y0 = GRID.contentY, rh = 25;
     T(ctx, 'ADAPTATION', x + 32, y0, UC.dim); T(ctx, 'LEVEL', x + 132, y0, UC.dim); T(ctx, 'NEXT BENEFIT', x + 177, y0, UC.dim); T(ctx, 'REQUIREMENTS', x + 288, y0, UC.dim);
     C.adapt.forEach((a, i) => {
       const y = y0 + 12 + i * rh, state = L.adaptState(a), l = L.lvl(a.id), n = a.val.length, max = state.s === 'max', locked = state.s !== 'buy' && !max, cost = state.cost, can = !!cost && L.afford(cost), unst = L.unstable(a.id), name = cap1(a.name.toLowerCase());
@@ -392,7 +392,7 @@
       else { const mats = Object.keys(cost.mats); let tx = cx; ctx.drawImage(U.icon('money'), tx, y + 8); tx += 12; T(ctx, String(cost.money), tx, y + 9, d_(cost.money, L.d().money)); tx += R.textW(String(cost.money)) + 5; mats.forEach(k => { ctx.drawImage(U.icon(k), tx, y + 8); tx += 12; T(ctx, String(cost.mats[k]), tx, y + 9, d_(cost.mats[k], L.inv()[k] || 0)); tx += R.textW(String(cost.mats[k])) + 5; });
         U.btn(ctx, bx, y + 4, 44, 18, 'BUY', () => { if (can) { if (B.Splice) B.Splice.begin(a.id); else if (L.buyAdapt(a.id)) { B.sound('ok'); ui.flash = 14; } } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy' }); }
     });
-    const fy = y0 + 12 + C.adapt.length * rh + 5; U.inset(ctx, x, fy, w, 28, '#241a10');
+    const fy = y0 + 12 + C.adapt.length * rh + 4; U.inset(ctx, x, fy, w, 28, '#241a10');
     if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest, count = have + ' / ' + req.invest; T(ctx, 'EVOLUTION READINESS', x + 7, fy + 4, UC.amb); T(ctx, count, x + w - 8, fy + 4, ready ? UC.grn : UC.txt, { align: 'right' }); U.bar(ctx, x + 7, fy + 17, w - 14, 6, have / req.invest, ready ? U.GREEN : U.AMBER, { key: 'gdev' }); U.tipAt(x, fy, w, 28, 'Genetic development: upgrades purchased this stage. ' + req.invest + ' needed to evolve.'); }
     else T(ctx, 'FINAL FORM', x + 8, fy + 9, UC.amb);
     p.done();

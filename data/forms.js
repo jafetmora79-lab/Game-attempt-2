@@ -288,7 +288,7 @@ BTK.stageForms = {
     "frames": 8
    },
    "crouch": {
-    "frames": 3,
+    "frames": 8,
     "ticks": 3
    },
    "jump": {
@@ -296,23 +296,23 @@ BTK.stageForms = {
     "ticks": 4
    },
    "block": {
-    "frames": 3,
+    "frames": 8,
     "ticks": 3
    },
    "lowblock": {
-    "frames": 3,
+    "frames": 8,
     "ticks": 3
    },
    "hit": {
-    "frames": 5,
+    "frames": 8,
     "ticks": 3
    },
    "guardbreak": {
-    "frames": 5,
+    "frames": 8,
     "ticks": 6
    },
    "ko": {
-    "frames": 7,
+    "frames": 8,
     "ticks": 7
    }
   },
@@ -399,7 +399,7 @@ BTK.stageForms = {
     ],
     "box": {
      "x": 8,
-     "y": -72,
+    "y": -62,
      "w": 38,
      "h": 22
     },

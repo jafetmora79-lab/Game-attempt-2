@@ -52,6 +52,7 @@ def poses(path):
         assert eyes, (path, left, right)
         eye_x = max(eyes)[1]
         piece[piece[:, :, 3] < 128] = 0
+        piece[:, :, 3] = np.where(piece[:, :, 3] > 0, 255, 0).astype(np.uint8)
         ys, xs = np.where(piece[:, :, 3] > 0)
         y0, y1 = int(ys.min()), int(ys.max()) + 1
         x0, x1 = int(xs.min()), int(xs.max()) + 1
@@ -65,7 +66,7 @@ def poses(path):
 windup, contact, recovery = map(poses, SHEETS)
 # The existing attack data has eight frames and active frames 2-3.
 sequence = [windup[0], windup[1], windup[2], contact[1], recovery[0], recovery[1], recovery[2], contact[2]]
-offsets = [0, -1, -3, -5, -4, -2, 0, 0]
+offsets = [0, -2, -8, -10, -8, -3, 0, 0]
 sheet = Image.new('RGBA', (CELL[0] * 8, CELL[1]))
 review = Image.new('RGB', (CELL[0] * 8, CELL[1] + 14), (21, 13, 18))
 draw = ImageDraw.Draw(review)

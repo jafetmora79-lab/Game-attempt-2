@@ -76,7 +76,7 @@
     items.forEach((s, i) => { const sel = i === this.menuSel; (this.hits = this.hits || []).push({ x: x + 6, y: cy - 1, w: w - 12, h: rh - 1, i }); U.menuBtn(ctx, x + 6, cy - 1, w - 12, rh - 2, s, sel); cy += rh; });
   };
   G.drawControls = function (ctx) {
-    const In = B.Input, cap = In.cap; ctx.fillStyle = 'rgba(10,6,8,0.82)'; ctx.fillRect(0, 0, K.W, K.H); const acts = Object.keys(B.ACTION_LABEL), rh = 12, h = 56 + (acts.length + 2) * rh;
+    const In = B.Input, cap = In.cap; ctx.fillStyle = 'rgba(10,6,8,0.82)'; ctx.fillRect(0, 0, K.W, K.H); const acts = Object.keys(B.ACTION_LABEL), rh = 12, h = 62 + (acts.length + 2) * rh;
     const x = 100, y = Math.max(3, (K.H - h) >> 1), w = 280; R.panel(ctx, x, y, w, h); T(ctx, 'CONTROLS', x + w / 2, y + 8, C.amb, { align: 'center' }); ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + 19, w - 20, 1);
     this.hits = []; let cy = y + 25;
     acts.forEach((a, i) => {
@@ -86,10 +86,10 @@
       ctx.fillStyle = C.ink; ctx.fillRect(x + w - 14 - kw, cy - 2, kw, 10); ctx.fillStyle = mine ? '#8a2a20' : other ? '#9a4a20' : '#d8c8a0'; ctx.fillRect(x + w - 13 - kw, cy - 1, kw - 2, 8); T(ctx, lab, x + w - 14 - (kw >> 1), cy, mine ? C.hi : C.ink, { align: 'center', shadow: false }); cy += rh;
     });
     [['RESET TO DEFAULTS', acts.length, In.isDefault()], ['BACK', acts.length + 1, false]].forEach(([t, i, dis]) => { const sel = this.sel === i; this.hits.push({ x: x + 6, y: cy - 3, w: w - 12, h: rh, i }); if (sel) R.panel(ctx, x + 6, cy - 3, w - 12, rh, 'sel'); T(ctx, t, x + w / 2, cy, sel ? C.hi : dis ? C.mute : C.dim, { align: 'center' }); cy += rh; });
-    ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + h - 24, w - 20, 1);
+    ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + h - 29, w - 20, 1);
     const msg = !cap ? 'ENTER: CHANGE KEY    ESC: BACK    ARROWS: SELECT' : cap.stage === 'conflict' ? In.pretty(cap.code) + ' IS USED BY ' + B.ACTION_LABEL[cap.other] : cap.msg || 'PRESS THE NEW KEY FOR ' + B.ACTION_LABEL[cap.action];
-    const sub = !cap ? 'AUTO-SAVED. IN FIGHTS, DOUBLE-TAP A DIRECTION TO RUN' : cap.stage === 'conflict' ? 'ENTER: SWAP THE TWO     ESC: CANCEL' : 'ESC: CANCEL     (ENTER AND ESC ARE RESERVED)';
-    T(ctx, msg, x + w / 2, y + h - 20, cap ? C.hi : C.mute, { align: 'center', shadow: false }); T(ctx, sub, x + w / 2, y + h - 11, C.mute, { align: 'center', shadow: false });
+    const sub = !cap ? 'AUTO-SAVED.  DOUBLE-TAP A DIRECTION TO RUN' : cap.stage === 'conflict' ? 'ENTER: SWAP THE TWO     ESC: CANCEL' : 'ESC: CANCEL     (ENTER AND ESC ARE RESERVED)';
+    T(ctx, msg, x + w / 2, y + h - 25, cap ? C.hi : C.mute, { align: 'center', shadow: false }); T(ctx, sub, x + w / 2, y + h - 15, C.mute, { align: 'center', shadow: false });
   };
   // ------------------------------------------------------------------------------------------------ EVOLUTION CARD
   G.drawCard = function (ctx) {

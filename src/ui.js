@@ -74,27 +74,27 @@
   U.inset = function (ctx, x, y, w, h, tint) { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = tint || '#201414'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillStyle = 'rgba(255,220,160,0.07)'; ctx.fillRect(x + 1, y + h - 2, w - 2, 1); };
   U.heading = function (ctx, s, x, y, w) { T(ctx, s, x, y, C.amb); ctx.fillStyle = '#4a3326'; ctx.fillRect(x, y + 10, w, 1); ctx.fillStyle = 'rgba(245,181,58,0.5)'; ctx.fillRect(x, y + 10, Math.min(w, R.textW(s)), 1); };
   /** main modal plate with a title bar and a close button. returns inner rect. open: 0..1 */
-  /** Header bar, three-slice at native pixels: fixed left cap, a seamless tile repeated (never stretched) across the middle, fixed right cap (mirror of the left). 16 px tall. */
+  /** Header: one flat rectangular metal plate. The copper-rail texture tile repeats (never stretches) across the width, a 1 px dark edge closes both ends, no caps. 18 px tall; sits inside the panel's 6 px frame. */
   U.titleBar = function (ctx, x, y, w) {
-    const L = R.img.tb_l, M = R.img.tb_m, Rr = R.img.tb_r; x = Math.round(x); y = Math.round(y); w = Math.round(w);
-    if (!L || !M || !Rr) { ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, 16); return; }
+    const M = R.img.tb_m; x = Math.round(x); y = Math.round(y); w = Math.round(w);
+    if (!M) { ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, 18); return; }
     const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(L, x, y); ctx.drawImage(Rr, x + w - Rr.width, y);
-    ctx.save(); ctx.beginPath(); ctx.rect(x + L.width, y, w - L.width - Rr.width, M.height); ctx.clip();
-    for (let tx = x + L.width; tx < x + w - Rr.width; tx += M.width) ctx.drawImage(M, tx, y);
-    ctx.restore(); ctx.imageSmoothingEnabled = sm;
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, M.height); ctx.clip();
+    for (let tx = x; tx < x + w; tx += M.width) ctx.drawImage(M, tx, y);
+    ctx.restore(); ctx.fillStyle = '#12060a'; ctx.fillRect(x, y, 1, M.height); ctx.fillRect(x + w - 1, y, 1, M.height); ctx.imageSmoothingEnabled = sm;
   };
-  /** The close button drawn pixel by pixel in the bar's palette so it sits inside the bar's rails (7 x 7, one pixel of rail clearance above and below). (x, y) is the hit box; the art is centred in it. */
+  /** Close button drawn pixel by pixel (9 x 9, 1 px clear of both rails). (x, y, w, h) is the hit box; the art is centred in it. */
   U.closeGlyph = function (ctx, x, y, w, h, hov, dn) {
-    const bx = Math.round(x + (w - 7) / 2), by = Math.round(y + (h - 7) / 2) + (dn ? 1 : 0), f = (c, a, b, cw, ch) => { ctx.fillStyle = c; ctx.fillRect(bx + a, by + b, cw, ch); };
-    f('#12060a', 0, 0, 7, 7); f(hov ? '#b83a2e' : '#8e2a24', 1, 1, 5, 5); f(hov ? '#e0705a' : '#c0523c', 1, 1, 5, 1); f(hov ? '#e0705a' : '#c0523c', 1, 1, 1, 5); f('#5a1414', 1, 5, 5, 1); f('#5a1414', 5, 1, 1, 5);
-    [[2, 2], [4, 2], [3, 3], [2, 4], [4, 4]].forEach(([a, b]) => f('#f6dcb0', a, b, 1, 1));
+    const bx = Math.round(x + (w - 9) / 2), by = Math.round(y + (h - 9) / 2) + (dn ? 1 : 0), f = (c, a, b, cw, ch) => { ctx.fillStyle = c; ctx.fillRect(bx + a, by + b, cw, ch); };
+    const hi = hov ? '#e0705a' : '#c0523c', body = hov ? '#b83a2e' : '#8e2a24';
+    f('#12060a', 0, 0, 9, 9); f(body, 1, 1, 7, 7); f(hi, 1, 1, 7, 1); f(hi, 1, 1, 1, 7); f('#5a1414', 1, 7, 7, 1); f('#5a1414', 7, 1, 1, 7);
+    for (let i = 0; i < 5; i++) { f('#f6dcb0', 2 + i, 2 + i, 1, 1); f('#f6dcb0', 6 - i, 2 + i, 1, 1); }
   };
   U.panelBox = function (ctx, x, y, w, h, title, close, open) {
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
-    R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 5, y + 5, w - 10);
-    T(ctx, title, x + 14, y + 9, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 26, y + 6, 13, 14, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 6, y + 6, w - 12);
+    T(ctx, title, x + 13, y + 11, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 23, y + 6, 13, 18, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons

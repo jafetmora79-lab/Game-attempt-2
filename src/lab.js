@@ -15,12 +15,12 @@
     bred(def) {
       const st = Object.assign({}, def.stats); st.hp = Math.round(st.hp * (1 + this.fx('regen'))); st.speed *= 1 + this.fx('reflex'); st.backSpeed *= 1 + this.fx('reflex'); st.armor = Math.min(0.5, (def.stats.armor || 0) + this.fx('carapace'));
       st.stamina = Math.round(st.stamina * (1 + this.fx('tendril'))); st.staminaRegen = Math.round(st.staminaRegen * (1 + this.fx('tendril')) * 1000) / 1000;      // ENDURANCE: a bigger stamina pool that refills faster
+      st.bioGain = Math.round((1 + this.fx('metab')) * 100) / 100;      // METABOLISM: landed hits charge bio-energy faster (growth from feeding: growthMul)
       const moves = {}; Object.keys(def.moves).forEach(k => { const m = Object.assign({}, def.moves[k]); const fx = (k === 'attack' || k === 'high' || k === 'low' || k === 'special1' || k === 'special2') ? this.fx('muscle') : 0; if (fx > 0) m.dmg += Math.max(1, Math.round(m.dmg * fx)); moves[k] = m; });
       const combatGenes = {};
       if (C.combat && C.combat.enabled) for (const [kind, rule] of Object.entries(C.combat)) if (kind !== 'enabled' && this.lvl(rule.id) >= rule.level) combatGenes[kind] = rule;
       return Object.assign({}, def, { stats: st, moves, combatGenes });
     },
-    lootBonus() { return 1 + this.fx('metab'); },
     growthMul() { return 1 + this.fx('metab'); },
     // numbers shown on the inspection panel
     statLines(def) {
@@ -37,6 +37,13 @@
       });
       this.save(); return out;
     },
+    /** a banked expedition haul advances the adaptation that matches each material (rows = [{lab, n}] from Expedition.settle); returns [{name, gain, ready}] */
+    commitHaul(rows) {
+      const H = C.haul, lab = this.lab(), st = this.stage(), out = []; if (!H) return out; const got = {};
+      (rows || []).forEach(r => { const id = H.map[r.lab]; if (id) got[id] = (got[id] || 0) + r.n; });
+      Object.keys(got).forEach(id => { const a = C.adapt.find(x => x.id === id); if (!a || st < a.minStage) return; const before = lab.prog[id] || 0, gain = Math.min(H.cap, Math.floor(got[id] / H.per), Math.max(0, a.goal - before)); if (gain <= 0) return; lab.prog[id] = before + gain; out.push({ name: a.name, gain, ready: before < a.goal && before + gain >= a.goal }); });
+      if (out.length) this.save(); return out;
+    },
     unlocked(a) { return this.stage() >= a.minStage; },
     // ------------------------------------------------------------ money and materials
     afford(cost) { const d = this.d(), inv = this.inv(); return d.money >= (cost.money || 0) && Object.keys(cost.mats || {}).every(k => (inv[k] || 0) >= cost.mats[k]); },
@@ -51,6 +58,13 @@
     /** the next drone and why it cannot be bought yet (null = it can) */
     nextDrone() { const X = B.EXPEDITION, t = this.drone().tier, next = X.drones[t + 1]; if (!next) return null; const done = (this.d().expedition || {}).cleared || {}; return { def: next, tier: t + 1, why: !done[t] ? 'Needs the keycard from level ' + t + '.' : !this.canPay(next.cost) ? 'Needs $' + next.cost.money + ' and ' + next.cost.scrap + ' scrap.' : null }; },
     buyDrone() { const n = this.nextDrone(); if (!n || n.why) return false; this.spend(n.def.cost); this.drone().tier = n.tier; this.save(); return true; },
+    /** drone modules: levels live in drone().mods (absent = 0); level 2 needs the MK II drone */
+    modLevel(id) { const r = this.drone(); return (r.mods && r.mods[id]) || 0; },
+    nextMod(id) { const X = B.EXPEDITION, def = X.modules.find(m => m.id === id), l = this.modLevel(id); if (!def || l >= def.cost.length) return null; const cost = def.cost[l]; return { def, level: l + 1, cost, why: l >= 1 && this.drone().tier < 2 ? 'Needs the MK II drone.' : !this.canPay(cost) ? 'Needs $' + cost.money + ' and ' + cost.scrap + ' scrap.' : null }; },
+    buyMod(id) { const n = this.nextMod(id); if (!n || n.why) return false; this.spend(n.cost); const r = this.drone(); r.mods = r.mods || {}; r.mods[id] = n.level; this.save(); return true; },
+    /** the drone's run stats: its MK tier plus every installed module */
+    droneStats() { const X = B.EXPEDITION, dr = this.drone(), t = X.drones[dr.tier], o = { hull: t.hull, battery: t.battery, cargo: t.cargo, harvestSpeed: X.robot.harvestSpeed, pulseCooldown: X.robot.pulseCooldown };
+      X.modules.forEach(m => { const l = this.modLevel(m.id); if (!l) return; if (m.add) o[m.key] += m.add[l - 1]; else o[m.key] = Math.round(o[m.key] * (m.mul[l - 1]) * 100) / 100; }); return o; },
     buySaw() { const c = B.EXPEDITION.saw.cost, r = this.drone(); if (r.saw || !this.canPay(c)) return false; this.spend(c); r.saw = true; this.save(); return true; },
     /** may the drone go down to this level? (null = yes) */
     levelWhy(LV) { const done = (this.d().expedition || {}).cleared || {}; if (LV.needs && !done[LV.needs]) return 'Needs the keycard from level ' + LV.needs + '.'; if (this.drone().tier < LV.id) return 'Needs the ' + B.EXPEDITION.drones[LV.id].name + ' drone.'; return null; },

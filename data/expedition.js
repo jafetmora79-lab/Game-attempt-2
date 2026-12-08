@@ -7,7 +7,7 @@
 window.BTK = window.BTK || {};
 BTK.EXPEDITION = {
   tile: 16,                               // logical tile (collision / generator)
-  zoom: 2,                                // the world is drawn at this integer zoom: 16 logical px = a 32 px art tile
+  zoom: 1.5,                              // exploration camera: 16 logical px = a 24 px screen tile
   room: { w: 20, h: 13 },                 // tiles per room (320 x 208 px)
   grid: { w: 4, h: 3 },                   // rooms are placed on this grid
   rooms: { min: 6, max: 9 },
@@ -36,6 +36,12 @@ BTK.EXPEDITION = {
     { name: 'MK I', hull: 60, battery: 100, cargo: 10 },
     { name: 'MK II', hull: 100, battery: 150, cargo: 14, cost: { money: 300, scrap: 10 } },
     { name: 'MK III', hull: 150, battery: 200, cargo: 20, cost: { money: 800, scrap: 20 } }],
+  // DRONE MODULES (bought in the drone bay with money and scrap, two levels each; level 2 needs the MK II drone). They stack on the MK tier. add = flat bonus, mul = multiplier.
+  modules: [
+    { id: 'arm', name: 'HARVESTER ARM', key: 'harvestSpeed', mul: [1.25, 1.5], fmt: 'HARVEST SPEED', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }] },
+    { id: 'rack', name: 'CARGO RACK', key: 'cargo', add: [3, 6], fmt: 'CARGO', cost: [{ money: 100, scrap: 5 }, { money: 240, scrap: 12 }] },
+    { id: 'cap', name: 'CAPACITOR', key: 'battery', add: [20, 40], fmt: 'BATTERY', cost: [{ money: 110, scrap: 6 }, { money: 250, scrap: 13 }] },
+    { id: 'coil', name: 'PULSE COIL', key: 'pulseCooldown', mul: [0.8, 0.65], fmt: 'PULSE RECHARGE', cost: [{ money: 130, scrap: 7 }, { money: 270, scrap: 15 }] }],
   saw: { name: 'BONE SAW', cost: { money: 150, scrap: 5 } },          // without it nothing can be cut from a boss
   cells: { count: 2, charge: 30 },                                       // spare battery cells lying in side rooms
   relayTime: 150, relayNoise: 260,                                       // starting a power relay takes this long and draws every hunter this close

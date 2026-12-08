@@ -339,7 +339,7 @@
       const lw = 176, rx = x + lw + GRID.gap, rw = w - lw - GRID.gap;
       tankView(ctx, g, d, x, y0, lw, 136); U.inset(ctx, x, y0 + 140, lw, 38);
       T(ctx, U.fitText(B.specName().length <= 3 ? 'SPECIMEN ' + B.specName() : B.specName(), lw - 12), x + 6, y0 + 145, UC.hi);
-      T(ctx, U.fitText('Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name : d.title), lw - 55), x + 6, y0 + 162, UC.amb);
+      T(ctx, U.fitText('Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name : d.title), lw - 55), x + 6, y0 + 162, UC.amb); if (C.stageCombat && C.stageCombat[s]) U.tipAt(x + 6, y0 + 158, lw - 60, 12, 'Combat: ' + C.stageCombat[s].tag + '. ' + C.stageCombat[s].text);
       U.btn(ctx, x + lw - 50, y0 + 159, 44, 14, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
       let y = y0; U.heading(ctx, 'STATISTICS', rx, y, rw); y += 16;
       const st = L.statLines(d), mxs = L.statLines((B.STAGES_BASE || B.STAGES)[6]);
@@ -478,12 +478,25 @@
       const price = c => '$' + c.money + ' + ' + c.scrap + ' scrap', short = c => 'Costs ' + price(c) + '. You have $' + d.money + ' and ' + L.scrap() + ' scrap.';
       const dr = L.drone(), cur = X.drones[dr.tier], nx = L.nextDrone();
       U.inset(ctx, x0, y, w, 33, '#161c16'); T(ctx, 'DRONE ' + cur.name, rx, y + 5, UC.amb);
-      T(ctx, 'Hull ' + cur.hull + '  Battery ' + cur.battery + '  Cargo ' + cur.cargo, rx, y + 19, UC.dim, { shadow: false });
+      const ds = L.droneStats(); T(ctx, 'Hull ' + ds.hull + '  Battery ' + ds.battery + '  Cargo ' + ds.cargo, rx, y + 19, UC.dim, { shadow: false });
+      U.btn(ctx, x0 + 172, y + 17, 84, 13, ui.tab.bay ? 'BACK' : 'MODULES', () => { ui.tab.bay = !ui.tab.bay; B.sound('ui'); }, { id: 'bay' }); U.tipAt(x0 + 172, y + 17, 84, 13, 'Drone modules: harvester arm, cargo rack, capacitor and pulse coil. Bought with money and scrap.');
       ctx.drawImage(U.icon('scrap'), rx + 90, y + 4); T(ctx, String(L.scrap()), rx + 103, y + 5, UC.txt); U.tipAt(rx + 90, y + 4, 36, 10, 'Scrap: salvaged by the drone. It builds drone upgrades.');
       if (nx) { U.btn(ctx, x0 + w - 84, y + 3, 80, 13, 'BUILD ' + nx.def.name, () => { if (L.buyDrone()) { B.sound('buy'); U.notify('Drone ' + nx.def.name + ' assembled', UC.grn, 'scrap'); } }, { on: !nx.why, why: nx.why ? nx.why + ' (' + price(nx.def.cost) + ')' : '' }); U.tipAt(x0 + w - 84, y + 3, 80, 13, nx.def.name + ': hull ' + nx.def.hull + ', battery ' + nx.def.battery + ', cargo ' + nx.def.cargo + '. Costs ' + price(nx.def.cost) + '.'); }
       if (!dr.saw) { U.btn(ctx, x0 + w - 84, y + 18, 80, 13, 'BONE SAW', () => { if (L.buySaw()) { B.sound('buy'); U.notify('Bone saw fitted', UC.grn, 'scrap'); } }, { on: L.canPay(X.saw.cost), why: short(X.saw.cost) }); U.tipAt(x0 + w - 84, y + 18, 80, 13, 'Cuts the organs out of a boss. Costs ' + price(X.saw.cost) + '.'); }
       else { ctx.drawImage(U.icon('check'), x0 + w - 78, y + 19); T(ctx, 'Bone saw', x0 + w - 64, y + 20, UC.grn, { shadow: false }); }
       y += 35;
+      if (ui.tab.bay) {
+        const eff = (m, l) => m.add ? '+' + m.add[l - 1] + ' ' + m.fmt.toLowerCase() : m.key === 'pulseCooldown' ? '-' + Math.round((1 - m.mul[l - 1]) * 100) + '% pulse recharge' : '+' + Math.round((m.mul[l - 1] - 1) * 100) + '% ' + m.fmt.toLowerCase();
+        X.modules.forEach(m => {
+          const l = L.modLevel(m.id), nx = L.nextMod(m.id);
+          U.inset(ctx, x0, y, w, 33, l ? '#1a2214' : '#161c16'); T(ctx, m.name.charAt(0) + m.name.slice(1).toLowerCase(), rx, y + 5, l ? UC.amb : UC.txt);
+          T(ctx, U.fitText(l ? eff(m, l) : 'Not installed', 150), rx, y + 18, l ? UC.grn : UC.mute, { shadow: false }); U.pips(ctx, x0 + 150, y + 7, l, m.cost.length, UC.grn);
+          U.tipAt(x0, y, 200, 33, m.name + (nx ? '. Next: ' + eff(m, nx.level) + '.' : '. Fully installed.'));
+          if (!nx) { ctx.drawImage(U.icon('check'), x0 + w - 56, y + 11); T(ctx, 'MAX', x0 + w - 42, y + 12, UC.amb); return void (y += 35); }
+          const cx = x0 + w - 132; ctx.drawImage(U.icon('money'), cx, y + 5); T(ctx, String(nx.cost.money), cx + 12, y + 6, L.d().money >= nx.cost.money ? UC.amb : UC.red, { shadow: false }); ctx.drawImage(U.icon('scrap'), cx, y + 18); T(ctx, String(nx.cost.scrap), cx + 12, y + 19, L.scrap() >= nx.cost.scrap ? UC.txt : UC.red, { shadow: false });
+          U.btn(ctx, x0 + w - 62, y + 7, 58, 18, 'INSTALL', () => { if (L.buyMod(m.id)) { B.sound('buy'); U.notify(m.name.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()) + ' level ' + L.modLevel(m.id), UC.grn, 'scrap'); } else B.sound('ui'); }, { on: !nx.why, why: nx.why || '', id: 'mod:' + m.id });
+          y += 35; });
+      } else
       X.levels.slice(1).forEach(LV => {
         const why = L.levelWhy(LV), home = L.bossHome(LV.id);
         U.inset(ctx, x0, y, w, 45, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
@@ -588,7 +601,7 @@
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 18); ctx.fillRect(0, 252, K.W, 18);
     T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true });
     const line = t < e.pre ? 'THE BODY CHARGES. THE LAB STRAINS TO HOLD IT...' : m < e.morph * 0.4 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : m < e.morph ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.';
-    if (m >= e.morph) { const u = Math.min(1, after / 24); ctx.globalAlpha = u; T(ctx, B.STAGES[e.to].title, 240, 222 - Math.round((1 - u) * 6), TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, 238, AMB, { align: 'center' }); ctx.globalAlpha = 1; }
+    if (m >= e.morph) { const u = Math.min(1, after / 24); ctx.globalAlpha = u; const sc = C.stageCombat && C.stageCombat[e.to]; T(ctx, B.STAGES[e.to].title, 240, (sc ? 212 : 222) - Math.round((1 - u) * 6), TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, sc ? 230 : 238, AMB, { align: 'center' }); if (sc) T(ctx, U.fitText('NEW: ' + sc.tag + '. ' + sc.text, 440), 240, 241, '#9cd0ff', { align: 'center' }); ctx.globalAlpha = 1; }
     else { T(ctx, line, 240, 238, DIM, { align: 'center' }); }
     if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
   };

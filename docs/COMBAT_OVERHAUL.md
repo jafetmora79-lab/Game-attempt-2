@@ -62,3 +62,6 @@ Derived from existing adaptation levels (no save fields), all level 2, switched 
 * STRENGTH `stagger`: +3 hitstun on an opening HIGH (combo hit 1-2). Visible mainly against non-launching forms; a launched body is airborne anyway.
 * ENDURANCE `chain`: a cancelled-into move costs 25% less stamina (minimum 1).
 Together with the earlier AGILITY precision, ARMOR brace and METABOLISM toxin, all six adaptations now have a combat property. Menu tips/tooltips come from `combatTip/combatDetail`.
+
+### C3 player text
+`LAB.stageCombat` (data/lab.js) names combat capabilities of a form the player already has (Stage IV: LAUNCHER). Shown only after reaching it: a line on the evolution reveal, a tooltip on the Stage line in the chamber status tab, and two terminal mails (`evo4combat`, `adapt2combat`). The next-form line still reads "unknown form"; nothing about unreached forms is displayed.

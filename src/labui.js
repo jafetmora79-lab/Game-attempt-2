@@ -339,7 +339,7 @@
       const lw = 176, rx = x + lw + GRID.gap, rw = w - lw - GRID.gap;
       tankView(ctx, g, d, x, y0, lw, 136); U.inset(ctx, x, y0 + 140, lw, 38);
       T(ctx, U.fitText(B.specName().length <= 3 ? 'SPECIMEN ' + B.specName() : B.specName(), lw - 12), x + 6, y0 + 145, UC.hi);
-      T(ctx, U.fitText('Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name : d.title), lw - 55), x + 6, y0 + 162, UC.amb);
+      T(ctx, U.fitText('Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name : d.title), lw - 55), x + 6, y0 + 162, UC.amb); if (C.stageCombat && C.stageCombat[s]) U.tipAt(x + 6, y0 + 158, lw - 60, 12, 'Combat: ' + C.stageCombat[s].tag + '. ' + C.stageCombat[s].text);
       U.btn(ctx, x + lw - 50, y0 + 159, 44, 14, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
       let y = y0; U.heading(ctx, 'STATISTICS', rx, y, rw); y += 16;
       const st = L.statLines(d), mxs = L.statLines((B.STAGES_BASE || B.STAGES)[6]);
@@ -588,7 +588,7 @@
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 18); ctx.fillRect(0, 252, K.W, 18);
     T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true });
     const line = t < e.pre ? 'THE BODY CHARGES. THE LAB STRAINS TO HOLD IT...' : m < e.morph * 0.4 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : m < e.morph ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.';
-    if (m >= e.morph) { const u = Math.min(1, after / 24); ctx.globalAlpha = u; T(ctx, B.STAGES[e.to].title, 240, 222 - Math.round((1 - u) * 6), TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, 238, AMB, { align: 'center' }); ctx.globalAlpha = 1; }
+    if (m >= e.morph) { const u = Math.min(1, after / 24); ctx.globalAlpha = u; const sc = C.stageCombat && C.stageCombat[e.to]; T(ctx, B.STAGES[e.to].title, 240, (sc ? 212 : 222) - Math.round((1 - u) * 6), TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, sc ? 230 : 238, AMB, { align: 'center' }); if (sc) T(ctx, U.fitText('NEW: ' + sc.tag + '. ' + sc.text, 440), 240, 241, '#9cd0ff', { align: 'center' }); ctx.globalAlpha = 1; }
     else { T(ctx, line, 240, 238, DIM, { align: 'center' }); }
     if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
   };

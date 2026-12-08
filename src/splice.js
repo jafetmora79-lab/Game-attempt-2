@@ -102,12 +102,15 @@
     // the timing bar
     spr(ctx, 'bar', BX, BY);
     const chx = BX + CH.x, chy = BY + CH.y;
-    if (sp.ph !== 'ready' && sp.ph !== 'arm') {
+    {
       const zx = Math.round(chx + (sp.c - sp.zone / 2) * CH.w), zw = Math.round(sp.zone * CH.w);
       spr(ctx, 'danger', chx, chy, Math.max(0, zx - chx), CH.h); spr(ctx, 'danger', zx + zw, chy, Math.max(0, chx + CH.w - zx - zw), CH.h); spr(ctx, 'sweet', zx, chy, zw, CH.h);
       ctx.fillStyle = '#ffe08a'; const pw = Math.max(2, Math.round(sp.perf * CH.w)); ctx.fillRect(Math.round(chx + sp.c * CH.w - pw / 2), chy + 1, pw, CH.h - 2); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fillRect(Math.round(chx + sp.c * CH.w - pw / 2), chy + 1, pw, 2);
-      const nx = Math.round(chx + sp.pos * CH.w); spr(ctx, 'needle', nx - 4, chy - 8);
-    } else { ctx.fillStyle = 'rgba(0,0,0,0.0)'; T(ctx, 'FIND THE GREEN ZONE. HIT THE GOLD.', 240, chy + 4, '#6a5a4a', { align: 'center', shadow: false }); }
+      const nx = Math.round(chx + (sp.ph === 'ready' || sp.ph === 'arm' ? 0 : sp.pos) * CH.w); spr(ctx, 'needle', nx - 4, chy - 8);
+    }
+    // one clear line in a dark strip above the bar: what to do now
+    const say = sp.ph === 'ready' ? 'CLICK BEGIN. THEN CLICK WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.' : sp.ph === 'arm' ? 'ARMING THE INJECTOR...' : sp.ph === 'sweep' ? 'CLICK OR PRESS ENTER NOW TO INJECT' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Effect -30% until fixed at the analyzer (FIX button).' : 'Permanent. It will shape the next evolution.';
+    if (say) { const w = Math.min(430, R.textW(say) + 20), x0 = Math.round(240 - w / 2); ctx.fillStyle = 'rgba(6,3,5,0.88)'; ctx.fillRect(x0, 184, w, 15); ctx.fillStyle = sp.ph === 'sweep' && (t >> 4) % 2 ? '#ffe08a' : '#4a3326'; ctx.fillRect(x0, 184, w, 1); ctx.fillRect(x0, 198, w, 1); T(ctx, say, 240, 188, sp.ph === 'sweep' ? '#ffe08a' : '#e8dcc0', { align: 'center', shadow: false }); }
     // prompts and buttons
     ui.modalAt = ui.btns.length;
     if (sp.ph === 'ready') {
@@ -115,12 +118,11 @@
       U.btn(ctx, 114, 246, 108, 18, 'BEGIN SPLICE', () => start(sp), { kind: 'primary', on: can, why, id: 'splice' });
       U.btn(ctx, 228, 246, 74, 18, 'QUICK', () => quick(sp), { on: can, why, tip: 'Skips the timing: always a plain GOOD splice, no bonus and no risk.', id: 'quick' });
       U.btn(ctx, 308, 246, 58, 18, 'CANCEL', () => { B.sound('ui'); close(); }, { id: 'cancel' });
-      T(ctx, 'THE SPECIMEN WILL BE SPLICED. TIME THE NEEDLE.', 240, 160, '#bfeed4', { align: 'center' }); if (sp.easy) T(ctx, 'FIRST SPLICE: WIDE ZONE. A MISS IS FORGIVEN.', 240, 172, '#9a8a6a', { align: 'center', shadow: false });
+      if (sp.easy) T(ctx, 'FIRST SPLICE: WIDE ZONE. A MISS IS FORGIVEN.', 240, 232, '#9a8a6a', { align: 'center', shadow: false });
     } else if (sp.ph === 'sweep') {
-      if ((t >> 4) % 2) T(ctx, 'CLICK / ENTER TO INJECT', 240, 246, '#ffe08a', { align: 'center' });
     } else if (sp.ph === 'result' || sp.ph === 'done') {
       const gr = GRADE[sp.grade] || ['NOT INSTALLED', '#ffb0a0'], u = Math.min(1, sp.pt / 14); ctx.globalAlpha = u; T(ctx, gr[0], 240, 154, gr[1], { font: 'font_big', align: 'center', outline: true });
-      T(ctx, sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Effect -30% until fixed at the analyzer.' : 'Permanent. It will shape the next evolution.', 240, 172, '#d8ccb4', { align: 'center', shadow: false }); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 1;
       U.btn(ctx, 190, 246, 100, 18, 'CONTINUE', () => close(), { kind: 'primary', id: 'splice' });
     }
     sp.parts.forEach(p => { ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, p.a); ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }); ctx.globalAlpha = 1;

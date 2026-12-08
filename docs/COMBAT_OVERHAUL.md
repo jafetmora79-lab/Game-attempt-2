@@ -93,7 +93,7 @@ Judges and new players get a fight within about a minute: after the intro cinema
 - Opening fight removed (playtest feedback: a fight before the specimen evolves breaks the story). New campaigns go intro -> lab again; the first Pit fight is after the first evolution. `startPrologue` stays in `src/main.js`, unused.
 
 ## Gene splicer (analyzer screen)
-- BUY at the genetic analyzer opens a full-screen chamber (`src/splice.js`, art in `assets/mutation/`: `bg.png`, `sheet.png` + `sheet.json`, sliced from the generated images). BEGIN SPLICE arms the injector; a needle sweeps the bar; click/Enter fires it. QUICK skips the timing (plain GOOD).
+- BUY at the genetic analyzer sends the specimen to the GENE SPLICING BAY: a fade ("moving the specimen...") while the lab tank shows empty (`ui.away`), then the bay, then a fade back. It is a separate room on purpose. Full-screen (`src/splice.js`, art in `assets/mutation/`: `bg.png`, `sheet.png` + `sheet.json`, sliced from the generated images). BEGIN SPLICE arms the injector; a needle sweeps the bar; click/Enter fires it. QUICK skips the timing (plain GOOD).
 - PERFECT (gold centre): half the money comes back. GOOD (green): installed. MISS: installed but UNSTABLE (effect x0.7, `C.splice.unstableMul`) and further upgrades of that gene are blocked until FIX $20 x level at the analyzer. Cost is only paid when the needle fires; cancelling is free.
 - Difficulty: zone narrows 3% per level, needle speeds up per level. During the tutorial the zone is wide and a miss is forgiven.
 - New save field: `lab.unstable` (optional). Rules: `Lab.spliceCommit/stabilize/stabilizeCost/unstable`; test: `tools/splice_test.js`. `tools/pub.sh` now also copies `assets/mutation`.

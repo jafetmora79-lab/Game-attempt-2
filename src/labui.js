@@ -36,7 +36,7 @@
          ST: { analyzer: { x: 24, y: 132, w: 60, h: 90 }, medical: { x: 86, y: 132, w: 58, h: 90 }, chamber: { x: 150, y: 8, w: 218, h: 200 }, lab: { x: 366, y: 132, w: 42, h: 92 }, terminal: { x: 410, y: 130, w: 64, h: 92 } } } };
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [], confirm: null, openT: 2 };
   const panelRect = id => id === 'menu' ? { x: 170, y: 80, w: 140, h: 92 } : { x: 55, y: 24, w: 370, h: 240 };
-  L.enter = function (g, msg) { syncScene(); ui.open = null; ui.splice = null; if (B.Splice) B.Splice.preload(); ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
+  L.enter = function (g, msg) { syncScene(); ui.open = null; ui.splice = null; ui.away = false; if (B.Splice) B.Splice.preload(); ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
   L.say = (s, col) => { ui.msg = s; ui.msgT = 220; ui.msgCol = col || AMB; };
   const bubble = () => ui.bub.push({ x: tankRect.x + 8 + Math.random() * (tankRect.w - 16), y: tankRect.y + tankRect.h - 4, v: 0.25 + Math.random() * 0.4, r: Math.random() < 0.3 ? 2 : 1 });
   function btn(ctx, x, y, w, h, label, fn, on, col) {
@@ -559,7 +559,7 @@
   }
   L.draw = function (ctx, g) {
     ui.btns = []; ui.t = g.t; U.begin(ui); if (ui.open !== ui._po) { ui._po = ui.open; ui.openT = 0; } ui.openT = Math.min(2, ui.openT + 0.16);
-    L.drawScene(ctx, g, null); header(ctx);
+    L.drawScene(ctx, g, null, ui.away ? false : undefined); header(ctx);
     ui.hover = null; if (!ui.open && !ui.confirm) Object.keys(ST).forEach(id => { const s = ST[id]; if (ui.mx >= s.x && ui.mx < s.x + s.w && ui.my >= s.y && ui.my < s.y + s.h) ui.hover = id; });
     Object.keys(ST).forEach(id => { const tgt = id === ui.hover || id === ui.open ? 1 : 0; ui.heat[id] = (ui.heat[id] || 0) + (tgt - (ui.heat[id] || 0)) * 0.15; });
     if (ui.hover) { const s = ST[ui.hover], lw = R.textW(s.label) + 12, lx = Math.max(2, Math.min(K.W - lw - 2, s.x + s.w / 2 - lw / 2)), ly = Math.max(24, s.y - 15); R.panel(ctx, lx, ly, lw, 14); T(ctx, s.label, lx + 6, ly + 4, UC.amb); }

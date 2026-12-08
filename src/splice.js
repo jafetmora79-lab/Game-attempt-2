@@ -17,9 +17,10 @@
   S.begin = function (id) {
     const a = C.adapt.find(x => x.id === id), l = L.lvl(id), cfg = C.splice, easy = tutorial();
     const zone = easy ? 0.42 : Math.max(cfg.minZone, cfg.baseZone - cfg.zoneLoss * l), c = 0.28 + Math.random() * 0.44;
-    L.ui.splice = { id, a, l, ph: 'ready', t: 0, pt: 0, pos: 0, dir: 1, speed: cfg.speed + cfg.speedPerLevel * l, zone, c, perf: zone * cfg.perfect, laps: 0, grade: null, back: 0, easy, shake: 0, flash: 0, parts: [], hist: [] };
+    L.ui.splice = { id, a, l, ph: 'go', t: 0, pt: 0, pos: 0, dir: 1, speed: cfg.speed + cfg.speedPerLevel * l, zone, c, perf: zone * cfg.perfect, laps: 0, grade: null, back: 0, easy, shake: 0, flash: 0, parts: [], hist: [] };
     B.sound('door'); S.preload();
   };
+  const leave = sp => { if (sp.ph === 'back' || sp.ph === 'go') return; sp.ph = 'back'; sp.pt = 0; B.sound('door'); };
   const inject = sp => {      // the needle fires: grade the position
     const d = Math.abs(sp.pos - sp.c); sp.grade = d <= sp.perf / 2 ? 'perfect' : d <= sp.zone / 2 ? 'good' : 'miss'; sp.ph = 'fire'; sp.pt = 0; B.sound('evoCrackle');
   };
@@ -32,7 +33,7 @@
     const nm = sp.a.name.charAt(0) + sp.a.name.slice(1).toLowerCase(); U.notify(nm + ' level ' + L.lvl(sp.id) + (g === 'miss' ? ' installed, UNSTABLE' : ' installed'), g === 'miss' ? U.C.warn || U.C.amb : U.C.grn, U.adaptIcon(sp.id));
     for (let i = 0; i < 26; i++) { const an = Math.random() * 6.28, v = 0.6 + Math.random() * 1.8; sp.parts.push({ x: 240, y: 120, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 0.6, a: 1, c: g === 'perfect' ? '#ffe08a' : g === 'miss' ? '#ff6a40' : '#7affb0' }); }
   };
-  const close = () => { L.ui.splice = null; };
+  const close = () => { const sp = L.ui.splice; if (sp) leave(sp); };
   S.active = () => !!L.ui.splice;
   /** click anywhere: fire the needle while sweeping, dismiss the result */
   S.hit = function () {
@@ -47,6 +48,8 @@
   const quick = sp => { if (!L.afford(sp.a.cost[sp.l])) { B.sound('ui'); return; } finish(sp, 'good'); };
   const step = sp => {
     sp.t++; sp.pt++;
+    if (sp.ph === 'go') { if (sp.pt === 18) L.ui.away = true; if (sp.pt >= 52) { sp.ph = 'ready'; sp.pt = 0; } return; }
+    if (sp.ph === 'back') { if (sp.pt === 18) L.ui.away = false; if (sp.pt >= 46) { L.ui.splice = null; L.ui.away = false; } return; }
     if (sp.ph === 'arm' && sp.pt >= 34) { sp.ph = 'sweep'; sp.pt = 0; sp.pos = 0; sp.dir = 1; B.sound('heartbeat'); }
     else if (sp.ph === 'sweep') {
       sp.pos += sp.dir * sp.speed; if (sp.pos >= 1) { sp.pos = 1; sp.dir = -1; sp.laps++; } else if (sp.pos <= 0) { sp.pos = 0; sp.dir = 1; sp.laps++; }
@@ -65,7 +68,10 @@
   };
   const GRADE = { perfect: ['PERFECT SPLICE', '#ffe08a'], good: ['GENE INSTALLED', '#7affb0'], miss: ['UNSTABLE MUTATION', '#ff6a40'] };
   S.draw = function (ctx, g, ui) {
-    const sp = ui.splice; if (!sp) return; step(sp); if (!ui.splice) return;
+    const sp = ui.splice; if (!sp) return; ui.modalAt = ui.btns.length; step(sp); if (!ui.splice) return;
+    const fade = (k, msg) => { ctx.fillStyle = 'rgba(4,2,4,' + Math.max(0, Math.min(1, k)).toFixed(3) + ')'; ctx.fillRect(0, 0, K.W, K.H); if (msg && k > 0.4) T(ctx, msg, 240, 128, '#bfeed4', { align: 'center' }); };
+    if (sp.ph === 'go' && sp.pt < 30) { fade(sp.pt / 18, 'MOVING THE SPECIMEN TO THE SPLICING BAY...'); return; }
+    if (sp.ph === 'back' && sp.pt >= 18) { fade(1 - (sp.pt - 18) / 28, 'SPECIMEN RETURNED TO CONTAINMENT'); return; }
     const a = sp.a, t = sp.t, ox = sp.shake > 0.3 ? Math.round((Math.random() - 0.5) * sp.shake) : 0, oy = sp.shake > 0.3 ? Math.round((Math.random() - 0.5) * sp.shake) : 0;
     ctx.save(); ctx.translate(ox, oy); const im = bg();
     if (im) ctx.drawImage(im, 0, 0); else { ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H); }
@@ -80,7 +86,7 @@
     if (sp.ph === 'fire' || (sp.ph === 'result' && sp.pt < 20)) { const k = sp.ph === 'fire' ? sp.pt / 12 : 1 - sp.pt / 20; ctx.fillStyle = 'rgba(190,255,225,' + Math.max(0, Math.min(1, k)).toFixed(2) + ')'; for (let i = 0; i < 38; i++) ctx.fillRect(198 + i, Math.round(132 - i * 0.2 + Math.sin(i * 0.8 + t * 0.6) * 2), 1, 1); }
     // title
     ctx.fillStyle = 'rgba(8,4,6,0.82)'; ctx.fillRect(0, 0, K.W, 20); ctx.fillStyle = '#4a3326'; ctx.fillRect(0, 20, K.W, 1);
-    T(ctx, 'GENE SPLICER', 240, 4, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+    T(ctx, 'GENE SPLICING BAY', 240, 4, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // left: the gene
     const lx = 8, ly = 28, lw = 128, lh = 122, cost = a.cost[sp.l]; R.panel(ctx, lx, ly, lw, lh);
     spr(ctx, 'slot1', lx + 8, ly + 8); spr(ctx, ICON[a.id] || 'ico_flesh', lx + 8, ly + 8);
@@ -119,5 +125,6 @@
     }
     sp.parts.forEach(p => { ctx.fillStyle = p.c; ctx.globalAlpha = Math.max(0, p.a); ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); }); ctx.globalAlpha = 1;
     ctx.restore();
+    if (sp.ph === 'go') fade(1 - (sp.pt - 30) / 22); else if (sp.ph === 'back') fade(sp.pt / 18);
   };
 })();

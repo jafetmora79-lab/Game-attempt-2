@@ -6,7 +6,9 @@ const I = () => B.emptyInput();
 const toFight = m => { let n = 0; while (m.phase !== 'fight' && n++ < 2000) m.step(I(), I()); };
 const kill = (m, loser) => { const F = m.fighters; F[loser].hp = 0; m.ko(F[loser], F[1 - loser]); let n = 0; while (m.phase === 'ko' && n++ < 400) m.step(I(), I()); };
 { const m = new B.Match(B.creatures.specimen007, B.creatures.leech, { rounds: 3 }); toFight(m); ok(m.round === 1 && m.rwin[0] === 0, 'starts at round 1');
+  const spawn = m.fighters.map(f => f.x); m.fighters[0].x = m.bounds.l + 25; m.fighters[1].x = m.bounds.l + 90;
   m.fighters[0].hp = 40; m.startHp = [1, 1]; kill(m, 1); ok(m.phase === 'count' && m.round === 2 && m.rwin[0] === 1, 'a knockout starts round 2 with the winner on one point');
+  ok(m.fighters.every((f, i) => f.x === spawn[i]), 'both fighters return to their starting positions for the next round');
   ok(m.fighters[0].hp === m.fighters[0].stats.hp && m.fighters[1].hp === m.fighters[1].stats.hp && m.fighters[1].state !== 'ko', 'both fighters are restored for round 2');
   toFight(m); ok(m.fightFrames === 0 || m.fightFrames < 5, 'round timer restarts'); kill(m, 1); ok(m.phase === 'over' && m.result.winner === 0 && m.result.rounds.join() === '2,0', 'two round wins end the match 2-0'); }
 { const m = new B.Match(B.creatures.specimen007, B.creatures.leech, { rounds: 3 }); toFight(m); kill(m, 1); toFight(m); kill(m, 0); ok(m.phase === 'count' && m.round === 3 && m.rwin.join() === '1,1', 'one each goes to a deciding third round'); toFight(m); kill(m, 0); ok(m.phase === 'over' && m.result.winner === 1, 'the third round decides the match'); }

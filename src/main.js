@@ -142,7 +142,9 @@
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
         const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
-        m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other); this.cam.update(m.fighters); if (this.mode === 'practice') B.Practice.tick(this);
+        const round = m.round; m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other);
+        if (m.round !== round) this.cam.snap(m.fighters); else this.cam.update(m.fighters);
+        if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
       }
     }

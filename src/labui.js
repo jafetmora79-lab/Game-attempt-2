@@ -389,9 +389,9 @@
   }
   const C_INK = '#0e0708';
   function pAnalyzer(ctx) {
-    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, rh = 23, pitch = 25, top = 64;
+    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, rh = 23, pitch = 24, top = 68;
     const COL = { name: 30, lvl: 126, ben: 214, req: 318 };
-    T(ctx, 'ADAPTATION', x + COL.name, 52, UC.dim); T(ctx, 'LEVEL', x + COL.lvl, 52, UC.dim); T(ctx, 'NEXT BENEFIT', x + COL.ben, 52, UC.dim); T(ctx, 'REQUIREMENTS', x + COL.req, 52, UC.dim);
+    T(ctx, 'ADAPTATION', x + COL.name, 56, UC.dim); T(ctx, 'LEVEL', x + COL.lvl, 56, UC.dim); T(ctx, 'NEXT BENEFIT', x + COL.ben, 56, UC.dim); T(ctx, 'REQUIREMENTS', x + COL.req, 56, UC.dim);
     C.adapt.forEach((a, i) => {
       const y = top + i * pitch, state = L.adaptState(a), l = L.lvl(a.id), n = a.val.length, max = state.s === 'max', locked = state.s !== 'buy' && !max, cost = state.cost, can = !!cost && L.afford(cost), unst = L.unstable(a.id), name = cap1(a.name.toLowerCase());
       U.inset(ctx, x, y, w, rh, max ? '#2a2412' : can ? '#18251a' : '#1d1715'); ctx.fillStyle = unst ? UC.red : max ? UC.amb : can ? UC.grn : locked ? UC.mute : UC.red; ctx.fillRect(x + 1, y + 1, 2, rh - 2);
@@ -411,8 +411,8 @@
         U.btn(ctx, bx, y + 1, 46, 21, 'BUY', () => { if (can) { if (B.Splice) B.Splice.begin(a.id); else if (L.buyAdapt(a.id)) { B.sound('ok'); ui.flash = 14; } } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy', art: true }); }
     });
     // evolution readiness: its own footer panel (the milestone the whole screen builds toward)
-    const fy = top + C.adapt.length * pitch + 3, fh = 44; U.plateBox(ctx, x, fy, w, fh);      // evolution readiness: its own plate in the header's style
-    if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest, count = have + ' / ' + req.invest; T(ctx, 'EVOLUTION READINESS', x + 22, fy + 10, UC.amb); T(ctx, count, x + w - 22, fy + 10, ready ? UC.grn : UC.txt, { align: 'right' }); U.bar(ctx, x + 24, fy + 25, w - 48, 6, have / req.invest, ready ? U.GREEN : U.AMBER, { key: 'gdev' }); U.tipAt(x, fy, w, fh, 'Genetic development: upgrades purchased this stage. ' + req.invest + ' needed to evolve.'); }
+    const fy = top + C.adapt.length * pitch + 2, fh = 46; U.plateBox(ctx, x, fy, w, fh);      // evolution readiness: its own plate in the header's style
+    if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest, count = have + ' / ' + req.invest; T(ctx, 'EVOLUTION READINESS', x + 22, fy + 11, UC.amb); T(ctx, count, x + w - 22, fy + 11, ready ? UC.grn : UC.txt, { align: 'right' }); U.bar(ctx, x + 24, fy + 26, w - 48, 6, have / req.invest, ready ? U.GREEN : U.AMBER, { key: 'gdev' }); U.tipAt(x, fy, w, fh, 'Genetic development: upgrades purchased this stage. ' + req.invest + ' needed to evolve.'); }
     else T(ctx, 'FINAL FORM', x + 22, fy + 18, UC.amb);
     p.done();
   }

@@ -1,4 +1,4 @@
-/* Evolutionary lineages: form resolution, hidden genetic compatibility (from the PURCHASED attribute levels only), and the mutation sequence. The lineage is never chosen by the player: it is resolved when the Stage III procedure starts.
+/* Evolutionary lineages: form resolution, three-attribute purchase recipes, and the mutation sequence. The lineage is resolved when the Stage III procedure starts.
    Data: data/lineages.js (lineages + gene config), data/lineage_forms.js (generated Stage III forms of the two new lineages).
    Resolution: B.STAGES[n] is remapped in place to the chosen lineage by Lineage.apply(), so every existing system that asks for "the form of stage n" (fights, hunts, training,
    chamber, portraits, dev tools) gets the right form without a second code path. A stage with no built form for the lineage resolves to null: it never falls back to Devourer art.
@@ -25,18 +25,16 @@
   /** combat telemetry is only counted (narrative use); it never influences the lineage */
   Ln.record = () => { const g = Ln.gene(); g.fights = (g.fights || 0) + 1; };
   Ln.fed = () => {};
-  /** normalised investment per attribute (0..1): purchased levels / the level cap of that attribute. Base stats, temporary bonuses, growth and combat telemetry are never read. */
+  /** purchased attribute levels, normalised for the laboratory's narrative observations only */
   Ln.invested = () => { const o = {}; B.LAB.adapt.forEach(a => { o[a.id] = Math.min(1, B.Lab.lvl(a.id) / a.val.length); }); return o; };
-  /** hidden compatibility of each lineage, 0..1, from the normalised investments (see data/lineages.js GENE.weights); Devourer also rewards balanced development */
-  Ln.scores = f => {
-    f = f || Ln.invested(); const vals = Object.keys(f).map(k => f[k]), mean = vals.reduce((a, b) => a + b, 0) / vals.length, bal = mean * (1 - (Math.max(...vals) - Math.min(...vals))), out = {};
-    B.LINEAGE_ORDER.forEach(id => { const w = GE.weights[id]; let sum = 0, tot = 0; Object.keys(w).forEach(k => { sum += w[k] * (f[k] || 0); tot += w[k]; }); if (id === 'devourer') { sum += GE.balance * bal; tot += GE.balance; } out[id] = sum / tot; });
-    return out;
-  };
-  /** the lineage the investments favour. Only playable lineages compete. Ties (within GE.tie) go to the first of GE.order: Devourer, Juggernaut, Nightmare. */
-  Ln.resolve = f => {
-    const sc = Ln.scores(f), pool = GE.order.filter(id => Ln.ready(id)); if (!pool.length) return 'devourer'; const best = Math.max(...pool.map(id => sc[id]));
-    return pool.find(id => sc[id] >= best - GE.tie);
+  /** Exactly three distinct purchased attributes must match a recipe; order and purchase stage do not matter. */
+  Ln.resolve = () => {
+    const bought = B.LAB.adapt.filter(a => B.Lab.lvl(a.id) > 0).map(a => a.id), same = (a, b) => a.length === b.length && b.every(id => a.includes(id));
+    for (const [id, recipe] of Object.entries(GE.recipes)) {
+      if (!Ln.ready(id)) continue;
+      if (B.Lab.totalInvest() === 3 && same(bought, recipe)) return id;
+    }
+    return 'devourer';
   };
   /** the laboratory's vague remarks about what the investments are doing (never a lineage, a form or a score) */
   Ln.observations = () => {

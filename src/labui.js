@@ -367,7 +367,7 @@
       let y = y0; U.heading(ctx, 'EVOLUTION REQUIREMENTS', rx, y, rw); y += 17;
       ev.items.forEach(it => { const label = reqLabel(it), amount = it.lab || it.beat || it.gene ? '' : it.have + ' / ' + it.need; const amountW = amount ? R.textW(amount) + 8 : 0; ctx.drawImage(U.icon(it.ok ? 'check' : 'cross'), rx, y); T(ctx, U.fitText(label, rw - 22 - amountW), rx + 16, y + 2, it.ok ? UC.grn : UC.txt); if (amount) T(ctx, amount, rx + rw, y + 2, it.ok ? UC.grn : UC.red, { align: 'right' }); U.tipAt(rx, y, rw, 18, it.ok ? label + ': complete.' : hintFor(it)); y += 18; });
       T(ctx, ev.ok ? 'All requirements met.' : 'Complete missing requirements to evolve.', rx, Math.min(y + 4, 208), ev.ok ? UC.grn : UC.dim);
-      U.btn(ctx, rx, GRID.footer - 5, rw, 20, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = B.Lineage && B.Lineage.pending() ? { title: 'GENETIC STABILIZATION', text: 'This mutation is irreversible. The specimen will develop along the line its own biology favours, and it cannot be undone. The growth and materials listed are consumed.', ok: 'BEGIN', fn: () => g.beginEvolution() } : { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.', id: 'evolve' });
+      U.btn(ctx, rx, GRID.footer - 5, rw, 20, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = B.Lineage && B.Lineage.pending() ? { title: 'GENETIC STABILIZATION', text: 'PREDICTED: ' + B.Lineage.resolve().toUpperCase() + '. Your three analyzer upgrades decide this lineage, in any order. Mutation is irreversible; growth and materials are consumed.', ok: 'BEGIN', fn: () => g.beginEvolution() } : { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.', id: 'evolve' });
     }
     p.done();
   }
@@ -382,7 +382,8 @@
       U.inset(ctx, x, y, w, rh - 2, max ? '#2a2412' : can ? '#18251a' : '#1d1715'); ctx.fillStyle = max ? UC.amb : can ? UC.grn : locked ? UC.mute : UC.red; ctx.fillRect(x + 1, y + 1, 2, rh - 4);
       U.socket(ctx, U.adaptIcon(a.id), x + 7, y + 3, 19, locked); T(ctx, U.fitText(name, 96), x + 32, y + 9, locked ? UC.mute : UC.txt);
       T(ctx, l + '/' + n, x + 132, y + 9, max ? UC.amb : UC.txt); U.pips(ctx, x + 158, y + 10, l, n, UC.grn);
-      U.wrapLines(max ? 'Fully developed' : '+' + Math.round(a.val[l] * 100) + '% ' + a.fx.toLowerCase(), 82).slice(0, 2).forEach((line, j) => T(ctx, line, x + 201, y + 5 + j * 9, max ? UC.amb : locked ? UC.mute : UC.grn));
+      if (a.combatTip) { T(ctx, U.fitText(max ? 'Fully developed' : '+' + Math.round(a.val[l] * 100) + '% ' + (a.combatStat || a.fx), 82), x + 201, y + 5, max ? UC.amb : locked ? UC.mute : UC.grn); T(ctx, U.fitText(a.combatTip, 82), x + 201, y + 14, l >= 2 ? UC.grn : UC.dim); U.tipAt(x + 177, y, 111, rh - 2, a.combatDetail); }
+      else U.wrapLines(max ? 'Fully developed' : '+' + Math.round(a.val[l] * 100) + '% ' + a.fx.toLowerCase(), 82).slice(0, 2).forEach((line, j) => T(ctx, line, x + 201, y + 5 + j * 9, max ? UC.amb : locked ? UC.mute : UC.grn));
       const cx = x + 288, bx = x + w - 48;
       if (max) { ctx.drawImage(U.icon('check'), cx, y + 8); T(ctx, 'MAX', cx + 15, y + 9, UC.amb); }
       else if (locked) { ctx.drawImage(U.icon('lock'), cx, y + 8); T(ctx, U.fitText(SHORT_LOCK(state), bx - cx - 17), cx + 14, y + 9, UC.mute); }

@@ -13,7 +13,7 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   const NAMES = { ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT', ControlLeft: 'CTRL', ControlRight: 'CTRL', AltLeft: 'ALT', AltRight: 'ALT', Space: 'SPACE', Escape: 'ESC', ArrowLeft: 'LEFT', ArrowRight: 'RIGHT', ArrowUp: 'UP', ArrowDown: 'DOWN', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/', Backslash: '\\', Enter: 'ENTER', Tab: 'TAB', CapsLock: 'CAPS' };
   const Input = B.Input = {
-    keys: clone(B.DEFAULT_KEYS), down: new Set(), edge: new Set(), menuQ: [], cap: null, layout: null,
+    keys: clone(B.DEFAULT_KEYS), down: new Set(), edge: new Set(), menuQ: [], touchDown: new Set(), touchEdge: new Set(), cap: null, layout: null,
     get rebind() { return this.cap ? this.cap.action : null; },        // kept for older callers: the action being captured
     /** read bindings from storage: anything malformed, duplicated or missing falls back to the defaults, so every action is always bound */
     load() { let raw = null; try { raw = JSON.parse(localStorage.getItem(STORE)); } catch (e) {} const k = raw && raw.keys ? raw.keys : raw; this.keys = this.normalize(k && typeof k === 'object' ? k : {}); },
@@ -55,7 +55,7 @@
     // ------------------------------------------------------------------ clearing stale input
     clearEdges() { this.edge.clear(); this.menuQ.length = 0; },
     /** focus loss / tab switch / anything that can swallow a key-up: nothing may stay held, pending or half-captured */
-    clearAll() { this.down.clear(); this.clearEdges(); this.cap = null; },
+    clearAll() { this.down.clear(); this.touchDown.clear(); this.touchEdge.clear(); this.clearEdges(); this.cap = null; },
     /** a screen change: pending presses must not leak into the next screen (held keys are kept: the key really is still down) */
     transition(from, to) { this.clearEdges(); if (from === 'controls' && to !== 'controls') this.cap = null; },
     attach(win) {
@@ -69,13 +69,13 @@
       if (win.document) win.document.addEventListener('visibilitychange', () => { if (win.document.hidden) this.clearAll(); });
       try { const kb = win.navigator && win.navigator.keyboard; if (kb && kb.getLayoutMap) { const get = () => kb.getLayoutMap().then(m => { this.layout = m; }).catch(() => {}); get(); if (kb.addEventListener) kb.addEventListener('layoutchange', get); } } catch (e) {}
     },
-    held(a) { return (this.keys[a] || []).some(c => this.down.has(c)); },
+    held(a) { return this.touchDown.has(a) || (this.keys[a] || []).some(c => this.down.has(c)); },
     /** one snapshot per simulation tick: held state plus actions pressed since the last tick */
     poll() {
       const i = B.emptyInput();
-      B.ACTIONS.forEach(a => { i[a] = this.held(a); i.pressed[a] = (this.keys[a] || []).some(c => this.edge.has(c)); });
-      i.pause = (this.keys.pause || []).some(c => this.edge.has(c));
-      this.edge.clear(); return i;
+      B.ACTIONS.forEach(a => { i[a] = this.held(a); i.pressed[a] = this.touchEdge.has(a) || (this.keys[a] || []).some(c => this.edge.has(c)); });
+      i.pause = this.touchEdge.has('pause') || (this.keys.pause || []).some(c => this.edge.has(c));
+      this.edge.clear(); this.touchEdge.clear(); return i;
     },
     /** menu navigation: returns 'up' | 'down' | 'left' | 'right' | 'ok' | 'back' | 'rematch' | null for each queued key. The fixed keys always work (arrows, Enter, Esc, Backspace),
         and the keys currently bound to move / jump / crouch / attack / pause work as well, so menus follow the player's own layout. */

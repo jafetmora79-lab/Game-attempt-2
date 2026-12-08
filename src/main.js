@@ -12,20 +12,21 @@
       this.state = 'loading'; this.t = 0; this.acc = 0; this.last = 0; this.sel = 0; this.menuSel = 0; this.progress = 0; this.fps = { dt: 0, avg: 16.7, worst: 0, frames: 0 };
       this.player = B.creatures.stage2; this.enemy = B.creatures.leechFirst; this.cam = new B.Camera(); this.mode = 'free'; this.debug = {}; this.speed = 1; this.paused = false; this.stepOnce = false;
       this.title = null; this.match = null; this.ai = null; this.dummy = null; this.hooks = {};
-      window.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden) { In.clearAll(); if (this.state === 'match' || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') this.pause(); } }); window.addEventListener('blur', () => { if (this.state === 'match' || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') this.pause(); });
+      window.addEventListener('resize', () => this.fit()); if (window.visualViewport) visualViewport.addEventListener('resize', () => this.fit()); document.addEventListener('visibilitychange', () => { if (document.hidden) { In.clearAll(); if (this.state === 'match' || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') this.pause(); } }); window.addEventListener('blur', () => { if (this.state === 'match' || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') this.pause(); });
       this.fit();
     }
-    fit() { const touch = window.matchMedia && matchMedia('(pointer: coarse)').matches; const s = this.opts.scale || (touch ? Math.max(1, Math.min(innerWidth / K.W, innerHeight / K.H)) : 0) || Math.max(1, Math.floor(Math.min(window.innerWidth / K.W, window.innerHeight / K.H))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
+    fit() { const touch = navigator.maxTouchPoints > 0 || (window.matchMedia && matchMedia('(pointer: coarse)').matches), vp = window.visualViewport, style = getComputedStyle(document.body), w = (vp ? vp.width : innerWidth) - parseFloat(style.paddingLeft || 0) - parseFloat(style.paddingRight || 0), h = (vp ? vp.height : innerHeight) - parseFloat(style.paddingTop || 0) - parseFloat(style.paddingBottom || 0); const s = this.opts.scale || (touch ? Math.min(w / K.W, h / K.H) : Math.max(1, Math.floor(Math.min(w / K.W, h / K.H)))); this.scale = s; this.canvas.style.width = K.W * s + 'px'; this.canvas.style.height = K.H * s + 'px'; }
     async boot() {
       In.load(); In.attach(window); applyVol();
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
       this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); B.Lineage.move(x, y); });
-      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); if (this.loadError) { location.reload(); return; } A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i && !d.lazy);
-      await R.loadAll(all, p => { this.progress = p; }); R.lift(all); R.procWalk(all); await R.loadFeeding(); await R.loadEnemies();
+      try { await R.loadAll(all, p => { this.progress = p; }); R.lift(all); R.procWalk(all); await R.loadFeeding(); await R.loadEnemies(); }
+      catch (err) { this.loadError = err.message || 'Asset load failed'; console.error(err); return; }
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title'; this.tsub = 'splash';
       if (this.preloadExpeditionAssets) (window.requestIdleCallback || (f => setTimeout(f, 0)))(() => this.preloadExpeditionAssets());
       if (B.Cine && B.Cine.defs.intro) B.Cine.preload(B.Cine.defs.intro);      // fetched while the player is on the title screen, so NEW GAME starts at once
@@ -76,7 +77,7 @@
     /** championship fight: load the opponent on demand, play its introduction once per visit to the lab, then launch */
     startFight(entry) {
       const L = B.Lab; entry = entry || B.LAB.champ[0]; if (!L.canEnter(entry) || this.loadingOpp) return; const def = B.creatures[entry.creature];
-      if (!def._loaded && def.lazy) { this.loadingOpp = true; B.Lab.say('Loading opponent...'); R.loadOpponent(def, entry).catch(() => {}).then(() => { this.loadingOpp = false; this.startFight(entry); }); return; }
+      if (!def._loaded && def.lazy) { this.loadingOpp = true; B.Lab.say('Loading opponent...'); R.loadOpponent(def, entry).then(() => { this.loadingOpp = false; this.startFight(entry); }).catch(err => { this.loadingOpp = false; console.error(err); B.Lab.say('Opponent failed to load. Select FIGHT to retry.'); }); return; }
       const pre = Promise.all([entry.arena && B.Arena ? B.Arena.use(entry.arena) : null, R.loadIntroArt(entry)]).catch(() => {});      // the arena is loaded first: the introduction is staged inside it
       if (entry.intro && !(this.introSeen || {})[entry.id]) { this.introSeen = this.introSeen || {}; this.loadingOpp = true; pre.then(() => { this.loadingOpp = false; this.beginIntro(entry); }); return; }
       this.launchFight(entry);
@@ -141,7 +142,9 @@
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
         const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
-        const round = m.round; m.step(this.hooks.input ? this.hooks.input(inp) : inp, other); if (m.round !== round) this.cam.snap(m.fighters); else this.cam.update(m.fighters); if (this.mode === 'practice') B.Practice.tick(this);
+        const round = m.round; m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other);
+        if (m.round !== round) this.cam.snap(m.fighters); else this.cam.update(m.fighters);
+        if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
       }
     }
@@ -158,7 +161,7 @@
     musicFor(st) {
       const opp = () => ((this.fightEntry && this.fightEntry.id) || (this.enemy && this.enemy.short || '').toLowerCase() || 'leech');
       if (st === 'pause' || st === 'controls') { const b = st === 'pause' ? this.back : this.from; return b === 'hunt' || b === 'training' || b === 'exped' ? 'hunt' : b === 'match' || b === 'end' ? this.musicFor('match') : b === 'lab' ? 'lab' : b === 'title' ? 'menu' : null; }
-      if (st === 'title') return 'menu'; if (st === 'lab' || st === 'extsum' || st === 'expsum' || st === 'evolve' || st === 'card' || st === 'mutate' || st === 'diverge') return st === 'evolve' || st === 'mutate' ? null : 'lab'; if (st === 'hunt' || st === 'training' || st === 'exped') return 'hunt';
+      if (st === 'title') return 'menu'; if (st === 'evolve' || st === 'mutate') return 'evolution'; if (st === 'lab' || st === 'extsum' || st === 'expsum' || st === 'card' || st === 'diverge') return 'lab'; if (st === 'hunt' || st === 'training' || st === 'exped') return 'hunt';
       if (st === 'intro') { const id = this.intro && this.intro.entry && this.intro.entry.id; return B.MUSIC['intro_' + id] ? 'intro_' + id : null; }
       if (st === 'match') { const m = this.match; if (!m || m.phase === 'intro' || m.phase === 'ko' || m.phase === 'over') return null; const k = 'pit_' + opp(); return B.MUSIC[k] ? k : 'pit_leech'; }
       if (st === 'end') { const r = this.match && this.match.result; return r && r.winner === 0 ? 'victory' : r && r.winner === 1 ? 'defeat' : null; }      // a dark, serious result theme (it plays once)
@@ -231,7 +234,7 @@
     draw() {
       if (this.hooks.draw && this.hooks.draw(this.ctx)) return;
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
-      if (this.state === 'loading') { R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
+      if (this.state === 'loading') { if (this.loadError) { if (R.img.font_small) { R.text(ctx, 'LOAD FAILED - TAP TO RETRY', 240, 128, '#ff8270', { align: 'center' }); R.text(ctx, this.loadError.slice(0, 54), 240, 148, '#f5b53a', { align: 'center' }); } else { ctx.fillStyle = '#ff8270'; ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.fillText('LOAD FAILED - TAP TO RETRY', 240, 135); } return; } R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       this.hits = []; if (this.state === 'title') return this.drawTitle(ctx);
       if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'exped') this.drawExpedition(ctx); else if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
       if (this.state === 'exped') return this.drawExpedition(ctx); if (this.state === 'pause' && this.back === 'exped') return this.drawExpPause(ctx); if (this.state === 'expsum') return this.drawExpSum(ctx);
@@ -318,7 +321,7 @@
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       } else if (m.phase === 'fight' && m.fightFrames < 420) {
-        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], [tx.label('block'), 'Block'], [tx.label('crouch'), 'Crouch'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, (420 - m.fightFrames) / 60));
+        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], ['BACK', 'Block'], ['DOWN+BACK', 'Low block'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, (420 - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       }

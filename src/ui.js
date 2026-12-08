@@ -94,7 +94,7 @@
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
     R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 6, y + 6, w - 12);
-    T(ctx, title, x + 14, y + 11, U.boldTitle ? '#f6cf70' : C.amb, { font: 'font_small' });      // prototype: heavier title if (close) U.btn(ctx, x + w - 23, y + 6, 13, 18, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    T(ctx, title, x + 13, y + 11, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 23, y + 6, 13, 18, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons
@@ -103,12 +103,6 @@
     o = o || {}; const on = o.on !== false, hov = on && U.hover(x, y, w, h), dn = on && U.pressed(x, y), kind = o.kind || 'secondary', oy = dn ? 1 : 0;
     if (label === 'X' && kind === 'danger' && o.id === 'close' && on) { U.closeGlyph(ctx, x, y, w, h, hov, dn);
       S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); return hov; }
-    if (o.flat) {      // simplified copper-bordered button: ink outline, 1 px lit/shaded copper edge, flat fill. normal / hover / pressed / disabled
-      const pr = kind === 'primary', fill = !on ? '#1c1413' : dn ? '#2a1210' : hov ? (pr ? '#6e3322' : '#4a2c22') : (pr ? '#4e2218' : '#33201c'), lit = !on ? '#3a2a26' : dn ? '#5a3220' : hov ? '#f0b46a' : '#c8844a', sh = !on ? '#2a1e1c' : dn ? '#c8844a' : '#6a3a20';
-      ctx.fillStyle = '#0e0708'; ctx.fillRect(x, y, w, h); ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = lit; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillRect(x + 1, y + 1, 1, h - 2); ctx.fillStyle = sh; ctx.fillRect(x + 1, y + h - 2, w - 2, 1); ctx.fillRect(x + w - 2, y + 1, 1, h - 2);
-      const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : hov ? '#fff0c0' : C.hi, { shadow: on });
-      S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
-    }
     const pri = kind === 'primary', skin = !on ? (pri ? 'button_pridis' : 'button_dis') : dn ? (pri ? 'button_pridn' : 'button_dn') : pri ? (hov ? 'button_prihov' : 'button_pri') : hov ? 'button_sel' : 'button';      // the generated button kit: normal, hover, pressed, disabled, in both flavours
     R.panel(ctx, x, y + (on ? 0 : 0), w, h, skin);
     const col = !on ? C.mute : kind === 'danger' ? (hov ? '#ffb0a0' : C.red) : kind === 'primary' ? C.hi : hov ? C.hi : C.txt;

@@ -90,3 +90,4 @@ Judges and new players get a fight within about a minute: after the intro cinema
 ## Jam pacing and load (tutorial + startup)
 - Tutorial: medical, contract and training lessons auto-complete (7 guided steps). The first practice drone run pays a one-time care package (+$60, 14 biomass, 2 muscle, 6 bone) so one run covers the first upgrade and the first evolution.
 - Load: `industrial_mail_monitor.png` (1.67 MB) is now WebP (134 KB). Stage III-V and lineage forms (except the saved stage) stream in after the title via `R.loadLate`. Title ready in ~0.8 s locally (was ~1.7 s).
+- Opening fight removed (playtest feedback: a fight before the specimen evolves breaks the story). New campaigns go intro -> lab again; the first Pit fight is after the first evolution. `startPrologue` stays in `src/main.js`, unused.

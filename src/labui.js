@@ -345,11 +345,11 @@
       T(ctx, U.fitText(unnamed ? 'SPECIMEN 007' : B.specName(), lw - (unnamed ? 68 : 22)), x + 11, y0 + 144, UC.hi);
       T(ctx, U.fitText('Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name : d.title), lw - 22), x + 11, y0 + 159, UC.amb); if (C.stageCombat && C.stageCombat[s]) U.tipAt(x + 11, y0 + 155, lw - 22, 12, 'Combat: ' + C.stageCombat[s].tag + '. ' + C.stageCombat[s].text);
       if (unnamed) U.btn(ctx, x + lw - 62, y0 + 140, 50, 16, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
-      let y = y0; U.heading(ctx, 'STATISTICS', rx, y, rw); y += 16;
+      let y = y0; U.heading(ctx, 'STATISTICS', rx, y, rw); y += 15;
       const st = L.statLines(d), mxs = L.statLines((B.STAGES_BASE || B.STAGES)[6]);
       const rows = [['Health', 'health', st.health / mxs.health, '' + st.health], ['Strength', 'strength', st.strength / Math.max(1, mxs.strength), '' + st.strength], ['Armor', 'armor', st.armor / 12, st.armor + '%'], ['Agility', 'agility', st.agility / mxs.agility, st.agility.toFixed(2)], ['Growth', 'growth', ev.final ? 1 : lab.growth / goal, ev.final ? 'MAX' : Math.floor(lab.growth) + '/' + goal]];
-      rows.forEach(([name, key, frac, value]) => { const valueW = Math.max(30, R.textW(value) + 4), bx = rx + 57, bw = Math.max(20, rw - 62 - valueW); T(ctx, name, rx, y, UC.dim); U.bar(ctx, bx, y + 1, bw, 6, Math.min(1, frac), key === 'growth' ? U.BLUE : U.GREEN, { key: 'st' + key }); T(ctx, value, rx + rw, y, UC.txt, { align: 'right' }); U.tipAt(rx, y - 2, rw, 12, STAT_TIP[key]); y += 14; });
-      y += 0; U.heading(ctx, 'ADAPTATIONS', rx, y, rw); y += 16;
+      rows.forEach(([name, key, frac, value]) => { const valueW = Math.max(30, R.textW(value) + 4), bx = rx + 57, bw = Math.max(20, rw - 62 - valueW); T(ctx, name, rx, y, UC.dim); U.bar(ctx, bx, y + 1, bw, 6, Math.min(1, frac), key === 'growth' ? U.BLUE : U.GREEN, { key: 'st' + key }); T(ctx, value, rx + rw, y, UC.txt, { align: 'right' }); U.tipAt(rx, y - 2, rw, 12, STAT_TIP[key]); y += 13; });
+      y += 3; U.heading(ctx, 'ADAPTATIONS', rx, y, rw); y += 15;
       C.adapt.forEach((a, i) => { const l = L.lvl(a.id), ax = rx + i * 36; U.socket(ctx, U.adaptIcon(a.id), ax, y, 18, !l); T(ctx, l ? 'L' + l : '--', ax + 9, y + 19, l ? UC.grn : UC.mute, { align: 'center' }); U.tipAt(ax, y, 18, 27, a.name + (l ? ': level ' + l : ': not installed. See the genetic analyzer.')); });
       y = y0 + 130; U.plateBox(ctx, rx, y, rw, 52); T(ctx, 'NEXT EVOLUTION', rx + 11, y + 11, UC.amb);
       if (ev.final) T(ctx, ev.later ? 'Next form unavailable.' : 'Final form reached.', rx + 11, y + 25, UC.dim);
@@ -362,9 +362,9 @@
         U.inset(ctx, x, y, w, 21, n ? '#241a16' : '#1a1210'); U.socket(ctx, m, x + 4, y + 2, 18, !n); T(ctx, U.fitText(NAMES[m], 148), x + 27, y + 7, n ? UC.txt : UC.mute); T(ctx, 'x' + n, x + 218, y + 7, n ? UC.hi : UC.mute, { align: 'right' }); T(ctx, '+' + gv, x + 280, y + 7, n ? UC.grn : UC.mute, { align: 'right' }); U.tipAt(x, y, 172, 24, matTip(m));
         const b1 = x + w - 120, b2 = x + w - 60; if (n && U.hover(b1, y + 2, 56, 18)) preview = gv; if (n && U.hover(b2, y + 2, 56, 18)) preview = gv * n;
         U.btn(ctx, b1, y + 2, 56, 18, 'FEED 1', () => feed(g, m, 1), { on: n > 0, kind: 'primary', why: 'No material available.', id: 'feed' }); U.btn(ctx, b2, y + 2, 56, 18, 'FEED ALL', () => feed(g, m, 999), { on: n > 0, why: 'No material available.', id: 'feed' }); y += 22; });
-      y += 3; U.heading(ctx, 'GROWTH PROGRESS', x, y, w); y += 16; const val = ev.final ? 'MAX' : Math.floor(lab.growth) + ' / ' + goal, valueW = Math.max(55, R.textW(val) + 6);
+      y += 6; U.heading(ctx, 'GROWTH PROGRESS', x, y, w); y += 17; const val = ev.final ? 'MAX' : Math.floor(lab.growth) + ' / ' + goal, valueW = Math.max(55, R.textW(val) + 6);
       U.bar(ctx, x + 2, y + 2, w - valueW - 10, 9, ev.final ? 1 : lab.growth / goal, U.BLUE, { key: 'fdgrow', ghost: preview && !ev.final ? Math.min(1, (lab.growth + preview) / goal) : undefined }); T(ctx, val, x + w, y + 2, UC.txt, { align: 'right' });
-      T(ctx, preview ? 'Preview +' + Math.min(preview, Math.max(0, goal - lab.growth)).toFixed(1) + ' growth' : 'Feeding permanently adds growth. Hover a button to preview.', x + 2, y + 17, preview ? UC.grn : UC.dim);
+      T(ctx, preview ? 'Preview +' + Math.min(preview, Math.max(0, goal - lab.growth)).toFixed(1) + ' growth' : 'Hover a button to preview.', x + w, y - 17, preview ? UC.grn : UC.dim, { align: 'right' });
     } else {
       if (ev.final) { U.inset(ctx, x, y0, w, 90); T(ctx, 'FINAL FORM REACHED', x + w / 2, y0 + 31, UC.amb, { align: 'center' }); T(ctx, 'The campaign ends here.', x + w / 2, y0 + 49, UC.dim, { align: 'center' }); return p.done(); }
       const lw = 176, rx = x + lw + GRID.gap, rw = w - lw - GRID.gap; tankView(ctx, g, d, x, y0, lw, 120); T(ctx, U.fitText('CURRENT: STAGE ' + ROMAN[s] + ' ' + d.title, lw), x, y0 + 127, UC.txt); T(ctx, 'NEXT: STAGE ' + ROMAN[ev.next] + ' - UNKNOWN', x, y0 + 143, UC.amb); U.wrap(ctx, 'Its new form remains hidden until evolution.', x, y0 + 159, lw, UC.dim, 10);

@@ -142,7 +142,7 @@
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
         const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
-        m.step(this.hooks.input ? this.hooks.input(inp) : inp, other); this.cam.update(m.fighters); if (this.mode === 'practice') B.Practice.tick(this);
+        m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other); this.cam.update(m.fighters); if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
       }
     }
@@ -319,7 +319,7 @@
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
       } else if (m.phase === 'fight' && m.fightFrames < 420) {
-        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], [tx.label('block'), 'Block'], [tx.label('crouch'), 'Crouch'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, (420 - m.fightFrames) / 60));
+        const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], ['BACK', 'Block'], ['DOWN+BACK', 'Low block'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, (420 - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       }

@@ -11,6 +11,13 @@ function mk(pl, op, o) { const m = new B.Match(B.creatures[pl], B.creatures[op],
 const step = (m, a, b, n) => { for (let i = 0; i < (n || 1); i++) m.step(a || idle(), b || idle()); };
 
 // ---------------------------------------------------------------- 1 the jump + attack gesture
+{ const m = mk('stage2', 'leechFirst'), [a, b] = m.fighters; a.x = 500; b.x = 800;
+  ok(!m.backGuardInput(press('left')).block, 'holding back outside an attack still allows retreat');
+  b.x = 560; b.state = 'move';
+  const guard = m.backGuardInput(press('left')); ok(guard.block && guard.pressed.block && guard.left, 'pressing away during an incoming attack starts guard and perfect-block timing');
+  ok(m.backGuardInput(hold('left', 'crouch')).block && m.backGuardInput(hold('left', 'crouch')).crouch, 'down-back keeps low guard');
+  ok(!m.backGuardInput(press('right')).block, 'pressing toward the opponent does not guard');
+  a.x = 620; b.x = 560; ok(m.backGuardInput(press('right')).block, 'back direction reverses after a side switch'); }
 { const m = mk('stage2', 'leechFirst'), [a, b] = m.fighters; a.x = 500; b.x = 900; step(m, press('jump', 'atk'));
   ok(a.state === 'air' && !a.airUsed && a.airQ, 'jump + attack in the same tick takes off and queues the aerial attack (no ground attack)');
   step(m, null, null, 4); ok(a.state === 'move' && a.moveId === 'aerial' && a.y < K.GROUND, 'the aerial attack starts a few ticks into the jump, in the air'); }

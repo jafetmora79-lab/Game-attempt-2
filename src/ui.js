@@ -83,6 +83,16 @@
     for (let tx = x + L.width; tx < x + w - Rr.width; tx += M.width) ctx.drawImage(M, tx, y);
     ctx.restore(); ctx.drawImage(L, x, y); ctx.drawImage(Rr, x + w - Rr.width, y); ctx.imageSmoothingEnabled = sm;
   };
+  /** Any-height box in the header plate's style (same caps, rails and tile): top/bottom rows are copied as they are, the flat interior row is repeated, so nothing is distorted. */
+  U.plateBox = function (ctx, x, y, w, h) {
+    const L = R.img.tb_l, M = R.img.tb_m, Rr = R.img.tb_r; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    if (!L || !M || !Rr) { U.inset(ctx, x, y, w, h, '#241a10'); return; }
+    const T0 = 6, B0 = 5, H = M.height, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    const band = (im, sx, sw, dx, dw) => { ctx.drawImage(im, sx, 0, sw, T0, dx, y, dw, T0); ctx.drawImage(im, sx, H - B0, sw, B0, dx, y + h - B0, dw, B0); if (h - T0 - B0 > 0) ctx.drawImage(im, sx, 11, sw, 1, dx, y + T0, dw, h - T0 - B0); };
+    ctx.save(); ctx.beginPath(); ctx.rect(x + L.width, y, w - L.width - Rr.width, h); ctx.clip();
+    for (let tx = x + L.width; tx < x + w - Rr.width; tx += M.width) band(M, 0, M.width, tx, M.width);
+    ctx.restore(); band(L, 0, L.width, x, L.width); band(Rr, 0, Rr.width, x + w - Rr.width, Rr.width); ctx.imageSmoothingEnabled = sm;
+  };
   /** Close button drawn pixel by pixel (9 x 9, 1 px clear of both rails). (x, y, w, h) is the hit box; the art is centred in it. */
   U.closeGlyph = function (ctx, x, y, w, h, hov, dn) {
     const bx = Math.floor(x + (w - 11) / 2), by = Math.floor(y + (h - 11) / 2) + (dn ? 1 : 0), f = (c, a, b, cw, ch) => { ctx.fillStyle = c; ctx.fillRect(bx + a, by + b, cw, ch); };

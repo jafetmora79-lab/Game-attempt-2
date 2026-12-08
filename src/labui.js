@@ -408,9 +408,9 @@
         U.btn(ctx, bx, y + 1, 46, 21, 'BUY', () => { if (can) { if (B.Splice) B.Splice.begin(a.id); else if (L.buyAdapt(a.id)) { B.sound('ok'); ui.flash = 14; } } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy', art: true }); }
     });
     // evolution readiness: its own footer panel (the milestone the whole screen builds toward)
-    const fy = top + C.adapt.length * pitch + 4; U.inset(ctx, x, fy, w, 28, '#241a10');
-    if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest, count = have + ' / ' + req.invest; T(ctx, 'EVOLUTION READINESS', x + 7, fy + 4, UC.amb); T(ctx, count, x + w - 8, fy + 4, ready ? UC.grn : UC.txt, { align: 'right' }); U.bar(ctx, x + 7, fy + 17, w - 14, 6, have / req.invest, ready ? U.GREEN : U.AMBER, { key: 'gdev' }); U.tipAt(x, fy, w, 28, 'Genetic development: upgrades purchased this stage. ' + req.invest + ' needed to evolve.'); }
-    else T(ctx, 'FINAL FORM', x + 8, fy + 9, UC.amb);
+    const fy = top + C.adapt.length * pitch + 3, fh = 44; U.plateBox(ctx, x, fy, w, fh);      // evolution readiness: its own plate in the header's style
+    if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest, count = have + ' / ' + req.invest; T(ctx, 'EVOLUTION READINESS', x + 22, fy + 10, UC.amb); T(ctx, count, x + w - 22, fy + 10, ready ? UC.grn : UC.txt, { align: 'right' }); U.bar(ctx, x + 24, fy + 25, w - 48, 6, have / req.invest, ready ? U.GREEN : U.AMBER, { key: 'gdev' }); U.tipAt(x, fy, w, fh, 'Genetic development: upgrades purchased this stage. ' + req.invest + ' needed to evolve.'); }
+    else T(ctx, 'FINAL FORM', x + 22, fy + 18, UC.amb);
     p.done();
   }
   const d_ = (need, have) => have >= need ? UC.txt : UC.red;

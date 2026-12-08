@@ -159,7 +159,7 @@
     musicFor(st) {
       const opp = () => ((this.fightEntry && this.fightEntry.id) || (this.enemy && this.enemy.short || '').toLowerCase() || 'leech');
       if (st === 'pause' || st === 'controls') { const b = st === 'pause' ? this.back : this.from; return b === 'hunt' || b === 'training' || b === 'exped' ? 'hunt' : b === 'match' || b === 'end' ? this.musicFor('match') : b === 'lab' ? 'lab' : b === 'title' ? 'menu' : null; }
-      if (st === 'title') return 'menu'; if (st === 'lab' || st === 'extsum' || st === 'expsum' || st === 'evolve' || st === 'card' || st === 'mutate' || st === 'diverge') return st === 'evolve' || st === 'mutate' ? null : 'lab'; if (st === 'hunt' || st === 'training' || st === 'exped') return 'hunt';
+      if (st === 'title') return 'menu'; if (st === 'evolve' || st === 'mutate') return 'evolution'; if (st === 'lab' || st === 'extsum' || st === 'expsum' || st === 'card' || st === 'diverge') return 'lab'; if (st === 'hunt' || st === 'training' || st === 'exped') return 'hunt';
       if (st === 'intro') { const id = this.intro && this.intro.entry && this.intro.entry.id; return B.MUSIC['intro_' + id] ? 'intro_' + id : null; }
       if (st === 'match') { const m = this.match; if (!m || m.phase === 'intro' || m.phase === 'ko' || m.phase === 'over') return null; const k = 'pit_' + opp(); return B.MUSIC[k] ? k : 'pit_leech'; }
       if (st === 'end') { const r = this.match && this.match.result; return r && r.winner === 0 ? 'victory' : r && r.winner === 1 ? 'defeat' : null; }      // a dark, serious result theme (it plays once)

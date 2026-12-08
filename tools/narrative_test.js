@@ -92,4 +92,5 @@ require('../data/music.js'); const bars = t => t.layers[0].pat.length;
 ok(Object.keys(B.MUSIC).every(id => { const t = B.MUSIC[id]; return t.layers.every(l => l.pat.length === bars(t) && l.pat.every(r => r.length === 16 && /^[.\-0-9a-zA-Z]+$/.test(r))); }), 'every music layer has the same bar count and 16 steps per bar');
 ok(['menu', 'lab', 'hunt', 'pit_leech', 'pit_butcher', 'pit_spitter', 'pit_vesper', 'victory', 'defeat', 'intro_leech', 'intro_butcher'].every(id => B.MUSIC[id]), 'tracks exist for menu, lab, hunt, both fights and both fighter intros');
 ok(B.MUSIC.intro_leech.once && B.MUSIC.victory.once && B.MUSIC.defeat.once && B.MUSIC.intro_butcher.once && !B.MUSIC.lab.once, 'intro stingers play once, the rest loop');
+ok(['evolution', 'bastion', 'ravager', 'myceliarch', 'sovereign'].every(id => B.MUSIC[id === 'evolution' ? id : 'pit_' + id]), 'evolution and every later champion have dedicated tracks');
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

@@ -57,12 +57,14 @@ bn = [trim(cut(a, bg, b, 0, size=(BW, BH))) for b in bb4]
 for nm, im in zip(['btn_buy', 'btn_buy_hov', 'btn_buy_dn', 'btn_buy_dis'], bn): im.save(OUT + nm + '.png')
 # ---- title bar plate, tabs, bar frame and the close button
 a, bg, objs = load('kit_frames.webp'); tb = [o for o in objs if 500 < (o[1].stop - o[1].start) < 600 and 90 < (o[0].stop - o[0].start) < 120][0]
-tbi = cut(a, bg, bbox(tb), 0, size=(88, 17)).crop((2, 2, 86, 15))      # the plate at native size: 84 x 13
-def tb_extend(im, rows=3, at=8):      # make the plate taller by repeating one flat interior row (lossless: the interior is flat), so the bar fits text + a close button without any scaling
+a, bg, objs = load('titlebar_plate.webp'); pb = bbox(objs[0]); TW = round((pb[2] - pb[0]) * 20 / (pb[3] - pb[1]))
+tbi = cut(a, bg, pb, 0, size=(TW, 20)).crop((0, 1, TW, 19))      # the generated header plate at native size: 18 rows, rails top and bottom, 9 flat interior rows
+def tb_extend(im, rows, at=8):      # make the plate taller by repeating one flat interior row (the cap light just gets taller), so the bar fits text + a close button without any scaling
     px = np.array(im); return Image.fromarray(np.concatenate([px[:at + 1], np.repeat(px[at:at + 1], rows, axis=0), px[at + 1:]]), 'RGBA')
-tbe = tb_extend(tbi, rows=7); TBH = tbe.height      # 20 px tall: 4 rail rows, 13 flat interior rows, 3 rail rows
-mid = tbe.crop((24, 0, 24 + 16, TBH)); tile = Image.new('RGBA', (32, TBH)); tile.paste(mid, (0, 0)); tile.paste(mid.transpose(Image.FLIP_LEFT_RIGHT), (16, 0))      # mirrored pair: wraps with no seam
-tile.save(OUT + 'tb_m.png')      # one plain plate texture: no end caps (the old tb_l / tb_r are gone)
+tbe = tb_extend(tbi, 4); TBH = tbe.height; capw = 16      # 22 px tall: 5 rail rows, 13 flat interior rows, 4 rail rows
+capL = tbe.crop((0, 0, capw, TBH)); capR = capL.transpose(Image.FLIP_LEFT_RIGHT)
+mid = tbe.crop((40, 0, 56, TBH)); tile = Image.new('RGBA', (32, TBH)); tile.paste(mid, (0, 0)); tile.paste(mid.transpose(Image.FLIP_LEFT_RIGHT), (16, 0))      # mirrored pair: wraps with no seam
+capL.save(OUT + 'tb_l.png'); capR.save(OUT + 'tb_r.png'); tile.save(OUT + 'tb_m.png')
 a, bg, objs = load('kit_controls.webp')
 tabs = sorted([o for o in objs if 290 < (o[1].stop - o[1].start) < 340 and 85 < (o[0].stop - o[0].start) < 110 and 300 < o[0].start < 340], key=lambda o: o[1].start)
 for nm, o in zip(['tab', 'tab_hov', 'tab_on'], tabs): trim(cut(a, bg, bbox(o), 0, size=(48, 15))).save(OUT + nm + '.png')

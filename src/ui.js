@@ -74,21 +74,14 @@
   U.inset = function (ctx, x, y, w, h, tint) { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = tint || '#201414'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillStyle = 'rgba(255,220,160,0.07)'; ctx.fillRect(x + 1, y + h - 2, w - 2, 1); };
   U.heading = function (ctx, s, x, y, w) { T(ctx, s, x, y, C.amb); ctx.fillStyle = '#4a3326'; ctx.fillRect(x, y + 10, w, 1); ctx.fillStyle = 'rgba(245,181,58,0.5)'; ctx.fillRect(x, y + 10, Math.min(w, R.textW(s)), 1); };
   /** main modal plate with a title bar and a close button. returns inner rect. open: 0..1 */
-  /** Header: one flat rectangular metal plate. The copper-rail texture tile repeats (never stretches) across the width, a 1 px dark edge closes both ends, no caps. 20 px tall; sits inside the panel's 6 px frame. */
+  /** Header plate (generated art): fixed left cap, a seamless tile repeated (never stretched) across the middle, fixed right cap (mirror of the left). 22 px tall; sits inside the panel's 6 px frame. */
   U.titleBar = function (ctx, x, y, w) {
-    const M = R.img.tb_m; x = Math.round(x); y = Math.round(y); w = Math.round(w);
-    if (!M) { ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, 20); return; }
+    const L = R.img.tb_l, M = R.img.tb_m, Rr = R.img.tb_r; x = Math.round(x); y = Math.round(y); w = Math.round(w);
+    if (!L || !M || !Rr) { ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, 22); return; }
     const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
-    ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, M.height); ctx.clip();
-    for (let tx = x; tx < x + w; tx += M.width) ctx.drawImage(M, tx, y);
-    ctx.restore(); ctx.fillStyle = '#12060a'; ctx.fillRect(x, y, 1, M.height); ctx.fillRect(x + w - 1, y, 1, M.height);
-    const H = M.height, R_ = 7;      // rounded corners: a true quarter circle (radius 7) cut from every corner, with a 1 px dark rim following the arc
-    for (let dy = 0; dy < R_; dy++) for (let dx = 0; dx < R_; dx++) {
-      const dist = Math.hypot(R_ - 0.5 - dx, R_ - 0.5 - dy); if (dist <= R_ - 1) continue;
-      const out = dist > R_; ctx.fillStyle = '#12060a';
-      [[x + dx, y + dy], [x + w - 1 - dx, y + dy], [x + dx, y + H - 1 - dy], [x + w - 1 - dx, y + H - 1 - dy]].forEach(([px, py]) => { if (out) ctx.clearRect(px, py, 1, 1); ctx.fillRect(px, py, 1, 1); });
-    }
-    ctx.imageSmoothingEnabled = sm;
+    ctx.save(); ctx.beginPath(); ctx.rect(x + L.width, y, w - L.width - Rr.width, M.height); ctx.clip();
+    for (let tx = x + L.width; tx < x + w - Rr.width; tx += M.width) ctx.drawImage(M, tx, y);
+    ctx.restore(); ctx.drawImage(L, x, y); ctx.drawImage(Rr, x + w - Rr.width, y); ctx.imageSmoothingEnabled = sm;
   };
   /** Close button drawn pixel by pixel (9 x 9, 1 px clear of both rails). (x, y, w, h) is the hit box; the art is centred in it. */
   U.closeGlyph = function (ctx, x, y, w, h, hov, dn) {
@@ -101,7 +94,7 @@
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
     R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 6, y + 6, w - 12);
-    T(ctx, title, x + 14, y + 12, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 25, y + 7, 15, 19, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    T(ctx, title, x + 22, y + 12, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 36, y + 7, 15, 19, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons

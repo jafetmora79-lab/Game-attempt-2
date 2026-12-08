@@ -113,13 +113,8 @@ Image.fromarray(np.clip(o, 0, 255).astype(np.uint8), 'RGBA').save(OUT + 'term_ha
 im = Image.open(SRC + 'terminal_lab_tabs.webp').convert('RGB'); sc = 0.324; big = im.resize((round(im.width * sc), round(im.height * sc)), Image.BOX)
 big.crop((32, 23, 512, 270)).save(OUT + 'term_lab.png')
 
-# ---- title screen workstation (monitor + keyboard): outer black keyed out, 340 px wide; the monitor screen holds the title menu
-im = Image.open(SRC + 'terminal_title_keyboard.webp').convert('RGB'); ar = np.array(im).astype(int)
-lab, _ = ndi.label(ar.sum(axis=2) < 30); outer = lab == lab[0, 0]
-rgba = np.dstack([ar, np.where(outer, 0, 255)]).astype(np.float32); pm = rgba.copy(); pm[..., :3] *= pm[..., 3:] / 255
-TWd = 340; THd = round(im.height * TWd / im.width)
-ch = [np.array(Image.fromarray(pm[..., i], 'F').resize((TWd, THd), Image.BOX)) for i in range(4)]; o = np.dstack(ch); al = o[..., 3:] / 255
-o[..., :3] = np.where(al > 0.05, o[..., :3] / np.maximum(al, 0.05), 0); o[..., 3] = np.where(o[..., 3] < 128, 0, 255)
-out = np.clip(o, 0, 255).astype(np.uint8); Image.fromarray(out, 'RGBA').save(OUT + 'term_title.png')
-g = (out[..., 1] > out[..., 0]) & (out[..., :3].astype(int).sum(axis=2) < 150) & (out[..., 3] > 0); l2, _ = ndi.label(g); c = l2[THd // 2 - 10, TWd // 2]; ys, xs = np.where(l2 == c)
-print('term_title', TWd, THd, 'screen x', xs.min(), xs.max(), 'y', ys.min(), ys.max())
+# ---- title screen: the full-bleed workstation image (monitor + keyboard), scaled to the 480 x 270 canvas; the menu and logo live on its monitor
+im = Image.open(SRC + 'title_workstation.webp').convert('RGB'); out = np.array(im.resize((480, 270), Image.BOX))
+Image.fromarray(out, 'RGB').save(OUT + 'title_ws.png')
+g = (out[..., 1] > out[..., 0]) & (out.astype(int).sum(axis=2) < 150); l2, _ = ndi.label(g); c = l2[135, 240]; ys, xs = np.where(l2 == c)
+print('title_ws screen x', xs.min(), xs.max(), 'y', ys.min(), ys.max())

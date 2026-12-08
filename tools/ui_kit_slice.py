@@ -45,6 +45,16 @@ def tone(im, sat, val):      # the generated primary buttons glow far too hot at
     h = im.convert('RGB').convert('HSV'); px = np.array(h).astype(float); px[..., 1] *= sat; px[..., 2] *= val
     out = Image.fromarray(np.clip(px, 0, 255).astype(np.uint8), 'HSV').convert('RGB'); out.putalpha(im.getchannel('A')); return out
 for nm, o in zip(names2, row2): tone(trim(cut(a, bg, bbox(o), 0, size=(64, 18))), 0.86, 0.9).save(OUT + nm + '.png')
+# ---- the BUY button sheet (4 states: normal, hover, pressed, disabled). The baked "BUY" text is painted out (labels are live text). Used by buttons drawn with the art flag (the analyzer prototype).
+a, bg, objs = load('buttons_buy.webp'); bb4 = sorted([bbox(o) for o in objs], key=lambda b: b[0])
+for (x0, y0, x1, y1) in bb4:
+    w_ = x1 - x0
+    for yy in range(y0 + 66, y0 + 176):
+        l, r = a[yy, x0 + 100].astype(float), a[yy, x1 - 100].astype(float)
+        for xx in range(x0 + 118, x1 - 118): t = (xx - (x0 + 100)) / (w_ - 200); a[yy, xx] = (l * (1 - t) + r * t).astype(int)
+BW, BH = 44, 21
+bn = [trim(cut(a, bg, b, 0, size=(BW, BH))) for b in bb4]
+for nm, im in zip(['btn_buy', 'btn_buy_hov', 'btn_buy_dn', 'btn_buy_dis'], bn): im.save(OUT + nm + '.png')
 # ---- title bar plate, tabs, bar frame and the close button
 a, bg, objs = load('kit_frames.webp'); tb = [o for o in objs if 500 < (o[1].stop - o[1].start) < 600 and 90 < (o[0].stop - o[0].start) < 120][0]
 tbi = cut(a, bg, bbox(tb), 0, size=(88, 17)).crop((2, 2, 86, 15))      # the plate at native size: 84 x 13

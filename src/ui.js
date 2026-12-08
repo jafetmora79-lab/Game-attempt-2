@@ -82,7 +82,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, M.height); ctx.clip();
     for (let tx = x; tx < x + w; tx += M.width) ctx.drawImage(M, tx, y);
     ctx.restore(); ctx.fillStyle = '#12060a'; ctx.fillRect(x, y, 1, M.height); ctx.fillRect(x + w - 1, y, 1, M.height);
-    const H = M.height; [[0, 0, 1], [w - 1, 0, -1]].forEach(([cx, , d]) => { [[0, 0], [d, 0], [0, 1]].forEach(([dx, dy]) => { ctx.fillRect(x + cx + dx, y + dy, 1, 1); ctx.fillRect(x + cx + dx, y + H - 1 - dy, 1, 1); }); });      // rounded corners: a 3 px arc cut from every corner of the plate
+    const H = M.height; [[0, 0, 1], [w - 1, 0, -1]].forEach(([cx, , d]) => { [[0, 0], [d, 0], [2 * d, 0], [3 * d, 0], [0, 1], [d, 1], [0, 2]].forEach(([dx, dy]) => { ctx.fillRect(x + cx + dx, y + dy, 1, 1); ctx.fillRect(x + cx + dx, y + H - 1 - dy, 1, 1); }); });      // rounded corners: a 4 px arc cut from every corner of the plate
     ctx.imageSmoothingEnabled = sm;
   };
   /** Close button drawn pixel by pixel (9 x 9, 1 px clear of both rails). (x, y, w, h) is the hit box; the art is centred in it. */
@@ -111,8 +111,13 @@
       const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : hov ? '#fff0c0' : C.hi, { shadow: on });
       S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
     }
+    if (o.art && R.img.btn_buy) {      // the generated BUY plate: 4 states, 9 px corners kept whole, live text on top
+      R.slice(ctx, R.img[!on ? 'btn_buy_dis' : dn ? 'btn_buy_dn' : hov ? 'btn_buy_hov' : 'btn_buy'], x, y, w, h, 9);
+      const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : '#fff0c0', { shadow: on });
+      S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
+    }
     const pri = kind === 'primary', skin = !on ? (pri ? 'button_pridis' : 'button_dis') : dn ? (pri ? 'button_pridn' : 'button_dn') : pri ? (hov ? 'button_prihov' : 'button_pri') : hov ? 'button_sel' : 'button';      // the generated button kit: normal, hover, pressed, disabled, in both flavours
-    R.panel(ctx, x, y + (on ? 0 : 0), w, h, skin);
+    R.panel(ctx, x, y, w, h, skin);
     const col = !on ? C.mute : kind === 'danger' ? (hov ? '#ffb0a0' : C.red) : kind === 'primary' ? C.hi : hov ? C.hi : C.txt;
     const iw = o.icon ? 12 : 0, tw = R.textW(label), tx = x + Math.round((w - tw - iw) / 2) + iw, ty = y + oy + Math.round((h - 7) / 2);
     if (o.icon) ctx.drawImage(U.icon(o.icon, !on), tx - 12, y + oy + Math.round((h - 10) / 2));

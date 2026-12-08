@@ -14,12 +14,12 @@ BTK.LINEAGES = {
     strong: ['HIGH AGILITY', 'LONG BLADE REACH', 'AERIAL COMBAT'], weak: ['LOW HEALTH', 'NO NATURAL ARMOR', 'HEAVY HITS PUNISH IT'],
     ability: { name: 'PREDATORY DASH', text: 'A FAST CONTROLLED BURST. NOT INVULNERABLE.' }, style: 'STRIKE, EVADE AND NEVER STAND STILL.' }
 };
-/* Stage III lineage recipes: the Stage I purchase must be `first`, followed by the two Stage II purchases in `next` (either order). Every other path is Devourer.
+/* Stage III lineage recipes: the three purchased attributes can be bought in any order. Every other set is Devourer.
    Ids: regen = VITALITY, muscle = STRENGTH, carapace = ARMOR, reflex = AGILITY, metab = METABOLISM. Combat telemetry never chooses a lineage. */
 BTK.GENE = {
   recipes: {
-    juggernaut: { first: 'regen', next: ['carapace', 'muscle'] },
-    nightmare: { first: 'reflex', next: ['muscle', 'metab'] } },
+    juggernaut: ['regen', 'carapace', 'muscle'],
+    nightmare: ['reflex', 'muscle', 'metab'] },
   notes: {
     carapace: 'Accelerated skeletal mineralization detected.', regen: 'Cellular regeneration is outpacing tissue damage.', muscle: 'Muscular tissue density is increasing.',
     reflex: 'Unusual neural response activity detected.', tendril: 'Respiratory and stamina reserves exceed projections.', metab: 'Metabolic efficiency has exceeded previous projections.',

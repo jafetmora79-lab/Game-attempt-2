@@ -1,4 +1,4 @@
-/* Evolutionary lineages: form resolution, Stage I-II purchase recipes, and the mutation sequence. The lineage is resolved when the Stage III procedure starts.
+/* Evolutionary lineages: form resolution, three-attribute purchase recipes, and the mutation sequence. The lineage is resolved when the Stage III procedure starts.
    Data: data/lineages.js (lineages + gene config), data/lineage_forms.js (generated Stage III forms of the two new lineages).
    Resolution: B.STAGES[n] is remapped in place to the chosen lineage by Lineage.apply(), so every existing system that asks for "the form of stage n" (fights, hunts, training,
    chamber, portraits, dev tools) gets the right form without a second code path. A stage with no built form for the lineage resolves to null: it never falls back to Devourer art.
@@ -27,12 +27,12 @@
   Ln.fed = () => {};
   /** purchased attribute levels, normalised for the laboratory's narrative observations only */
   Ln.invested = () => { const o = {}; B.LAB.adapt.forEach(a => { o[a.id] = Math.min(1, B.Lab.lvl(a.id) / a.val.length); }); return o; };
-  /** The recorded Stage I purchase and both Stage II purchases must match one recipe. Older saves with unknowable purchase order use Devourer. */
+  /** Exactly three distinct purchased attributes must match a recipe; order and purchase stage do not matter. */
   Ln.resolve = () => {
-    const path = Ln.gene().path, same = (a, b) => Array.isArray(a) && a.length === b.length && b.every(id => a.includes(id));
+    const bought = B.LAB.adapt.filter(a => B.Lab.lvl(a.id) > 0).map(a => a.id), same = (a, b) => a.length === b.length && b.every(id => a.includes(id));
     for (const [id, recipe] of Object.entries(GE.recipes)) {
       if (!Ln.ready(id)) continue;
-      if (path && path[1] && path[1].length === 1 && path[1][0] === recipe.first && same(path[2], recipe.next)) return id;
+      if (B.Lab.totalInvest() === 3 && same(bought, recipe)) return id;
     }
     return 'devourer';
   };

@@ -50,17 +50,17 @@ for (const id of ALL) { const d = B.creatures[id]; let good = true, why = '';
 // ---------------------------------------------------------------- 6 save migration
 { localStorage.setItem('btk.save.v1', JSON.stringify({ stage: 4, beaten: ['leech', 'butcher'], lab: { level: 2 } })); B.Save.load(); ok(B.Save.data.lineage === 'devourer' && B.Save.data.divergence === 'done' && B.STAGES[4].id === 'stage4', 'an existing save past Stage II becomes a Devourer and skips the event');
   localStorage.setItem('btk.save.v1', JSON.stringify({ stage: 2, beaten: ['leech'] })); B.Save.load(); ok(!B.Save.data.lineage && Ln.current() === null, 'a Stage II save stays uncommitted'); ok(fresh().lineage === null && Ln.current() === null, 'a new campaign is uncommitted until Stage III'); }
-// ---------------------------------------------------------------- 7 stage-specific purchase recipes
+// ---------------------------------------------------------------- 7 order-independent three-attribute recipes
 { fresh(); Ln.record({ block: 999 }); ok(Ln.resolve() === 'devourer', 'combat telemetry never influences the lineage'); }
 const boughtPath = (first, second, third) => { const d = fresh(); d.money = 2000; d.inv = { biomass: 100, muscle: 100, bone: 100, neural: 100, rare: 100 }; L.lab().growth = 12;
   const a = L.buyAdapt(first), evolved = L.evolve(); if (evolved) L.applyEvolution(2); L.lab().growth = 22; d.beaten = ['leech']; const b = L.buyAdapt(second), c = L.buyAdapt(third);
   return { d, valid: a && evolved && b && c && L.evoStatus().ok }; };
-{ const x = boughtPath('regen', 'carapace', 'muscle'); ok(x.valid && Ln.resolve() === 'juggernaut' && Ln.confirm(Ln.resolve()) && Ln.finish() && x.d.stage === 3 && x.d.lineage === 'juggernaut', 'Stage I Vitality then Stage II Armor and Strength produces Juggernaut'); }
-{ const x = boughtPath('reflex', 'muscle', 'metab'); ok(x.valid && Ln.resolve() === 'nightmare' && Ln.confirm(Ln.resolve()) && Ln.finish() && x.d.stage === 3 && x.d.lineage === 'nightmare', 'Stage I Agility then Stage II Strength and Metabolism produces Nightmare'); }
+{ const x = boughtPath('regen', 'carapace', 'muscle'); ok(x.valid && Ln.resolve() === 'juggernaut' && Ln.confirm(Ln.resolve()) && Ln.finish() && x.d.stage === 3 && x.d.lineage === 'juggernaut', 'Vitality, Armor and Strength produces Juggernaut'); }
+{ const x = boughtPath('muscle', 'reflex', 'metab'); ok(x.valid && Ln.resolve() === 'nightmare' && Ln.confirm(Ln.resolve()) && Ln.finish() && x.d.stage === 3 && x.d.lineage === 'nightmare', 'Strength, Agility and Metabolism produces Nightmare with Agility bought in Stage II'); }
 { const x = boughtPath('metab', 'reflex', 'regen'); ok(x.valid && Ln.resolve() === 'devourer', 'Metabolism, Agility and Vitality produces Devourer'); }
-{ const x = boughtPath('muscle', 'regen', 'carapace'); ok(x.valid && Ln.resolve() === 'devourer', 'the Stage I purchase matters even when the same three attributes are present'); }
-{ const d = ready2(fresh()); d.lab.adapt = { reflex: 1, muscle: 1, metab: 1 }; ok(Ln.resolve() === 'devourer', 'a pre-existing Stage II save with unknowable purchase order is never assigned an unearned lineage'); }
-{ const d = fresh(); d.stage = 2; d.money = 2000; d.inv = { biomass: 100, muscle: 100, bone: 100, neural: 100, rare: 100 }; d.lab.adapt = { reflex: 1 }; d.lab.invest = { 1: 1 }; ok(L.buyAdapt('muscle') && L.buyAdapt('metab') && Ln.resolve() === 'nightmare' && d.lab.gene.path[1][0] === 'reflex', 'a Stage I save made before purchase tracking preserves its first upgrade'); }
+{ const x = boughtPath('muscle', 'regen', 'carapace'); ok(x.valid && Ln.resolve() === 'juggernaut', 'the same three attributes work in another purchase order'); }
+{ const d = ready2(fresh()); d.lab.adapt = { reflex: 1, muscle: 1, metab: 1 }; ok(Ln.resolve() === 'nightmare', 'a pre-existing Stage II save with the three attributes gets Nightmare without purchase history'); }
+{ fresh(); ok(L.adaptState(B.LAB.adapt.find(a => a.id === 'reflex')).s === 'form', 'Agility is marked unavailable until Stage II'); }
 // ---------------------------------------------------------------- 8 the 12 s sequence
 { const d = ready2(fresh()); const lin = Ln.resolve(); const log = []; const g = { state: 'lab', t: 0, toLab: m => { log.push('lab'); g.state = 'lab'; } }; ok(Ln.confirm(lin), 'the stage III procedure is confirmed without any choice'); Ln.startMutation(g, lin);
   let ticks = 0; while (g.state === 'mutate' && ticks < 2000) { Ln.tick(g); ticks++; } ok(ticks === 720, 'the sequence lasts 12 seconds (' + ticks + ' ticks)'); ok(d.stage === 3 && B.Save.data.lineage === lin && log.includes('lab'), 'and ends in the laboratory with the resolved lineage'); }

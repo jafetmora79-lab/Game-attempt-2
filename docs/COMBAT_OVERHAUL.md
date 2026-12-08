@@ -74,3 +74,6 @@ After: normal 35-37% / hard 94%. The expert proxy still wins about 94% on hard; 
 
 ## METABOLISM rework (drone era)
 The drone collects now, so METABOLISM no longer advertises loot. Menu stat is GROWTH AND BIO: feeding growth (`growthMul`, unchanged) and bio from landed hits x(1+level bonus) (`stats.bioGain`, set in `Lab.bred`, used in `Match.strike`; no gain during a bio-cancelled chain, capped by the bio pool). Level 2 toxin unchanged. `Lab.lootBonus` and its use in the old platformer hunt were removed; the old hunt keeps its own loot scaling. Loot-style bonuses will move to drone modules (EXPLORE tab, not built yet).
+
+## Drone modules (step 2 of the DNA/drone plan)
+`X.modules` in `data/expedition.js`: HARVESTER ARM (harvest x1.25 / x1.5), CARGO RACK (+3 / +6), CAPACITOR (+20 / +40 battery), PULSE COIL (recharge -20% / -35%). Two levels each, paid in money + scrap; level 2 needs the MK II drone. They stack on the MK I-III tiers. Save: `drone.mods = {id: level}` (absent = 0, old saves unchanged). `Lab.droneStats/modLevel/nextMod/buyMod`; `startExpedition` builds the run from `droneStats()`. UI: EXPLORE tab, MODULES button opens the drone bay list (BACK returns), because the mission cards fill the tab. `node tools/drone_modules_test.js`.

@@ -11,7 +11,12 @@
     save() { B.Save.save(); },
     // ------------------------------------------------------------ adaptations -> the creature actually used in hunts and fights
     lvl(id) { return this.lab().adapt[id] || 0; },
-    fx(id) { const a = C.adapt.find(x => x.id === id), l = this.lvl(id); return l ? a.val[l - 1] : 0; },
+    fx(id) { const a = C.adapt.find(x => x.id === id), l = this.lvl(id); return l ? a.val[l - 1] * (this.unstable(id) ? C.splice.unstableMul : 1) : 0; },
+    unstable(id) { const u = this.lab().unstable; return !!(u && u[id]); },
+    stabilizeCost(id) { return { money: C.splice.fixPerLevel * Math.max(1, this.lvl(id)) }; },
+    stabilize(id) { if (!this.unstable(id)) return false; const c = this.stabilizeCost(id); if (this.d().money < c.money) return false; this.d().money -= c.money; delete this.lab().unstable[id]; this.save(); return true; },
+    /** the gene splice (src/splice.js): the same purchase as before, graded by the minigame. perfect refunds part of the money; a miss leaves the gene unstable until it is fixed */
+    spliceCommit(id, grade) { const a = C.adapt.find(x => x.id === id); if (!a) return null; const s = this.adaptState(a); if (s.s !== 'buy' || this.unstable(id)) return null; const cost = s.cost; if (!this.buyAdapt(id)) return null; let back = 0; const lab = this.lab(); if (grade === 'perfect') { back = Math.floor((cost.money || 0) * C.splice.refund); this.d().money += back; } else if (grade === 'miss') { lab.unstable = lab.unstable || {}; lab.unstable[id] = 1; } this.save(); return { back, cost }; },
     bred(def) {
       const st = Object.assign({}, def.stats); st.hp = Math.round(st.hp * (1 + this.fx('regen'))); st.speed *= 1 + this.fx('reflex'); st.backSpeed *= 1 + this.fx('reflex'); st.armor = Math.min(0.5, (def.stats.armor || 0) + this.fx('carapace'));
       st.stamina = Math.round(st.stamina * (1 + this.fx('tendril'))); st.staminaRegen = Math.round(st.staminaRegen * (1 + this.fx('tendril')) * 1000) / 1000;      // ENDURANCE: a bigger stamina pool that refills faster
@@ -122,7 +127,7 @@
       if (p.kind === 'sell') return price + 'For the money, sell spare tissue or fill a contract at the terminal.';
       return price + (p.money ? 'Money: fill a contract or sell spare tissue at the terminal.' : 'The drone brings the tissue.');
     },
-    buyAdapt(id) { const a = C.adapt.find(x => x.id === id); if (!a) return false; const s = this.adaptState(a); if (s.s !== 'buy' || !this.afford(s.cost)) return false; this.pay(s.cost); const lab = this.lab(), st = this.stage(); lab.adapt[id] = this.lvl(id) + 1; lab.invest = lab.invest || {}; lab.invest[st] = (lab.invest[st] || 0) + 1; this.save(); return true; },
+    buyAdapt(id) { const a = C.adapt.find(x => x.id === id); if (!a) return false; const s = this.adaptState(a); if (s.s !== 'buy' || this.unstable(id) || !this.afford(s.cost)) return false; this.pay(s.cost); const lab = this.lab(), st = this.stage(); lab.adapt[id] = this.lvl(id) + 1; lab.invest = lab.invest || {}; lab.invest[st] = (lab.invest[st] || 0) + 1; this.save(); return true; },
     // ------------------------------------------------------------ laboratory levels
     upgradeLab() { const n = C.levels[this.level() + 1]; if (!n || !this.afford(n.cost)) return false; this.pay(n.cost); this.lab().level++; this.save(); return true; },
     // ------------------------------------------------------------ medical: health persists between hunts and fights

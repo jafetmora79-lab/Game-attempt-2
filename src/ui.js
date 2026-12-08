@@ -84,17 +84,17 @@
     for (let tx = x + L.width; tx < x + w - Rr.width; tx += M.width) ctx.drawImage(M, tx, y);
     ctx.restore(); ctx.imageSmoothingEnabled = sm;
   };
-  /** The close button drawn pixel by pixel in the bar's palette so it sits inside the bar's rails (9 x 9). (x, y) is the hit box; the art is centred in it. */
+  /** The close button drawn pixel by pixel in the bar's palette so it sits inside the bar's rails (7 x 7, one pixel of rail clearance above and below). (x, y) is the hit box; the art is centred in it. */
   U.closeGlyph = function (ctx, x, y, w, h, hov, dn) {
-    const bx = Math.round(x + (w - 9) / 2), by = Math.round(y + (h - 9) / 2) + (dn ? 1 : 0), f = (c, a, b, cw, ch) => { ctx.fillStyle = c; ctx.fillRect(bx + a, by + b, cw, ch); };
-    f('#12060a', 0, 0, 9, 9); f(hov ? '#b83a2e' : '#8e2a24', 1, 1, 7, 7); f(hov ? '#e0705a' : '#c0523c', 1, 1, 7, 1); f(hov ? '#e0705a' : '#c0523c', 1, 1, 1, 7); f('#5a1414', 1, 7, 7, 1); f('#5a1414', 7, 1, 1, 7);
-    for (let i = 0; i < 5; i++) { f('#f6dcb0', 2 + i, 2 + i, 1, 1); f('#f6dcb0', 6 - i, 2 + i, 1, 1); }
+    const bx = Math.round(x + (w - 7) / 2), by = Math.round(y + (h - 7) / 2) + (dn ? 1 : 0), f = (c, a, b, cw, ch) => { ctx.fillStyle = c; ctx.fillRect(bx + a, by + b, cw, ch); };
+    f('#12060a', 0, 0, 7, 7); f(hov ? '#b83a2e' : '#8e2a24', 1, 1, 5, 5); f(hov ? '#e0705a' : '#c0523c', 1, 1, 5, 1); f(hov ? '#e0705a' : '#c0523c', 1, 1, 1, 5); f('#5a1414', 1, 5, 5, 1); f('#5a1414', 5, 1, 1, 5);
+    [[2, 2], [4, 2], [3, 3], [2, 4], [4, 4]].forEach(([a, b]) => f('#f6dcb0', a, b, 1, 1));
   };
   U.panelBox = function (ctx, x, y, w, h, title, close, open) {
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
     R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 5, y + 5, w - 10);
-    T(ctx, title, x + 14, y + 9, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 30, y + 6, 13, 14, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    T(ctx, title, x + 14, y + 9, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 26, y + 6, 13, 14, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons

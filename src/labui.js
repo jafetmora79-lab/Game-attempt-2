@@ -336,8 +336,8 @@
   const reqLabel = it => it.gene ? 'Genetic development' : it.beat ? 'Defeat ' + nice(L.champ(it.beat).name) : it.lab ? 'Lab supports next stage' : it.label === 'GROWTH' ? 'Growth' : (NAMES[it.mat] || it.label);
   // ------------------------------------------------------------------------------------------------ CONTAINMENT CHAMBER
   function pChamber(ctx, g) {
-    const p = frame(ctx, 'chamber'), s = L.stage(), d = B.STAGES[s], lab = L.lab(), ev = L.evoStatus(), x = p.x, w = p.w, y0 = GRID.contentY + 10, tab = ui.tab.chamber;
-    tabs(ctx, [['status', 'STATUS'], ['feed', 'FEED'], ['evolve', 'EVOLVE']], tab, id => { ui.tab.chamber = id; }, WIDE.y + 26, p);
+    const p = frame(ctx, 'chamber'), s = L.stage(), d = B.STAGES[s], lab = L.lab(), ev = L.evoStatus(), x = p.x, w = p.w, y0 = GRID.contentY + 12, tab = ui.tab.chamber;
+    tabs(ctx, [['status', 'STATUS'], ['feed', 'FEED'], ['evolve', 'EVOLVE']], tab, id => { ui.tab.chamber = id; }, WIDE.y + 30, p);
     const goal = ev.final ? 1 : C.evolve[s].growth;
     if (tab === 'status') {
       const lw = 176, rx = x + lw + GRID.gap, rw = w - lw - GRID.gap;

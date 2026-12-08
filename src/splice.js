@@ -14,10 +14,10 @@
   const spr = (ctx, n, x, y, w, h) => { const im = sheet(), m = M[n]; if (!im || !m) return false; ctx.drawImage(im, m[0], m[1], m[2], m[3], Math.round(x), Math.round(y), w || m[2], h || m[3]); return true; };
   const tutorial = () => !!(B.Tutorial && B.Tutorial.active(L.d()));
   /** start a splice for adaptation id. cost is only paid when the needle is fired (cancelling is free) */
-  S.begin = function (id) {
-    const a = C.adapt.find(x => x.id === id), l = L.lvl(id), cfg = C.splice, easy = tutorial();
-    const zone = easy ? 0.42 : Math.max(cfg.minZone, cfg.baseZone - cfg.zoneLoss * l), c = 0.28 + Math.random() * 0.44;
-    L.ui.splice = { id, a, l, ph: 'go', t: 0, pt: 0, pos: 0, dir: 1, speed: cfg.speed + cfg.speedPerLevel * l, zone, c, perf: zone * cfg.perfect, laps: 0, grade: null, back: 0, easy, shake: 0, flash: 0, parts: [], hist: [] };
+  S.begin = function (id, fix) {
+    const a = C.adapt.find(x => x.id === id), l = L.lvl(id), cfg = C.splice, easy = tutorial() && !fix;
+    const zone = easy ? 0.42 : Math.min(0.55, Math.max(cfg.minZone, cfg.baseZone - cfg.zoneLoss * (fix ? l - 1 : l)) * (fix ? cfg.fixZoneMul : 1)), c = 0.28 + Math.random() * 0.44;
+    L.ui.splice = { fix: !!fix, id, a, l, ph: 'go', t: 0, pt: 0, pos: 0, dir: 1, speed: cfg.speed + cfg.speedPerLevel * l, zone, c, perf: zone * cfg.perfect, laps: 0, grade: null, back: 0, easy, shake: 0, flash: 0, parts: [], hist: [] };
     B.sound('door'); S.preload();
   };
   const leave = sp => { if (sp.ph === 'back' || sp.ph === 'go') return; sp.ph = 'back'; sp.pt = 0; B.sound('door'); };
@@ -25,12 +25,12 @@
     const d = Math.abs(sp.pos - sp.c); sp.grade = d <= sp.perf / 2 ? 'perfect' : d <= sp.zone / 2 ? 'good' : 'miss'; sp.ph = 'fire'; sp.pt = 0; B.sound('evoCrackle');
   };
   const finish = (sp, grade) => {
-    const g = grade === 'miss' && sp.easy ? 'good' : grade, r = L.spliceCommit(sp.id, g);
+    const g = grade === 'miss' && sp.easy ? 'good' : grade, r = sp.fix ? L.spliceFix(sp.id, g) : L.spliceCommit(sp.id, g);
     if (!r) { sp.ph = 'done'; sp.pt = 0; sp.res = null; B.sound('ui'); return; }
     sp.grade = g; sp.back = r.back; sp.ph = 'result'; sp.pt = 0; sp.res = r; sp.flash = g === 'perfect' ? 1 : g === 'miss' ? 0.8 : 0.5; sp.shake = g === 'miss' ? 10 : 6;
     B.sound(g === 'perfect' ? 'evoBurst' : g === 'miss' ? 'alarm' : 'ok'); if (g === 'perfect') { B.sound('evoSparkle'); B.sound('evoSparkle'); }
     L.ui.flash = 14; if (B.Tutorial) { /* the first upgrade is registered by the tutorial's own tick */ }
-    const nm = sp.a.name.charAt(0) + sp.a.name.slice(1).toLowerCase(); U.notify(nm + ' level ' + L.lvl(sp.id) + (g === 'miss' ? ' installed, UNSTABLE' : ' installed'), g === 'miss' ? U.C.warn || U.C.amb : U.C.grn, U.adaptIcon(sp.id));
+    const nm = sp.a.name.charAt(0) + sp.a.name.slice(1).toLowerCase(); U.notify(sp.fix ? (g === 'miss' ? nm + ' is still unstable' : nm + ' stabilized') : nm + ' level ' + L.lvl(sp.id) + (g === 'miss' ? ' installed, UNSTABLE' : ' installed'), g === 'miss' ? U.C.warn || U.C.amb : U.C.grn, U.adaptIcon(sp.id));
     for (let i = 0; i < 26; i++) { const an = Math.random() * 6.28, v = 0.6 + Math.random() * 1.8; sp.parts.push({ x: 240, y: 120, vx: Math.cos(an) * v, vy: Math.sin(an) * v - 0.6, a: 1, c: g === 'perfect' ? '#ffe08a' : g === 'miss' ? '#ff6a40' : '#7affb0' }); }
   };
   const close = () => { const sp = L.ui.splice; if (sp) leave(sp); };
@@ -44,8 +44,9 @@
     const sp = L.ui.splice; if (!sp) return;
     if (k === 'ok') { if (sp.ph === 'ready') start(sp); else S.hit(); } else if (k === 'back') { if (sp.ph === 'ready' || sp.ph === 'done' || sp.ph === 'result') close(); }
   };
-  const start = sp => { if (!L.afford(sp.a.cost[sp.l])) { B.sound('ui'); return; } sp.ph = 'arm'; sp.pt = 0; B.sound('buy'); };
-  const quick = sp => { if (!L.afford(sp.a.cost[sp.l])) { B.sound('ui'); return; } finish(sp, 'good'); };
+  const price = sp => sp.fix ? L.stabilizeCost(sp.id) : sp.a.cost[sp.l], can = sp => sp.fix ? L.d().money >= price(sp).money : L.afford(price(sp));
+  const start = sp => { if (!can(sp)) { B.sound('ui'); return; } sp.ph = 'arm'; sp.pt = 0; B.sound('buy'); };
+  const quick = sp => { if (!can(sp)) { B.sound('ui'); return; } finish(sp, 'good'); };
   const step = sp => {
     sp.t++; sp.pt++;
     if (sp.ph === 'go') { if (sp.pt === 18) L.ui.away = true; if (sp.pt >= 52) { sp.ph = 'ready'; sp.pt = 0; } return; }
@@ -66,7 +67,7 @@
     else ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(bx - def.anchor[0] * sc), Math.round(by - def.anchor[1] * sc), cw * sc, ch * sc);
     ctx.restore();
   };
-  const GRADE = { perfect: ['PERFECT SPLICE', '#ffe08a'], good: ['GENE INSTALLED', '#7affb0'], miss: ['UNSTABLE MUTATION', '#ff6a40'] };
+  const GRADE_FIX = { perfect: ['PERFECT STABILIZE', '#ffe08a'], good: ['GENE STABILIZED', '#7affb0'], miss: ['STILL UNSTABLE', '#ff6a40'] }, GRADE = { perfect: ['PERFECT SPLICE', '#ffe08a'], good: ['GENE INSTALLED', '#7affb0'], miss: ['UNSTABLE MUTATION', '#ff6a40'] };
   S.draw = function (ctx, g, ui) {
     const sp = ui.splice; if (!sp) return; ui.modalAt = ui.btns.length; step(sp); if (!ui.splice) return;
     const fade = (k, msg) => { ctx.fillStyle = 'rgba(4,2,4,' + Math.max(0, Math.min(1, k)).toFixed(3) + ')'; ctx.fillRect(0, 0, K.W, K.H); if (msg && k > 0.4) T(ctx, msg, 240, 128, '#bfeed4', { align: 'center' }); };
@@ -88,17 +89,18 @@
     ctx.fillStyle = 'rgba(8,4,6,0.82)'; ctx.fillRect(0, 0, K.W, 20); ctx.fillStyle = '#4a3326'; ctx.fillRect(0, 20, K.W, 1);
     T(ctx, 'GENE SPLICING BAY', 240, 4, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // left: the gene
-    const lx = 8, ly = 28, lw = 128, lh = 122, cost = a.cost[sp.l]; R.panel(ctx, lx, ly, lw, lh);
+    const lx = 8, ly = 28, lw = 128, lh = 122, cost = price(sp); R.panel(ctx, lx, ly, lw, lh);
     spr(ctx, 'slot1', lx + 8, ly + 8); spr(ctx, ICON[a.id] || 'ico_flesh', lx + 8, ly + 8);
-    T(ctx, U.fitText(a.name, lw - 60), lx + 56, ly + 11, U.C.hi || '#ffe08a'); T(ctx, 'LEVEL ' + sp.l + ' > ' + (sp.l + 1), lx + 56, ly + 23, U.C.dim); U.pips(ctx, lx + 56, ly + 37, sp.ph === 'result' ? sp.l + 1 : sp.l, a.val.length, U.C.grn);
-    U.wrapLines('+' + Math.round(a.val[sp.l] * 100) + '% ' + a.fx.toLowerCase(), lw - 14).slice(0, 2).forEach((ln, i) => T(ctx, ln, lx + 7, ly + 56 + i * 10, U.C.grn));
-    if (a.combatTip) T(ctx, U.fitText(a.combatTip, lw - 14), lx + 7, ly + 78, sp.l + 1 >= 2 ? U.C.grn : U.C.dim);
+    T(ctx, U.fitText(a.name, lw - 60), lx + 56, ly + 11, U.C.hi || '#ffe08a'); T(ctx, sp.fix ? 'LEVEL ' + sp.l + ' UNSTABLE' : 'LEVEL ' + sp.l + ' > ' + (sp.l + 1), lx + 56, ly + 23, sp.fix ? '#ff6a40' : U.C.dim); U.pips(ctx, lx + 56, ly + 37, sp.ph === 'result' && !sp.fix ? sp.l + 1 : sp.l, a.val.length, U.C.grn);
+    U.wrapLines(sp.fix ? 'Restores +' + Math.round(a.val[sp.l - 1] * 100) + '% ' + a.fx.toLowerCase() + ' (now ' + Math.round(a.val[sp.l - 1] * 70) + '%).' : '+' + Math.round(a.val[sp.l] * 100) + '% ' + a.fx.toLowerCase(), lw - 14).slice(0, 2).forEach((ln, i) => T(ctx, ln, lx + 7, ly + 56 + i * 10, U.C.grn));
+    if (sp.fix) T(ctx, 'Combat traits stay on.', lx + 7, ly + 78, U.C.dim); else if (a.combatTip) T(ctx, U.fitText(a.combatTip, lw - 14), lx + 7, ly + 78, sp.l + 1 >= 2 ? U.C.grn : U.C.dim);
+    if (sp.fix) T(ctx, 'FEE PER ATTEMPT', lx + 7, ly + 88, U.C.dim);
     { let tx = lx + 7; const cy = ly + 98; ctx.drawImage(U.icon('money'), tx, cy - 2); tx += 12; T(ctx, '$' + cost.money, tx, cy, L.d().money >= cost.money ? U.C.txt : U.C.red); tx += R.textW('$' + cost.money) + 6;
-      Object.keys(cost.mats).forEach(m => { ctx.drawImage(U.icon(m), tx, cy - 2); tx += 12; T(ctx, String(cost.mats[m]), tx, cy, (L.inv()[m] || 0) >= cost.mats[m] ? U.C.txt : U.C.red); tx += R.textW(String(cost.mats[m])) + 5; }); }
+      Object.keys(cost.mats || {}).forEach(m => { ctx.drawImage(U.icon(m), tx, cy - 2); tx += 12; T(ctx, String(cost.mats[m]), tx, cy, (L.inv()[m] || 0) >= cost.mats[m] ? U.C.txt : U.C.red); tx += R.textW(String(cost.mats[m])) + 5; }); }
     // right: helix pod and the three outcomes
     const rx = 344, rw = 128; R.panel(ctx, rx, ly, rw, lh);
     const pod = sp.ph === 'result' ? (sp.grade === 'perfect' ? 'pod3' : sp.grade === 'miss' ? 'pod2' : 'pod1') : sp.ph === 'sweep' || sp.ph === 'arm' || sp.ph === 'fire' ? 'pod1' : 'pod0'; spr(ctx, pod, rx + 8, ly + 12);
-    [['PERFECT', '#ffe08a', 'HALF BACK'], ['GOOD', '#7affb0', 'INSTALLED'], ['MISS', '#ff6a40', 'UNSTABLE']].forEach((o, i) => { T(ctx, o[0], rx + 60, ly + 18 + i * 28, o[1]); T(ctx, o[2], rx + 60, ly + 28 + i * 28, U.C.dim); });
+    (sp.fix ? [['PERFECT', '#ffe08a', 'HALF BACK'], ['GOOD', '#7affb0', 'STABLE'], ['MISS', '#ff6a40', 'TRY AGAIN']] : [['PERFECT', '#ffe08a', 'HALF BACK'], ['GOOD', '#7affb0', 'INSTALLED'], ['MISS', '#ff6a40', 'UNSTABLE']]).forEach((o, i) => { T(ctx, o[0], rx + 60, ly + 18 + i * 28, o[1]); T(ctx, o[2], rx + 60, ly + 28 + i * 28, U.C.dim); });
     // the timing bar
     spr(ctx, 'bar', BX, BY);
     const chx = BX + CH.x, chy = BY + CH.y;
@@ -109,7 +111,7 @@
       const nx = Math.round(chx + (sp.ph === 'ready' || sp.ph === 'arm' ? 0 : sp.pos) * CH.w); spr(ctx, 'needle', nx - 4, chy - 8);
     }
     // one clear line in a dark strip above the bar: what to do now
-    const say = sp.ph === 'ready' ? 'CLICK BEGIN. THEN CLICK WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.' : sp.ph === 'arm' ? 'ARMING THE INJECTOR...' : sp.ph === 'sweep' ? 'CLICK OR PRESS ENTER NOW TO INJECT' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Effect -30% until fixed at the analyzer (FIX button).' : 'Permanent. It will shape the next evolution.';
+    const say = sp.ph === 'ready' ? (sp.fix ? 'RE-SPLICE TO STABILIZE: ' : '') + 'CLICK BEGIN. THEN CLICK WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.' : sp.ph === 'arm' ? 'ARMING THE INJECTOR...' : sp.ph === 'sweep' ? 'CLICK OR PRESS ENTER NOW TO INJECT' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.fix ? (sp.grade === 'perfect' ? 'Perfect: $' + sp.back + ' of the fee returned. Full effect restored.' : sp.grade === 'miss' ? 'Fee spent. Still unstable: press RE-SPLICE at the analyzer to try again.' : 'Full effect restored.') : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Installed, but UNSTABLE: stat bonus -30%. Materials returned. Re-splice it at the analyzer.' : 'Permanent. It will shape the next evolution.';
     if (say) { const w = Math.min(430, R.textW(say) + 20), x0 = Math.round(240 - w / 2); ctx.fillStyle = 'rgba(6,3,5,0.88)'; ctx.fillRect(x0, 184, w, 15); ctx.fillStyle = sp.ph === 'sweep' && (t >> 4) % 2 ? '#ffe08a' : '#4a3326'; ctx.fillRect(x0, 184, w, 1); ctx.fillRect(x0, 198, w, 1); T(ctx, say, 240, 188, sp.ph === 'sweep' ? '#ffe08a' : '#e8dcc0', { align: 'center', shadow: false }); }
     // prompts and buttons
     ui.modalAt = ui.btns.length;
@@ -121,7 +123,7 @@
       if (sp.easy) T(ctx, 'FIRST SPLICE: WIDE ZONE. A MISS IS FORGIVEN.', 240, 232, '#9a8a6a', { align: 'center', shadow: false });
     } else if (sp.ph === 'sweep') {
     } else if (sp.ph === 'result' || sp.ph === 'done') {
-      const gr = GRADE[sp.grade] || ['NOT INSTALLED', '#ffb0a0'], u = Math.min(1, sp.pt / 14); ctx.globalAlpha = u; T(ctx, gr[0], 240, 154, gr[1], { font: 'font_big', align: 'center', outline: true });
+      const gr = (sp.fix ? GRADE_FIX : GRADE)[sp.grade] || ['NOT INSTALLED', '#ffb0a0'], u = Math.min(1, sp.pt / 14); ctx.globalAlpha = u; T(ctx, gr[0], 240, 154, gr[1], { font: 'font_big', align: 'center', outline: true });
       ctx.globalAlpha = 1;
       U.btn(ctx, 190, 246, 100, 18, 'CONTINUE', () => close(), { kind: 'primary', id: 'splice' });
     }

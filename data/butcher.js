@@ -16,12 +16,12 @@ BTK.creatures.butcher = {
     block: { frames: 4, ticks: 3 }, lowblock: { frames: 4, ticks: 3 }, hit: { frames: 4, ticks: 3 }, guardbreak: { frames: 4, ticks: 8 }, ko: { frames: 10, ticks: 6 }, victory: { frames: 8, ticks: 6, loop: true } },
   moves: {
     // short horizontal cleaver strike: 10-tick tell, 2 active frames at full reach, 13 ticks of recovery
-    attack:   { anim: 'attack', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [3,3,2,2,2,2,2,4,4,4,4,4], active: [6,7], vx: [0,0,0,0,0,0,0.6,0.8,0,0,0,0], box: { x: 44, y: -58, w: 80, h: 46 }, dmg: 9, hitstun: 16, blockstun: 10, kb: 2.6, hitstop: 6, stamina: 10, bio: 5, sfx: 'whip' },
+    attack:   { anim: 'attack', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [3,3,2,2,2,2,2,4,4,4,4,4], active: [6,7], vx: [0,0,0,0,0,0,0.6,0.8,0,0,0,0], box: { x: 44, y: -58, w: 80, h: 46 }, dmg: 11, hitstun: 16, blockstun: 10, kb: 2.6, hitstop: 6, stamina: 10, bio: 5, sfx: 'whip' },
     // overhead cleaver: 30-tick tell with the blade raised, then a slam; 20 ticks of heavy recovery (a clear opening)
-    high:     { anim: 'high', level: 'high', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [3,3,4,5,5,6,2,2,3,10,8,8], active: [8,8], vx: [0,0,0,0,0,0,0,0,0.6,0.16,0,0], box: { x: 46, y: -92, w: 78, h: 40 }, dmg: 14, hitstun: 22, blockstun: 14, kb: 3.4, hitstop: 8, stamina: 15, bio: 7, sfx: 'chomp' },
+    high:     { anim: 'high', level: 'high', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [3,3,4,5,5,6,2,2,3,10,8,8], active: [8,8], vx: [0,0,0,0,0,0,0,0,0.6,0.16,0,0], box: { x: 46, y: -92, w: 78, h: 40 }, dmg: 16, carapace: [4, 7], carapaceMul: 0.75, hitstun: 22, blockstun: 14, kb: 3.4, hitstop: 8, stamina: 15, bio: 7, sfx: 'chomp' },
     // ground sweep: crouch, wind back, sweep low; punishable on a jump or a block
-    low:      { anim: 'low', level: 'low', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [3,3,4,4,4,4,3,3,6,6,6,6], active: [6,7], vx: [0,0,0,0,0,0,0.6,0.8,0,0,0,0], box: { x: 40, y: -28, w: 94, h: 34 }, dmg: 10, hitstun: 18, blockstun: 12, kb: 3, hitstop: 7, stamina: 13, bio: 6, sfx: 'whip' },
-    special1: { anim: 'special1', name: 'CRUSHING CHARGE', icon: 'assets/ui/icon_lunge.png', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [6,8,10,10,2,1,1,2,12,5,4,5], active: [4,7], vx: [0,0,0,0,3.2,3.2,3.4,3.4,0.8,0,0,0], box: { x: 18, y: -72, w: 114, h: 72 }, dmg: 17, hitstun: 26, blockstun: 18, kb: 4.8, hitstop: 10, stamina: 16, bioCost: 40, bio: 0, sfx: 'chomp', trail: true }
+    low:      { anim: 'low', level: 'low', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [3,3,4,4,4,4,3,3,6,6,6,6], active: [6,7], vx: [0,0,0,0,0,0,0.6,0.8,0,0,0,0], box: { x: 40, y: -28, w: 94, h: 34 }, dmg: 12, hitstun: 18, blockstun: 12, kb: 3, hitstop: 7, stamina: 13, bio: 6, sfx: 'whip' },
+    special1: { anim: 'special1', name: 'CRUSHING CHARGE', icon: 'assets/ui/icon_lunge.png', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [6,8,10,10,2,1,1,2,12,5,4,5], active: [4,7], vx: [0,0,0,0,3.2,3.2,3.4,3.4,0.8,0,0,0], box: { x: 18, y: -72, w: 114, h: 72 }, dmg: 19, hitstun: 26, blockstun: 18, kb: 4.8, hitstop: 10, stamina: 16, bioCost: 40, bio: 0, sfx: 'chomp', trail: true }
   }
 };
 BTK.creatures.butcher.id = 'butcher';

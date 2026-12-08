@@ -65,3 +65,9 @@ Together with the earlier AGILITY precision, ARMOR brace and METABOLISM toxin, a
 
 ### C3 player text
 `LAB.stageCombat` (data/lab.js) names combat capabilities of a form the player already has (Stage IV: LAUNCHER). Shown only after reaching it: a line on the evolution reveal, a tooltip on the Stage line in the chamber status tab, and two terminal mails (`evo4combat`, `adapt2combat`). The next-form line still reads "unknown form"; nothing about unreached forms is displayed.
+
+## Butcher balance pass (`data/butcher.js`, data only)
+Measured with the proxy AI (Stage III, seed 9, N=100; the proxy is not a human). Before: normal 60-65% / hard 92-99%; the Butcher made about 11 moves and dealt about 25 damage per fight, and his slow startups were interrupted 7 times (counter hits). Changes, no HP change and no AI change (profile knobs had almost no effect):
+* Strike damage up about 20%: attack 9->11, high 14->16, low 10->12, charge 17->19 (ranking attack < high < charge kept).
+* HIGH overhead gets existing `carapace` armor on its windup frames 4-7 at x0.75 damage (no flinch, damage still taken), so a single poke no longer cancels his heaviest swing.
+After: normal 35-37% / hard 94%. The expert proxy still wins about 94% on hard; the old `combat_overhaul_test` check "Butcher is harder than the Leech" (normal <= Leech+8, hard <= Leech-20) still fails because the Leech itself is now 24% / 97% under the same proxy, so it compares against numbers that no longer hold. Human play-testing should decide whether more is needed.

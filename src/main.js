@@ -339,6 +339,7 @@
     drawTitle(ctx) {
       const T = this.t, W = K.W, H = K.H, TA = B.TitleArt, tag = "CHAMPIONS AREN'T BORN. THEY'RE BRED.";
       TA.back(ctx, this); TA.logo(ctx, 12, T, TA.spotX(T));
+      const WS = R.img.term_title; if (WS) return this.drawTitleTerminal(ctx, WS, tag);      // the generated workstation: the menu lives on its monitor
       if (this.tsub === 'splash') {
         R.text(ctx, tag, 240, 96, '#d8b878', { align: 'center', outline: true });
         if (Math.floor(T / 30) % 2 === 0) R.text(ctx, 'PRESS ANY KEY', 240, 168, '#ffe08a', { align: 'center', outline: true });
@@ -352,6 +353,23 @@
         R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : opt ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 236, '#a89478', { align: 'center', outline: true });
       }
       R.text(ctx, 'V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
+      ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
+      if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
+    }
+    drawTitleTerminal(ctx, WS, tag) {      // plate at (70, 73); its monitor screen is x 138..340, y 99..218
+      const T = this.t, W = K.W, H = K.H, TX = 70, TY = 73, SX = 140, SW = 198; ctx.drawImage(WS, TX, TY);
+      const say = (s, y, col) => R.text(ctx, s, 239, y, col, { align: 'center' });
+      if (this.tsub === 'splash') { say(tag, 118, '#d8b878'); if (Math.floor(T / 30) % 2 === 0) say('PRESS ANY KEY', 156, '#ffe08a'); }
+      else if (this.tsub === 'credits') {
+        const L = ['BRED TO KILL', '', 'ART & ANIMATION: PIXELLAB (AI)', 'ENVIRONMENTS & CROWD: PIXELLAB', 'PLAIN HTML5 CANVAS ENGINE', 'SYNTHESIZED SOUND AND MUSIC', '', 'THANK YOU FOR PLAYING'];
+        L.forEach((s, i) => say(s, 108 + i * 11, i === 0 ? '#f5b53a' : '#e8e0d0')); say('ENTER / ESC  BACK', 204, '#a89478');
+      } else {
+        const it = this.items(), opt = this.tsub === 'options', rh = it.length > 5 ? 15 : 17, top = it.length > 5 ? 124 : 126;
+        say(opt ? 'SETTINGS' : tag, 108, opt ? '#f5b53a' : '#d8b878');
+        it.forEach((s, i) => { const y = top + i * rh, sel = i === this.menuSel; this.hits.push({ x: SX, y: y - 3, w: SW, h: rh - 1, i }); if (sel) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(SX, y - 3, SW, rh - 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(SX, y - 3, 1, rh - 2); }
+          R.text(ctx, (sel ? '> ' : '  ') + s, SX + 6, y, sel ? '#ffe08a' : '#a8905a'); });
+      }
+      R.text(ctx, 'V' + B.VERSION, 474, 12, '#6a5a4a', { align: 'right' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
       if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
     }

@@ -1,0 +1,146 @@
+/* Laboratory rules: feeding, adaptations (unlocked by combat telemetry), medical, evolution, market, contracts, lab levels. All numbers come from data/lab.js. No drawing here (see labui.js). */
+(function () {
+  const B = window.BTK, C = B.LAB;
+  const L = B.Lab = {
+    d() { return B.Save.data; },
+    lab() { const d = B.Save.data; return d.lab || (d.lab = { level: 1, growth: 0, hp: 1, adapt: {}, prog: {}, seenEvo: {}, spent: 0, invest: {} }); },
+    stage() { return Math.max(1, this.d().stage || 1); },
+    inv() { const d = this.d(); return d.inv || (d.inv = {}); },
+    level() { return this.lab().level || 1; },
+    lvlData() { return C.levels[this.level()]; },
+    save() { B.Save.save(); },
+    // ------------------------------------------------------------ adaptations -> the creature actually used in hunts and fights
+    lvl(id) { return this.lab().adapt[id] || 0; },
+    fx(id) { const a = C.adapt.find(x => x.id === id), l = this.lvl(id); return l ? a.val[l - 1] : 0; },
+    bred(def) {
+      const st = Object.assign({}, def.stats); st.hp = Math.round(st.hp * (1 + this.fx('regen'))); st.speed *= 1 + this.fx('reflex'); st.backSpeed *= 1 + this.fx('reflex'); st.armor = Math.min(0.5, (def.stats.armor || 0) + this.fx('carapace'));
+      st.stamina = Math.round(st.stamina * (1 + this.fx('tendril'))); st.staminaRegen = Math.round(st.staminaRegen * (1 + this.fx('tendril')) * 1000) / 1000;      // ENDURANCE: a bigger stamina pool that refills faster
+      const moves = {}; Object.keys(def.moves).forEach(k => { const m = Object.assign({}, def.moves[k]); const fx = (k === 'attack' || k === 'high' || k === 'low' || k === 'special1' || k === 'special2') ? this.fx('muscle') : 0; if (fx > 0) m.dmg += Math.max(1, Math.round(m.dmg * fx)); moves[k] = m; });
+      const combatGenes = {};
+      if (C.combat && C.combat.enabled) for (const [kind, rule] of Object.entries(C.combat)) if (kind !== 'enabled' && this.lvl(rule.id) >= rule.level) combatGenes[kind] = rule;
+      return Object.assign({}, def, { stats: st, moves, combatGenes });
+    },
+    lootBonus() { return 1 + this.fx('metab'); },
+    growthMul() { return 1 + this.fx('metab'); },
+    // numbers shown on the inspection panel
+    statLines(def) {
+      const b = this.bred(def), s = b.stats, m = b.moves.attack;
+      return { health: s.hp, strength: m ? m.dmg : 0, armor: Math.round((s.armor || 0) * 100), agility: Math.round(s.speed * 100) / 100 };
+    },
+    // ------------------------------------------------------------ telemetry (hunts and championship fights only; every counter is capped per session)
+    newTele() { return { block: 0, regular: 0, special: 0, evade: 0, taken: 0 }; },
+    commit(T, o) {
+      o = o || {}; const lab = this.lab(), st = this.stage(), out = []; if (B.Lineage) B.Lineage.record(T, o);
+      C.adapt.forEach(a => {
+        if (st < a.minStage) return; let n = a.stat === 'hunt' ? (o.extracted ? 1 : 0) : a.stat === 'survive' ? (o.alive ? T.taken : 0) : (T[a.stat] || 0);
+        n = Math.min(n, a.cap); if (n <= 0) return; const before = lab.prog[a.id] || 0, after = Math.min(a.goal, before + n); lab.prog[a.id] = after; if (before < a.goal && after >= a.goal) out.push(a.name);
+      });
+      this.save(); return out;
+    },
+    unlocked(a) { return this.stage() >= a.minStage; },
+    // ------------------------------------------------------------ money and materials
+    afford(cost) { const d = this.d(), inv = this.inv(); return d.money >= (cost.money || 0) && Object.keys(cost.mats || {}).every(k => (inv[k] || 0) >= cost.mats[k]); },
+    pay(cost) { const d = this.d(), inv = this.inv(); d.money -= cost.money || 0; Object.keys(cost.mats || {}).forEach(k => { inv[k] -= cost.mats[k]; }); },
+    sell(m, n) { const inv = this.inv(), q = Math.min(n, inv[m] || 0); if (q <= 0) return 0; inv[m] -= q; const v = q * B.MATERIALS[m].price; this.d().money += v; this.save(); return v; },
+    sellAll() { let v = 0; B.MAT_ORDER.forEach(m => { v += this.sell(m, 99999); }); return v; },
+    // ------------------------------------------------------------ the drone: tier and bone saw, paid in money and scrap (the market sells nothing: materials only come from the floors)
+    scrap() { return this.d().scrap || 0; },
+    drone() { const d = this.d(); if (!d.drone) { const done = (d.expedition || {}).cleared || {}; d.drone = { tier: done[2] ? 3 : done[1] ? 2 : 1, saw: !!done[1] }; } return d.drone; },
+    canPay(c) { return this.d().money >= c.money && this.scrap() >= c.scrap; },
+    spend(c) { const d = this.d(); d.money -= c.money; d.scrap = this.scrap() - c.scrap; this.save(); },
+    /** the next drone and why it cannot be bought yet (null = it can) */
+    nextDrone() { const X = B.EXPEDITION, t = this.drone().tier, next = X.drones[t + 1]; if (!next) return null; const done = (this.d().expedition || {}).cleared || {}; return { def: next, tier: t + 1, why: !done[t] ? 'Needs the keycard from level ' + t + '.' : !this.canPay(next.cost) ? 'Needs $' + next.cost.money + ' and ' + next.cost.scrap + ' scrap.' : null }; },
+    buyDrone() { const n = this.nextDrone(); if (!n || n.why) return false; this.spend(n.def.cost); this.drone().tier = n.tier; this.save(); return true; },
+    buySaw() { const c = B.EXPEDITION.saw.cost, r = this.drone(); if (r.saw || !this.canPay(c)) return false; this.spend(c); r.saw = true; this.save(); return true; },
+    /** may the drone go down to this level? (null = yes) */
+    levelWhy(LV) { const done = (this.d().expedition || {}).cleared || {}; if (LV.needs && !done[LV.needs]) return 'Needs the keycard from level ' + LV.needs + '.'; if (this.drone().tier < LV.id) return 'Needs the ' + B.EXPEDITION.drones[LV.id].name + ' drone.'; return null; },
+    /** a slain boss is only back after another win in The Pit */
+    bossHome(level) { const s = ((this.d().expedition || {}).slain || {})[level]; return s == null || (this.d().wins || 0) > s; },
+    // ------------------------------------------------------------ chamber: feeding
+    feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; if (B.Lineage) B.Lineage.fed(); this.save(); return g; },
+    // ------------------------------------------------------------ evolution
+    evoStatus() {
+      const st = this.stage(), d = this.d(), lab = this.lab(), req = C.evolve[st]; if (!req || !B.STAGES[st + 1]) return { final: true, ok: false, items: [], later: !!req };
+      const inv = this.inv(), items = [];
+      items.push({ label: 'GROWTH', have: Math.floor(lab.growth), need: req.growth, ok: lab.growth >= req.growth });
+      if (req.invest) { const have = this.stageInvest(st); items.push({ label: 'GENETIC DEVELOPMENT', gene: true, have: Math.min(have, req.invest), need: req.invest, ok: have >= req.invest }); }
+      Object.keys(req.mats).forEach(k => items.push({ label: B.MATERIALS[k].short, mat: k, have: inv[k] || 0, need: req.mats[k], ok: (inv[k] || 0) >= req.mats[k] }));
+      if (req.beat) { const e = this.champ(req.beat); items.push({ label: 'DEFEAT ' + e.name, beat: e.id, have: this.beaten(e.id) ? 1 : 0, need: 1, ok: this.beaten(e.id), unavailable: !e.available }); }
+      const sup = C.levels[this.level()].maxStage >= st + 1; items.push({ label: 'LAB SUPPORTS STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][st + 1], have: sup ? 1 : 0, need: 1, ok: sup, lab: true });
+      return { final: false, next: st + 1, req, items, ok: items.every(i => i.ok) };
+    },
+    evolve() { const s = this.evoStatus(); if (!s.ok) return false; const lab = this.lab(), inv = this.inv(); Object.keys(s.req.mats).forEach(k => { inv[k] -= s.req.mats[k]; }); lab.growth = Math.max(0, Math.round((lab.growth - s.req.growth) * 10) / 10); return true; },
+    applyEvolution(to) { const d = this.d(); d.stage = to; d.evolved = true; if (to >= 3 && !d.lineage) d.lineage = 'devourer'; if (!d.unlocked.stages.includes(to)) d.unlocked.stages.push(to); this.lab().hp = 1; this.save(); },
+    // ------------------------------------------------------------ adaptations: purchase
+    nextCost(a) { const l = this.lvl(a.id); return l >= a.val.length ? null : a.cost[l]; },
+    /** points of genetic development bought while the specimen was in this stage (the only thing that counts toward that stage's evolution) */
+    stageInvest(st) { const v = this.lab().invest; return (v && v[st == null ? this.stage() : st]) || 0; },
+    /** every purchased level, all stages */
+    totalInvest() { return C.adapt.reduce((s, a) => s + this.lvl(a.id), 0); },
+    adaptState(a) {
+      const l = this.lvl(a.id), st = this.stage();
+      if (st < a.minStage) return { s: 'form', text: 'NEEDS STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][a.minStage] };
+      if (l >= a.val.length) return { s: 'max', text: 'FULLY DEVELOPED' };
+      if (l >= C.levels[this.level()].adaptMax) return { s: 'lab', text: 'NEEDS LAB LEVEL ' + (this.level() + 1) };
+      if (this.totalInvest() >= C.adaptCap[st]) return { s: 'form', text: 'BODY AT ITS LIMIT. EVOLVE.' };
+      return { s: 'buy', cost: a.cost[l] };
+    },
+    /** the nearest genetic upgrade from where the player stands: 'buy' it now, 'sell' spare tissue for the missing money, or 'gather' more.
+        Spare = not needed by that upgrade and not needed as catalyst for the next evolution */
+    genePlan() {
+      const d = this.d(), inv = this.inv(), req = C.evolve[this.stage()], keep = (req && req.mats) || {}, price = m => B.MATERIALS[m].price; let best = null;
+      C.adapt.forEach(a => {
+        const s = this.adaptState(a); if (s.s !== 'buy') return;
+        const mats = s.cost.mats, lack = {}, spare = {}; let lackValue = 0, spareValue = 0;
+        Object.keys(mats).forEach(m => { const n = mats[m] - (inv[m] || 0); if (n > 0) { lack[m] = n; lackValue += n * price(m); } });
+        B.MAT_ORDER.forEach(m => { const n = (inv[m] || 0) - (mats[m] || 0) - (keep[m] || 0); if (n > 0) { spare[m] = n; spareValue += n * price(m); } });
+        const money = Math.max(0, s.cost.money - d.money), far = lackValue + Math.max(0, money - spareValue);
+        if (best && (far > best.far || (far === best.far && money >= best.money))) return;
+        best = { a, cost: s.cost, lack, money, far, kind: this.afford(s.cost) ? 'buy' : !lackValue && money <= spareValue ? 'sell' : 'gather', sell: Object.keys(spare).sort((x, y) => price(y) - price(x))[0] || null };
+      });
+      return best;
+    },
+    /** one sentence for the objective box: what the upgrade costs and how to get there */
+    geneText(p) {
+      const name = p.a.name.charAt(0) + p.a.name.slice(1).toLowerCase(), tissue = Object.keys(p.cost.mats).map(m => p.cost.mats[m] + ' ' + B.MATERIALS[m].short.toLowerCase()).join(' and ');
+      if (p.kind === 'buy') return 'Buy ' + name + ' at the genetic analyzer.';
+      const price = name + ' costs $' + p.cost.money + ' and ' + tissue + '. ';
+      if (p.kind === 'sell') return price + 'For the money, sell spare tissue or fill a contract at the terminal.';
+      return price + (p.money ? 'Money: fill a contract or sell spare tissue at the terminal.' : 'The drone brings the tissue.');
+    },
+    buyAdapt(id) { const a = C.adapt.find(x => x.id === id); if (!a) return false; const s = this.adaptState(a); if (s.s !== 'buy' || !this.afford(s.cost)) return false; this.pay(s.cost); const lab = this.lab(), st = this.stage(); lab.adapt[id] = this.lvl(id) + 1; lab.invest = lab.invest || {}; lab.invest[st] = (lab.invest[st] || 0) + 1; this.save(); return true; },
+    // ------------------------------------------------------------ laboratory levels
+    upgradeLab() { const n = C.levels[this.level() + 1]; if (!n || !this.afford(n.cost)) return false; this.pay(n.cost); this.lab().level++; this.save(); return true; },
+    // ------------------------------------------------------------ medical: health persists between hunts and fights
+    hp() { return Math.max(0.05, Math.min(1, this.lab().hp)); },
+    /** the pulse line shown at the medical station, from the specimen's health fraction: healthier = slow, strong and regular; hurt = fast, shallow and ragged */
+    vitals(f) { f = Math.max(0.05, Math.min(1, f)); return { bpm: Math.round(58 + (1 - f) * 72), amp: Math.round((2 + 4 * f) * 10) / 10, ragged: f < 0.4 ? Math.round((0.4 - f) / 0.35 * 100) / 100 : 0, skip: f < 0.25 ? 0.18 : 0, tier: f > 0.6 ? 'good' : f > 0.3 ? 'warn' : 'crit' }; },
+    setHp(f) { this.lab().hp = Math.max(0.05, Math.min(1, f)); },
+    basicHeal() { const lab = this.lab(); if (lab.hp >= C.medical.basicFloor) return false; lab.hp = C.medical.basicFloor; this.save(); return true; },
+    completeCost() { return C.medical.completeCostPerStage * this.stage(); },
+    completeHeal() { const lab = this.lab(), d = this.d(), c = this.completeCost(); if (lab.hp >= 0.999 || d.money < c) return false; d.money -= c; lab.hp = 1; this.save(); return true; },
+    // ------------------------------------------------------------ research contracts (the existing B.CONTRACTS list)
+    claimable() { return (this.d().claim || []).filter(id => B.CONTRACTS.some(c => c.id === id)); },      // saves can still hold orders from the old hunt
+    contractList() { const st = this.stage(); return B.CONTRACTS.filter(c => c.minStage <= st && (c.needs || []).every(a => (B.FORM_ABILITIES[st] || []).includes(a))); },
+    contractState(c) { const d = this.d(); return (d.claim || []).includes(c.id) ? 'ready' : d.contract === c.id ? 'active' : (d.contractsDone || []).includes(c.id) ? 'done' : 'open'; },
+    accept(id) { const d = this.d(); if (this.activeContract()) return false; d.contract = id; this.save(); return true; },
+    claim(id) { const d = this.d(), c = B.CONTRACTS.find(x => x.id === id); if (!c || !(d.claim || []).includes(id)) return 0; d.claim = d.claim.filter(x => x !== id); d.money += c.bonus; this.save(); return c.bonus; },
+    activeContract() { const id = this.d().contract; return id ? B.CONTRACTS.find(c => c.id === id) || null : null; },
+    // ------------------------------------------------------------ championship
+    champEntries() { return C.champ; },
+    champ(id) { return C.champ.find(e => e.id === id); },
+    beaten(id) { return (this.d().beaten || []).includes(id); },
+    /** a fight can start only when the opponent is built, the form is high enough and the previous opponent is down (so the ladder can never be skipped) */
+    canEnter(e) { if (!e.available || this.stage() < e.minStage) return false; const i = C.champ.indexOf(e); return i === 0 || this.beaten(C.champ[i - 1].id) || this.beaten(e.id); },       // a fight already won stays open (saves from before a new opponent was added to the ladder)
+    /** why a fight is closed, in the player's words (null when open) */
+    why(e) { if (!e.available) return 'Opponent not built yet'; if (this.stage() < e.minStage) return 'Needs Stage ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][e.minStage]; const i = C.champ.indexOf(e); if (i > 0 && !this.beaten(C.champ[i - 1].id) && !this.beaten(e.id)) return 'Defeat ' + C.champ[i - 1].name.toLowerCase().replace(/^the /, 'the ').replace(/(^| )./g, c => c.toUpperCase()) + ' first'; return null; },
+    prize(e) { return this.beaten(e.id) ? e.prize[1] : e.prize[0]; },
+    /** record a fight result. Only the first victory over an opponent is a milestone; rematches pay money and change nothing else. Returns { prize, first } */
+    recordWin(e) { const d = this.d(), first = !this.beaten(e.id), prize = this.prize(e); if (first) { d.beaten = (d.beaten || []).concat(e.id); } if (e.id === 'leech') d.firstFight = 'won'; d.wins = (d.wins || 0) + 1; d.money += prize; this.save(); return { prize, first }; },
+    /** the first evolution requirement that cannot be met because its content is unbuilt (null if none). Used to explain a stalled campaign instead of leaving a dead end. */
+    blockedBy() { const s = this.evoStatus(); return s.final ? null : (s.items.find(i => i.unavailable && !i.ok) || null); },
+    /** chamber module for the current laboratory level (data/lab.js chambers) */
+    chamber(level) { const lv = C.levels[level == null ? this.level() : level]; return Object.assign({ id: lv.chamber }, C.chambers[lv.chamber]); }
+  };
+  B.FORM_ABILITIES[6] = B.FORM_ABILITIES[5];
+})();

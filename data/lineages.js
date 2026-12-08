@@ -14,16 +14,12 @@ BTK.LINEAGES = {
     strong: ['HIGH AGILITY', 'LONG BLADE REACH', 'AERIAL COMBAT'], weak: ['LOW HEALTH', 'NO NATURAL ARMOR', 'HEAVY HITS PUNISH IT'],
     ability: { name: 'PREDATORY DASH', text: 'A FAST CONTROLLED BURST. NOT INVULNERABLE.' }, style: 'STRIKE, EVADE AND NEVER STAND STILL.' }
 };
-/* Hidden genetic compatibility. The lineage is decided ONLY by the permanent attribute levels the player bought (normalised: level / level cap, so caps and prices cannot tilt it): weights[lineage][attribute id].
-   Ids: regen = VITALITY, muscle = STRENGTH, carapace = ARMOR, reflex = AGILITY, tendril = ENDURANCE, metab = METABOLISM. Devourer also earns `balance` x (mean investment x how even it is).
-   Tie rule: scores within `tie` of the best go to the first of `order` (Devourer, Juggernaut, Nightmare), so identical and evenly balanced investments always give Devourer. Base stats, temporary effects, growth and combat telemetry are never read.
-   notes = the laboratory's vague remarks (never a lineage, form or number). */
+/* Stage III lineage recipes: the Stage I purchase must be `first`, followed by the two Stage II purchases in `next` (either order). Every other path is Devourer.
+   Ids: regen = VITALITY, muscle = STRENGTH, carapace = ARMOR, reflex = AGILITY, metab = METABOLISM. Combat telemetry never chooses a lineage. */
 BTK.GENE = {
-  weights: {
-    juggernaut: { carapace: 3, regen: 3, tendril: 1.5 },
-    devourer: { muscle: 3, metab: 3 },
-    nightmare: { reflex: 3, tendril: 1.5, muscle: 0.75 } },
-  balance: 2, tie: 0.015, order: ['devourer', 'juggernaut', 'nightmare'],
+  recipes: {
+    juggernaut: { first: 'regen', next: ['carapace', 'muscle'] },
+    nightmare: { first: 'reflex', next: ['muscle', 'metab'] } },
   notes: {
     carapace: 'Accelerated skeletal mineralization detected.', regen: 'Cellular regeneration is outpacing tissue damage.', muscle: 'Muscular tissue density is increasing.',
     reflex: 'Unusual neural response activity detected.', tendril: 'Respiratory and stamina reserves exceed projections.', metab: 'Metabolic efficiency has exceeded previous projections.',

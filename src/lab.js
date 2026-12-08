@@ -108,7 +108,12 @@
       if (p.kind === 'sell') return price + 'For the money, sell spare tissue or fill a contract at the terminal.';
       return price + (p.money ? 'Money: fill a contract or sell spare tissue at the terminal.' : 'The drone brings the tissue.');
     },
-    buyAdapt(id) { const a = C.adapt.find(x => x.id === id); if (!a) return false; const s = this.adaptState(a); if (s.s !== 'buy' || !this.afford(s.cost)) return false; this.pay(s.cost); const lab = this.lab(), st = this.stage(); lab.adapt[id] = this.lvl(id) + 1; lab.invest = lab.invest || {}; lab.invest[st] = (lab.invest[st] || 0) + 1; this.save(); return true; },
+    buyAdapt(id) { const a = C.adapt.find(x => x.id === id); if (!a) return false; const s = this.adaptState(a); if (s.s !== 'buy' || !this.afford(s.cost)) return false; const lab = this.lab(), st = this.stage();
+      if (st <= 2) { const gene = lab.gene || (lab.gene = {}); if (!gene.path) {
+        const first = st === 2 && this.stageInvest(1) === 1 && this.stageInvest(2) === 0 && this.totalInvest() === 1 ? C.adapt.find(x => this.lvl(x.id) === 1) : null;
+        if ((st === 1 && this.totalInvest() === 0) || first) gene.path = { 1: first ? [first.id] : [], 2: [] };
+      } if (gene.path) gene.path[st].push(id); }
+      this.pay(s.cost); lab.adapt[id] = this.lvl(id) + 1; lab.invest = lab.invest || {}; lab.invest[st] = (lab.invest[st] || 0) + 1; this.save(); return true; },
     // ------------------------------------------------------------ laboratory levels
     upgradeLab() { const n = C.levels[this.level() + 1]; if (!n || !this.afford(n.cost)) return false; this.pay(n.cost); this.lab().level++; this.save(); return true; },
     // ------------------------------------------------------------ medical: health persists between hunts and fights

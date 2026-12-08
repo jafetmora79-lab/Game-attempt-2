@@ -7,7 +7,7 @@
 window.BTK = window.BTK || {};
 BTK.EXPEDITION = {
   tile: 16,                               // logical tile (collision / generator)
-  zoom: 2,                                // the world is drawn at this integer zoom: 16 logical px = a 32 px art tile
+  zoom: 1.5,                              // exploration camera: 16 logical px = a 24 px screen tile
   room: { w: 20, h: 13 },                 // tiles per room (320 x 208 px)
   grid: { w: 4, h: 3 },                   // rooms are placed on this grid
   rooms: { min: 6, max: 9 },

@@ -4,8 +4,9 @@
 (function () {
   const B = window.BTK, K = B.K, R = B.Render, In = B.Input, X = B.EXPEDITION, E = B.Expedition, G = B.Game.prototype, T = X.tile;
   const W = K.W, H = K.H, TL = E.TILE, RW = X.room.w, RH = X.room.h;
-  /* world zoom: the logic works in 16 px tiles; the world is drawn at ZOOM x with nearest-neighbour scaling (32 px tile art), the HUD stays at screen scale */
-  const ZOOM = X.zoom || 2, VW = W / ZOOM, VH = H / ZOOM;
+  /* Art was authored at 2 source pixels per world pixel. Camera zoom is independent
+     so widening the view shrinks props and creatures together; HUD stays fixed. */
+  const ART_SCALE = 2, ZOOM = X.zoom || 2, VW = W / ZOOM, VH = H / ZOOM;
   /* expedition art atlas (assets/expedition/atlas.png, rectangles in data/expedition_art.js). Everything falls back to the rectangle placeholders until it is loaded. */
   /* one art set per level: the same names and (except for level 2's neural node) the same rectangles, so only the images change */
   const SETS = [null, { atlas: 'atlas', kit: 'wallkit4', r: B.EXPEDITION_ART || {} }, { atlas: 'atlas_l2', kit: 'wallkit4_l2', r: B.EXPEDITION_ART_L2 || B.EXPEDITION_ART || {} }, { atlas: 'atlas_l3', kit: 'wallkit4_l3', r: B.EXPEDITION_ART_L3 || B.EXPEDITION_ART || {} }].map(s => s && { art: { im: null, ok: false, r: s.r, rects: s.r, file: s.atlas }, kit: { im: null, ok: false, file: s.kit } });
@@ -21,7 +22,7 @@
   function uiArt(n) { if (typeof Image === 'undefined') return null; let o = UIART[n]; if (!o) { o = UIART[n] = new Image(); o.src = 'assets/ui/' + n + '.png?v=' + (B.VERSION || 1); } return o.complete && o.width ? o : null; }
   /** one cargo icon (set: items 32, world 20, hud 11), top-left at x,y; a coloured square until the art is in */
   function item(ctx, set, kind, x, y, s) { const im = uiArt('cargo_' + set), i = ITEMS.indexOf(kind); if (im) ctx.drawImage(im, i * s, 0, s, s, x, y, s, s); else { ctx.fillStyle = X.resources[kind].col; ctx.fillRect(x + 2, y + 2, s - 4, s - 4); } }
-  const prop = (ctx, sx, sy, s, x, y) => { ctx.drawImage(PROPS.im, sx, sy, s, s, Math.round((x - s / ZOOM / 2) * ZOOM) / ZOOM, Math.round((y - (s - 2) / ZOOM) * ZOOM) / ZOOM, s / ZOOM, s / ZOOM); };
+  const prop = (ctx, sx, sy, s, x, y) => { ctx.drawImage(PROPS.im, sx, sy, s, s, Math.round((x - s / ART_SCALE / 2) * ZOOM) / ZOOM, Math.round((y - (s - 2) / ART_SCALE) * ZOOM) / ZOOM, s / ART_SCALE, s / ART_SCALE); };
   /* the drone sheets (assets/expedition/robot*.png, one per tier): 8 direction rows x 7 frames (0 = idle, 1-4 = driving, 5-6 = the claw), one anchor pixel = the centre of the track footprint */
   const RB = { im: null, ok: false, tier: 1, sheets: {}, m: B.EXPEDITION_ROBOT || null, order: ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'] };
   function loadRobot(tier) {
@@ -45,7 +46,7 @@
   const D = B.ExpeditionDecor;
   const hash = (a, b, c) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul(b | 0, 668265263) ^ Math.imul((c | 0) + 1, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   /** draw atlas sprite `k` with its bottom-centre at (x, y) (logical px, snapped to screen pixels); tiles use anchor 'tl' */
-  function spr(ctx, k, x, y, o) { o = o || {}; const r = ART.r[k]; if (!r) return; const w = r[2] / ZOOM, h = r[3] / ZOOM, dx = Math.round((o.tl ? x : x - w / 2) * ZOOM) / ZOOM, dy = Math.round((o.tl ? y : y - h) * ZOOM) / ZOOM; if (o.flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], dx, dy, w, h); }
+  function spr(ctx, k, x, y, o) { o = o || {}; const r = ART.r[k]; if (!r) return; const w = r[2] / ART_SCALE, h = r[3] / ART_SCALE, dx = Math.round((o.tl ? x : x - w / 2) * ZOOM) / ZOOM, dy = Math.round((o.tl ? y : y - h) * ZOOM) / ZOOM; if (o.flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(ART.im, r[0], r[1], r[2], r[3], dx, dy, w, h); }
   const C = { hull: '#d8483a', bat: '#f0b030', cargo: '#58a0d8', pulse: '#6fe0e0', ok: '#6fd08c', warn: '#ffe08a', dim: '#a89070', txt: '#e8dcc0', bad: '#ff6a5a' };
   const FLOOR_TINT = { entrance: ['#1b2630', '#1e2933'], resource: ['#23221c', '#262520'], standard: ['#202228', '#23252c'], hazard: ['#1c2820', '#1f2c24'], hostile: ['#2a1f20', '#2e2324'], extraction: ['#2b2618', '#2f2a1b'] };
   const key = a => In.label(a).replace(/Shift(Left|Right)/g, 'SHIFT');
@@ -188,9 +189,9 @@
   function drawNode(ctx, n, ox, oy, t, near) {
     const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col; if (!ART.ok) return;
     const ring = (hw, up) => { if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - hw - 0.5, y - up - 0.5, hw * 2 + 1, up + 9); } };
-    if (n.dropped) { if (n.depleted) return; shadow(ctx, n.x - ox, n.y - oy + 5, 6, 2); ctx.save(); ctx.translate(n.x - ox - 5, n.y - oy - 4); ctx.scale(1 / ZOOM, 1 / ZOOM); item(ctx, 'world', n.kind, 0, 0, 20); ctx.restore(); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 6, y - 12, col, { shadow: true }); ring(8, 7); return; }
+    if (n.dropped) { if (n.depleted) return; shadow(ctx, n.x - ox, n.y - oy + 5, 6, 2); ctx.save(); ctx.translate(n.x - ox - 5, n.y - oy - 4); ctx.scale(1 / ART_SCALE, 1 / ART_SCALE); item(ctx, 'world', n.kind, 0, 0, 20); ctx.restore(); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 6, y - 12, col, { shadow: true }); ring(8, 7); return; }
     const body = n.kind === 'muscle' ? 0 : n.kind === 'bone' ? 2 : -1, bodies = body >= 0 && uiArt('harvest_bodies');      // muscle is cut from a specimen in a cracked pod, bone from a carcass in a disposal cradle
-    if (bodies) { const w = 40 / ZOOM, h = 30 / ZOOM; shadow(ctx, n.x - ox, n.y - oy + 5, 11, 3.5); ctx.drawImage(bodies, (body + (n.depleted ? 1 : 0)) * 40, 0, 40, 30, Math.round((n.x - ox - w / 2) * ZOOM) / ZOOM, Math.round((n.y - oy + 7 - h) * ZOOM) / ZOOM, w, h); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 9, y - 15, col, { shadow: true }); ring(11, 10); } return; }
+    if (bodies) { const w = 40 / ART_SCALE, h = 30 / ART_SCALE; shadow(ctx, n.x - ox, n.y - oy + 5, 11, 3.5); ctx.drawImage(bodies, (body + (n.depleted ? 1 : 0)) * 40, 0, 40, 30, Math.round((n.x - ox - w / 2) * ZOOM) / ZOOM, Math.round((n.y - oy + 7 - h) * ZOOM) / ZOOM, w, h); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 9, y - 15, col, { shadow: true }); ring(11, 10); } return; }
     const own = n.kind === 'genetic' ? ['nNeural', '120,200,255'] : n.kind === 'sample' ? ['nRare', '255,200,70'] : null;     // the level's own painted node
     if (own && ART.r[own[0]]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); if (n.depleted) { spr(ctx, own[0] + 'Dep', n.x - ox, n.y - oy + 7); return; } spr(ctx, own[0], n.x - ox, n.y - oy + 6 + Math.round(Math.sin(t / 20 + n.id)) * 0.5); glow(ctx, n.x - ox, n.y - oy - 2, 10, own[1], 0.1 + 0.04 * Math.sin(t / 15 + n.id)); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - 12.5, y - 17.5, 25, 26); } return; }
     if (PIX[n.kind]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); pix(ctx, PIX[n.kind][n.depleted ? 1 : 0], n.x - ox, n.y - oy + 6 + (n.depleted ? 0 : Math.round(Math.sin(t / 20 + n.id)) * 0.5)); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - 10.5, y - 12.5, 21, 21); } } return; }
@@ -205,7 +206,7 @@
   function loadMonsters(level) { const r = (B.EXPEDITION_MONSTERS || {})[level]; if (!r) return null; const o = MON[level] || (MON[level] = { r, im: null, ok: false, file: 'monsters_l' + level }); loadImg(o); return o; }
   let MS = null;
   /** side poses face right and are mirrored for left; feet at (x, y) */
-  function monster(ctx, kind, pose, x, y, flip) { const r = MS.r[kind][pose], w = r[2] / ZOOM, h = r[3] / ZOOM, dx = Math.round((x - w / 2) * ZOOM) / ZOOM, dy = Math.round((y - h) * ZOOM) / ZOOM; if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], dx, dy, w, h); return h; }
+  function monster(ctx, kind, pose, x, y, flip) { const r = MS.r[kind][pose], w = r[2] / ART_SCALE, h = r[3] / ART_SCALE, dx = Math.round((x - w / 2) * ZOOM) / ZOOM, dy = Math.round((y - h) * ZOOM) / ZOOM; if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], dx, dy, w, h); return h; }
   /** which view for a heading: mostly sideways unless clearly up or down */
   const view = (dx, dy) => Math.abs(dx) >= Math.abs(dy) * 0.8 ? 'side' : dy > 0 ? 'down' : 'up';
   /** render-only memory of where a creature has been heading, and how far it has walked (for the two-step cycle) */
@@ -282,11 +283,11 @@
     if (RB.ok) shadow(ctx, x, y + 2, 11 * (1 - gone), 6 * (1 - gone)); else rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
     if (!RB.ok && RB.sheets[RB.tier] && RB.sheets[RB.tier].ok) RB.ok = true;
     if (RB.ok && RB.m) {
-      const b = G.expBotNow || { dir: 4, dist: 0, idle: 99 }, m = RB.m, tier = RB.tier, v = m.tiers[tier - 1].views[b.dir], w = m.w / ZOOM, h = m.h / ZOOM;
+      const b = G.expBotNow || { dir: 4, dist: 0, idle: 99 }, m = RB.m, tier = RB.tier, v = m.tiers[tier - 1].views[b.dir], w = m.w / ART_SCALE, h = m.h / ART_SCALE;
       const a = G.expToolNow, working = a && a.kind && !out, lift = out ? gone * gone * 90 : 0;
       const pinch = working && a.t > 8 ? [5, 5, 6, 6, 6, 0][Math.floor(a.t / 4) % 6] : 0;      // the claw opens, snaps shut and rests
       const fr = pinch || (b.idle > 3 ? 0 : 1 + (Math.floor(b.dist / BOT_STRIDE) % 4));
-      const dx = Math.round((r.x - ox - m.ax / ZOOM) * ZOOM) / ZOOM, dy = Math.round((r.y - oy - m.ay / ZOOM - lift + (working && a.kind === 'cut' && a.t > 10 ? (t % 4 < 2 ? 0.5 : 0) : 0)) * ZOOM) / ZOOM;
+      const dx = Math.round((r.x - ox - m.ax / ART_SCALE) * ZOOM) / ZOOM, dy = Math.round((r.y - oy - m.ay / ART_SCALE - lift + (working && a.kind === 'cut' && a.t > 10 ? (t % 4 < 2 ? 0.5 : 0) : 0)) * ZOOM) / ZOOM;
       if (out) F.beam(ctx, x, y, t, 1);
       ctx.globalAlpha = Math.max(0, 1 - gone * gone);
       const squeeze = out ? 1 - gone * 0.6 : 1; ctx.drawImage(RB.im, fr * m.w, b.dir * m.h, m.w, m.h, dx + (w - w * squeeze) / 2, dy - (out ? h * gone * 0.5 : 0), w * squeeze, h * (out ? 1 + gone * 0.5 : 1));
@@ -306,7 +307,7 @@
     const a = G.expToolNow; if (!a || !a.kind || G.expOutNow) return;
     const r = run.robot, q = a.target.ref, type = a.target.type, b = G.expBotNow, m = RB.m, v = RB.ok && m && b ? m.tiers[RB.tier - 1].views[b.dir] : null;
     const d = Math.hypot(q.x - r.x, q.y - r.y) || 1, ux = (q.x - r.x) / d, uy = (q.y - r.y) / d;
-    const eye = v && v.lens ? { x: r.x - ox + (v.lens[0] - m.ax) / ZOOM, y: r.y - oy + (v.lens[1] - m.ay) / ZOOM } : { x: r.x - ox + ux * 7, y: r.y - oy - 14 + uy * 5 };
+    const eye = v && v.lens ? { x: r.x - ox + (v.lens[0] - m.ax) / ART_SCALE, y: r.y - oy + (v.lens[1] - m.ay) / ART_SCALE } : { x: r.x - ox + ux * 7, y: r.y - oy - 14 + uy * 5 };
     const col = type === 'node' ? X.resources[q.kind].col : type === 'scavenger' ? '#d0303a' : type === 'cell' ? '#60d8ff' : type === 'relay' ? '#ffd060' : null;
     F.scan(ctx, a.kind, eye, { x: q.x - ox, y: q.y - oy }, F.BOX[type] || F.BOX.node, t, Math.min(1, a.t / 10), a.p, col);
   }
@@ -323,7 +324,7 @@
     const tg = run.findTarget(), w = run.world, dc = run.decor || (run.decor = D.build(w, run.seed)), p = w.pad, pr = ART.r.padLit;
     drawPoolLife(ctx, L, ox, oy, t);
     // the extraction pad: the lit ring + chevrons pulse; brighter while extracting
-    if (pr && run.seen[Math.floor(p.y / T) * w.cols + Math.floor(p.x / T)] && p.x > ox - 40 && p.x < ox + VW + 40 && p.y > oy - 30 && p.y < oy + VH + 30) { const pulse = 0.5 + 0.5 * Math.sin(t / 14), on = run.onPad(); ctx.globalAlpha = Math.min(1, 0.32 + 0.3 * pulse + (on ? 0.3 : 0) + run.extract * 0.4); spr(ctx, 'padLit', p.x - ox - pr[2] / ZOOM / 2, p.y - oy - pr[3] / ZOOM / 2, { tl: true }); ctx.globalAlpha = 1; glow(ctx, p.x - ox, p.y - oy, 20, '90,230,230', 0.05 + 0.05 * pulse + run.extract * 0.1); if (run.extract > 0.01 && !this.expOut) bar(ctx, p.x - ox - 14, p.y - oy - 22, 28, 3, run.extract, C.ok); }
+    if (pr && run.seen[Math.floor(p.y / T) * w.cols + Math.floor(p.x / T)] && p.x > ox - 40 && p.x < ox + VW + 40 && p.y > oy - 30 && p.y < oy + VH + 30) { const pulse = 0.5 + 0.5 * Math.sin(t / 14), on = run.onPad(); ctx.globalAlpha = Math.min(1, 0.32 + 0.3 * pulse + (on ? 0.3 : 0) + run.extract * 0.4); spr(ctx, 'padLit', p.x - ox - pr[2] / ART_SCALE / 2, p.y - oy - pr[3] / ART_SCALE / 2, { tl: true }); ctx.globalAlpha = 1; glow(ctx, p.x - ox, p.y - oy, 20, '90,230,230', 0.05 + 0.05 * pulse + run.extract * 0.1); if (run.extract > 0.01 && !this.expOut) bar(ctx, p.x - ox - 14, p.y - oy - 22, 28, 3, run.extract, C.ok); }
     /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): props, nodes, creatures and the robot */
     const list = [], x0 = Math.max(0, Math.floor(ox / T)), y0 = Math.max(0, Math.floor(oy / T)), x1 = Math.min(w.cols - 1, Math.floor((ox + VW) / T)), y1 = Math.min(w.rows - 1, Math.floor((oy + VH) / T + 1));
     dc.props.forEach(q => { if (!run.seen[Math.floor(q.y / T) * w.cols + Math.floor(q.x / T)] || q.x < ox - 40 || q.x > ox + VW + 40 || q.y < oy - 20 || q.y > oy + VH + 70) return; list.push({ y: q.y, f: () => { shadow(ctx, q.x - ox, q.y - oy - 1, q.sh[0], q.sh[1]); spr(ctx, q.k, q.x - ox, q.y - oy + 1); } }); });
@@ -383,7 +384,7 @@
         const lx = Math.round((d.x - ox) * ZOOM) / ZOOM, ly = Math.round((d.y - oy) * ZOOM) / ZOOM;
         // drawn in screen pixels: the opening plus 6 px of frame into the wall at each end
         const len = d.len * ZOOM + 12, half = len / 2, gone = Math.round(half * open * open * (3 - 2 * open));
-        ctx.save(); ctx.translate(lx, ly); ctx.scale(1 / ZOOM, 1 / ZOOM);
+        ctx.save(); ctx.translate(lx, ly); ctx.scale(1 / ART_SCALE, 1 / ART_SCALE);
         if (d.across) {
           const top = T * ZOOM - 52; ctx.beginPath(); ctx.rect(-6, top, len, 52); ctx.clip();
           ctx.drawImage(DOORS.im, 0, row, 54, 52, -6 - gone, top, half, 52); ctx.drawImage(DOORS.im, 54, row, 54, 52, -6 + half + gone, top, half, 52);

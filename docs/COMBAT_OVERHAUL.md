@@ -52,3 +52,6 @@ Seeded balance (AI as player proxy vs opponent AI, normal, N=40): Stage II vs Le
 * Vesper, Experiment and Champion need art, moves and rosters; Stage VI is not a playable fight.
 * The proxy AI is only a rough skill stand-in for humans; manual QA of feel is still needed.
 * Zero PixelLab credits were spent in this work.
+
+## Phase D: launcher (`K.LAUNCH` in `src/combat.js`, `node tools/launcher_test.js`)
+Stage IV and V only (`minStage` 4). A clean opening HIGH (combo hit 1, grounded target, not already launched) pops the opponent (`vy` 7, about 66 px, about 43 ticks). Follow-up is the existing jump + attack aerial; it works about 20-33 ticks after the launch (the launching heavy has to finish recovering first) and counts against the combo budget. One launch per combo, none on projectiles, no relaunch; landing grants 18 ticks of protection; `maxAir` forces descent as a safety net; `K.LAUNCH.enabled=false` turns it off. No new art. Stage III's HIGH is head-high and whiffs on the Leech and Butcher (pre-existing), so it was not given the launch. Enemies do not use it (their defs have no stage). Browser-checked in the dev room with real key presses; feel is not human-tested.

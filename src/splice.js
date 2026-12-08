@@ -80,7 +80,7 @@
     if (sp.ph === 'fire' || (sp.ph === 'result' && sp.pt < 20)) { const k = sp.ph === 'fire' ? sp.pt / 12 : 1 - sp.pt / 20; ctx.fillStyle = 'rgba(190,255,225,' + Math.max(0, Math.min(1, k)).toFixed(2) + ')'; for (let i = 0; i < 38; i++) ctx.fillRect(198 + i, Math.round(132 - i * 0.2 + Math.sin(i * 0.8 + t * 0.6) * 2), 1, 1); }
     // title
     ctx.fillStyle = 'rgba(8,4,6,0.82)'; ctx.fillRect(0, 0, K.W, 20); ctx.fillStyle = '#4a3326'; ctx.fillRect(0, 20, K.W, 1);
-    T(ctx, 'MUTATION CHAMBER', 240, 4, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+    T(ctx, 'GENE SPLICER', 240, 4, '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // left: the gene
     const lx = 8, ly = 28, lw = 128, lh = 122, cost = a.cost[sp.l]; R.panel(ctx, lx, ly, lw, lh);
     spr(ctx, 'slot1', lx + 8, ly + 8); spr(ctx, ICON[a.id] || 'ico_flesh', lx + 8, ly + 8);

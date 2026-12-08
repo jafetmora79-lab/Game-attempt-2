@@ -94,7 +94,7 @@
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
     R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 5, y + 5, w - 10);
-    T(ctx, title, x + 14, y + 10, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 30, y + 6, 13, 14, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    T(ctx, title, x + 14, y + 9, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 30, y + 6, 13, 14, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons

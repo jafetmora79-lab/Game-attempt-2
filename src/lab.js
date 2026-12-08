@@ -37,6 +37,13 @@
       });
       this.save(); return out;
     },
+    /** a banked expedition haul advances the adaptation that matches each material (rows = [{lab, n}] from Expedition.settle); returns [{name, gain, ready}] */
+    commitHaul(rows) {
+      const H = C.haul, lab = this.lab(), st = this.stage(), out = []; if (!H) return out; const got = {};
+      (rows || []).forEach(r => { const id = H.map[r.lab]; if (id) got[id] = (got[id] || 0) + r.n; });
+      Object.keys(got).forEach(id => { const a = C.adapt.find(x => x.id === id); if (!a || st < a.minStage) return; const before = lab.prog[id] || 0, gain = Math.min(H.cap, Math.floor(got[id] / H.per), Math.max(0, a.goal - before)); if (gain <= 0) return; lab.prog[id] = before + gain; out.push({ name: a.name, gain, ready: before < a.goal && before + gain >= a.goal }); });
+      if (out.length) this.save(); return out;
+    },
     unlocked(a) { return this.stage() >= a.minStage; },
     // ------------------------------------------------------------ money and materials
     afford(cost) { const d = this.d(), inv = this.inv(); return d.money >= (cost.money || 0) && Object.keys(cost.mats || {}).every(k => (inv[k] || 0) >= cost.mats[k]); },

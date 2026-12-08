@@ -1,6 +1,8 @@
 /* Laboratory configuration: every price, requirement and bonus lives here (data-driven, no logic). */
 window.BTK = window.BTK || {};
 BTK.LAB = {
+  // EXPEDITION HAULS feed the genetic analyzer: what the drone banks turns into adaptation progress (every `per` units of a material = 1 point, at most `cap` points per run for each adaptation)
+  haul: { map: { biomass: 'regen', muscle: 'muscle', bone: 'carapace', neural: 'reflex', rare: 'tendril' }, per: 3, cap: 3 },
   stageCombat: { 4: { tag: 'LAUNCHER', text: 'HIGH launches a grounded foe. Follow with JUMP + ATTACK.' } },      // combat capabilities a form already has (never shown before it is reached)
   combat: { enabled: true, toxin: { id: 'metab', level: 2, hits: 3, interval: 8, damage: 1 }, brace: { id: 'carapace', level: 2, reduction: 0.3 }, precision: { id: 'reflex', level: 2, cancelCost: 14, windowBefore: 1, windowAfter: 2 }, rise: { id: 'regen', level: 2, invuln: 8 }, stagger: { id: 'muscle', level: 2, stun: 3 }, chain: { id: 'tendril', level: 2, discount: 0.25, min: 1 } },
   // three laboratory levels; maxStage = the highest evolutionary form the equipment can support, adaptMax = highest adaptation level it can install

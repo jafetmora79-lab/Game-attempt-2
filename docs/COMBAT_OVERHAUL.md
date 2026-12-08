@@ -77,3 +77,6 @@ The drone collects now, so METABOLISM no longer advertises loot. Menu stat is GR
 
 ## Drone modules (step 2 of the DNA/drone plan)
 `X.modules` in `data/expedition.js`: HARVESTER ARM (harvest x1.25 / x1.5), CARGO RACK (+3 / +6), CAPACITOR (+20 / +40 battery), PULSE COIL (recharge -20% / -35%). Two levels each, paid in money + scrap; level 2 needs the MK II drone. They stack on the MK I-III tiers. Save: `drone.mods = {id: level}` (absent = 0, old saves unchanged). `Lab.droneStats/modLevel/nextMod/buyMod`; `startExpedition` builds the run from `droneStats()`. UI: EXPLORE tab, MODULES button opens the drone bay list (BACK returns), because the mission cards fill the tab. `node tools/drone_modules_test.js`.
+
+## Expedition hauls feed adaptations (step 3)
+`LAB.haul` (data/lab.js): biomass -> VITALITY, muscle -> STRENGTH, bone -> ARMOR, neural -> AGILITY, rare -> ENDURANCE. Every 3 banked units of a material = 1 progress point on the matching adaptation, at most 3 points per run per adaptation, stopping at the goal, respecting each adaptation's `minStage`. Scrap gives nothing. Applied once at extraction (`Lab.commitHaul`, called from `finishExpedition`; failed runs give nothing). The result screen shows a "DNA: STRENGTH +2" line. Fights still give far more progress per session; this only makes expeditions a slow second path. `node tools/haul_progress_test.js`.

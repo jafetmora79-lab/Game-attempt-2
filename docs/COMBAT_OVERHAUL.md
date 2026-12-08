@@ -86,3 +86,7 @@ Modules now have three levels (level N needs the MK N drone; costs up to $480 + 
 
 ## First bout (new campaigns only; src/main.js `startPrologue`, `B.PROLOGUE` in src/ai.js)
 Judges and new players get a fight within about a minute: after the intro cinematic a one-round exhibition (the Pit's house fighter, a Stage II body, vs the Leech on easy AI, damage x1.6 given / x0.4 taken, control hints shown for 25 s). Nothing is rewarded, recorded or lost (no `storyEnd`); the specimen is untouched. End menu CONTINUE / REMATCH, pause menu BACK TO THE LAB skips it; both call `finishPrologue()` which sets `save.prologue = 1` and continues to the lab, naming and tutorial. Continuing an old save never plays it. Stage I cannot fight (30 hp, one 2-damage attack), which is why the house fighter is Stage II. Proxy AI wins: easy 83%, normal about 99%. Not hand-played.
+
+## Jam pacing and load (tutorial + startup)
+- Tutorial: medical, contract and training lessons auto-complete (7 guided steps). The first practice drone run pays a one-time care package (+$60, 14 biomass, 2 muscle, 6 bone) so one run covers the first upgrade and the first evolution.
+- Load: `industrial_mail_monitor.png` (1.67 MB) is now WebP (134 KB). Stage III-V and lineage forms (except the saved stage) stream in after the title via `R.loadLate`. Title ready in ~0.8 s locally (was ~1.7 s).

@@ -6,7 +6,7 @@
 (function () {
   const B = window.BTK, R = B.Render, C = B.Cine;
   const W = 480, H = 270, PX = 0, PY = 24, PW = 480, PH = 216, IW = 1536, IH = 1024, CAP = 251, INK = '#efe4cc';      // widescreen: a 24 px bar above, a 30 px caption bar below
-  const ART = { discovery: 'assets/cine/cinematic_discovery.webp', experiment: 'assets/cine/cinematic_experiment.webp', containment: 'assets/cine/cinematic_containment.webp', hatch: 'assets/cine/specimen_hatch.webp', mailMonitor: 'assets/cine/industrial_mail_monitor.png' };
+  const ART = { discovery: 'assets/cine/cinematic_discovery.webp', experiment: 'assets/cine/cinematic_experiment.webp', containment: 'assets/cine/cinematic_containment.webp', hatch: 'assets/cine/specimen_hatch.webp', mailMonitor: 'assets/cine/industrial_mail_monitor.webp' };
   const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, ramp = (t, a, b) => clamp((t - a) / (b - a)), ease = u => u * u * (3 - 2 * u);
   const rnd = (a, b) => { let h = Math.imul(a | 0, 374761393) ^ Math.imul((b | 0) + 11, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
   const rect = (ctx, col, x, y, w, h) => { ctx.fillStyle = col; ctx.fillRect(x, y, w, h); };

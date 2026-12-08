@@ -25,9 +25,11 @@
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
       B.Save.load(); const all = Object.values(B.creatures).filter((d, i, a) => a.indexOf(d) === i && !d.lazy);
-      try { await R.loadAll(all, p => { this.progress = p; }); R.lift(all); R.procWalk(all); await R.loadFeeding(); await R.loadEnemies(); }
+      const cur = B.STAGES && B.STAGES[(B.Save.data.lab && B.Save.data.lab.level) || 1], late = d => d.stageNo >= 3 && d !== cur && !!d.dir && !/leech|specimen|worm/.test(d.dir), now = all.filter(d => !late(d)), later = all.filter(late);      // jam load: the late forms are minutes away, so they stream in after the title instead of blocking it
+      try { await R.loadAll(now, p => { this.progress = p; }); R.lift(now); R.procWalk(now); await R.loadFeeding(); await R.loadEnemies(); }
       catch (err) { this.loadError = err.message || 'Asset load failed'; console.error(err); return; }
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title'; this.tsub = 'splash';
+      if (later.length) (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => R.loadLate(later));
       if (this.preloadExpeditionAssets) (window.requestIdleCallback || (f => setTimeout(f, 0)))(() => this.preloadExpeditionAssets());
       if (B.Cine && B.Cine.defs.intro) B.Cine.preload(B.Cine.defs.intro);      // fetched while the player is on the title screen, so NEW GAME starts at once
       if (this.opts.onReady) this.opts.onReady(this);

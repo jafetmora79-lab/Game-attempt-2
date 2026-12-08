@@ -419,16 +419,16 @@
   const d_ = (need, have) => have >= need ? UC.txt : UC.red;
   // ------------------------------------------------------------------------------------------------ MEDICAL STATION
   function pMedical(ctx) {
-    const p = frame(ctx, 'medical'), hp = L.hp(), mx = L.bred(B.STAGES[L.stage()]).stats.hp, cur = Math.round(hp * mx), floor = C.medical.basicFloor, money = L.d().money, cc = L.completeCost(), x = p.x, w = p.w, y = GRID.contentY;
-    U.inset(ctx, x, y, w, 38, '#241a16'); ctx.drawImage(U.icon('heart'), x + 8, y + 8); T(ctx, 'CURRENT HEALTH', x + 23, y + 5, UC.amb); T(ctx, cur + ' / ' + mx + ' HP', x + w - 8, y + 5, hp < 0.35 ? UC.red : UC.txt, { align: 'right' });
-    const condition = hp < 0.35 ? 'Critical' : hp < floor ? 'Wounded' : hp < 0.999 ? 'Stable' : 'Healthy'; T(ctx, condition, x + 8, y + 21, hp < 0.35 ? UC.red : hp < floor ? UC.amb : UC.grn); U.bar(ctx, x + 80, y + 22, w - 89, 8, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'medhp' });
-    const cw = (w - GRID.gap) / 2, cy = y + 46, ch = 146;
+    const p = frame(ctx, 'medical'), hp = L.hp(), mx = L.bred(B.STAGES[L.stage()]).stats.hp, cur = Math.round(hp * mx), floor = C.medical.basicFloor, money = L.d().money, cc = L.completeCost(), x = p.x, w = p.w, y = GRID.contentY + 2;
+    U.plateBox(ctx, x, y, w, 44); ctx.drawImage(U.icon('heart'), x + 11, y + 9); T(ctx, 'CURRENT HEALTH', x + 27, y + 11, UC.amb); T(ctx, cur + ' / ' + mx + ' HP', x + w - 11, y + 11, hp < 0.35 ? UC.red : UC.txt, { align: 'right' });
+    const condition = hp < 0.35 ? 'Critical' : hp < floor ? 'Wounded' : hp < 0.999 ? 'Stable' : 'Healthy'; T(ctx, condition, x + 11, y + 26, hp < 0.35 ? UC.red : hp < floor ? UC.amb : UC.grn); U.bar(ctx, x + 84, y + 27, w - 96, 7, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'medhp' });
+    const cw = (w - GRID.gap) / 2, cy = y + 48, ch = 148;
     const treatment = (tx, title, price, after, desc, fn, usable, why) => {
-      const gain = Math.max(0, after - cur), result = Math.max(cur, after), tw = cw - 16; U.inset(ctx, tx, cy, cw, ch, '#1c1b16'); ctx.fillStyle = price ? UC.amb : UC.grn; ctx.fillRect(tx + 2, cy + 2, cw - 4, 2);
-      T(ctx, title, tx + 8, cy + 9, UC.txt); T(ctx, price ? '$' + price : 'FREE', tx + cw - 8, cy + 9, price ? UC.amb : UC.grn, { align: 'right' });
-      U.wrap(ctx, desc, tx + 8, cy + 27, tw, UC.dim, 10); T(ctx, 'After: ' + result + ' / ' + mx + ' HP', tx + 8, cy + 64, gain ? UC.grn : UC.mute); T(ctx, gain ? '+' + gain + ' HP restored' : 'No health gained', tx + cw - 8, cy + 76, gain ? UC.hi : UC.mute, { align: 'right' });
-      U.bar(ctx, tx + 8, cy + 93, tw, 9, hp, U.GREEN, { key: 'treat:' + title, ghost: result / mx });
-      U.btn(ctx, tx + 8, cy + ch - 27, tw, 20, gain ? 'TREAT' : 'NO TREATMENT NEEDED', fn, { on: usable, kind: 'primary', why: gain ? why : 'This treatment would not restore health.' });
+      const gain = Math.max(0, after - cur), result = Math.max(cur, after), tw = cw - 22; U.plateBox(ctx, tx, cy, cw, ch);
+      T(ctx, title, tx + 11, cy + 11, UC.txt); T(ctx, price ? '$' + price : 'FREE', tx + cw - 11, cy + 11, price ? UC.amb : UC.grn, { align: 'right' });
+      U.wrap(ctx, desc, tx + 11, cy + 28, tw, UC.dim, 10); T(ctx, 'After: ' + result + ' / ' + mx + ' HP', tx + 11, cy + 62, gain ? UC.grn : UC.mute); T(ctx, gain ? '+' + gain + ' HP restored' : 'No health gained', tx + cw - 11, cy + 74, gain ? UC.hi : UC.mute, { align: 'right' });
+      U.bar(ctx, tx + 11, cy + 92, tw, 9, hp, U.GREEN, { key: 'treat:' + title, ghost: result / mx });
+      U.btn(ctx, tx + 11, cy + ch - 31, tw, 20, gain ? 'TREAT' : 'NO TREATMENT NEEDED', fn, { on: usable, kind: 'primary', why: gain ? why : 'This treatment would not restore health.' });
     };
     const basic = Math.max(cur, Math.round(floor * mx));
     treatment(x, 'BASIC RECOVERY', 0, basic, 'Restores health to ' + Math.round(floor * 100) + '%.', () => { if (L.basicHeal()) { ui.pulse.heal = 70; B.sound('ok'); U.notify('Basic recovery complete', UC.grn, 'heart'); } }, hp < floor, 'Health is already above the basic recovery threshold.');
@@ -469,7 +469,7 @@
   }
   const TERM_SLOTS = [[60, 111], [122, 173], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)
   function pTerminal(ctx, g) {      // on the bezel the content area is inset 7 px from the screen edge
-    const inset = R.img.term_lab ? 7 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
+    const inset = R.img.term_lab ? 12 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
     try { termBody(ctx, g); } finally { IN.x = sx; IN.w = sw; }
   }
   function termBody(ctx, g) {
@@ -478,29 +478,29 @@
       ctx.drawImage(TB, 0, 23); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); });
       U.btn(ctx, 430, 33, 15, 19, 'X', closePanel, { kind: 'danger', clip: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
     } else { p = frame(ctx, 'terminal'); tabs(ctx, tl, ui.tab.terminal, setTab); }
-    const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 5 : 0);
+    const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 9 : 0);
     if (tab === 'market') {
       // the market only buys: everything the specimen needs has to be brought up by the drone or won in The Pit
       const total = B.MAT_ORDER.reduce((a, m) => a + (L.inv()[m] || 0) * B.MATERIALS[m].price, 0);
       U.btn(ctx, x0 + w - 130, y - 1, 130, 15, 'SELL EVERYTHING $' + total, () => { ui.confirm = { title: 'SELL EVERYTHING', text: 'Sell all carried materials for $' + total + '? Materials needed for feeding or evolution will be gone.', ok: 'SELL ALL', fn: () => { const v = L.sellAll(); if (v) { B.sound('loot'); U.notify('Sold everything for $' + v, UC.amb, 'money'); } } }; B.sound('ui'); }, { on: total > 0, why: 'You have nothing to sell.' });
-      T(ctx, 'Sell tissue here to earn money.', x0, y + 3, UC.dim, { shadow: false }); y += 33;
+      T(ctx, 'Sell tissue here to earn money.', x0, y + 3, UC.dim, { shadow: false }); y += 24;
       B.MAT_ORDER.forEach(m => {
-        const n = L.inv()[m] || 0, price = B.MATERIALS[m].price; U.inset(ctx, x0, y - 2, w, 24, '#201614'); U.socket(ctx, m, x0 + 3, y + 1, 17, !n); T(ctx, NAMES[m], x0 + 25, y + 2, UC.txt); T(ctx, PURPOSE[m], x0 + 25, y + 12, UC.mute, { shadow: false }); U.tipAt(x0, y - 2, 200, 24, matTip(m));
-        T(ctx, 'Owned ' + n, x0 + 190, y + 2, n ? UC.hi : UC.mute); T(ctx, '$' + price, x0 + 190, y + 12, UC.amb, { shadow: false });
+        const n = L.inv()[m] || 0, price = B.MATERIALS[m].price; U.inset(ctx, x0, y - 2, w, 22, '#201614'); U.socket(ctx, m, x0 + 3, y, 17, !n); T(ctx, NAMES[m], x0 + 25, y + 2, UC.txt); T(ctx, PURPOSE[m], x0 + 25, y + 11, UC.mute, { shadow: false }); U.tipAt(x0, y - 2, 200, 24, matTip(m));
+        T(ctx, 'Owned ' + n, x0 + 172, y + 2, n ? UC.hi : UC.mute); T(ctx, '$' + price, x0 + 172, y + 11, UC.amb, { shadow: false });
         U.btn(ctx, x0 + w - 98, y, 44, 18, 'SELL 1', () => { const v = L.sell(m, 1); if (v) { B.sound('loot'); U.notify('Sold 1 ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } }, { on: n > 0, why: 'You have none to sell.', id: 'sell:' + m });
         U.btn(ctx, x0 + w - 50, y, 50, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' });
-        y += 26; });
+        y += 24; });
     } else if (tab === 'contracts') {
-      T(ctx, 'Contracts pay cash. One at a time, filled in a single run.', x0, y, UC.dim, { shadow: false }); y += 14; const list = L.contractList();
+      T(ctx, 'Contracts pay cash. One at a time, filled in a single run.', x0, y, UC.dim, { shadow: false }); y += 13; const list = L.contractList();
       list.forEach(c => {
-        const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 28, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 5, 18, done);
-        T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 15, UC.dim, { shadow: false });
-        ctx.drawImage(U.icon('money'), x0 + 190, y + 9); T(ctx, '$' + c.bonus, x0 + 203, y + 11, done ? UC.mute : UC.amb);
-        const tag = { open: 'Open', active: 'Active', ready: 'Complete', done: 'Claimed' }[st]; T(ctx, tag, x0 + 240, y + 11, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
-        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !L.activeContract(), why: 'Finish your active contract first.', id: 'accept:' + c.id });
-        else if (st === 'ready') U.btn(ctx, x0 + w - 62, y + 5, 58, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary', id: 'claim:' + c.id });
-        else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 9); }
-        y += 31; });
+        const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 25, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 3, 18, done);
+        T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 13, UC.dim, { shadow: false });
+        ctx.drawImage(U.icon('money'), x0 + 177, y + 8); T(ctx, '$' + c.bonus, x0 + 190, y + 9, done ? UC.mute : UC.amb);
+        const tag = { open: 'Open', active: 'Active', ready: 'Complete', done: 'Claimed' }[st]; T(ctx, tag, x0 + 222, y + 9, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
+        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 3, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !L.activeContract(), why: 'Finish your active contract first.', id: 'accept:' + c.id });
+        else if (st === 'ready') U.btn(ctx, x0 + w - 62, y + 3, 58, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary', id: 'claim:' + c.id });
+        else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 8); }
+        y += 27; });
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
       // the lab's field run is the drone expedition (007 stays in the tank): the drone bay on top, one card per level under it
@@ -508,8 +508,8 @@
       const price = c => '$' + c.money + ' + ' + c.scrap + ' scrap', short = c => 'Costs ' + price(c) + '. You have $' + d.money + ' and ' + L.scrap() + ' scrap.';
       const dr = L.drone(), cur = X.drones[dr.tier], nx = L.nextDrone();
       U.inset(ctx, x0, y, w, 33, '#161c16'); T(ctx, 'DRONE ' + cur.name, rx, y + 5, UC.amb);
-      const ds = L.droneStats(); T(ctx, 'Hull ' + ds.hull + '  Battery ' + ds.battery + '  Cargo ' + ds.cargo, rx, y + 19, UC.dim, { shadow: false });
-      U.btn(ctx, x0 + 172, y + 17, 84, 13, ui.tab.bay ? 'BACK' : 'MODULES', () => { ui.tab.bay = !ui.tab.bay; B.sound('ui'); }, { id: 'bay' }); U.tipAt(x0 + 172, y + 17, 84, 13, 'Drone modules: harvester arm, cargo rack, capacitor and pulse coil. Bought with money and scrap.');
+      const ds = L.droneStats(); T(ctx, 'Hull ' + ds.hull + ' Battery ' + ds.battery + ' Cargo ' + ds.cargo, rx, y + 19, UC.dim, { shadow: false });
+      U.btn(ctx, x0 + 164, y + 17, 72, 13, ui.tab.bay ? 'BACK' : 'MODULES', () => { ui.tab.bay = !ui.tab.bay; B.sound('ui'); }, { id: 'bay' }); U.tipAt(x0 + 164, y + 17, 72, 13, 'Drone modules: harvester arm, cargo rack, capacitor and pulse coil. Bought with money and scrap.');
       ctx.drawImage(U.icon('scrap'), rx + 90, y + 4); T(ctx, String(L.scrap()), rx + 103, y + 5, UC.txt); U.tipAt(rx + 90, y + 4, 36, 10, 'Scrap: salvaged by the drone. It builds drone upgrades.');
       if (nx) { U.btn(ctx, x0 + w - 84, y + 3, 80, 13, 'BUILD ' + nx.def.name, () => { if (L.buyDrone()) { B.sound('buy'); U.notify('Drone ' + nx.def.name + ' assembled', UC.grn, 'scrap'); } }, { on: !nx.why, why: nx.why ? nx.why + ' (' + price(nx.def.cost) + ')' : '' }); U.tipAt(x0 + w - 84, y + 3, 80, 13, nx.def.name + ': hull ' + nx.def.hull + ', battery ' + nx.def.battery + ', cargo ' + nx.def.cargo + '. Costs ' + price(nx.def.cost) + '.'); }
       if (!dr.saw) { U.btn(ctx, x0 + w - 84, y + 18, 80, 13, 'BONE SAW', () => { if (L.buySaw()) { B.sound('buy'); U.notify('Bone saw fitted', UC.grn, 'scrap'); } }, { on: L.canPay(X.saw.cost), why: short(X.saw.cost) }); U.tipAt(x0 + w - 84, y + 18, 80, 13, 'Cuts the organs out of a boss. Costs ' + price(X.saw.cost) + '.'); }
@@ -520,19 +520,19 @@
         const pg = ui.tab.bayPage | 0, per = 3, pages = Math.ceil(X.modules.length / per);
         X.modules.slice(pg * per, pg * per + per).forEach(m => {
           const l = L.modLevel(m.id), nx = L.nextMod(m.id);
-          U.inset(ctx, x0, y, w, 33, l ? '#1a2214' : '#161c16'); T(ctx, m.name.charAt(0) + m.name.slice(1).toLowerCase(), rx, y + 5, l ? UC.amb : UC.txt);
+          U.inset(ctx, x0, y, w, 31, l ? '#1a2214' : '#161c16'); T(ctx, m.name.charAt(0) + m.name.slice(1).toLowerCase(), rx, y + 5, l ? UC.amb : UC.txt);
           T(ctx, U.fitText(l ? eff(m, l) : 'Not installed', 150), rx, y + 18, l ? UC.grn : UC.mute, { shadow: false }); U.pips(ctx, x0 + 150, y + 7, l, m.cost.length, UC.grn);
           U.tipAt(x0, y, 200, 33, m.name + (nx ? '. Next: ' + eff(m, nx.level) + '.' : '. Fully installed.'));
-          if (!nx) { ctx.drawImage(U.icon('check'), x0 + w - 56, y + 11); T(ctx, 'MAX', x0 + w - 42, y + 12, UC.amb); return void (y += 35); }
+          if (!nx) { ctx.drawImage(U.icon('check'), x0 + w - 56, y + 11); T(ctx, 'MAX', x0 + w - 42, y + 12, UC.amb); return void (y += 32); }
           const cx = x0 + w - 132; ctx.drawImage(U.icon('money'), cx, y + 5); T(ctx, String(nx.cost.money), cx + 12, y + 6, L.d().money >= nx.cost.money ? UC.amb : UC.red, { shadow: false }); ctx.drawImage(U.icon('scrap'), cx, y + 18); T(ctx, String(nx.cost.scrap), cx + 12, y + 19, L.scrap() >= nx.cost.scrap ? UC.txt : UC.red, { shadow: false });
-          U.btn(ctx, x0 + w - 62, y + 7, 58, 18, 'INSTALL', () => { if (L.buyMod(m.id)) { B.sound('buy'); U.notify(m.name.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()) + ' level ' + L.modLevel(m.id), UC.grn, 'scrap'); } else B.sound('ui'); }, { on: !nx.why, why: nx.why || '', id: 'mod:' + m.id });
-          y += 35; });
-        U.btn(ctx, x0, y + 1, w, 16, 'MORE MODULES  ' + (pg + 1) + '/' + pages, () => { ui.tab.bayPage = (pg + 1) % pages; B.sound('ui'); }, { id: 'bayPage' });
+          U.btn(ctx, x0 + w - 62, y + 6, 58, 18, 'INSTALL', () => { if (L.buyMod(m.id)) { B.sound('buy'); U.notify(m.name.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()) + ' level ' + L.modLevel(m.id), UC.grn, 'scrap'); } else B.sound('ui'); }, { on: !nx.why, why: nx.why || '', id: 'mod:' + m.id });
+          y += 32; });
+        U.btn(ctx, x0, y, w, 15, 'MORE MODULES  ' + (pg + 1) + '/' + pages, () => { ui.tab.bayPage = (pg + 1) % pages; B.sound('ui'); }, { id: 'bayPage' });
       } else
       X.levels.slice(1).forEach(LV => {
         const why = L.levelWhy(LV), home = L.bossHome(LV.id);
-        U.inset(ctx, x0, y, w, 45, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
-        if (why) { ctx.drawImage(U.icon('lock'), rx, y + 20); T(ctx, why, rx + 18, y + 23, UC.mute, { shadow: false }); y += 47; return; }
+        U.inset(ctx, x0, y, w, why ? 30 : 45, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
+        if (why) { ctx.drawImage(U.icon('lock'), rx, y + 17); T(ctx, why, rx + 18, y + 20, UC.mute, { shadow: false }); y += 32; return; }
         Object.keys(LV.mix).map(k => X.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 17); U.tipAt(rx + i * 14, y + 17, 10, 10, m === 'scrap' ? 'Scrap: builds drone upgrades' : B.MATERIALS[m].name); });
         T(ctx, 'Danger', rx + 70, y + 19, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 20, LV.danger, 5, UC.red);
         T(ctx, home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 32, home ? UC.dim : UC.mute, { shadow: false });
@@ -553,7 +553,7 @@
       T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, y + 2, UC.dim);
     } else if (tab === 'train') { trainingTab(ctx, g, y);
     } else if (tab === 'msgs') {
-      if (B.MailUI) B.MailUI.draw(ctx, d, ui, x0, y, w, LIMIT - y, (station, t) => { ui.open = station; if (t) ui.tab[station] = t; B.sound('door'); });
+      if (B.MailUI) B.MailUI.draw(ctx, d, ui, x0, y, w, LIMIT - 14 - y, (station, t) => { ui.open = station; if (t) ui.tab[station] = t; B.sound('door'); });
     }
     p.done();
   }

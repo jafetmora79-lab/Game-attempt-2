@@ -257,7 +257,7 @@
     }
     /** FOG OF WAR (Pixel Dungeon style): recursive shadowcasting from the robot over the tile grid. Walls block sight, props do not. vis = in view now, seen = ever seen (remembered). */
     updateVision() {
-      const w = this.world, C = w.cols, Rw = w.rows, rad = X.vision.radius, vis = this.vis, seen = this.seen, tile = w.tile; vis.fill(0);
+      const w = this.world, C = w.cols, Rw = w.rows, rad = this.S.vision || X.vision.radius, vis = this.vis, seen = this.seen, tile = w.tile; vis.fill(0);
       const ox = Math.floor(this.robot.x / T), oy = Math.floor(this.robot.y / T); let fresh = 0;
       const mark = (x, y) => { if (x < 0 || y < 0 || x >= C || y >= Rw) return; const i = y * C + x; vis[i] = 1; if (!seen[i]) { seen[i] = 1; fresh++; } };
       const opaque = (x, y) => x < 0 || y < 0 || x >= C || y >= Rw || tile[y * C + x] === WALL || this.sealed.has(y * C + x), r2      /* a shut door blocks sight: the lair stays dark until it opens */ = rad * rad + rad;

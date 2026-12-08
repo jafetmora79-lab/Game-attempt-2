@@ -80,3 +80,6 @@ The drone collects now, so METABOLISM no longer advertises loot. Menu stat is GR
 
 ## Expedition hauls feed adaptations (step 3)
 `LAB.haul` (data/lab.js): biomass -> VITALITY, muscle -> STRENGTH, bone -> ARMOR, neural -> AGILITY, rare -> ENDURANCE. Every 3 banked units of a material = 1 progress point on the matching adaptation, at most 3 points per run per adaptation, stopping at the goal, respecting each adaptation's `minStage`. Scrap gives nothing. Applied once at extraction (`Lab.commitHaul`, called from `finishExpedition`; failed runs give nothing). The result screen shows a "DNA: STRENGTH +2" line. Fights still give far more progress per session; this only makes expeditions a slow second path. `node tools/haul_progress_test.js`.
+
+### Drone content update
+Modules now have three levels (level N needs the MK N drone; costs up to $480 + 28 scrap) and two new ones: SCANNER (+1/+2/+3 fog view radius, `S.vision`, read by the fog of war) and HULL PLATING (+15/+30/+50 hull). The bay shows three modules per page with a MORE MODULES button (the tab has no room for six rows). Saves from the two-level version stay valid. `node tools/drone_modules_test.js`.

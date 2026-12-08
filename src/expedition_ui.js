@@ -34,10 +34,10 @@
   function pickDir(cur, vx, vy) { const a = Math.atan2(vx, -vy), sector = (((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8); if (cur == null) return sector; let d = a - cur * Math.PI / 4; d = Math.atan2(Math.sin(d), Math.cos(d)); return Math.abs(d) > DIR_HYST ? sector : cur; }
   G.preloadExpeditionAssets = function () {
     if (B.ExpIntro) B.ExpIntro.preload();
-    SETS.forEach((set, level) => { if (!level) return; loadImg(set.art); loadImg(set.kit); loadMonsters(level); });
+    const tier = B.Lab.drone().tier, set = SETS[tier] || SETS[1]; loadImg(set.art); loadImg(set.kit); loadMonsters(tier);
     loadImg(PROPS); loadImg(DOORS);
     ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt);
-    if (RB.m) RB.m.tiers.forEach((_, i) => loadRobot(i + 1));
+    if (RB.m) loadRobot(tier);
     this.prepareExpLayers();
   };
   const F = B.RobotFX, OUTRO = 54;

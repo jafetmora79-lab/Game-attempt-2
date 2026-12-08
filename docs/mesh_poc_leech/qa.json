@@ -1,0 +1,205 @@
+{
+  "idle_0": {
+    "triangle_area_ratio": [
+      1.0,
+      1.0
+    ],
+    "components": 1
+  },
+  "idle_1": {
+    "triangle_area_ratio": [
+      0.99,
+      1.012
+    ],
+    "components": 1
+  },
+  "idle_2": {
+    "triangle_area_ratio": [
+      0.982,
+      1.022
+    ],
+    "components": 1
+  },
+  "idle_3": {
+    "triangle_area_ratio": [
+      0.976,
+      1.029
+    ],
+    "components": 1
+  },
+  "idle_4": {
+    "triangle_area_ratio": [
+      0.974,
+      1.032
+    ],
+    "components": 1
+  },
+  "idle_5": {
+    "triangle_area_ratio": [
+      0.976,
+      1.029
+    ],
+    "components": 1
+  },
+  "idle_6": {
+    "triangle_area_ratio": [
+      0.982,
+      1.022
+    ],
+    "components": 1
+  },
+  "idle_7": {
+    "triangle_area_ratio": [
+      0.99,
+      1.012
+    ],
+    "components": 1
+  },
+  "idle_8": {
+    "triangle_area_ratio": [
+      1.0,
+      1.0
+    ],
+    "components": 1
+  },
+  "idle_9": {
+    "triangle_area_ratio": [
+      0.988,
+      1.01
+    ],
+    "components": 1
+  },
+  "idle_10": {
+    "triangle_area_ratio": [
+      0.978,
+      1.018
+    ],
+    "components": 1
+  },
+  "idle_11": {
+    "triangle_area_ratio": [
+      0.971,
+      1.024
+    ],
+    "components": 1
+  },
+  "idle_12": {
+    "triangle_area_ratio": [
+      0.968,
+      1.026
+    ],
+    "components": 1
+  },
+  "idle_13": {
+    "triangle_area_ratio": [
+      0.971,
+      1.024
+    ],
+    "components": 1
+  },
+  "idle_14": {
+    "triangle_area_ratio": [
+      0.978,
+      1.018
+    ],
+    "components": 1
+  },
+  "idle_15": {
+    "triangle_area_ratio": [
+      0.988,
+      1.01
+    ],
+    "components": 1
+  },
+  "attack_0": {
+    "triangle_area_ratio": [
+      1.0,
+      1.0
+    ],
+    "components": 1
+  },
+  "attack_1": {
+    "triangle_area_ratio": [
+      0.988,
+      1.026
+    ],
+    "components": 1
+  },
+  "attack_2": {
+    "triangle_area_ratio": [
+      0.972,
+      1.06
+    ],
+    "components": 1
+  },
+  "attack_3": {
+    "triangle_area_ratio": [
+      0.957,
+      1.046
+    ],
+    "components": 1
+  },
+  "attack_4": {
+    "triangle_area_ratio": [
+      0.899,
+      1.055
+    ],
+    "components": 1
+  },
+  "attack_5": {
+    "triangle_area_ratio": [
+      0.94,
+      1.033
+    ],
+    "components": 1
+  },
+  "attack_6": {
+    "triangle_area_ratio": [
+      0.98,
+      1.011
+    ],
+    "components": 1
+  },
+  "attack_7": {
+    "triangle_area_ratio": [
+      1.0,
+      1.0
+    ],
+    "components": 1
+  },
+  "hit_0": {
+    "triangle_area_ratio": [
+      1.0,
+      1.0
+    ],
+    "components": 1
+  },
+  "hit_1": {
+    "triangle_area_ratio": [
+      0.92,
+      1.105
+    ],
+    "components": 1
+  },
+  "hit_2": {
+    "triangle_area_ratio": [
+      0.89,
+      1.147
+    ],
+    "components": 1
+  },
+  "hit_3": {
+    "triangle_area_ratio": [
+      0.946,
+      1.07
+    ],
+    "components": 1
+  },
+  "hit_4": {
+    "triangle_area_ratio": [
+      1.0,
+      1.0
+    ],
+    "components": 1
+  }
+}

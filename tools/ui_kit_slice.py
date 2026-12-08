@@ -41,18 +41,34 @@ a, bg, objs = load('kit_controls.webp'); bs = sorted([o for o in objs if 300 < (
 row1 = sorted([o for o in bs if o[0].start < 140], key=lambda o: o[1].start); row2 = sorted([o for o in bs if o[0].start >= 140], key=lambda o: o[1].start)
 names1 = ['button', 'button_sel', 'button_dn', 'button_dis']; names2 = ['button_pri', 'button_prihov', 'button_pridn', 'button_pridis']
 for nm, o in zip(names1, row1): trim(cut(a, bg, bbox(o), 0, size=(64, 18))).save(OUT + nm + '.png')
-for nm, o in zip(names2, row2): trim(cut(a, bg, bbox(o), 0, size=(64, 18))).save(OUT + nm + '.png')
+def tone(im, sat, val):      # the generated primary buttons glow far too hot at game size: pull saturation and brightness down
+    h = im.convert('RGB').convert('HSV'); px = np.array(h).astype(float); px[..., 1] *= sat; px[..., 2] *= val
+    out = Image.fromarray(np.clip(px, 0, 255).astype(np.uint8), 'HSV').convert('RGB'); out.putalpha(im.getchannel('A')); return out
+for nm, o in zip(names2, row2): tone(trim(cut(a, bg, bbox(o), 0, size=(64, 18))), 0.86, 0.9).save(OUT + nm + '.png')
 # ---- icons: 32 px cells; the game scales them down when it draws
 a, bg, objs = load('kit_icons.webp'); ic = [o for o in objs if (o[1].stop - o[1].start) * (o[0].stop - o[0].start) > 6000]
 rows = [sorted([o for o in ic if lo <= o[0].start < hi], key=lambda o: o[1].start) for lo, hi in ((0, 350), (350, 640), (640, 9999))]
 ORDER = [['biomass', 'muscle', 'bone', 'neural', 'rare', 'scrap'], ['heart', 'claws', 'shield', 'bolt', 'spore', 'flame', 'coin', 'lock', 'check', 'cross'], ['drone', 'battery', 'crate', 'hull', 'scanner', 'arm', 'coil', 'mail', 'warning', 'skull', 'star', 'dna']]
+from PIL import ImageFilter, ImageEnhance
+def bake(t, size, nm):
+    t = t.resize((size, size), Image.LANCZOS) if t.width != size else t
+    rgb = t.convert('RGB').filter(ImageFilter.UnsharpMask(radius=0.8, percent=140, threshold=2))
+    if nm == 'neural':      # keep it a cool violet: no saturation boost, red pulled down so it never reads as pink
+        px = np.array(rgb).astype(float); px[..., 0] *= 0.78; px[..., 2] *= 1.05; rgb = ImageEnhance.Brightness(Image.fromarray(np.clip(px, 0, 255).astype(np.uint8))).enhance(1.25)
+    else: rgb = ImageEnhance.Color(ImageEnhance.Contrast(rgb).enhance(1.12)).enhance(1.12)
+    al = np.array(t.getchannel('A')).astype(int); al = np.where(al < 120, 0, 255).astype(np.uint8); rgb.putalpha(Image.fromarray(al)); return rgb
 cells = []; meta = {}
 for r, names in zip(rows, ORDER):
     assert len(r) == len(names), (len(r), len(names))
     for nm, o in zip(names, r):
-        x0, y0, x1, y1 = bbox(o); s = 30 / max(x1 - x0, y1 - y0); t = cut(a, bg, (x0, y0, x1, y1), s, alpha_min=90, safe=(nm == 'neural')); cells.append((nm, t))
-cols = 8; rowsn = (len(cells) + cols - 1) // cols; at = Image.new('RGBA', (cols * 32, rowsn * 32), (0, 0, 0, 0))
-for i, (nm, t) in enumerate(cells):
-    cx, cy = (i % cols) * 32, (i // cols) * 32; at.alpha_composite(t, (cx + (32 - t.width) // 2, cy + (32 - t.height) // 2)); meta[nm] = i
-at.save(OUT + 'icons_kit.png', optimize=True); json.dump(meta, open(OUT + 'icons_kit.json', 'w'))
-print('ok', {k: v for k, v in list(meta.items())[:4]}, len(meta))
+        x0, y0, x1, y1 = bbox(o); big = max(x1 - x0, y1 - y0); bgn = bg if nm != 'neural' else (a[..., 0] > 215) & (a[..., 2] > 215) & (a[..., 1] < 100)      # the purple brain is close to the magenta key: use a stricter key for it
+        cells.append((nm, (a, bgn, (x0, y0, x1, y1), big)))
+cols = 8; rowsn = (len(cells) + cols - 1) // cols
+for size in (12, 16, 32):
+    at = Image.new('RGBA', (cols * size, rowsn * size), (0, 0, 0, 0))
+    for i, (nm, (aa, bb, box, big)) in enumerate(cells):
+        t = cut(aa, bb, box, (size - 2) / big, alpha_min=90, safe=(nm == 'neural')); t = bake(t, t.width, nm) if size < 32 else t
+        cx, cy = (i % cols) * size, (i // cols) * size; at.alpha_composite(t, (cx + (size - t.width) // 2, cy + (size - t.height) // 2)); meta[nm] = i
+    at.save(OUT + ('icons_kit.png' if size == 32 else 'icons_kit%d.png' % size), optimize=True)
+json.dump(meta, open(OUT + 'icons_kit.json', 'w'))
+print('ok', len(meta))

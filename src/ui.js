@@ -41,8 +41,8 @@
   const KIT = { biomass: 0, muscle: 1, bone: 2, neural: 3, rare: 4, scrap: 5, heart: 6, claws: 7, shield: 8, bolt: 9, spore: 10, flame: 11, coin: 12, lock: 13, check: 14, cross: 15, drone: 16, battery: 17, crate: 18, hull: 19, scanner: 20, arm: 21, coil: 22, mail: 23, warning: 24, skull: 25, star: 26, dna: 27 };
   const KITMAP = { money: 'coin', stage: 'star', carapace: 'shield', muscleAd: 'claws', reflex: 'bolt', tendril: 'spore', regen: 'heart', metab: 'flame', kill: 'skull' };
   U.icon = function (name, grey, size) {
-    const kn = KITMAP[name] || name, ki = KIT[kn], at = ki !== undefined ? U.lazy('assets/ui/icons_kit.png') : null, sz = size || 12;
-    if (at) { const key = 'k:' + name + sz + (grey ? '!' : ''); if (cache[key]) return cache[key]; const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(at, (ki % 8) * 32, Math.floor(ki / 8) * 32, 32, 32, 0, 0, sz, sz);
+    const kn = KITMAP[name] || name, ki = KIT[kn], sz = size || 12, cell = sz === 16 ? 16 : sz === 12 ? 12 : 32, at = ki !== undefined ? U.lazy('assets/ui/icons_kit' + (cell === 32 ? '' : cell) + '.png') : null;      // 12 and 16 px icons are baked and sharpened offline (tools/ui_kit_slice.py); other sizes scale the 32 px cells
+    if (at) { const key = 'k:' + name + sz + (grey ? '!' : ''); if (cache[key]) return cache[key]; const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d'); g.imageSmoothingEnabled = cell !== sz; g.imageSmoothingQuality = 'high'; g.drawImage(at, (ki % 8) * cell, Math.floor(ki / 8) * cell, cell, cell, 0, 0, sz, sz);
       if (grey) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(30,22,20,0.7)'; g.fillRect(0, 0, sz, sz); } return (cache[key] = c); }
     const key = name + (grey ? '!' : ''); if (cache[key]) return cache[key];
     const rows = G[name], p = PAL[name] || PAL.rare, c = document.createElement('canvas'); c.width = c.height = 10; const g = c.getContext('2d');

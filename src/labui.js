@@ -341,19 +341,19 @@
     const goal = ev.final ? 1 : C.evolve[s].growth;
     if (tab === 'status') {
       const lw = 176, rx = x + lw + GRID.gap, rw = w - lw - GRID.gap;
-      tankView(ctx, g, d, x, y0, lw, 136); U.plateBox(ctx, x, y0 + 140, lw, 42); const unnamed = B.specName() === '007';
-      T(ctx, U.fitText(unnamed ? 'SPECIMEN 007' : B.specName(), lw - (unnamed ? 66 : 20)), x + 9, y0 + 149, UC.hi);
-      T(ctx, U.fitText('Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name : d.title), lw - 20), x + 9, y0 + 164, UC.amb); if (C.stageCombat && C.stageCombat[s]) U.tipAt(x + 9, y0 + 160, lw - 20, 12, 'Combat: ' + C.stageCombat[s].tag + '. ' + C.stageCombat[s].text);
-      if (unnamed) U.btn(ctx, x + lw - 58, y0 + 145, 50, 16, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
+      tankView(ctx, g, d, x, y0, lw, 126); U.plateBox(ctx, x, y0 + 130, lw, 52); const unnamed = B.specName() === '007';
+      T(ctx, U.fitText(unnamed ? 'SPECIMEN 007' : B.specName(), lw - (unnamed ? 68 : 22)), x + 11, y0 + 144, UC.hi);
+      T(ctx, U.fitText('Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name : d.title), lw - 22), x + 11, y0 + 159, UC.amb); if (C.stageCombat && C.stageCombat[s]) U.tipAt(x + 11, y0 + 155, lw - 22, 12, 'Combat: ' + C.stageCombat[s].tag + '. ' + C.stageCombat[s].text);
+      if (unnamed) U.btn(ctx, x + lw - 62, y0 + 140, 50, 16, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
       let y = y0; U.heading(ctx, 'STATISTICS', rx, y, rw); y += 16;
       const st = L.statLines(d), mxs = L.statLines((B.STAGES_BASE || B.STAGES)[6]);
       const rows = [['Health', 'health', st.health / mxs.health, '' + st.health], ['Strength', 'strength', st.strength / Math.max(1, mxs.strength), '' + st.strength], ['Armor', 'armor', st.armor / 12, st.armor + '%'], ['Agility', 'agility', st.agility / mxs.agility, st.agility.toFixed(2)], ['Growth', 'growth', ev.final ? 1 : lab.growth / goal, ev.final ? 'MAX' : Math.floor(lab.growth) + '/' + goal]];
       rows.forEach(([name, key, frac, value]) => { const valueW = Math.max(30, R.textW(value) + 4), bx = rx + 57, bw = Math.max(20, rw - 62 - valueW); T(ctx, name, rx, y, UC.dim); U.bar(ctx, bx, y + 1, bw, 6, Math.min(1, frac), key === 'growth' ? U.BLUE : U.GREEN, { key: 'st' + key }); T(ctx, value, rx + rw, y, UC.txt, { align: 'right' }); U.tipAt(rx, y - 2, rw, 12, STAT_TIP[key]); y += 14; });
-      y += 3; U.heading(ctx, 'ADAPTATIONS', rx, y, rw); y += 16;
+      y += 0; U.heading(ctx, 'ADAPTATIONS', rx, y, rw); y += 16;
       C.adapt.forEach((a, i) => { const l = L.lvl(a.id), ax = rx + i * 36; U.socket(ctx, U.adaptIcon(a.id), ax, y, 18, !l); T(ctx, l ? 'L' + l : '--', ax + 9, y + 19, l ? UC.grn : UC.mute, { align: 'center' }); U.tipAt(ax, y, 18, 27, a.name + (l ? ': level ' + l : ': not installed. See the genetic analyzer.')); });
-      y = y0 + 140; U.plateBox(ctx, rx, y, rw, 42); T(ctx, 'NEXT EVOLUTION', rx + 9, y + 8, UC.amb);
-      if (ev.final) T(ctx, ev.later ? 'Next form unavailable.' : 'Final form reached.', rx + 9, y + 22, UC.dim);
-      else { T(ctx, 'Stage ' + ROMAN[ev.next] + ' - unknown form', rx + 9, y + 19, UC.txt); const miss = ev.items.find(it => !it.ok); T(ctx, U.fitText(ev.ok ? 'Ready to evolve' : hintFor(miss), rw - 20), rx + 9, y + 29, ev.ok ? UC.grn : UC.mute); }
+      y = y0 + 130; U.plateBox(ctx, rx, y, rw, 52); T(ctx, 'NEXT EVOLUTION', rx + 11, y + 11, UC.amb);
+      if (ev.final) T(ctx, ev.later ? 'Next form unavailable.' : 'Final form reached.', rx + 11, y + 25, UC.dim);
+      else { T(ctx, 'Stage ' + ROMAN[ev.next] + ' - unknown form', rx + 11, y + 24, UC.txt); const miss = ev.items.find(it => !it.ok); T(ctx, U.fitText(ev.ok ? 'Ready to evolve' : hintFor(miss), rw - 22), rx + 11, y + 35, ev.ok ? UC.grn : UC.mute); }
     } else if (tab === 'feed') {
       let y = y0; U.heading(ctx, 'MATERIAL INVENTORY', x, y, w); y += 17;
       T(ctx, 'MATERIAL', x + 6, y, UC.dim); T(ctx, 'OWNED', x + 188, y, UC.dim); T(ctx, 'GROWTH', x + 232, y, UC.dim); y += 12;
@@ -447,9 +447,9 @@
     side(x, 'CURRENT', lv, cur, false);
     if (!nx) { U.plateBox(ctx, x + cw + GRID.gap, y0, cw, 98); T(ctx, 'MAXIMUM LAB LEVEL', x + cw + GRID.gap + cw / 2, y0 + 39, UC.amb, { align: 'center' }); T(ctx, 'All equipment installed.', x + cw + GRID.gap + cw / 2, y0 + 57, UC.grn, { align: 'center' }); return p.done(); }
     side(x + cw + GRID.gap, 'NEXT', lv + 1, nx, true);
-    let y = y0 + 102; U.heading(ctx, 'UPGRADE REQUIREMENTS', x, y, w); y += 14; U.plateBox(ctx, x, y, w, 50); y += 9;
+    let y = y0 + 102; U.heading(ctx, 'UPGRADE REQUIREMENTS', x, y, w); y += 14; U.plateBox(ctx, x, y, w, 52); y += 10;
     const requirements = [{ icon: 'money', name: 'Money', have: L.d().money, need: nx.cost.money }, ...Object.keys(nx.cost.mats).map(k => ({ icon: k, name: NAMES[k], have: L.inv()[k] || 0, need: nx.cost.mats[k] }))];
-    requirements.forEach(r => { const ok = r.have >= r.need; ctx.drawImage(U.icon(ok ? 'check' : 'cross'), x + 11, y); ctx.drawImage(U.icon(r.icon), x + 27, y); T(ctx, r.name, x + 43, y + 2, ok ? UC.txt : UC.dim); T(ctx, (r.icon === 'money' ? '$' : '') + r.have + ' / ' + (r.icon === 'money' ? '$' : '') + r.need, x + w - 12, y + 2, ok ? UC.grn : UC.red, { align: 'right' }); y += 13; });
+    requirements.forEach(r => { const ok = r.have >= r.need; ctx.drawImage(U.icon(ok ? 'check' : 'cross'), x + 11, y); ctx.drawImage(U.icon(r.icon), x + 27, y); T(ctx, r.name, x + 43, y + 2, ok ? UC.txt : UC.dim); T(ctx, (r.icon === 'money' ? '$' : '') + r.have + ' / ' + (r.icon === 'money' ? '$' : '') + r.need, x + w - 12, y + 2, ok ? UC.grn : UC.red, { align: 'right' }); y += 12; });
     const aff = L.afford(nx.cost);
     U.btn(ctx, x + w - 188, GRID.footer - 5, 184, 20, 'UPGRADE LABORATORY', () => { ui.confirm = { title: 'UPGRADE', text: 'Upgrade to ' + cap1(nx.name.toLowerCase()) + '? The listed resources are spent.', ok: 'UPGRADE', fn: () => { if (L.upgradeLab()) { B.sound('upgrade'); U.notify('Laboratory upgraded: ' + C.levels[L.level()].name.toLowerCase(), UC.grn, 'stage'); ui.flash = 24; } else B.sound('ui'); } }; B.sound('ui'); }, { on: aff, kind: 'primary', why: 'Missing money or materials.' });
     p.done();

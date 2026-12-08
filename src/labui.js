@@ -321,7 +321,7 @@
     if (o.target) { const s = ST[o.target], bob = Math.round(Math.sin(ui.t * 0.12) * 2), ax = s.x + (s.w >> 1), ay = Math.max(24, s.y - 14) + bob; ctx.fillStyle = UC.ink; ctx.fillRect(ax - 5, ay - 1, 11, 3); ctx.fillRect(ax - 3, ay + 2, 7, 3); ctx.fillRect(ax - 1, ay + 5, 3, 3); ctx.fillStyle = UC.amb; ctx.fillRect(ax - 4, ay, 9, 1); ctx.fillRect(ax - 2, ay + 2, 5, 1); ctx.fillRect(ax, ay + 4, 1, 2); glow(ctx, ax, s.y + (s.h >> 1), 34, '245,181,58', 0.1 + 0.05 * Math.sin(ui.t * 0.12)); }
   }
   function frame(ctx, id) {
-    const d = L.d(), open = Math.min(1, ui.openT), Q = BOX[id] || P; U.boldTitle = id === 'analyzer'; const p = U.panelBox(ctx, Q.x, Q.y, Q.w, Q.h, TITLES[id] || id.toUpperCase(), closePanel, open); U.boldTitle = false; p.x = Q.x + 10; p.w = Q.w - 20; p.top = Q.y + 46;
+    const d = L.d(), open = Math.min(1, ui.openT), Q = BOX[id] || P; const p = U.panelBox(ctx, Q.x, Q.y, Q.w, Q.h, TITLES[id] || id.toUpperCase(), closePanel, open); p.x = Q.x + 10; p.w = Q.w - 20; p.top = Q.y + 46;
     d.seen = d.seen || {}; const tt = id === 'chamber' && B.Tutorial ? B.Tutorial.tip(d, ui.openT2 = (ui.openT2 || 0) + 1) : null; if (id === 'terminal' && !ui.guide && !d.seen[id]) { U.inset(ctx, Q.x + 8, Q.y + Q.h - 20, Q.w - 16, 13, '#2a2010'); ctx.drawImage(U.icon('stage'), Q.x + 12, Q.y + Q.h - 18); T(ctx, STATION_TIP[id], Q.x + 26, Q.y + Q.h - 16, UC.hi, { shadow: false }); } if (tt && id === 'chamber') U.tipAt(Q.x + 8, Q.y + 5, Q.w - 36, 18, tt);
     return p;
   }
@@ -385,38 +385,32 @@
   }
   const C_INK = '#0e0708';
   function pAnalyzer(ctx) {
-    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, rh = 22, pitch = 24, top = 64;
+    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, rh = 23, pitch = 25, top = 64;
     const COL = { name: 30, lvl: 126, ben: 214, req: 318 };
     T(ctx, 'ADAPTATION', x + COL.name, 52, UC.dim); T(ctx, 'LEVEL', x + COL.lvl, 52, UC.dim); T(ctx, 'NEXT BENEFIT', x + COL.ben, 52, UC.dim); T(ctx, 'REQUIREMENTS', x + COL.req, 52, UC.dim);
     ctx.fillStyle = '#4a3326'; ctx.fillRect(x, 60, w, 1); ctx.fillStyle = 'rgba(224,160,48,0.55)'; ctx.fillRect(x, 60, 40, 1);
     C.adapt.forEach((a, i) => {
       const y = top + i * pitch, state = L.adaptState(a), l = L.lvl(a.id), n = a.val.length, max = state.s === 'max', locked = state.s !== 'buy' && !max, cost = state.cost, can = !!cost && L.afford(cost), unst = L.unstable(a.id), name = cap1(a.name.toLowerCase());
-      ctx.fillStyle = C_INK; ctx.fillRect(x, y, w, rh); ctx.fillStyle = i % 2 ? '#150d0e' : '#180f10'; ctx.fillRect(x + 1, y + 1, w - 2, rh - 2); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillStyle = 'rgba(255,200,140,0.06)'; ctx.fillRect(x + 1, y + rh - 2, w - 2, 1);
-      ctx.fillStyle = unst ? UC.red : max ? TEAL : can ? BRASS : '#3a2a26'; ctx.fillRect(x + 1, y + 1, 2, rh - 2);      // state stripe: brass = can buy, teal = maxed, red = unstable, dark = locked
-      U.socket(ctx, U.adaptIcon(a.id), x + 7, y + 2, 18, locked); T(ctx, U.fitText(name, 90), x + COL.name, y + 8, locked ? UC.mute : UC.txt);
-      segs(ctx, x + COL.lvl, y + 7, l, n, unst ? UC.red : max ? TEAL : BRASS);
-      T(ctx, unst ? 'UNSTABLE' : l + '/' + n, x + COL.lvl + n * 10 + 3, y + 8, unst ? UC.red : max ? TEAL : locked ? UC.mute : UC.txt);
+      U.inset(ctx, x, y, w, rh, max ? '#2a2412' : can ? '#18251a' : '#1d1715'); ctx.fillStyle = unst ? UC.red : max ? UC.amb : can ? UC.grn : locked ? UC.mute : UC.red; ctx.fillRect(x + 1, y + 1, 2, rh - 2);
+      U.socket(ctx, U.adaptIcon(a.id), x + 7, y + 2, 19, locked); T(ctx, U.fitText(name, 90), x + COL.name, y + 8, locked ? UC.mute : UC.txt);
+      segs(ctx, x + COL.lvl, y + 7, l, n, unst ? UC.red : max ? UC.amb : UC.grn);
+      T(ctx, unst ? 'UNSTABLE' : l + '/' + n, x + COL.lvl + n * 10 + 3, y + 8, unst ? UC.red : max ? UC.amb : locked ? UC.mute : UC.txt);
       if (unst) U.tipAt(x + COL.lvl, y, 78, rh, 'UNSTABLE: the splice missed. The stat bonus works at 70% and the gene cannot be upgraded until you re-splice it. Combat traits still work. RE-SPLICE costs a fee per attempt; a miss just lets you try again.');
       const bw = 98;
-      if (max) T(ctx, 'Fully developed', x + COL.ben, y + 8, TEAL);
-      else if (a.combatTip) { T(ctx, U.fitText('+' + Math.round(a.val[l] * 100) + '% ' + (a.combatStat || a.fx), bw), x + COL.ben, y + 4, locked ? UC.mute : UC.grn); T(ctx, U.fitText(a.combatTip, bw), x + COL.ben, y + 12, l >= 2 ? UC.amb : UC.dim); U.tipAt(x + COL.ben, y, 100, rh, a.combatDetail); }
+      if (max) T(ctx, 'Fully developed', x + COL.ben, y + 8, UC.amb);
+      else if (a.combatTip) { T(ctx, U.fitText('+' + Math.round(a.val[l] * 100) + '% ' + (a.combatStat || a.fx), bw), x + COL.ben, y + 4, locked ? UC.mute : UC.grn); T(ctx, U.fitText(a.combatTip, bw), x + COL.ben, y + 12, l >= 2 ? UC.grn : UC.dim); U.tipAt(x + COL.ben, y, 100, rh, a.combatDetail); }
       else U.wrapLines('+' + Math.round(a.val[l] * 100) + '% ' + a.fx.toLowerCase(), bw).slice(0, 2).forEach((line, j) => T(ctx, line, x + COL.ben, y + (j ? 12 : 4), j ? UC.dim : locked ? UC.mute : UC.grn));
       const cx = x + COL.req, bx = x + w - 54, fix = () => { if (B.Splice) B.Splice.begin(a.id, true); else if (L.stabilize(a.id)) { B.sound('ok'); ui.flash = 10; } };
-      if (unst) U.btn(ctx, x + w - 82, y + 3, 76, 16, 'RE-SPLICE $' + L.stabilizeCost(a.id).money, fix, { on: L.d().money >= L.stabilizeCost(a.id).money, kind: 'primary', why: 'Not enough money.', id: 'fix', flat: true });
-      else if (max) { ctx.drawImage(U.icon('check'), cx, y + 5); T(ctx, 'MAX', cx + 15, y + 8, TEAL); }
+      if (unst) U.btn(ctx, x + w - 82, y + 3, 76, 18, 'RE-SPLICE $' + L.stabilizeCost(a.id).money, fix, { on: L.d().money >= L.stabilizeCost(a.id).money, kind: 'primary', why: 'Not enough money.', id: 'fix' });
+      else if (max) { ctx.drawImage(U.icon('check'), cx, y + 5); T(ctx, 'MAX', cx + 15, y + 8, UC.amb); }
       else if (locked) { ctx.drawImage(U.icon('lock'), cx, y + 5); T(ctx, U.fitText(SHORT_LOCK(state), x + w - 10 - cx - 14), cx + 14, y + 8, UC.mute); }
       else { const mats = Object.keys(cost.mats); let tx = cx; ctx.drawImage(U.icon('money'), tx, y + 5); tx += 12; T(ctx, String(cost.money), tx, y + 8, d_(cost.money, L.d().money)); tx += R.textW(String(cost.money)) + 6; mats.forEach(k => { ctx.drawImage(U.icon(k), tx, y + 5); tx += 12; T(ctx, String(cost.mats[k]), tx, y + 8, d_(cost.mats[k], L.inv()[k] || 0)); tx += R.textW(String(cost.mats[k])) + 6; });
-        U.btn(ctx, bx, y + 3, 46, 16, 'BUY', () => { if (can) { if (B.Splice) B.Splice.begin(a.id); else if (L.buyAdapt(a.id)) { B.sound('ok'); ui.flash = 14; } } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy', flat: true }); }
+        U.btn(ctx, bx, y + 3, 46, 18, 'BUY', () => { if (can) { if (B.Splice) B.Splice.begin(a.id); else if (L.buyAdapt(a.id)) { B.sound('ok'); ui.flash = 14; } } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy' }); }
     });
     // evolution readiness: its own footer panel (the milestone the whole screen builds toward)
-    const fy = top + C.adapt.length * pitch + 4, fh = 46; ctx.fillStyle = C_INK; ctx.fillRect(x, fy, w, fh); ctx.fillStyle = '#1c1410'; ctx.fillRect(x + 1, fy + 1, w - 2, fh - 2); ctx.fillStyle = '#9a6a30'; ctx.fillRect(x + 1, fy + 1, w - 2, 1); ctx.fillStyle = 'rgba(224,160,48,0.12)'; ctx.fillRect(x + 1, fy + 2, w - 2, 1);
-    if (req && req.invest) {
-      const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest;
-      U.socket(ctx, 'stage', x + 7, fy + 7, 18, false); T(ctx, 'EVOLUTION READINESS', x + 32, fy + 7, ready ? BRASS_HI : UC.amb); T(ctx, ready ? 'ALL REQUIREMENTS MET' : 'NEXT FORM: STAGE ' + ROMAN[st + 1] + ' - ' + (req.invest - have) + ' MORE UPGRADE' + (req.invest - have > 1 ? 'S' : ''), x + 32, fy + 17, ready ? TEAL : UC.dim);
-      T(ctx, have + ' / ' + req.invest, x + w - 10, fy + 9, ready ? TEAL : UC.txt, { align: 'right', font: 'font_big' });
-      U.bar(ctx, x + 10, fy + 31, w - 20, 6, have / req.invest, ready ? ['', '#2a8a7a', TEAL] : U.AMBER, { key: 'gdev', ticks: req.invest });
-      U.tipAt(x, fy, w, fh, 'Genetic development: upgrades purchased this stage. ' + req.invest + ' needed to evolve.');
-    } else T(ctx, 'FINAL FORM', x + 10, fy + 19, UC.amb);
+    const fy = top + C.adapt.length * pitch + 4; U.inset(ctx, x, fy, w, 28, '#241a10');
+    if (req && req.invest) { const have = Math.min(L.stageInvest(st), req.invest), ready = have >= req.invest, count = have + ' / ' + req.invest; T(ctx, 'EVOLUTION READINESS', x + 7, fy + 4, UC.amb); T(ctx, count, x + w - 8, fy + 4, ready ? UC.grn : UC.txt, { align: 'right' }); U.bar(ctx, x + 7, fy + 17, w - 14, 6, have / req.invest, ready ? U.GREEN : U.AMBER, { key: 'gdev' }); U.tipAt(x, fy, w, 28, 'Genetic development: upgrades purchased this stage. ' + req.invest + ' needed to evolve.'); }
+    else T(ctx, 'FINAL FORM', x + 8, fy + 9, UC.amb);
     p.done();
   }
   const d_ = (need, have) => have >= need ? UC.txt : UC.red;

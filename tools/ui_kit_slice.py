@@ -50,7 +50,7 @@ a, bg, objs = load('kit_frames.webp'); tb = [o for o in objs if 500 < (o[1].stop
 tbi = cut(a, bg, bbox(tb), 0, size=(88, 17)).crop((2, 2, 86, 15))      # the plate at native size: 84 x 13
 def tb_extend(im, rows=3, at=8):      # make the plate taller by repeating one flat interior row (lossless: the interior is flat), so the bar fits text + a close button without any scaling
     px = np.array(im); return Image.fromarray(np.concatenate([px[:at + 1], np.repeat(px[at:at + 1], rows, axis=0), px[at + 1:]]), 'RGBA')
-tbe = tb_extend(tbi, rows=5); TBH = tbe.height      # 18 px tall: 4 rail rows, 11 flat interior rows, 3 rail rows
+tbe = tb_extend(tbi, rows=7); TBH = tbe.height      # 20 px tall: 4 rail rows, 13 flat interior rows, 3 rail rows
 mid = tbe.crop((24, 0, 24 + 16, TBH)); tile = Image.new('RGBA', (32, TBH)); tile.paste(mid, (0, 0)); tile.paste(mid.transpose(Image.FLIP_LEFT_RIGHT), (16, 0))      # mirrored pair: wraps with no seam
 tile.save(OUT + 'tb_m.png')      # one plain plate texture: no end caps (the old tb_l / tb_r are gone)
 a, bg, objs = load('kit_controls.webp')

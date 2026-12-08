@@ -16,11 +16,15 @@
     };
     fetchImage();
   });
-  R.loadAll = async function (defs, onProgress) {
+  /** forms the player reaches later: fetched one at a time after the title, so they never compete with the first fight */
+  R.loadLate = async function (defs) {
+    for (const d of defs) { try { await R.loadAll([d], null, true); R.lift([d]); R.procWalk([d]); } catch (e) { console.error(e); } }
+  };
+  R.loadAll = async function (defs, onProgress, spritesOnly) {
     const jobs = [];
-    LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png'], ['labbg2', 'assets/lab/lab_bg2.png']);
+    if (!spritesOnly) { LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png'], ['labbg2', 'assets/lab/lab_bg2.png']); }
     defs.forEach(d => { d.sheets = {}; Object.keys(d.anims).forEach(a => jobs.push([d, `${d.dir}${a}.png`, a])); });
-    R.defs = defs;
+    R.defs = spritesOnly ? (R.defs || []).concat(defs) : defs;
     let done = 0;
     await Promise.all(jobs.map(async j => { const im = await load(j[1]); if (typeof j[0] === 'string') R.img[j[0]] = im; else j[0].sheets[j[2]] = im; onProgress && onProgress(++done / jobs.length); }));
   };

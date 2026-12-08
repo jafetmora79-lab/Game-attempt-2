@@ -487,7 +487,8 @@
       y += 35;
       if (ui.tab.bay) {
         const eff = (m, l) => m.add ? '+' + m.add[l - 1] + ' ' + m.fmt.toLowerCase() : m.key === 'pulseCooldown' ? '-' + Math.round((1 - m.mul[l - 1]) * 100) + '% pulse recharge' : '+' + Math.round((m.mul[l - 1] - 1) * 100) + '% ' + m.fmt.toLowerCase();
-        X.modules.forEach(m => {
+        const pg = ui.tab.bayPage | 0, per = 3, pages = Math.ceil(X.modules.length / per);
+        X.modules.slice(pg * per, pg * per + per).forEach(m => {
           const l = L.modLevel(m.id), nx = L.nextMod(m.id);
           U.inset(ctx, x0, y, w, 33, l ? '#1a2214' : '#161c16'); T(ctx, m.name.charAt(0) + m.name.slice(1).toLowerCase(), rx, y + 5, l ? UC.amb : UC.txt);
           T(ctx, U.fitText(l ? eff(m, l) : 'Not installed', 150), rx, y + 18, l ? UC.grn : UC.mute, { shadow: false }); U.pips(ctx, x0 + 150, y + 7, l, m.cost.length, UC.grn);
@@ -496,6 +497,7 @@
           const cx = x0 + w - 132; ctx.drawImage(U.icon('money'), cx, y + 5); T(ctx, String(nx.cost.money), cx + 12, y + 6, L.d().money >= nx.cost.money ? UC.amb : UC.red, { shadow: false }); ctx.drawImage(U.icon('scrap'), cx, y + 18); T(ctx, String(nx.cost.scrap), cx + 12, y + 19, L.scrap() >= nx.cost.scrap ? UC.txt : UC.red, { shadow: false });
           U.btn(ctx, x0 + w - 62, y + 7, 58, 18, 'INSTALL', () => { if (L.buyMod(m.id)) { B.sound('buy'); U.notify(m.name.toLowerCase().replace(/(^|\s)\w/g, c => c.toUpperCase()) + ' level ' + L.modLevel(m.id), UC.grn, 'scrap'); } else B.sound('ui'); }, { on: !nx.why, why: nx.why || '', id: 'mod:' + m.id });
           y += 35; });
+        U.btn(ctx, x0, y + 1, w, 16, 'MORE MODULES  ' + (pg + 1) + '/' + pages, () => { ui.tab.bayPage = (pg + 1) % pages; B.sound('ui'); }, { id: 'bayPage' });
       } else
       X.levels.slice(1).forEach(LV => {
         const why = L.levelWhy(LV), home = L.bossHome(LV.id);

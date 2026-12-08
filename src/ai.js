@@ -7,6 +7,7 @@
 (function () {
   const B = window.BTK, K = B.K;
   /** [damage dealt by the player, damage dealt by the opponent] in a campaign fight */
+  B.PROLOGUE = { sideDmg: [1.6, 0.4] };      // the first bout: [your damage, their damage]
   B.ASSIST = { easy: [1.2, 0.75], normal: [0.9, 1], hard: [0.8, 1.1] };
   B.DIFFICULTY = {
     easy:   { reaction: 30, think: 22, aggression: 0.3, block: 0.28, mistake: 0.3, sharp: 0.9, learn: 0.2, predict: 0, combo: 0.1, anti: 0.2 },

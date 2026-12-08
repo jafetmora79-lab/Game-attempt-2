@@ -44,15 +44,15 @@
     if (g.state === 'lab') {
       L.stepPower();
       const o = L.ui.open; if (o === 'chamber') { t.openT = (t.openT || 0) + 1; T.mark(d, 'opened'); } else if (t.openT) { if (t.f.opened) T.mark(d, 'read'); t.openT = 0; }
-      if (T.cur(d) === 'treated' && (o === 'medical' || L.hp() >= 0.999)) T.mark(d, 'treated');      // an unhurt specimen has nothing to learn there yet
-      if (T.cur(d) === 'contracted' && (d.contract || (d.claim || []).length || (d.contractsDone || []).length || !L.contractList().length)) T.mark(d, 'contracted');      // only on its own turn: taking one early must not skip feeding
+      // jam pacing: the medical, contract and training lessons are no longer forced; the stations explain themselves and the loop (drone, feed, evolve, Pit) stays guided
+      { const c = T.cur(d); if (c === 'treated' || c === 'contracted' || c === 'trained') T.mark(d, c); }
       if (L.stageInvest(1) > 0 || L.totalInvest() > 0) T.mark(d, 'invested');
       if (L.stage() >= 2) T.mark(d, 'evolved');
     }
   };
   T.input = function () {};      // the old hunt reported key presses here; the drone lessons read the run itself
   // ---------------------------------------------------------------- the guide: what to click next, said in one line
-  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, treated: 3, fed: 4, contracted: 5, invested: 6, evolved: 7, invited: 8, trained: 9, briefed: 10 }, STEPS = 10;
+  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, treated: 3, fed: 3, contracted: 4, invested: 4, evolved: 5, invited: 6, trained: 7, briefed: 7 }, STEPS = 7;
   /** { say, st: station id } or { say, ids: [button ids] }, or null when the player is free to do as they like */
   T.guide = (d, ui) => {
     if (!T.active(d)) return null; const s = T.cur(d), o = ui.open; if (!s || o === 'menu') return null;

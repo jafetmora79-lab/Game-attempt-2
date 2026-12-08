@@ -36,12 +36,14 @@ BTK.EXPEDITION = {
     { name: 'MK I', hull: 60, battery: 100, cargo: 10 },
     { name: 'MK II', hull: 100, battery: 150, cargo: 14, cost: { money: 300, scrap: 10 } },
     { name: 'MK III', hull: 150, battery: 200, cargo: 20, cost: { money: 800, scrap: 20 } }],
-  // DRONE MODULES (bought in the drone bay with money and scrap, two levels each; level 2 needs the MK II drone). They stack on the MK tier. add = flat bonus, mul = multiplier.
+  // DRONE MODULES (bought in the drone bay with money and scrap, three levels each; level N needs the MK N drone). They stack on the MK tier. add = flat bonus, mul = multiplier.
   modules: [
-    { id: 'arm', name: 'HARVESTER ARM', key: 'harvestSpeed', mul: [1.25, 1.5], fmt: 'HARVEST SPEED', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }] },
-    { id: 'rack', name: 'CARGO RACK', key: 'cargo', add: [3, 6], fmt: 'CARGO', cost: [{ money: 100, scrap: 5 }, { money: 240, scrap: 12 }] },
-    { id: 'cap', name: 'CAPACITOR', key: 'battery', add: [20, 40], fmt: 'BATTERY', cost: [{ money: 110, scrap: 6 }, { money: 250, scrap: 13 }] },
-    { id: 'coil', name: 'PULSE COIL', key: 'pulseCooldown', mul: [0.8, 0.65], fmt: 'PULSE RECHARGE', cost: [{ money: 130, scrap: 7 }, { money: 270, scrap: 15 }] }],
+    { id: 'arm', name: 'HARVESTER ARM', key: 'harvestSpeed', mul: [1.25, 1.5, 1.75], fmt: 'HARVEST SPEED', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }, { money: 450, scrap: 24 }] },
+    { id: 'rack', name: 'CARGO RACK', key: 'cargo', add: [3, 6, 10], fmt: 'CARGO', cost: [{ money: 100, scrap: 5 }, { money: 240, scrap: 12 }, { money: 420, scrap: 22 }] },
+    { id: 'cap', name: 'CAPACITOR', key: 'battery', add: [20, 40, 60], fmt: 'BATTERY', cost: [{ money: 110, scrap: 6 }, { money: 250, scrap: 13 }, { money: 430, scrap: 23 }] },
+    { id: 'coil', name: 'PULSE COIL', key: 'pulseCooldown', mul: [0.8, 0.65, 0.5], fmt: 'PULSE RECHARGE', cost: [{ money: 130, scrap: 7 }, { money: 270, scrap: 15 }, { money: 470, scrap: 26 }] },
+    { id: 'scan', name: 'SCANNER', key: 'vision', add: [1, 2, 3], fmt: 'VIEW RANGE', cost: [{ money: 140, scrap: 8 }, { money: 280, scrap: 16 }, { money: 480, scrap: 28 }] },
+    { id: 'plate', name: 'HULL PLATING', key: 'hull', add: [15, 30, 50], fmt: 'HULL', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }, { money: 440, scrap: 24 }] }],
   saw: { name: 'BONE SAW', cost: { money: 150, scrap: 5 } },          // without it nothing can be cut from a boss
   cells: { count: 2, charge: 30 },                                       // spare battery cells lying in side rooms
   relayTime: 150, relayNoise: 260,                                       // starting a power relay takes this long and draws every hunter this close

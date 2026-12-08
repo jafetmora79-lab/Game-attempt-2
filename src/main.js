@@ -60,7 +60,7 @@
     /** new campaign: the skippable cinematic, then the (still dim) laboratory and the first tutorial step. Continuing a save never plays it. */
     newCampaign() {
       const d = this.S(); d.cineSeen = 1; if (B.Tutorial) B.Tutorial.begin(d); B.Save.save();
-      this.beginCine('intro', () => this.startPrologue());
+      this.beginCine('intro', () => { this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); });      // the first fight comes after the first evolution (startPrologue is kept but unused)
     }
     /** FIRST BOUT (new campaigns only): a short, forgiving exhibition fight right after the intro, so a first-time player is fighting within about two minutes. It uses the Pit's house fighter (Stage II body) against the Leech with generous assists; nothing is rewarded, recorded or lost, and the specimen is untouched. */
     startPrologue() {

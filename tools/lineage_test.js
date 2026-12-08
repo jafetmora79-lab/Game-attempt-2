@@ -60,7 +60,7 @@ const boughtPath = (first, second, third) => { const d = fresh(); d.money = 2000
 { const x = boughtPath('metab', 'reflex', 'regen'); ok(x.valid && Ln.resolve() === 'devourer', 'Metabolism, Agility and Vitality produces Devourer'); }
 { const x = boughtPath('muscle', 'regen', 'carapace'); ok(x.valid && Ln.resolve() === 'juggernaut', 'the same three attributes work in another purchase order'); }
 { const d = ready2(fresh()); d.lab.adapt = { reflex: 1, muscle: 1, metab: 1 }; ok(Ln.resolve() === 'nightmare', 'a pre-existing Stage II save with the three attributes gets Nightmare without purchase history'); }
-{ fresh(); ok(L.adaptState(B.LAB.adapt.find(a => a.id === 'reflex')).s === 'form', 'Agility is marked unavailable until Stage II'); }
+{ fresh(); ok(B.LAB.adapt.find(a => a.id === 'reflex').minStage === 1, 'Agility keeps its original Stage I unlock setting'); }
 // ---------------------------------------------------------------- 8 the 12 s sequence
 { const d = ready2(fresh()); const lin = Ln.resolve(); const log = []; const g = { state: 'lab', t: 0, toLab: m => { log.push('lab'); g.state = 'lab'; } }; ok(Ln.confirm(lin), 'the stage III procedure is confirmed without any choice'); Ln.startMutation(g, lin);
   let ticks = 0; while (g.state === 'mutate' && ticks < 2000) { Ln.tick(g); ticks++; } ok(ticks === 720, 'the sequence lasts 12 seconds (' + ticks + ' ticks)'); ok(d.stage === 3 && B.Save.data.lineage === lin && log.includes('lab'), 'and ends in the laboratory with the resolved lineage'); }

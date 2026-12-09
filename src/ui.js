@@ -59,6 +59,15 @@
   let S = { btns: [], mx: -1, my: -1 }, tips = [], press = null;
   U.begin = function (ui) { S = ui; tips = []; if (press) press.t++; };
   U.hover = (x, y, w, h) => S.mx >= x && S.mx < x + w && S.my >= y && S.my < y + h;
+  /** a tip for screens without the lab's tooltip layer: shown above the pointer once it has rested on the rectangle for `wait` ms, and only while it stays there */
+  const DT = { key: null, n: 0 };
+  U.delayTip = function (ctx, key, x, y, w, h, text, mx, my, wait) {
+    const on = mx >= x && mx < x + w && my >= y && my < y + h; if (!on) { if (DT.key === key) DT.key = null; return; }
+    const now = Date.now(); if (DT.key !== key) { DT.key = key; DT.t0 = now; } if (now - DT.t0 < (wait || 1000)) return;
+    const maxw = 200, lines = U.wrapLines(text, maxw - 10), tw = Math.min(maxw, Math.max(...lines.map(l => R.textW(l))) + 10), th = lines.length * 10 + 6, tx = Math.min(K.W - tw - 2, Math.max(2, mx - (tw >> 1))), ty = Math.max(2, my - th - 10);
+    ctx.fillStyle = C.ink; ctx.fillRect(tx - 1, ty - 1, tw + 2, th + 2); ctx.fillStyle = '#2a1816'; ctx.fillRect(tx, ty, tw, th); ctx.fillStyle = '#6a4a30'; ctx.fillRect(tx, ty, tw, 1);
+    lines.forEach((l, j) => R.text(ctx, l, tx + 5, ty + 4 + j * 10, C.txt, { shadow: false }));
+  };
   U.clearTips = function () { tips = []; };
   U.tipAt = function (x, y, w, h, text) { if (text) tips.push({ x, y, w, h, text }); };
   U.pressed = (x, y) => press && press.x === x && press.y === y && press.t < 7;

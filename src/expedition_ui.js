@@ -754,7 +754,7 @@
   };
   /** the result screen: what was banked into the laboratory, or what was lost */
   G.drawExpSum = function (ctx) {
-    const u = this.sum, res = u.res, t = u.t, a = Math.min(1, t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#12100e'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
+    this.dnaRect = null; const u = this.sum, res = u.res, t = u.t, a = Math.min(1, t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#12100e'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
     ctx.globalAlpha = a; const w = 270, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) + (res.contract ? 12 : 0) + (res.adapt && res.adapt.length ? 12 : 0) + (res.pkg ? 12 : 0) : 0, h = 148 + (res.ok ? rows * 12 : 14) + extra + ((res.secured || []).length ? 12 + res.secured.length * 12 : 0) + (this.sum && this.sum.floors > 1 ? 11 : 0), y = Math.max(2, Math.min(18, (H - h) >> 1)); box(ctx, x, y, w, h);
     const why = { hull: 'HULL INTEGRITY LOST', battery: 'BATTERY EMPTY', abandoned: 'EXPEDITION ABANDONED' }[res.reason];
     R.text(ctx, res.ok ? 'EXTRACTION COMPLETE' : 'EXPEDITION FAILED', W / 2, y + 13, res.ok ? '#f5b53a' : C.bad, { align: 'center' }); let cy = y + 32;
@@ -765,7 +765,7 @@
       Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 18, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 28, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 16, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
       if (res.contract) { R.text(ctx, 'ORDER FILLED: CLAIM $' + res.contract.bonus + ' AT THE TERMINAL', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
       if (res.pkg) { R.text(ctx, 'LAB CARE PACKAGE: +$60 AND SUPPLIES', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
-      if (res.adapt && res.adapt.length) { R.text(ctx, (B.UI && B.UI.fitText ? B.UI.fitText.bind(B.UI) : (t => t))('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), w - 36), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
+      if (res.adapt && res.adapt.length) { R.text(ctx, (B.UI && B.UI.fitText ? B.UI.fitText.bind(B.UI) : (t => t))('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), w - 36), W / 2, cy, C.ok, { align: 'center', shadow: false }); this.dnaRect = { x: x + 10, y: cy - 2, w: w - 20, h: 11 }; cy += 12; if (B.Tutorial && B.Tutorial.active(this.S())) { R.text(ctx, 'DNA = GENE PROGRESS FROM THE TISSUE YOU BANK', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12; } } else this.dnaRect = null;
       if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) + ' (NEEDS ' + X.drones[this.sum.level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
       (res.secured || []).length && (R.text(ctx, 'SENT UP EARLIER (ALREADY IN THE LAB)', x + 16, cy, C.dim, { shadow: false }), cy += 12, res.secured.forEach(q => { rect(ctx, q.col, x + 18, cy + 1, 6, 6); R.text(ctx, q.name, x + 28, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + q.n, x + w - 16, cy, C.ok, { align: 'right', shadow: false }); cy += 12; }));
     } else {
@@ -775,7 +775,7 @@
     }
     cy += 4; (this.sum && this.sum.floors > 1 ? [["FLOORS REACHED", res.floors + "/" + this.sum.floors]] : []).concat([['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%']]).forEach(q => { R.text(ctx, q[0], x + 16, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 16, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
     cy += 8; this.hits = []; const items = this.items(); if (items.length === 1) { R.text(ctx, 'TUTORIAL: THE NEXT LESSON IS IN THE LAB', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 14; } items.forEach((s, i) => { const sel = i === this.menuSel; this.hits.push({ x: x + 20, y: cy - 4, w: w - 40, h: 16, i }); if (sel) R.panel(ctx, x + 28, cy - 3, w - 48, 14, 'sel'); R.text(ctx, s, W / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; const UI = B.UI; if (this.dnaRect && UI && B.Lab) UI.delayTip(ctx, 'dna', this.dnaRect.x, this.dnaRect.y, this.dnaRect.w, this.dnaRect.h, 'DNA progress: each gene develops from the matching tissue you bank (3 pieces = 1 point, up to 3 per run) and from fighting.', B.Lab.ui.mx, B.Lab.ui.my, 1000);
   };
   /** pause menu drawn over the frozen expedition */
   G.drawExpPause = function (ctx) { this.drawExpedition(ctx); this.drawMenu(ctx, 'PAUSED', this.items(), 150, 86); R.text(ctx, 'CARGO IS LOST IF YOU ABANDON', W / 2, 188, C.dim, { align: 'center', shadow: false }); };

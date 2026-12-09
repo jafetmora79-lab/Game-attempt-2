@@ -218,7 +218,7 @@
   function reacts2(ctx, t, evo) {
     const H = id => ui.heat[id] || 0, pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0; ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
     // (the painted name plates are kept as generated; only the tank plate carries live text)
-    const G = SCN === 3 ? { sx: 25, sy: 153, sw: 41, sh: 19, led: [31, 181], gg: [45, 162], med: { bx: 95, by: 156, gx: 105, gy: 161 }, tp: [233, 273, 194, 207, 253, 198], cyl: [401, 188, 393, 176, 14], tg: [448, 163] } : { sx: 33, sy: 151, sw: 44, sh: 20, led: [40, 176], gg: [55, 161], med: { bx: 114, by: 153, gx: 100, gy: 158 }, tp: [238, 277, 196, 210, 258, 201], cyl: [388, 181, 380, 173, 17], tg: [442, 161] };
+    const G = SCN === 3 ? { sx: 25, sy: 153, sw: 41, sh: 19, led: [31, 181], gg: [45, 162], med: { bx: 95, by: 156, gx: 105, gy: 161 }, tp: [233, 273, 194, 207, 252, 199], cyl: [401, 188, 393, 176, 14], tg: [448, 163] } : { sx: 33, sy: 151, sw: 44, sh: 20, led: [40, 176], gg: [55, 161], med: { bx: 114, by: 153, gx: 100, gy: 158 }, tp: [238, 277, 196, 210, 257, 201], cyl: [388, 181, 380, 173, 17], tg: [442, 161] };
     // GENETICS: a horizontal helix turns on the monitor; the code feed on its right scrolls when the pointer is over the station
     let h = H('analyzer'), hh = Math.min(1, h * 1.7);
     { const SX = G.sx, SY = G.sy, SW = G.sw, SH = G.sh, HX = SX + 1, HW = 29, CX = SX + 32, CW = SW - 34, cy = SY + SH / 2;

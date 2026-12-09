@@ -636,8 +636,9 @@
     ctx.drawImage(TUBE || (TUBE = buildTube()), 0, 0, W, H, 0, 0, W, H);
     const band = (t * 0.6) % (H + 60) - 30; for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(200,210,130,0.02)'; ctx.fillRect(0, Math.round(band) + i * 4, W, 24 - i * 8); }
     for (let i = 0; i < (this.expShake > 0 ? 160 : 70); i++) { ctx.fillStyle = i % 3 ? 'rgba(225,225,185,0.18)' : 'rgba(0,0,0,0.4)'; ctx.fillRect(Math.floor(hash(t, i, 1) * W), Math.floor(hash(t, i, 2) * H), i % 7 ? 1 : 3, 1); }
-    if ((t >> 5) % 2 === 0) { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(10, 48, 4, 4); }
-    R.text(ctx, 'LIVE  DRONE CAM 0' + this.exp.world.level, 18, 58, '#9fe8b8', { outline: true });
+    { const label = 'LIVE  CAM 0' + this.exp.world.level, tw = R.textW(label), w = tw + 49, x = Math.round(W / 2 - w / 2), y = 41;      // a copper tag under the controls plate: the recording lamp sits inside it
+      box(ctx, x, y, w, 22); ctx.fillStyle = '#0e0708'; ctx.fillRect(x + 17, y + 8, 7, 7); ctx.fillStyle = (t >> 5) % 2 === 0 ? '#ff4a3a' : '#6a1a14'; ctx.fillRect(x + 18, y + 9, 5, 5);
+      R.text(ctx, label, x + 30, y + 8, '#e8dcc0', { shadow: false }); }
   };
   G.drawExpedition = function (ctx) {
     const o = this.expIn;

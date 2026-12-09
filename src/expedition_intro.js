@@ -121,16 +121,17 @@
     const U = B.UI, plate = (x, y, w, h) => { if (U && U.plateBox) U.plateBox(ctx, x, y, w, h); else { rect(ctx, '#1c1210', x, y, w, h); } };
     ctx.globalAlpha = out;
     // depth readout: a copper plate on the left wall
-    plate(6, 112, 96, 50);
-    R.text(ctx, 'LIFT 03', 22, 124, '#a8905a', { shadow: false }); R.text(ctx, 'DEPTH ' + Math.round(L.depth * s / 1500) + ' M', 22, 136, '#9cf0c4', { shadow: false });
-    R.text(ctx, t < 118 ? 'DESCENDING' : 'ARRIVED', 22, 148, t < 118 ? ((t >> 3) % 2 ? '#f5b53a' : '#c8a050') : '#9cf0c4', { shadow: false });
+    const mw = Math.max(R.textW('DESCENDING'), R.textW('DEPTH 999 M')), pw = mw + 38, px = 8;
+    plate(px, 108, pw, 58);
+    R.text(ctx, 'LIFT 03', px + 19, 122, '#a8905a', { shadow: false }); R.text(ctx, 'DEPTH ' + Math.round(L.depth * s / 1500) + ' M', px + 19, 134, '#9cf0c4', { shadow: false });
+    R.text(ctx, t < 118 ? 'DESCENDING' : 'ARRIVED', px + 19, 146, t < 118 ? ((t >> 3) % 2 ? '#f5b53a' : '#c8a050') : '#9cf0c4', { shadow: false });
     // level card
     const a = clamp((t - 22) / 14) * out;
     if (a > 0) {
-      ctx.globalAlpha = a; plate(70, 8, 340, 70);
-      R.text(ctx, 'LEVEL ' + o.level, W / 2, 21, '#a8905a', { align: 'center', shadow: false });
-      big(ctx, o.name, W / 2, 32, '#f5b53a', 3);
-      if (t > 40) R.text(ctx, L.line.slice(0, Math.floor((t - 40) * 1.2)), W / 2, 61, '#e8dcc0', { align: 'center', shadow: false });
+      ctx.globalAlpha = a; plate(95, 8, 290, 58);
+      R.text(ctx, 'LEVEL ' + o.level, W / 2, 20, '#a8905a', { align: 'center', shadow: false });
+      big(ctx, o.name, W / 2, 30, '#f5b53a', 2);
+      if (t > 40) R.text(ctx, L.line.slice(0, Math.floor((t - 40) * 1.2)), W / 2, 50, '#e8dcc0', { align: 'center', shadow: false });
     }
     // what waits below
     const b = clamp((t - 76) / 12) * out;

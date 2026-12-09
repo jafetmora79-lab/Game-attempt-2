@@ -68,7 +68,7 @@
       if (entry.arena && B.Arena) B.Arena.use(entry.arena).then(go).catch(go); else go();
     }
     finishPrologue() { const d = this.S(); d.prologue = 1; B.Save.save(); this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); }
-    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; this.dummy = null; this.practice = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => this.toLab()); } }      // the campaign ending plays once, on the way back to the lab after the final victory
+    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; this.dummy = null; this.practice = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => { if (B.Endings && B.Endings.trueDue()) this.beginCine('ending_true', () => { B.Endings.markTrue(); this.toLab(); }); else this.toLab(); }); } }      // the campaign ending plays once, on the way back to the lab after the final victory
     toTitle() { if (B.Arena) B.Arena.stop(); this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (B.Lineage.pending() && L.evoStatus().ok) { const lin = B.Lineage.resolve(); if (!B.Lineage.confirm(lin)) return; L.ui.open = null; B.Lineage.startMutation(this, lin); return; }      // the lineage is resolved from the purchased attributes, never chosen
@@ -104,7 +104,8 @@
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = [];
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
-      if (won && e.final && !d.ending) { d.ending = 1; this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
+      if (B.Endings) B.Endings.addRun(d, m);      // running totals for the fighting-style grade
+      if (won && e.final && !d.ending) { d.ending = 1; if (B.Endings) B.Endings.finish(d); this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
       this.newRecord = false; if (st.combo >= 2 && st.combo > (d.bestCombo || 0)) { d.bestCombo = st.combo; this.newRecord = true; }      // personal record kept in the save (default 0 for old saves)
       d.bestHit = Math.max(d.bestHit || 0, Math.round(st.comboDmg || 0));
       B.Save.save(); B.sound(won ? 'victory' : 'defeat'); if (this.newRecord) setTimeout(() => B.sound('record'), 900);

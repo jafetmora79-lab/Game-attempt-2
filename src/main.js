@@ -184,7 +184,7 @@
     // ------------------------------------------------------------------ menus
     items() {
       if (this.state === 'title') { if (this.tsub === 'options') { const v = SETTINGS.vol, f = k => '  < ' + Math.round(v[k] * 10) + ' >'; return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'MASTER' + f('master'), 'MUSIC' + f('music'), 'AMBIENCE' + f('amb'), 'EFFECTS' + f('sfx'), 'BACK']; } if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['SETTINGS', 'CONTROLS', 'CREDITS']); }
-      if (this.state === 'expsum') return ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
+      if (this.state === 'expsum') return B.Tutorial && this.sum && this.sum.res && this.sum.res.ok && B.Tutorial.labFirst(this.S()) ? ['RETURN TO THE LAB'] : ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
       if (this.state === 'pause' && this.back === 'exped') return ['RESUME', 'CONTROLS', 'ABANDON EXPEDITION'];
       if (this.state === 'pause' && this.mode === 'prologue' && this.back === 'match') return ['RESUME', 'CONTROLS', 'BACK TO THE LAB'];
       if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];

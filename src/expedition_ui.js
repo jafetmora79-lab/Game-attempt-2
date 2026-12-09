@@ -774,7 +774,7 @@
       if ((res.secured || []).length) { R.text(ctx, 'SAFE IN THE LAB: ' + res.secured.map(q => q.n + ' ' + X.resources[q.kind].short).join('  '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
     }
     cy += 4; (this.sum && this.sum.floors > 1 ? [["FLOORS REACHED", res.floors + "/" + this.sum.floors]] : []).concat([['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%']]).forEach(q => { R.text(ctx, q[0], x + 16, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 16, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
-    cy += 8; this.hits = []; const items = this.items(); items.forEach((s, i) => { const sel = i === this.menuSel; this.hits.push({ x: x + 20, y: cy - 4, w: w - 40, h: 16, i }); if (sel) R.panel(ctx, x + 28, cy - 3, w - 48, 14, 'sel'); R.text(ctx, s, W / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
+    cy += 8; this.hits = []; const items = this.items(); if (items.length === 1) { R.text(ctx, 'TUTORIAL: THE NEXT LESSON IS IN THE LAB', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 14; } items.forEach((s, i) => { const sel = i === this.menuSel; this.hits.push({ x: x + 20, y: cy - 4, w: w - 40, h: 16, i }); if (sel) R.panel(ctx, x + 28, cy - 3, w - 48, 14, 'sel'); R.text(ctx, s, W / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
     ctx.globalAlpha = 1;
   };
   /** pause menu drawn over the frozen expedition */

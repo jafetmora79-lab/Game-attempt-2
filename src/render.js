@@ -203,8 +203,9 @@
         if (n > 0) { if (left) ctx.drawImage(img, 0, 0, n, h, x, y, n, h); else ctx.drawImage(img, w - n, 0, n, h, x + w - n, y, n, h); }
       };
       fill(R.img.hud_fill_hp, left ? 66 : 15, 34, f.hp / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);
-      const nm = left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, short = nm.split(' - ')[0].replace(/\s+\(.*$/, ''), label = R.textW(nm) <= 60 ? nm : R.textW(short) <= 60 ? short : B.UI && B.UI.fitText ? B.UI.fitText(short, 60) : short;
-      R.text(ctx, label, left ? X0 + 79 : X0 + 119, 19, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right', shadow: false });
+      const nm = left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, short = nm.split(' - ')[0].replace(/\s+\(.*$/, ''), noThe = short.replace(/^THE /, ''), MAXW = 60;      // name channel: local x 67..129 (left plate) / 58..120 (right plate), text centred with a few px each side
+      const label = [nm, short, noThe].find(s => R.textW(s) <= MAXW) || (B.UI && B.UI.fitText ? B.UI.fitText(noThe, MAXW) : noThe);
+      R.text(ctx, label, X0 + (left ? 98 : 89), 19, left ? '#f5b53a' : '#d8d0c0', { align: 'center', shadow: false });
     });
     // round lights either side of the timer: dark copper = round not won, lit amber = won (first to win more than half of the rounds takes the match)
     if (m.cfg.rounds > 1 && m.rwin && R.img.hud_pip_on) {

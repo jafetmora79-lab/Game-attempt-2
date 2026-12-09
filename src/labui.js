@@ -193,7 +193,7 @@
   function reacts2(ctx, t, evo) {
     const H = id => ui.heat[id] || 0, pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0; ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
     // plaques: the painted lettering is unreadable, so each name plate is redrawn with crisp type
-    plaque(ctx, 56, 139, 36, 'GENETICS'); plaque(ctx, 113, 139, 30, 'MEDICAL'); plaque(ctx, 389, 139, 36, 'UPGRADES'); plaque(ctx, 443, 139, 36, 'TERMINAL');
+    plaque(ctx, 56, 139, 42, 'GENETICS'); plaque(ctx, 113, 139, 38, 'MEDICAL'); plaque(ctx, 389, 139, 42, 'UPGRADES'); plaque(ctx, 443, 139, 42, 'TERMINAL');
     // GENETICS: a horizontal helix turns on the monitor; the code feed on its right scrolls when the pointer is over the station
     let h = H('analyzer'), hh = Math.min(1, h * 1.7);
     { const SX = 33, SY = 151, SW = 44, SH = 20, HX = SX + 1, HW = 29, CX = SX + 32, CW = SW - 34, cy = SY + SH / 2;
@@ -214,7 +214,7 @@
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 40) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 60), Math.round(150 - ((t * 0.8 + i * 20) % 90)), 1, 1); }
     // specimen name plate: SPECIMEN + the name the player gave it (or its registry number)
-    { const d0 = L.d(), nm = d0 && d0.named && d0.name ? String(d0.name) : '007'; ctx.fillStyle = '#26150f'; ctx.fillRect(240, 197, 38, 14); ctx.fillStyle = '#4f3022'; ctx.fillRect(240, 197, 38, 1); ctx.fillStyle = '#120a07'; ctx.fillRect(240, 210, 38, 1); tiny(ctx, 'SPECIMEN', 259, 199, '#caa878', '#0e0705'); tiny(ctx, nm.slice(0, 9), 259, 205, '#f2d9a4', '#0e0705'); }
+    { const d0 = L.d(), nm = B.specName(); ctx.fillStyle = '#26150f'; ctx.fillRect(240, 197, 38, 14); ctx.fillStyle = '#4f3022'; ctx.fillRect(240, 197, 38, 1); ctx.fillStyle = '#120a07'; ctx.fillRect(240, 210, 38, 1); tiny(ctx, nm, 259, 202, '#f2d9a4', '#0e0705'); }
     // UPGRADES: the amber reactor cylinder breathes and bubbles; hotter and busier when the pointer is over it
     h = H('lab'); { const k = 0.5 + 0.5 * Math.sin(t * 0.05); glow(ctx, 388, 181, 24, '245,181,58', 0.1 + 0.08 * k + 0.22 * h);
       const U = ui.ub = ui.ub || []; if (Math.random() < 0.05 + 0.4 * h && U.length < 18) U.push({ x: 381 + Math.random() * 13, y: 190, v: 0.25 + Math.random() * 0.45 + h * 0.3, r: Math.random() < 0.3 ? 2 : 1, s: Math.random() * 6 });
@@ -222,7 +222,7 @@
     // TERMINAL: a clean screen over the painted one (title, typed command lines, cursor, scanlines) and a bloom when hovered
     h = H('terminal');
     { const mx0 = 419, my0 = 151, mw = 47, mh = 20; ctx.fillStyle = '#082016'; ctx.fillRect(mx0, my0, mw, mh); ctx.fillStyle = '#0e301f'; ctx.fillRect(mx0, my0, mw, 1); ctx.fillRect(mx0, my0 + mh - 1, mw, 1);
-      tiny(ctx, 'TERMINAL', mx0 + 19, my0 + 3, h > 0.3 ? '#d8ffe8' : '#9affc4'); ctx.fillStyle = '#1c5a3a'; ctx.fillRect(mx0 + 3, my0 + 10, mw - 6, 1);
+      ctx.fillStyle = h > 0.3 ? '#d8ffe8' : '#9affc4'; ctx.fillRect(mx0 + 3, my0 + 4, 3, 1); ctx.fillRect(mx0 + 4, my0 + 3, 1, 3); ctx.fillStyle = '#1c5a3a'; ctx.fillRect(mx0 + 3, my0 + 10, mw - 6, 1);      // a prompt, not a second TERMINAL title
       const cyc = Math.floor(t / 6) % 90, rows = [[9, '#3fa070'], [14, '#f5b53a']];
       for (let r2 = 0; r2 < 2; r2++) { const full = rows[r2][0] * 2, typed = Math.max(0, Math.min(full, cyc * 1.1 - r2 * 22)), yy = my0 + 12 + r2 * 4; ctx.fillStyle = '#2a7a52'; ctx.fillRect(mx0 + 3, yy, 2, 2); ctx.fillStyle = rows[r2][1]; let x = mx0 + 7, left = Math.floor(typed / 2); while (left > 0 && x < mx0 + mw - 4) { const w2 = Math.min(left, 2 + ((r2 * 5 + x) % 4)); ctx.fillRect(x, yy, w2, 2); x += w2 + 1; left -= w2 + 1; } if ((t >> 4) % 2 && (typed < full || r2 === 1)) { ctx.fillStyle = '#d8ffe8'; ctx.fillRect(Math.min(x, mx0 + mw - 5), yy, 2, 2); } }
       ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = my0 + 1; y < my0 + mh - 1; y += 2) ctx.fillRect(mx0, y, mw, 1); ctx.fillStyle = 'rgba(200,255,220,0.12)'; ctx.fillRect(mx0, my0 + 1 + ((t >> 1) % (mh - 2)), mw, 1); }
@@ -341,8 +341,8 @@
     const goal = ev.final ? 1 : C.evolve[s].growth;
     if (tab === 'status') {
       const lw = 176, rx = x + lw + GRID.gap, rw = w - lw - GRID.gap;
-      tankView(ctx, g, d, x, y0, lw, 126); U.plateBox(ctx, x, y0 + 130, lw, 52); const unnamed = B.specName() === '007';
-      T(ctx, U.fitText(unnamed ? 'SPECIMEN 007' : B.specName(), lw - (unnamed ? 68 : 22)), x + 11, y0 + 144, UC.hi);
+      tankView(ctx, g, d, x, y0, lw, 126); U.plateBox(ctx, x, y0 + 130, lw, 52); const unnamed = !B.isNamed();
+      T(ctx, U.fitText(B.specName(), lw - (unnamed ? 68 : 22)), x + 11, y0 + 144, UC.hi);
       T(ctx, U.fitText('Stage ' + ROMAN[s] + ' ' + (s >= 3 && B.Lineage && B.Lineage.current() ? B.LINEAGES[B.Lineage.current()].name : d.title), lw - 22), x + 11, y0 + 159, UC.amb); if (C.stageCombat && C.stageCombat[s]) U.tipAt(x + 11, y0 + 155, lw - 22, 12, 'Combat: ' + C.stageCombat[s].tag + '. ' + C.stageCombat[s].text);
       if (unnamed) U.btn(ctx, x + lw - 62, y0 + 140, 50, 16, 'RENAME', () => { L.beginNaming(false); B.sound('ui'); });
       let y = y0; U.heading(ctx, 'STATISTICS', rx, y, rw); y += 15;
@@ -567,8 +567,8 @@
   // ---- naming: a typed name for the specimen. First time (after the intro) and again any time from the chamber (RENAME).
   L.beginNaming = function (first) { ui.open = null; ui.confirm = null; ui.naming = { text: first || !L.d().named ? '' : L.d().name, first: !!first, t: 0 }; };
   L.finishNaming = function (keep) {
-    const nm = ui.naming; if (!nm) return; const d = L.d(), t = keep ? '' : B.cleanName(nm.text); d.name = t === '007' ? '' : t; d.named = true; ui.naming = null; L.save(); B.sound('ok');
-    L.say(d.name ? 'SPECIMEN NAMED: ' + d.name : 'SPECIMEN KEEPS ITS REGISTRY NUMBER: 007', '#9affc4');
+    const nm = ui.naming; if (!nm) return; const d = L.d(), t = keep ? '' : B.cleanName(nm.text); d.name = t === B.DEFAULT_NAME ? '' : t; d.named = true; ui.naming = null; L.save(); B.sound('ok');
+    L.say(d.name ? 'NAMED: ' + d.name : 'KEEPING THE NAME ' + B.DEFAULT_NAME, '#9affc4');
   };
   if (typeof window.addEventListener === 'function') window.addEventListener('keydown', e => {
     const nm = ui.naming; if (!nm || (B.game && B.game.state !== 'lab')) return; e.preventDefault(); e.stopPropagation();
@@ -581,12 +581,12 @@
     const nm = ui.naming; if (!nm) return; nm.t++; ui.modalAt = ui.btns.length; const x = 100, y = 70, w = 280, h = 122;
     ctx.fillStyle = 'rgba(2,2,3,0.72)'; ctx.fillRect(0, 0, K.W, K.H); R.panel(ctx, x, y, w, h); ctx.fillStyle = 'rgba(245,181,58,0.6)'; ctx.fillRect(x + 6, y + 5, w - 12, 1);
     T(ctx, nm.first ? 'NAME YOUR SPECIMEN' : 'RENAME YOUR SPECIMEN', 240, y + 11, UC.hi, { align: 'center' });
-    T(ctx, nm.first ? 'The registry lists it only as 007.' : 'Its name appears across the lab and the arena.', 240, y + 25, UC.dim, { align: 'center', shadow: false });
+    T(ctx, nm.first ? 'The registry lists it only as ' + B.DEFAULT_NAME + '.' : 'Its name appears across the lab and the arena.', 240, y + 25, UC.dim, { align: 'center', shadow: false });
     U.inset(ctx, x + 50, y + 42, 180, 20, '#0e1a12'); const txt = nm.text, tw = R.textW(txt), cur = (nm.t >> 4) % 2 ? '_' : ' ';
     T(ctx, txt + cur, 240 - (tw + R.textW('_')) / 2 + 0, y + 48, txt ? '#baffd8' : UC.mute, { shadow: false }); if (!txt) T(ctx, 'TYPE A NAME', 240, y + 48, UC.mute, { align: 'center', shadow: false });
     T(ctx, 'Letters, numbers, space, dash. Up to ' + B.NAME_MAX + '.', 240, y + 68, UC.mute, { align: 'center', shadow: false });
     const ok = !!B.cleanName(txt); U.btn(ctx, x + 18, y + 86, 118, 22, 'CONFIRM', () => { L.finishNaming(false); }, { kind: 'primary', on: ok });
-    U.btn(ctx, x + w - 136, y + 86, 118, 22, nm.first ? 'KEEP 007' : 'CANCEL', () => { if (nm.first) L.finishNaming(true); else { ui.naming = null; B.sound('ui'); } });
+    U.btn(ctx, x + w - 136, y + 86, 118, 22, nm.first ? 'KEEP ' + B.DEFAULT_NAME : 'CANCEL', () => { if (nm.first) L.finishNaming(true); else { ui.naming = null; B.sound('ui'); } });
   }
   L.draw = function (ctx, g) {
     ui.btns = []; ui.t = g.t; U.begin(ui); if (ui.open !== ui._po) { ui._po = ui.open; ui.openT = 0; } ui.openT = Math.min(2, ui.openT + 0.16);

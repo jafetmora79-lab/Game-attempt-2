@@ -1,4 +1,4 @@
-/* THE MYCELIARCH - Fight 07 of the championship (Stage VI, arena: Laboratory Zero). THE FUNGAL OVERLORD: territorial controller with limited regeneration. Playable (some sheets are stand-ins built by tools/anim/standin_attacks.py); earlier note: not playable: no available entry in BTK.LAB.champ until the
+/* ROTMAW - Fight 07 of the championship (Stage VI, arena: Laboratory Zero). THE FUNGAL OVERLORD: territorial controller with limited regeneration. Playable (some sheets are stand-ins built by tools/anim/standin_attacks.py); earlier note: not playable: no available entry in BTK.LAB.champ until the
    remaining sheets (KO, victory, intro, heavy hit, guard break, regen) are redrawn (everything else comes from the user's sheets, tools/anim/myceliarch_import.py) (those sheets are PLACEHOLDERS: idle frame 0 repeated, see tools/anim/myceliarch.py). Values marked DESIGN are proposals, not tuned.
    Engine move slots: attack = MAW BITE (6) | high = BLOOM STRIKE (8) | low = ROOT SWEEP (8) | special1 = SPORE OVERLOAD (14, signature) | special2 = TOXIC DISCHARGE (8, projectile).
    MYCELIUM SNARE (anim 'snare'), UNSTABLE MUTATION (anim 'mutation') and REGENERATIVE PULSE (uses the 'regen' loop) have no engine slot yet. Regeneration must be finite or on a cooldown (DESIGN: a pool of regen charges, interrupted by damage).
@@ -6,7 +6,7 @@
 /* hp and damage were scaled after simulating the fight (tools/ladder_sim.js). */
 window.BTK = window.BTK || {};
 BTK.creatures.myceliarch = {
-  name: 'THE MYCELIARCH', short: 'MYCELIARCH', dir: 'assets/sprites/myceliarch/', nativeFacing: 1, cell: [260, 150], anchor: [130, 138], lazy: true,
+  name: 'ROTMAW', short: 'ROTMAW', dir: 'assets/sprites/myceliarch/', nativeFacing: 1, cell: [260, 150], anchor: [130, 138], lazy: true,
  
   portrait: 'assets/ui/portrait_myceliarch.png', shadow: 60, bright: 1.1, arena: 'labzero',
   ai: { aggression: 0.1, block: 0.25, think: 5 },

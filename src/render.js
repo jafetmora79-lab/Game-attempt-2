@@ -203,7 +203,7 @@
         if (n > 0) { if (left) ctx.drawImage(img, 0, 0, n, h, x, y, n, h); else ctx.drawImage(img, w - n, 0, n, h, x + w - n, y, n, h); }
       };
       fill(R.img.hud_fill_hp, left ? 66 : 15, 34, f.hp / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);
-      const nm = left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, short = nm.split(' - ')[0].replace(/\s+\(.*$/, ''), noThe = short.replace(/^THE /, ''), MAXW = 60;      // name channel: local x 67..129 (left plate) / 58..120 (right plate), text centred with a few px each side
+      const nm = left && B.specName && /^STAGE |^SPECIMEN 007$/.test(d.name) ? B.specName() : d.name, short = nm.split(' - ')[0].replace(/\s+\(.*$/, ''), noThe = short.replace(/^THE /, ''), MAXW = 60;      // name channel: local x 67..129 (left plate) / 58..120 (right plate), text centred with a few px each side
       const FITW = 52, label = [nm, short, noThe].find(s => R.textW(s) <= FITW) || noThe, tight = R.textW(label) > FITW;      // every name is white; a name that would touch the channel's corners loses its letter gap (still crisp), then is cut
       const col = '#e8e0d0', cx = X0 + (left ? 98 : 89);
       if (!tight) R.text(ctx, label, cx, 19, col, { align: 'center', shadow: false });

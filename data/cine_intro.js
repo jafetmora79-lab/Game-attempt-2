@@ -119,7 +119,7 @@
     R.text(ctx, 'THE PIT  -  CHAMPIONSHIP BROADCAST', 240, y + 5, '#f5b53a', { align: 'center' });
     if ((t >> 5) % 2 === 0) rect(ctx, '#ff3a2a', x + 16, y + 6, 4, 4);
     R.text(ctx, 'LIVE', x + 23, y + 5, '#ff8a6a');
-    R.text(ctx, 'THE LEECH', x + 16, y + 16, INK); R.text(ctx, 'VS', 240, y + 16, '#ff6a50', { align: 'center' }); R.text(ctx, 'THE MYCELIARCH', x + w - 16, y + 16, INK, { align: 'right' });
+    R.text(ctx, 'THE LEECH', x + 16, y + 16, INK); R.text(ctx, 'VS', 240, y + 16, '#ff6a50', { align: 'center' }); R.text(ctx, 'ROTMAW', x + w - 16, y + 16, INK, { align: 'right' });
     ctx.restore();
     ctx.strokeStyle = 'rgba(0,0,0,0.7)'; ctx.lineWidth = 2; rounded(ctx, x, y, w, h, 18); ctx.stroke();
     rect(ctx, '#7affb0', x + w + 7, y + h - 8, 2, 2);

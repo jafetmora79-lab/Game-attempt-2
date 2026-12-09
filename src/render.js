@@ -199,7 +199,7 @@
       if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px, 26, 32, 32); }
       const fill = (img, lx, y, frac, ghost) => {      // fills never leave their channel: the width is the strip's own width, a fraction crops it (left plate from the left, right plate from the right)
         const w = img.width, h = img.height, x = X0 + lx, n = Math.round(w * Math.max(0, Math.min(1, frac || 0)));
-        if (ghost > frac) { const gn = Math.round(w * Math.min(1, ghost)); ctx.fillStyle = 'rgba(255,240,180,0.45)'; if (left) ctx.fillRect(x + n, y, gn - n, h); else ctx.fillRect(x + w - gn, y, gn - n, h); }
+        if (ghost > frac) { const gn = Math.round(w * Math.min(1, ghost)); ctx.fillStyle = 'rgba(255,255,255,0.9)'; if (left) ctx.fillRect(x + n, y, gn - n, h); else ctx.fillRect(x + w - gn, y, gn - n, h); }
         if (n > 0) { if (left) ctx.drawImage(img, 0, 0, n, h, x, y, n, h); else ctx.drawImage(img, w - n, 0, n, h, x + w - n, y, n, h); }
       };
       fill(R.img.hud_fill_hp, left ? 66 : 15, 34, f.hp / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);

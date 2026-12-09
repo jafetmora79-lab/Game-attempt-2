@@ -330,7 +330,7 @@
         if (m.cfg.rounds > 1 && m.pt < 120) R.text(ctx, 'ROUND ' + m.round, 240, 66, '#d8d0c0', { font: 'font_big', align: 'center', outline: true });
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
         { const fight = m.pt >= 120, k = (m.pt % 60) / 60, pop = fight ? Math.min(1, (m.pt - 120) / 10) : Math.max(0, 1 - k * 4), s = fight ? 3 : 5; ctx.save(); ctx.globalAlpha = fight ? Math.min(1, (m.pt - 120) / 6) : 1; B.TitleArt.word(ctx, fight ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, fight ? 72 : 66 - Math.round(pop * 4), s, fight); ctx.restore(); }
-      } else if (m.phase === 'fight' && m.fightFrames < (this.mode === 'prologue' ? 1500 : 420)) {
+      } else if (m.phase === 'fight' && this.mode === 'prologue' && m.fightFrames < 1500) {      // the controls strip belongs to the very first fight only
         const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], ['BACK', 'Block'], ['DOWN+BACK', 'Low block'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, ((this.mode === 'prologue' ? 1500 : 420) - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });

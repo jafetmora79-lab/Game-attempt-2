@@ -75,9 +75,9 @@
   /** film finish: letterbox bars slide in, a stepped vignette, grain, and a rare projector flicker */
   C.cinema = function (ctx, c, sc, t) {
     const bar = Math.round(20 * Math.min(1, c.gt / 60) * (sc.noBars ? 0 : 1));
-    for (let i = 0; i < 5; i++) { ctx.strokeStyle = 'rgba(0,0,0,' + (0.05 + i * 0.035).toFixed(3) + ')'; ctx.lineWidth = 8; ctx.strokeRect(4 - i * 8 + 4, 4 - i * 8 + 4, K.W - 8 + i * 16 - 8, K.H - 8 + i * 16 - 8); }
-    for (let i = 0; i < 70; i++) { ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,240,210,0.10)' : 'rgba(0,0,0,0.16)'; ctx.fillRect((Math.random() * K.W) | 0, (Math.random() * K.H) | 0, 1, 1); }
-    if (c.gt % 331 > 326) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, 0, K.W, K.H); }
+    if (!c.def.smooth) for (let i = 0; i < 5; i++) { ctx.strokeStyle = 'rgba(0,0,0,' + (0.05 + i * 0.035).toFixed(3) + ')'; ctx.lineWidth = 8; ctx.strokeRect(4 - i * 8 + 4, 4 - i * 8 + 4, K.W - 8 + i * 16 - 8, K.H - 8 + i * 16 - 8); }
+    if (!c.def.smooth) for (let i = 0; i < 70; i++) { ctx.fillStyle = Math.random() < 0.5 ? 'rgba(255,240,210,0.10)' : 'rgba(0,0,0,0.16)'; ctx.fillRect((Math.random() * K.W) | 0, (Math.random() * K.H) | 0, 1, 1); }
+    if (!c.def.smooth && c.gt % 331 > 326) { ctx.fillStyle = 'rgba(0,0,0,0.12)'; ctx.fillRect(0, 0, K.W, K.H); }
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, K.W, bar); ctx.fillRect(0, K.H - bar, K.W, bar);
   };
   G.cineLayer = function (ctx, l, t, p, c) {

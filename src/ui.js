@@ -104,7 +104,8 @@
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
     R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 6, y + 6, w - 12);
-    T(ctx, title, close ? x + 22 : x + Math.round((w - R.textW(title)) / 2), y + 13, C.amb, { font: 'font_small' });      // panels without a close button centre their title if (close) U.btn(ctx, x + w - 33, y + 7, 15, 19, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    T(ctx, title, close ? x + 22 : x + Math.round((w - R.textW(title)) / 2), y + 13, C.amb, { font: 'font_small' });      // panels without a close button centre their title
+    if (close) U.btn(ctx, x + w - 33, y + 7, 15, 19, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons

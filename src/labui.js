@@ -459,7 +459,7 @@
   /** the terminal's TRAINING tab: what the current form can do, and the door to the practice room */
   function trainingTab(ctx, g, y) {
     const x0 = IN.x, w = IN.w; const def = g.heroDef ? g.heroDef(L.d().stage) : B.STAGES[L.d().stage || 1];
-    T(ctx, 'A tame worm. It stands, blocks or hits back, your choice.', x0, y, UC.dim, { shadow: false }); y += 16;
+    T(ctx, 'A tame worm. It stands, blocks or hits back, your choice.', x0 + 5, y, UC.dim, { shadow: false }); y += 16;
     if (B.tuneDef) B.tuneDef(def);
     const list = B.Practice ? B.Practice.moveList(def) : [];
     U.inset(ctx, x0, y, w, 18 + list.length * 12, '#161c16'); T(ctx, 'MOVES AND COMBOS OF THIS FORM', x0 + 8, y + 5, UC.amb); y += 18;
@@ -483,7 +483,7 @@
       // the market only buys: everything the specimen needs has to be brought up by the drone or won in The Pit
       const total = B.MAT_ORDER.reduce((a, m) => a + (L.inv()[m] || 0) * B.MATERIALS[m].price, 0);
       U.btn(ctx, x0 + w - 130, y - 1, 130, 15, 'SELL EVERYTHING $' + total, () => { ui.confirm = { title: 'SELL EVERYTHING', text: 'Sell all carried materials for $' + total + '? Materials needed for feeding or evolution will be gone.', ok: 'SELL ALL', fn: () => { const v = L.sellAll(); if (v) { B.sound('loot'); U.notify('Sold everything for $' + v, UC.amb, 'money'); } } }; B.sound('ui'); }, { on: total > 0, why: 'You have nothing to sell.' });
-      T(ctx, 'Sell tissue here to earn money.', x0, y + 3, UC.dim, { shadow: false }); y += 24;
+      T(ctx, 'Sell tissue here to earn money.', x0 + 5, y + 3, UC.dim, { shadow: false }); y += 24;
       B.MAT_ORDER.forEach(m => {
         const n = L.inv()[m] || 0, price = B.MATERIALS[m].price; U.inset(ctx, x0, y - 2, w, 22, '#201614'); U.socket(ctx, m, x0 + 3, y, 17, !n); T(ctx, NAMES[m], x0 + 25, y + 2, UC.txt); T(ctx, PURPOSE[m], x0 + 25, y + 11, UC.mute, { shadow: false }); U.tipAt(x0, y - 2, 200, 24, matTip(m));
         T(ctx, 'Owned ' + n, x0 + 172, y + 2, n ? UC.hi : UC.mute); T(ctx, '$' + price, x0 + 172, y + 11, UC.amb, { shadow: false });
@@ -491,7 +491,7 @@
         U.btn(ctx, x0 + w - 50, y, 50, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' });
         y += 24; });
     } else if (tab === 'contracts') {
-      T(ctx, 'Contracts pay cash. One at a time, filled in a single run.', x0, y, UC.dim, { shadow: false }); y += 13; const list = L.contractList();
+      T(ctx, 'Contracts pay cash. One at a time, filled in a single run.', x0 + 5, y, UC.dim, { shadow: false }); y += 13; const list = L.contractList();
       list.forEach(c => {
         const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 25, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 3, 18, done);
         T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 13, UC.dim, { shadow: false });

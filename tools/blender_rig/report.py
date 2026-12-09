@@ -3,6 +3,7 @@
 python tools/blender_rig/report.py [poses] [anims]     (from the repo root)
 """
 import colorsys
+import importlib
 import json
 import os
 import sys
@@ -12,7 +13,8 @@ from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import anatomy_007 as A  # noqa: E402
+MONSTER = os.environ.get('MONSTER', '007')
+A = importlib.import_module('anatomy_' + MONSTER)
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, A.OUT)
@@ -72,8 +74,12 @@ def repair(path, max_size=2):
     solid = a[..., 3] > 127
     h, w = solid.shape
     filled = removed = 0
+    painted = np.array(source_in_cell())[..., 3] > 127       # A.KEEP_PAINTED_HOLES: holes of the original stay open
+    if not getattr(A, 'KEEP_PAINTED_HOLES', False):
+        painted[:] = True
+    painted = {(y, x) for c in flood(~painted, False) if len(c) <= max_size for y, x in c}
     for comp in flood(~solid, False):
-        if len(comp) > max_size or any(y in (0, h - 1) or x in (0, w - 1) for y, x in comp):
+        if len(comp) > max_size or painted.issuperset(comp) or any(y in (0, h - 1) or x in (0, w - 1) for y, x in comp):
             continue
         near = [tuple(a[y + dy, x + dx]) for y, x in comp for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1))
                 if solid[y + dy, x + dx]]
@@ -82,7 +88,7 @@ def repair(path, max_size=2):
             a[y, x] = colour
         filled += len(comp)
     for comp in flood(a[..., 3] > 127, True):
-        if len(comp) <= max_size:
+        if len(comp) <= getattr(A, 'SPECK_MAX', max_size):
             for y, x in comp:
                 a[y, x] = 0
             removed += len(comp)
@@ -140,6 +146,10 @@ def label_row(images, titles, cols):
     return sheet
 
 
+def pose_module():
+    return importlib.import_module('poses_' + MONSTER)    # needs rig_data.json to exist
+
+
 def previews():
     src = source_in_cell()
     px, py = A.PAD
@@ -193,7 +203,7 @@ def previews():
 def poses():
     previews()
     src = source_in_cell()
-    names = ['neutral', 'bite_gape', 'bite_shut', 'extreme_recoil', 'extreme_curl']
+    names = pose_module().POSE_NAMES
     posed = json.load(open(os.path.join(OUT, 'poses', 'posed_verts.json')))
     fixes = [repair(os.path.join(OUT, 'poses', f'{i:02d}.png')) for i in range(len(names))]
     imgs = [load(os.path.join(OUT, 'poses', f'{i:02d}.png')) for i in range(len(names))]
@@ -211,12 +221,15 @@ def poses():
 
 
 def anims():
+    if not pose_module().ANIMS:
+        print('no animations defined yet for', MONSTER)
+        return
     qa = {}
     sheets = os.path.join(OUT, 'sheets')
     os.makedirs(sheets, exist_ok=True)
     contact = []
-    for name, n, ms in (('idle', 8, [110] * 8), ('attack', 8, [90, 160, 90, 60, 180, 110, 90, 140]),
-                        ('hit', 6, [60, 110, 90, 80, 80, 140])):
+    for _, name, _, ms in pose_module().ANIMS:
+        n = len(ms)
         folder = os.path.join(OUT, 'frames', name)
         fixes = [repair(os.path.join(folder, f'{i:02d}.png')) for i in range(n)]
         frames = [load(os.path.join(folder, f'{i:02d}.png')) for i in range(n)]
@@ -236,7 +249,7 @@ def anims():
         sheet.paste(c, (0, y))
         y += c.height
     sheet.save(os.path.join(OUT, 'preview_contact.png'))
-    json.dump(dict(cell=A.CELL, anchor=A.ANCHOR, facing=-1, animations=qa), open(os.path.join(OUT, 'qa_anims.json'), 'w'), indent=1)
+    json.dump(dict(cell=A.CELL, anchor=A.ANCHOR, facing=A.FACING, animations=qa), open(os.path.join(OUT, 'qa_anims.json'), 'w'), indent=1)
     for name, rows in qa.items():
         print(name, {k: max(r[k] for r in rows) for k in ('components', 'holes', 'hole_pixels', 'edge_stretch_p99', 'edge_stretch_max', 'flipped_triangles', 'rigid_piece_max_error_px', 'repaired_hole_pixels', 'removed_specks')},
               'border', any(r['touches_border'] for r in rows))

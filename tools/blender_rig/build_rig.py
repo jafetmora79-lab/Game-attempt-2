@@ -4,6 +4,7 @@ blender -b --factory-startup --python tools/blender_rig/build_rig.py     (from t
 Writes <OUT>/specimen007.blend and <OUT>/rig_data.json.
 """
 import heapq
+import importlib
 import json
 import math
 import os
@@ -15,7 +16,7 @@ from mathutils import Matrix, Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import anatomy_007 as A  # noqa: E402
+A = importlib.import_module('anatomy_' + os.environ.get('MONSTER', '007'))
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 OUT = os.path.join(ROOT, A.OUT)
@@ -150,6 +151,14 @@ def segment(rgb, mask, chains):
                     cost = math.hypot(dx, dy) * (1.0 + (3.0 if lum[ny, nx] < 45 else 0.0))
                     heapq.heappush(heap, (d + cost, ny, nx, k))
     label[(label < 0) & mask] = 0
+    for poly in getattr(A, 'BODY_POLYS', []):          # armour over a limb root stays on the body
+        for y, x in zip(*np.nonzero(mask)):
+            if in_poly(x + 0.5, y + 0.5, poly):
+                label[y, x] = 0
+    for part, poly in getattr(A, 'PART_POLYS', []):    # pixels the flood gives to the wrong neighbour
+        for y, x in zip(*np.nonzero(mask)):
+            if in_poly(x + 0.5, y + 0.5, poly):
+                label[y, x] = names.index(part)
     return label, names
 
 
@@ -177,16 +186,10 @@ def components(sel):
 def pixel_weights(x, y, part, chains, bones):
     """weights {bone: w} and depth for the pixel centre (x, y) belonging to `part`."""
     # core blend (body pixels, and the root end of every chain)
-    cx, cy, rx, ry = A.HEAD_REGION
-    r = math.hypot((x - cx) / rx, (y - cy) / ry)
-    head = smooth01((1.35 - r) / 0.6)
-    jaw = 0.0
-    if in_poly(x, y, A.JAW_POLY):
-        hx, hy = A.CORE['jaw'][1]
-        jaw = smooth01((hx - x + 2) / 14)
-    core = {'jaw': jaw, 'head': head * (1 - jaw), 'torso': (1 - head) * (1 - jaw)}
+    core = A.core_weights(x, y, smooth01, in_poly)
     if part == 'body':
-        return core, 0.0
+        depth_of = getattr(A, 'body_depth', None)      # draw order between overlapping body parts
+        return core, depth_of(x, y) if depth_of else 0.0
     c = chains[part]
     poly = c['poly']
     _, s = project(poly, np.array([x, y], float))
@@ -218,7 +221,7 @@ def pixel_weights(x, y, part, chains, bones):
         blend = 8.0
     a = smooth01(s / blend)    # attachment: fade from the parent body into the chain
     out = {k: v * a for k, v in w.items()}
-    base = {c['parent']: 1.0} if c['parent'] != 'torso' else core
+    base = A.chain_base(c['parent'], core)
     for k, v in base.items():
         out[k] = out.get(k, 0) + v * (1 - a)
     return out, c['depth'] * a
@@ -234,31 +237,46 @@ def build_skin(rgb, mask, label, names, chains, bones):
     for y, x in zip(*np.nonzero(mask)):
         pix[(int(x), int(y))] = names[label[y, x]]
 
-    def welded(p, q):
-        if p == q or p == 'body' or q == 'body':
-            return True
-        return False
+    cut = set(getattr(A, 'CUT_FROM_BODY', ()))      # limbs that only pass behind the body: never welded to it
 
-    def corner(cx, cy, part):
+    def welded(p, q):
+        if p == q:
+            return True
+        return 'body' in (p, q) and not {p, q} & cut
+
+    jaw_poly = getattr(A, 'JAW_POLY', None)
+    jaw = set()                                        # vertices that belong to the cut lower jaw
+
+    def corner(cx, cy, part, side):
+        side = side and cx > A.JAW_HINGE_X
         around = {pix[q] for q in ((cx - 1, cy - 1), (cx, cy - 1), (cx - 1, cy), (cx, cy)) if q in pix}
         group = frozenset(p for p in around if welded(p, part))
         if 'body' in group:
-            group = frozenset(around)   # corner touching the body is shared by everyone there
-        key = (cx, cy, group)
+            group = frozenset(p for p in around if p not in cut)   # shared by everyone at the body
+        key = (cx, cy, group, side)
         if key not in index:
             index[key] = len(verts)
+            if side:
+                jaw.add(len(verts))
             verts.append((cx, cy, group))
         return index[key]
 
     for (x, y), part in sorted(pix.items()):
-        q = [corner(x, y, part), corner(x, y + 1, part), corner(x + 1, y + 1, part), corner(x + 1, y, part)]
+        side = bool(jaw_poly) and part == 'body' and in_poly(x + 0.5, y + 0.5, jaw_poly)
+        q = [corner(x, y, part, side), corner(x, y + 1, part, side),
+             corner(x + 1, y + 1, part, side), corner(x + 1, y, part, side)]
         for tri in ((q[0], q[1], q[2]), (q[0], q[2], q[3])):
             faces.append(tri)
             uvs.append([(verts[i][0] / w, 1 - verts[i][1] / h) for i in tri])
 
     # vertex weights = mean over the structures meeting at that corner
     cache, vw, depth = {}, [], []
-    for cx, cy, group in verts:
+    for i, (cx, cy, group) in enumerate(verts):
+        if i in jaw:                                   # eases from the head into the jaw past the hinge
+            t = smooth01((cx - A.JAW_HINGE_X) / 5)
+            vw.append({'jaw': t, 'head': 1 - t})
+            depth.append(0.0)
+            continue
         acc, z = {}, 0.0
         for part in group:
             key = (cx, cy, part)
@@ -270,11 +288,32 @@ def build_skin(rgb, mask, label, names, chains, bones):
             z += d / len(group)
         vw.append(acc)
         depth.append(z)
-    return verts, faces, uvs, vw, depth, pix
+    return verts, faces, uvs, vw, depth, pix, jaw
 
 
-def rigidify(rgb, mask, pix, verts, vw, label, names, chains):
+def rigid_discs(verts, vw, jaw):
+    """monsters without bone-coloured armour list their rigid parts as ellipses."""
+    rigid, groups = [False] * len(verts), []
+    ids = [i for i in sorted(jaw) if vw[i].get('jaw', 0) >= 1]
+    if ids:
+        for i in ids:
+            vw[i] = {'jaw': 1.0}
+            rigid[i] = True
+        groups.append(dict(bone='jaw', verts=ids, pixels=len(ids)))
+    for cx, cy, rx, ry, bone in A.RIGID_DISCS:
+        ids = [i for i, (x, y, g) in enumerate(verts)
+               if ('body' in g or g == frozenset([bone.split('.')[0]])) and i not in jaw and not rigid[i] and ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1]
+        for i in ids:
+            vw[i] = {bone: 1.0}
+            rigid[i] = True
+        groups.append(dict(bone=bone, verts=ids, pixels=len(ids)))
+    return rigid, groups
+
+
+def rigidify(rgb, mask, pix, verts, vw, label, names, chains, jaw):
     """Connected patches of bone colour (plates, horns, claws, teeth) move as one piece."""
+    if hasattr(A, 'RIGID_DISCS'):
+        return rigid_discs(verts, vw, jaw)
     ivory = ivory_mask(rgb, mask)
     vid = {}
     for i, (cx, cy, _) in enumerate(verts):
@@ -299,7 +338,7 @@ def rigidify(rgb, mask, pix, verts, vw, label, names, chains):
                 for k, v in vw[i].items():
                     total[k] = total.get(k, 0) + v
             ys = sum(y for y, _ in comp) / len(comp)
-            if part == 'body' and ys < A.CARAPACE_LINE + 8:
+            if part == 'body' and ys < getattr(A, 'CARAPACE_LINE', -99) + 8:
                 best = 'carapace'
             elif part.startswith('claw'):
                 own = {k: v for k, v in total.items() if k.endswith(('.mid', '.blade'))}
@@ -313,6 +352,40 @@ def rigidify(rgb, mask, pix, verts, vw, label, names, chains):
     return rigid, groups
 
 
+def rigid_arms(verts, vw, rigid, groups, bones):
+    """FK arms: the forearm and the weapon past the wrist each keep their shape; only the joints bend."""
+    for name in getattr(A, 'FK_LIMBS', ()):
+        elbow = np.array(bones[name + '.mid']['head'], float)
+        wrist, tip = (np.array(bones[name + '.blade'][k], float) for k in ('head', 'tail'))
+        fore = (wrist - elbow) / np.linalg.norm(wrist - elbow)
+        edge = (tip - wrist) / np.linalg.norm(tip - wrist)
+        own = [(i, np.array(v[:2], float)) for i, v in enumerate(verts) if v[2] == frozenset([name]) and not rigid[i]]
+        parts = {'blade': [i for i, p in own if (p - wrist) @ edge > 3],
+                 'mid': [i for i, p in own if (p - elbow) @ fore > 4 and (p - wrist) @ edge < -3]}
+        for part, ids in parts.items():
+            for i in ids:
+                vw[i] = {f'{name}.{part}': 1.0}
+                rigid[i] = True
+            groups.append(dict(bone=f'{name}.{part}', verts=ids, pixels=len(ids)))
+
+
+def rigid_shanks(verts, vw, rigid, groups, bones):
+    """long thin legs: thigh and shank each keep their shape between the joints (A.RIGID_SHANKS)."""
+    for name in getattr(A, 'RIGID_SHANKS', ()):
+        root, knee, ankle = (np.array(bones[f'{name}.{p}']['head'], float) for p in ('upper', 'mid', 'blade'))
+        thigh = (knee - root) / np.linalg.norm(knee - root)
+        shin = (ankle - knee) / np.linalg.norm(ankle - knee)
+        own = [(i, np.array(v[:2], float)) for i, v in enumerate(verts) if v[2] == frozenset([name]) and not rigid[i]]
+        parts = {'mid': [i for i, p in own if (p - knee) @ shin > 4 and (p - ankle) @ shin < -2 and p[1] < ankle[1] - 2],
+                 'upper': [i for i, p in own if (p - root) @ thigh > 8 and (p - knee) @ thigh < -4 and (p - knee) @ shin < -4]}
+        for part, ids in parts.items():
+            for i in ids:
+                vw[i] = {f'{name}.{part}': 1.0}
+                rigid[i] = True
+            if ids:
+                groups.append(dict(bone=f'{name}.{part}', verts=ids, pixels=len(ids)))
+
+
 def smooth_weights(faces, vw, depth, rigid, iterations=24):
     nb = [set() for _ in vw]
     for a, b, c in faces:
@@ -321,7 +394,7 @@ def smooth_weights(faces, vw, depth, rigid, iterations=24):
         new_w, new_d = list(vw), list(depth)
         for i, ns in enumerate(nb):
             tentacle_only = (any(k.startswith('ten') for k in vw[i])
-                             and not any(vw[i].get(k, 0) > 0.05 for k in ('torso', 'head', 'jaw', 'carapace')))
+                             and not any(vw[i].get(k, 0) > 0.05 for k in A.CORE))
             if rigid[i] or not ns or tentacle_only:
                 continue    # spreading weights along a tentacle would collapse it
             acc = {k: 0.5 * v for k, v in vw[i].items()}
@@ -357,7 +430,7 @@ def underlap(pix, verts, faces, uvs, vw, depth, chains, size, reach=2):
             for dx in range(-span, span + 1):
                 q = (x + dx, y + dy)
                 rear = pix.get(q)
-                if rear in (None, 'body', front) or chains[rear]['depth'] >= chains[front]['depth']:
+                if rear in (None, 'body', front) or rear in getattr(A, 'NO_UNDERLAP', ()) or chains[rear]['depth'] >= chains[front]['depth']:
                     continue
                 key, d = (x, y, rear), dx * dx + dy * dy
                 if key not in cells or d < cells[key][0]:
@@ -430,8 +503,16 @@ def add_behind_key(skin, rig, verts, depth, limb='clawFB'):
     drive_from_ctrl(key, rig, 'LOC_Y')
 
 
+def add_offset_key(skin, rig, name, channel, offsets):
+    """offsets: {vertex index: (dx, dy)} in source pixels, driven by the control bone."""
+    key = skin.shape_key_add(name=name, from_mix=False)
+    for i, (dx, dy) in offsets.items():
+        key.data[i].co.x += dx
+        key.data[i].co.y -= dy
+    drive_from_ctrl(key, rig, channel)
+
+
 def add_bite_key(skin, rig, offsets, depth):
-    skin.shape_key_add(name='Basis', from_mix=False)
     key = skin.shape_key_add(name='JawsShut', from_mix=False)
     for i, dy in enumerate(offsets):
         co = key.data[i].co
@@ -443,8 +524,8 @@ def add_bite_key(skin, rig, offsets, depth):
 
 # ---------------------------------------------------------------- Blender scene
 def make_armature(bones):
-    arm = bpy.data.armatures.new('Specimen007_Armature')
-    obj = bpy.data.objects.new('Specimen007_Rig', arm)
+    arm = bpy.data.armatures.new(A.NAME + '_Armature')
+    obj = bpy.data.objects.new(A.NAME + '_Rig', arm)
     bpy.context.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
     bpy.ops.object.mode_set(mode='EDIT')
@@ -526,20 +607,22 @@ def main():
 
     bones, chains = bone_table()
     label, names = segment(rgb, mask, chains)
-    verts, faces, uvs, vw, depth, pix = build_skin(rgb, mask, label, names, chains, bones)
-    rigid, groups = rigidify(rgb, mask, pix, verts, vw, label, names, chains)
+    verts, faces, uvs, vw, depth, pix, jaw = build_skin(rgb, mask, label, names, chains, bones)
+    rigid, groups = rigidify(rgb, mask, pix, verts, vw, label, names, chains, jaw)
+    rigid_arms(verts, vw, rigid, groups, bones)
+    rigid_shanks(verts, vw, rigid, groups, bones)
     vw, depth = smooth_weights(faces, vw, depth, rigid)
     skin_tris = len(faces)
     hidden = underlap(pix, verts, faces, uvs, vw, depth, chains, (w, h))
 
-    me = bpy.data.meshes.new('Specimen007_Skin')
+    me = bpy.data.meshes.new(A.NAME + '_Skin')
     me.from_pydata([to_bl(x, y, depth[i]) for i, (x, y, _) in enumerate(verts)], [], faces)
     uvl = me.uv_layers.new(name='UVMap')
     for poly, uv in zip(me.polygons, uvs):
         for li, c in zip(poly.loop_indices, uv):
             uvl.data[li].uv = c
     me.materials.append(mat)
-    skin = bpy.data.objects.new('Specimen007_Skin', me)
+    skin = bpy.data.objects.new(A.NAME + '_Skin', me)
     bpy.context.collection.objects.link(skin)
 
     rig = make_armature(bones)
@@ -550,10 +633,14 @@ def main():
     mod = skin.modifiers.new('Armature', 'ARMATURE')
     mod.object = rig
     skin.parent = rig
-    add_bite_key(skin, rig, bite_shape(verts, groups), depth)
-    add_behind_key(skin, rig, verts, depth)
+    skin.shape_key_add(name='Basis', from_mix=False)
+    if hasattr(A, 'BITE'):
+        add_bite_key(skin, rig, bite_shape(verts, groups), depth)
+        add_behind_key(skin, rig, verts, depth)
+    if hasattr(A, 'mouth_close'):
+        add_offset_key(skin, rig, 'MouthClose', 'LOC_X', A.mouth_close(verts))
     setup_scene()
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'specimen007.blend'))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, A.BLEND))
 
     json.dump(dict(
         bones=bones, skin_tris=skin_tris,

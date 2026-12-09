@@ -3,7 +3,10 @@
 All points are pixel coordinates in the source PNG (x right, y down). This is the only
 monster-specific file: the mesh, weights, rigid plates and rig are derived from it.
 """
-SOURCE = 'assets/source/stage6_idle_approved.png'
+NAME = 'Specimen007'
+BLEND = 'specimen007.blend'
+FACING = -1
+SOURCE = 'assets/source/stage6_idle_game.png'
 OUT = 'docs/blender_rig_007'
 CELL = (263, 169)          # source is 263x145; 24 px of headroom for the overhead strike
 PAD = (0, 24)              # where the source sits inside the cell
@@ -50,3 +53,22 @@ BITE = dict(upper_travel=3.5, lower_travel=7.0,
             upper=(58, 68, 75),        # fades in from y=58, full 68..75
             lower=(85, 112),           # full 85..112 (lower teeth and chin)
             front=90, hinge=(116, 132))  # nothing left of `front`; fades out toward the hinge
+
+
+def core_weights(x, y, smooth01, in_poly):
+    """how a body pixel at (x, y) is shared between the core bones."""
+    cx, cy, rx, ry = HEAD_REGION
+    head = smooth01((1.35 - (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2) ** 0.5) / 0.6)
+    jaw = 0.0
+    if in_poly(x, y, JAW_POLY):
+        jaw = smooth01((CORE['jaw'][1][0] - x + 2) / 14)
+    return {'jaw': jaw, 'head': head * (1 - jaw), 'torso': (1 - head) * (1 - jaw)}
+
+
+def chain_base(parent, core):
+    """what the root end of a limb or tentacle blends into."""
+    return {parent: 1.0} if parent != 'torso' else core
+
+
+JAW_HINGE_X = 124          # the jaw bone head x; used by the shared builder
+GAME = dict(sprites='assets/sprites/specimen007', cell=(263, 145), anchor=(131, 126))

@@ -589,7 +589,7 @@
 
   // ------------------------------------------------------------------ screens
   /* THE MONITOR: the whole expedition is seen on a lab screen fed by the drone's camera. The still parts (green cast, scan lines, darkened rounded tube edges) are one pre-built overlay;
-     on top of it a slow rolling band, a little static, a LIVE lamp, and picture tearing for a moment when the drone is hit. Nothing flashes. */
+     on top of it a slow rolling band, a little static, and picture tearing for a moment when the drone is hit. Nothing flashes. */
   let TUBE = null, LAMP = null;
   /** a pre-built RGBA overlay as something drawImage accepts (a canvas in the browser, the raw pixels in the software renderer) */
   function overlay(data, w, h) { if (typeof ImageData !== 'undefined' && typeof document !== 'undefined' && !(ART.im && ART.im.data)) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; cv.getContext('2d').putImageData(new ImageData(data, w, h), 0, 0); return cv; } return { data, width: w, height: h }; }
@@ -636,9 +636,6 @@
     ctx.drawImage(TUBE || (TUBE = buildTube()), 0, 0, W, H, 0, 0, W, H);
     const band = (t * 0.6) % (H + 60) - 30; for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(200,210,130,0.02)'; ctx.fillRect(0, Math.round(band) + i * 4, W, 24 - i * 8); }
     for (let i = 0; i < (this.expShake > 0 ? 160 : 70); i++) { ctx.fillStyle = i % 3 ? 'rgba(225,225,185,0.18)' : 'rgba(0,0,0,0.4)'; ctx.fillRect(Math.floor(hash(t, i, 1) * W), Math.floor(hash(t, i, 2) * H), i % 7 ? 1 : 3, 1); }
-    { const label = 'LIVE  CAM 0' + this.exp.world.level, tw = R.textW(label), w = tw + 49, x = Math.round(W / 2 - w / 2), y = 41;      // a copper tag under the controls plate: the recording lamp sits inside it
-      box(ctx, x, y, w, 22); ctx.fillStyle = '#0e0708'; ctx.fillRect(x + 17, y + 8, 7, 7); ctx.fillStyle = (t >> 5) % 2 === 0 ? '#ff4a3a' : '#6a1a14'; ctx.fillRect(x + 18, y + 9, 5, 5);
-      R.text(ctx, label, x + 30, y + 8, '#e8dcc0', { shadow: false }); }
   };
   G.drawExpedition = function (ctx) {
     const o = this.expIn;
@@ -668,12 +665,12 @@
       R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
       const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 14;
     }
-    cy += 4; [['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%'], ['SEED', String(u.seed)]].forEach(q => { R.text(ctx, q[0], x + 16, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 16, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
+    cy += 4; [['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%']].forEach(q => { R.text(ctx, q[0], x + 16, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 16, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
     cy += 8; this.hits = []; const items = this.items(); items.forEach((s, i) => { const sel = i === this.menuSel; this.hits.push({ x: x + 20, y: cy - 4, w: w - 40, h: 16, i }); if (sel) R.panel(ctx, x + 28, cy - 3, w - 48, 14, 'sel'); R.text(ctx, s, W / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
     ctx.globalAlpha = 1;
   };
   /** pause menu drawn over the frozen expedition */
-  G.drawExpPause = function (ctx) { this.drawExpedition(ctx); this.drawMenu(ctx, 'PAUSED', this.items(), 150, 86); R.text(ctx, 'SEED ' + this.exp.seed + '   CARGO IS LOST IF YOU ABANDON', W / 2, 188, C.dim, { align: 'center', shadow: false }); };
+  G.drawExpPause = function (ctx) { this.drawExpedition(ctx); this.drawMenu(ctx, 'PAUSED', this.items(), 150, 86); R.text(ctx, 'CARGO IS LOST IF YOU ABANDON', W / 2, 188, C.dim, { align: 'center', shadow: false }); };
   /** menu actions of the expedition screens (called from Game.menuKey) */
   G.expMenu = function (s) {
     if (s === 'ABANDON EXPEDITION') { this.exp.abandon(); this.state = 'exped'; this.finishExpedition(); return true; }

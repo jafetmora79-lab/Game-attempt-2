@@ -56,7 +56,16 @@
   // crisp 3x5 pixel lettering for the painted plaques of the upgraded lab (the generated art cannot hold legible text)
   const F35 = { A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011', H: '101101111101101', I: '111010010010111', J: '001001001101010', K: '101101110101101', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100', Q: '010101101111011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', W: '101101111111101', X: '101101010101101', Y: '101101010010010', Z: '111001010100111', 0: '111101101101111', 1: '010110010010111', 2: '110001010100111', 3: '110001010001110', 4: '101101111001001', 5: '111100110001110', 6: '011100111101111', 7: '111001010010010', 8: '111101111101111', 9: '111101111001110', '-': '000000111000000', '.': '000000000000010', '\'': '010010000000000' };
   const tiny = (ctx, str, cx, y, col, sh) => { str = String(str).toUpperCase(); const w = str.length * 4 - 1; let x = Math.round(cx - w / 2); for (const ch of str) { const g = F35[ch]; if (g) for (let i = 0; i < 15; i++) if (g[i] === '1') { const px = x + (i % 3), py = y + Math.floor(i / 3); if (sh) { ctx.fillStyle = sh; ctx.fillRect(px, py + 1, 1, 1); } ctx.fillStyle = col; ctx.fillRect(px, py, 1, 1); } x += 4; } };
-  const plaque = (ctx, cx, y, w, text, col) => { const x = Math.round(cx - w / 2); ctx.fillStyle = '#2c1a14'; ctx.fillRect(x, y, w, 9); ctx.fillStyle = '#5a3a2a'; ctx.fillRect(x, y, w, 1); ctx.fillStyle = '#150b08'; ctx.fillRect(x, y + 8, w, 1); tiny(ctx, text, cx, y + 2, col || '#e6c690', '#0e0705'); };
+  /** a painted label (station name plate, tank plate) is repainted in place: the dark interior is rebuilt from the picture's own pixels (a smooth horizontal blend between two clean columns, row by row) so no flat box shows, then crisp lettering goes on top */
+  const PATCH = {};
+  function patch(ctx, x0, x1, y0, y1) {
+    const k = SCN + ':' + x0 + ',' + x1 + ',' + y0 + ',' + y1; if (!BG) return; let c = PATCH[k];
+    if (!c || c.bg !== BG) { const w = x1 - x0 + 1, h = y1 - y0 + 1, cv = document.createElement('canvas'); cv.width = w; cv.height = h; const g = cv.getContext('2d'), d = BG.getContext('2d');
+      for (let y = 0; y < h; y++) { const li = d.getImageData && d.getImageData(x0, y0 + y, 1, 1), ri = d.getImageData && d.getImageData(x1, y0 + y, 1, 1); if (!li || !ri) return; const l = li.data, r = ri.data; for (let x = 0; x < w; x++) { const f = x / (w - 1); g.fillStyle = `rgb(${Math.round(l[0] + (r[0] - l[0]) * f)},${Math.round(l[1] + (r[1] - l[1]) * f)},${Math.round(l[2] + (r[2] - l[2]) * f)})`; g.fillRect(x, y, 1, 1); } }
+      c = PATCH[k] = { cv, bg: BG }; }
+    ctx.drawImage(c.cv, x0, y0);
+  }
+  const plaque = (ctx, cx, y, w, text, col) => { const hw = (w >> 1); patch(ctx, cx - hw, cx + hw, y, y + 7); tiny(ctx, text, cx, y + 1, col || '#e6c690', '#1a0d08'); };
   /** soft light that fits the glass: an ellipse inscribed in the tank, fading to nothing at its edge, so it never spills over the machinery or shows a corner */
   const tankGlow = (ctx, a, rgb, ext) => { const r = tankRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2 * (ext || 1), ry = r.h / 2 * (ext || 1); ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); };
   /** what the specimen does between feedings: looks around, paces, and now and then slams the glass. A plan is a list of steps run one after another. */
@@ -193,7 +202,7 @@
   function reacts2(ctx, t, evo) {
     const H = id => ui.heat[id] || 0, pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0; ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
     // plaques: the painted lettering is unreadable, so each name plate is redrawn with crisp type
-    plaque(ctx, 56, 139, 42, 'GENETICS'); plaque(ctx, 113, 139, 38, 'MEDICAL'); plaque(ctx, 389, 139, 42, 'UPGRADES'); plaque(ctx, 443, 139, 42, 'TERMINAL');
+    plaque(ctx, 56, 139, 34, 'GENETICS'); plaque(ctx, 113, 139, 34, 'MEDICAL'); plaque(ctx, 388, 139, 34, 'UPGRADES'); plaque(ctx, 441, 139, 34, 'TERMINAL');
     // GENETICS: a horizontal helix turns on the monitor; the code feed on its right scrolls when the pointer is over the station
     let h = H('analyzer'), hh = Math.min(1, h * 1.7);
     { const SX = 33, SY = 151, SW = 44, SH = 20, HX = SX + 1, HW = 29, CX = SX + 32, CW = SW - 34, cy = SY + SH / 2;
@@ -214,18 +223,14 @@
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 40) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 60), Math.round(150 - ((t * 0.8 + i * 20) % 90)), 1, 1); }
     // specimen name plate: SPECIMEN + the name the player gave it (or its registry number)
-    { const d0 = L.d(), nm = B.specName(); ctx.fillStyle = '#26150f'; ctx.fillRect(240, 197, 38, 14); ctx.fillStyle = '#4f3022'; ctx.fillRect(240, 197, 38, 1); ctx.fillStyle = '#120a07'; ctx.fillRect(240, 210, 38, 1); tiny(ctx, nm, 259, 202, '#f2d9a4', '#0e0705'); }
+    { const d0 = L.d(), nm = B.specName(); patch(ctx, 238, 277, 196, 210); tiny(ctx, nm, 258, 201, '#f2d9a4', '#0e0705'); }
     // UPGRADES: the amber reactor cylinder breathes and bubbles; hotter and busier when the pointer is over it
     h = H('lab'); { const k = 0.5 + 0.5 * Math.sin(t * 0.05); glow(ctx, 388, 181, 24, '245,181,58', 0.1 + 0.08 * k + 0.22 * h);
       const U = ui.ub = ui.ub || []; if (Math.random() < 0.05 + 0.4 * h && U.length < 18) U.push({ x: 381 + Math.random() * 13, y: 190, v: 0.25 + Math.random() * 0.45 + h * 0.3, r: Math.random() < 0.3 ? 2 : 1, s: Math.random() * 6 });
       ctx.save(); ctx.beginPath(); ctx.rect(380, 173, 17, 17); ctx.clip(); ui.ub = U.filter(q => { q.y -= q.v; if (q.y < 173) return false; ctx.fillStyle = 'rgba(255,236,170,0.85)'; ctx.fillRect(Math.round(q.x + Math.sin(q.y * 0.4 + q.s)), Math.round(q.y), q.r, q.r); ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(Math.round(q.x + Math.sin(q.y * 0.4 + q.s)), Math.round(q.y), 1, 1); return true; }); ctx.restore(); }
     // TERMINAL: a clean screen over the painted one (title, typed command lines, cursor, scanlines) and a bloom when hovered
     h = H('terminal');
-    { const mx0 = 419, my0 = 151, mw = 47, mh = 20; ctx.fillStyle = '#082016'; ctx.fillRect(mx0, my0, mw, mh); ctx.fillStyle = '#0e301f'; ctx.fillRect(mx0, my0, mw, 1); ctx.fillRect(mx0, my0 + mh - 1, mw, 1);
-      ctx.fillStyle = h > 0.3 ? '#d8ffe8' : '#9affc4'; ctx.fillRect(mx0 + 3, my0 + 4, 3, 1); ctx.fillRect(mx0 + 4, my0 + 3, 1, 3); ctx.fillStyle = '#1c5a3a'; ctx.fillRect(mx0 + 3, my0 + 10, mw - 6, 1);      // a prompt, not a second TERMINAL title
-      const cyc = Math.floor(t / 6) % 90, rows = [[9, '#3fa070'], [14, '#f5b53a']];
-      for (let r2 = 0; r2 < 2; r2++) { const full = rows[r2][0] * 2, typed = Math.max(0, Math.min(full, cyc * 1.1 - r2 * 22)), yy = my0 + 12 + r2 * 4; ctx.fillStyle = '#2a7a52'; ctx.fillRect(mx0 + 3, yy, 2, 2); ctx.fillStyle = rows[r2][1]; let x = mx0 + 7, left = Math.floor(typed / 2); while (left > 0 && x < mx0 + mw - 4) { const w2 = Math.min(left, 2 + ((r2 * 5 + x) % 4)); ctx.fillRect(x, yy, w2, 2); x += w2 + 1; left -= w2 + 1; } if ((t >> 4) % 2 && (typed < full || r2 === 1)) { ctx.fillStyle = '#d8ffe8'; ctx.fillRect(Math.min(x, mx0 + mw - 5), yy, 2, 2); } }
-      ctx.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = my0 + 1; y < my0 + mh - 1; y += 2) ctx.fillRect(mx0, y, mw, 1); ctx.fillStyle = 'rgba(200,255,220,0.12)'; ctx.fillRect(mx0, my0 + 1 + ((t >> 1) % (mh - 2)), mw, 1); }
+    // (scene 2 keeps its painted terminal screen: only the hover bloom below is added)
     if (h > 0.05) glow(ctx, 442, 161, 40, '120,255,170', 0.18 * h);
     ui.steam = [];
   }
@@ -317,7 +322,7 @@
     U.btn(ctx, 444, 0, 34, 23, '=', () => { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); }, { id: 'menu', art: true });
   }
   function objectiveBar(ctx) {
-    if (ui.open || ui.guide || ui.briefing) return; const o = objective(), lines = U.wrapLines(o.text, 212), h = 18 + lines.length * 10; R.panel(ctx, 4, 24, 230, h); T(ctx, 'OBJECTIVE', 12, 30, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 12, 40 + i * 10, UC.txt, { shadow: false }));
+    if (ui.open || ui.guide || ui.briefing) return; const o = objective(), lines = U.wrapLines(o.text, 196), h = 38 + lines.length * 10; U.plateBox(ctx, 4, 24, 236, h); T(ctx, 'OBJECTIVE', 20, 38, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 20, 49 + i * 10, UC.txt, { shadow: false }));
     if (o.target) { const s = ST[o.target], bob = Math.round(Math.sin(ui.t * 0.12) * 2), ax = s.x + (s.w >> 1), ay = Math.max(24, s.y - 14) + bob; ctx.fillStyle = UC.ink; ctx.fillRect(ax - 5, ay - 1, 11, 3); ctx.fillRect(ax - 3, ay + 2, 7, 3); ctx.fillRect(ax - 1, ay + 5, 3, 3); ctx.fillStyle = UC.amb; ctx.fillRect(ax - 4, ay, 9, 1); ctx.fillRect(ax - 2, ay + 2, 5, 1); ctx.fillRect(ax, ay + 4, 1, 2); glow(ctx, ax, s.y + (s.h >> 1), 34, '245,181,58', 0.1 + 0.05 * Math.sin(ui.t * 0.12)); }
   }
   function frame(ctx, id) {

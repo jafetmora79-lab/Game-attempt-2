@@ -507,6 +507,21 @@
     y += 6; if (L.d().stage < 5) { T(ctx, 'Evolution adds more moves.', x0, y, UC.mute, { shadow: false }); y += 12; }
     U.btn(ctx, x0 + (w - 130) / 2, y, 130, 20, 'START TRAINING', () => g.beginPractice(), { kind: 'primary', id: 'train' });
   }
+  /* THE BEZEL LIVES: only the painted frame around the terminal moves (never the screen you touch). Positions are in the art's own pixels; the art is drawn 23 px down. */
+  function labLife(ctx) {
+    const t = Date.now() / 1000, oy = 23, tn = (x, y) => ctx.fillRect(x, y + oy, 1, 1);
+    const glow = (x, y, r, rgb, a) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y + oy, 0, x, y + oy, r); g.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y + oy - r, r * 2, r * 2); ctx.restore(); };
+    [[10, 172, '90,255,110', 0], [23, 172, '90,255,110', 1.9], [36, 172, '255,190,60', 3.3]].forEach(([x, y, c, ph]) => glow(x, y, 8, c, 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.4 + ph))));      // the three status lamps
+    const chase = Math.floor(t * 2.2) % 3; [0, 1, 2].forEach(i => { glow(45, 127 + i * 9.5, 7, '255,170,40', i === chase ? 0.4 : 0.1); glow(434, 120 + i * 12.5, 7, '255,170,40', i === (chase + 1) % 3 ? 0.4 : 0.1); });      // the amber lamp stacks chase each other
+    [[9, 67, '60,255,140', 0], [35, 67, '255,120,40', 1.1], [453, 67, '70,230,255', 2.2]].forEach(([x, y, c, ph]) => {      // the DNA tubes breathe and bubble
+      glow(x, y, 26, c, 0.07 + 0.07 * (0.5 + 0.5 * Math.sin(t * 1.3 + ph))); ctx.fillStyle = 'rgba(230,255,240,0.55)';
+      for (let i = 0; i < 4; i++) { const k = ((t * 9 + i * 13 + ph * 7) % 46); tn(Math.round(x - 4 + ((i * 5 + Math.floor(t * 2 + i)) % 9)), Math.round(y + 24 - k)); } });
+    glow(472, 198, 7, '90,255,110', 0.15 + 0.3 * (Math.sin(t * 3.1) > 0.2 ? 1 : 0.2));      // the green lamp lower right
+    [[27, 5, 0], [450, 5, 1.4]].forEach(([x, y, ph]) => glow(x, y, 16, '255,150,40', 0.14 + 0.1 * Math.sin(t * 1.7 + ph))); glow(237, 242, 28, '255,170,50', 0.12 + 0.08 * Math.sin(t * 2.1));      // the top and bottom glow
+    // the little scope on the right: a live trace on its own dark glass
+    const sx = 451, sy = 130, sw = 24, sh = 18; ctx.fillStyle = '#07241a'; ctx.fillRect(sx, sy + oy, sw, sh); ctx.fillStyle = 'rgba(60,200,120,0.18)'; for (let i = 1; i < 4; i++) ctx.fillRect(sx, sy + oy + i * 4, sw, 1); for (let i = 1; i < 6; i++) ctx.fillRect(sx + i * 4, sy + oy, 1, sh);
+    ctx.fillStyle = '#6af7a8'; let py = 0; for (let i = 0; i < sw; i++) { const v = Math.sin((i + t * 14) * 0.55) * 3 + Math.sin((i + t * 9) * 1.7) * 1.5 + (((i + Math.floor(t * 14)) % 17) === 0 ? -5 : 0), y = Math.round(sy + sh / 2 + v); ctx.fillRect(sx + i, y + oy, 1, 1); if (i && Math.abs(y - py) > 1) ctx.fillRect(sx + i, Math.min(y, py) + oy, 1, Math.abs(y - py)); py = y; }
+  }
   const TERM_SLOTS = [[60, 111], [122, 173], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)
   function pTerminal(ctx, g) {      // on the bezel the content area is inset 7 px from the screen edge
     const inset = R.img.term_lab ? 12 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
@@ -515,7 +530,7 @@
   function termBody(ctx, g) {
     const TB = R.img.term_lab, tl = [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], setTab = id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; };
     let p; if (TB) {      // the generated terminal: tabs in its slots, content on its screen (x 66..411, y 69..236)
-      ctx.drawImage(TB, 0, 23); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); });
+      ctx.drawImage(TB, 0, 23); labLife(ctx); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); });
       U.btn(ctx, 430, 33, 15, 19, 'X', closePanel, { kind: 'danger', clip: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
     } else { p = frame(ctx, 'terminal'); tabs(ctx, tl, ui.tab.terminal, setTab); }
     const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 9 : 0);

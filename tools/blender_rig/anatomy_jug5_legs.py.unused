@@ -1,0 +1,40 @@
+"""Anatomy of Jug5 (Juggernaut branch), faces LEFT: armoured, low and heavy. Limbs are short planted legs."""
+NAME = 'Jug5'
+BLEND = 'jug5.blend'
+FACING = -1
+SOURCE = 'assets/source/jug5_idle_game.png'
+OUT = 'docs/blender_rig_jug5'
+CELL = (176, 108)
+PAD = (20, 28)
+ANCHOR = (88, 104)
+GAME = dict(sprites='assets/sprites/jug5', cell=(136, 80), anchor=(68, 76))
+
+CORE = {
+    'root':  (None,    (68, 76), (68, 76 - 14)),
+    'torso': ('root',  (65, 50), (65, 25)),
+    'ctrl_bite': ('root', (10, 100), (10, 90)),
+}
+TENTACLES = {}
+LIMBS = {      # whole legs: root under the body, knee bent slightly forward, tip on the floor
+    'A': ('torso', 4, [(24, 38), (19, 50), (21, 63), (25, 74)]),
+    'B': ('torso', 4, [(36, 44), (33, 54), (34, 64), (35, 73)]),
+    'C': ('torso', 4, [(48, 40), (46, 52), (49, 64), (50, 75)]),
+    'D': ('torso', 4, [(72, 42), (70, 52), (73, 62), (75, 72)]),
+    'E': ('torso', 4, [(92, 38), (90, 50), (93, 62), (94, 72)]),
+    'F': ('torso', 4, [(108, 40), (105, 52), (108, 64), (109, 73)]),
+}
+BODY_SEEDS = [(65, 28, 36, 9), (65, 20, 26, 5)]
+PART_POLYS = [('E', [(82, 36), (112, 36), (112, 64), (82, 64)])]      # the big shoulder plate rides with one leg, so no crack opens between E and F
+RIGID_DISCS = []
+
+
+def core_weights(x, y, smooth01, in_poly):
+    return {'torso': 1.0}
+
+
+def chain_base(parent, core):
+    return {parent: 1.0} if parent != 'torso' else core
+
+
+def mouth_close(verts):
+    return {}

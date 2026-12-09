@@ -177,7 +177,40 @@ def stage4(base):
     return victory
 
 
-BUILDERS = {'stage2': stage2, 'stage3': stage3, 'stage4': stage4}
+# ----------------------------------------------------------------------------------------------- LEVEL 1: small round specimen
+STAGE1_TENT = {'tA': (-100, 0.9, 5, 0.9), 'tUL': (-125, 0.9, 3, 0.9), 'tML': (-170, 0.8, 4, 0.9), 'tR': (-20, 0.8, 4, 0.9)}   # target heading deg, cap, start frame, lag per bone
+
+
+def stage1(base):
+    """bristle display: the body drops, every arm and the antenna unfurl outward root to tip, a ripple runs along them
+    while the legs splay, hold, then everything folds back"""
+    b = Builder(base, curl_safe=48)
+    delta = {n: unfurl_deltas(n, t[0]) for n, t in STAGE1_TENT.items()}
+    legs = {'gL1': (-1.0, 0.0), 'gL2': (-0.6, 0.0), 'gC': (0.0, 0.0), 'gR': (1.0, 0.0)}
+
+    def victory(f):
+        dy = key(f, [(0, 0), (4, 2.5), (7, 2.0), (13, 0.0), (29, 0)])
+        pulse = 0.9 * (0.5 - 0.5 * math.cos(TAU * (f - 14) / 4.0)) * bump(f, 13, 22, 0.5)
+        tents = {}
+        for i, (n, (target, cap, start, lag)) in enumerate(STAGE1_TENT.items()):
+            nb = len(CHAINS[n]['bones'])
+            curl = []
+            for j in range(nb):
+                opening = sm((f - start - lag * j) / 5.0)
+                closing = sm((f - 24.0 - 0.25 * j) / 4.0)
+                u = cap * opening * (1.0 - closing)
+                wv = (3 + 7 * (j + 1) / nb) * bump(f, 13 + i, 25, 0.6) * math.sin(TAU * (f - 14 - 2 * i) / 8.0 - 0.9 * j)
+                curl.append(u * delta[n][j] + wv)
+            tents[n] = curl
+        splay = key(f, [(0, 0), (6, 0), (12, 1), (25, 1), (29, 0)])
+        for n, (sx, _) in legs.items():
+            nb = len(CHAINS[n]['bones'])
+            tents[n] = [sx * 14 * splay * (1 - 0.4 * j) for j in range(nb)]
+        return b.spec((0, dy + pulse, 0.6 * math.sin(TAU * (f - 14) / 8.0) * bump(f, 13, 22)), None, tents)
+    return victory
+
+
+BUILDERS = {'stage1': stage1, 'stage2': stage2, 'stage3': stage3, 'stage4': stage4}
 
 
 def victory_anim(monster, idle0):

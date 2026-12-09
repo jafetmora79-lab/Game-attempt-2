@@ -1,0 +1,38 @@
+"""Anatomy of Jug6 (Juggernaut branch), faces LEFT: armoured, low and heavy. Limbs are short planted legs."""
+NAME = 'Jug6'
+BLEND = 'jug6.blend'
+FACING = -1
+SOURCE = 'assets/source/jug6_idle_game.png'
+OUT = 'docs/blender_rig_jug6'
+CELL = (251, 135)
+PAD = (20, 28)
+ANCHOR = (125, 125)
+GAME = dict(sprites='assets/sprites/jug6', cell=(211, 107), anchor=(105, 97))
+
+CORE = {
+    'root':  (None,    (105, 97), (105, 97 - 14)),
+    'torso': ('root',  (110, 65), (110, 35)),
+    'ctrl_bite': ('root', (10, 100), (10, 90)),
+}
+TENTACLES = {}
+LIMBS = {      # whole legs: root under the body, knee bent slightly forward, tip on the floor
+    'A': ('torso', 4, [(40, 46), (34, 60), (32, 76), (32, 90)]),
+    'B': ('torso', 4, [(66, 52), (63, 64), (65, 78), (66, 90)]),
+    'C': ('torso', 4, [(110, 50), (107, 64), (109, 78), (110, 90)]),
+    'D': ('torso', 4, [(140, 52), (137, 66), (141, 80), (142, 92)]),
+    'E': ('torso', 4, [(180, 46), (177, 60), (181, 76), (184, 90)]),
+}
+BODY_SEEDS = [(110, 34, 62, 12), (110, 24, 40, 6)]
+RIGID_DISCS = []
+
+
+def core_weights(x, y, smooth01, in_poly):
+    return {'torso': 1.0}
+
+
+def chain_base(parent, core):
+    return {parent: 1.0} if parent != 'torso' else core
+
+
+def mouth_close(verts):
+    return {}

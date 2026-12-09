@@ -38,6 +38,13 @@
       consoles: [[56, 149], [113, 150], [389, 142], [443, 149]], monitor: [33, 151, 44, 20],
       shiver: [[238, 26, 40, 12], [143, 98, 8, 24], [361, 98, 8, 24], [143, 204, 16, 14], [354, 204, 16, 14]],
       clamps: [{ y: 80 }, { y: 150 }]
+    },
+    3: {
+      glass: [[145, 58], [155, 52], [173, 47], [200, 43], [250, 41], [300, 43], [329, 47], [349, 52], [360, 58], [364, 66], [364, 155], [348, 162], [343, 172], [320, 181], [300, 188], [257, 189], [214, 188], [180, 185], [160, 175], [158, 165], [140, 156], [139, 66]],
+      circuits: [{ src: [232, 22], el: [200, 52] }, { src: [272, 22], el: [304, 52] }],
+      consoles: [[44, 152], [97, 152], [401, 146], [449, 152]], monitor: [25, 153, 41, 19],
+      shiver: [[236, 24, 40, 12], [140, 98, 8, 24], [358, 98, 8, 24]],
+      clamps: [{ y: 80 }, { y: 150 }]
     }
   };
 
@@ -48,7 +55,7 @@
   /** per scene: the glass mask (inside the traced outline AND green on the artwork, so clamps and bolts stay in front), the glass reflections, the lamps and the surfaces that catch light */
   function scene(n) {
     if (CACHE[n]) return CACHE[n];
-    const S = SCENE[n], img = B.Render.img[n === 2 ? 'labbg2' : 'labbg'], [bg, bgc] = mk(W, H, true); bgc.drawImage(img, 0, 0);
+    const S = SCENE[n], img = B.Render.img[n === 3 ? 'labbg3' : n === 2 ? 'labbg2' : 'labbg'], [bg, bgc] = mk(W, H, true); bgc.drawImage(img, 0, 0);
     let px = null; try { px = bgc.getImageData(0, 0, W, H).data; } catch (e) { px = null; }     // a page opened from disk cannot read pixels: the traced outline alone is used
     let m = new Uint8Array(W * H);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!inPoly(S.glass, x + 0.5, y + 0.5)) continue; const i = (y * W + x) * 4; m[y * W + x] = !px || (px[i + 1] >= px[i] * 0.93 && px[i + 1] > 30) ? 1 : 0; }
@@ -284,7 +291,7 @@
     });
   }
   FX.outside = c => {
-    const ctxBg = B.Render.img[FX.state.sc.n === 2 ? 'labbg2' : 'labbg'], s = FX.state, T = s.T, t = T.t, sc = s.sc, S = sc.S, add = fn => { c.save(); c.globalCompositeOperation = 'lighter'; fn(); c.restore(); };
+    const ctxBg = B.Render.img[FX.state.sc.n === 3 ? 'labbg3' : FX.state.sc.n === 2 ? 'labbg2' : 'labbg'], s = FX.state, T = s.T, t = T.t, sc = s.sc, S = sc.S, add = fn => { c.save(); c.globalCompositeOperation = 'lighter'; fn(); c.restore(); };
     // parts under pressure shiver by a pixel; the room itself stays still
     const press = Math.max(T.turb - 0.25, 0) + T.surge * 0.3;
     if (press > 0.05) S.shiver.forEach(([x, y, w, h], i) => { if (hash(Math.floor(t / 3) * 7 + i * 31) > press) return; c.drawImage(ctxBg, x, y, w, h, x + (hash(t + i) < 0.5 ? -1 : 1), y, w, h); });

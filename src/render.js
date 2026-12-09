@@ -22,7 +22,7 @@
   };
   R.loadAll = async function (defs, onProgress, spritesOnly) {
     const jobs = [];
-    if (!spritesOnly) { LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png'], ['labbg2', 'assets/lab/lab_bg2.png']); }
+    if (!spritesOnly) { LAYERS.forEach(n => jobs.push(['L' + n, `assets/arena/world/${n}.png`])); for (let i = 1; i <= 5; i++) jobs.push(['evolve' + i, `assets/sprites/evolve${i}_${i + 1}.png`]); UI.forEach(n => jobs.push([n, `assets/ui/${n}.png`])); jobs.push(['labbg', 'assets/lab/lab_bg.png'], ['labbg2', 'assets/lab/lab_bg2.png'], ['labbg3', 'assets/lab/lab_bg3.png']); }
     defs.forEach(d => { d.sheets = {}; Object.keys(d.anims).forEach(a => jobs.push([d, `${d.dir}${a}.png`, a])); });
     R.defs = spritesOnly ? (R.defs || []).concat(defs) : defs;
     let done = 0;

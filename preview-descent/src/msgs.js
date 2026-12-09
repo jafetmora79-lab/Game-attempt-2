@@ -4,7 +4,7 @@
   const B = window.BTK, M = B.Msgs = {}, L = B.Lab;
   M.list = d => (d.msgs ? B.MESSAGES.filter(m => d.msgs[m.id]).sort((a, b) => d.msgs[b.id].n - d.msgs[a.id].n) : []);
   M.unread = d => d.msgs ? B.MESSAGES.filter(m => d.msgs[m.id] && !d.msgs[m.id].r).length : 0;
-  M.read = (d, id) => { const e = d.msgs && d.msgs[id]; if (e && !e.r) { e.r = 1; B.Save.save(); if (id === 'invitePit' && B.Tutorial) B.Tutorial.mark(d, 'invited'); } };
+  M.read = (d, id) => { const e = d.msgs && d.msgs[id]; if (e && !e.r) { e.r = 1; B.Save.save(); } };
   M.check = function () {
     const d = L.d(), legacy = !d.msgs; if (legacy) d.msgs = {}; let n = Object.keys(d.msgs).length, fresh = [];
     B.MESSAGES.forEach(m => {

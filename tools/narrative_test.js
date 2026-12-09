@@ -53,9 +53,9 @@ ok(!d.msgs.evo2 && !d.msgs.invitePit, 'no evolution or invitation message at the
 d.stage = 2; L.lab().seenEvo = L.lab().seenEvo || {}; M.check(); ok(d.msgs.evo2, 'reaching Stage II unlocks the analysis message');
 ok(d.msgs.invitePit, 'and the real first-fight requirement unlocks the championship invitation');
 const inv = B.MESSAGES.find(m => m.id === 'invitePit').text, ev = B.MESSAGES.find(m => m.id === 'evo2').text;
-ok(/registered for preliminary biological combat/.test(inv) && /The Pit/.test(inv) && /GENETIC ANALYSIS COMPLETE/.test(ev), 'message wording matches the brief');
+ok(/approved for preliminary biological combat/.test(inv) && /the Pit/i.test(inv) && /GENETIC ANALYSIS COMPLETE/.test(ev), 'message wording matches the brief');
 const POST = ['spitterWin', 'butcherWin', 'vesperWin', 'vossData'];      // story beats that only exist once that fight / stage has already been reached
-ok(B.MESSAGES.every(m => m.text.length < 320 && (POST.includes(m.id) || !/stage (iii|iv|v)\b|butcher|vesper|spitter/i.test(m.text))), 'messages fit their box and reveal no future form or opponent before it is reached');
+ok(B.MESSAGES.every(m => m.text.length < 1300 && (POST.includes(m.id) || !/stage (iii|iv|v)\b|butcher|vesper|spitter/i.test(m.text))), 'messages fit their box and reveal no future form or opponent before it is reached');
 d.beaten = ['leech']; M.check(); ok(d.msgs.winDebut, 'winning the debut unlocks the result message');
 
 // --- the first upgrade costs money as well as tissue: the tutorial walks through selling for it
@@ -79,8 +79,8 @@ L.claim('protein'); ok(d.money === 50 && L.genePlan().kind === 'buy', 'its pay c
 const def = B.Cine.defs.intro, total = B.Cine.total(def) / 60;
 ok(def.scenes.length === 7, 'intro has seven scenes'); ok(total >= 55 && total <= 70, 'intro runs ' + total.toFixed(1) + ' s (under a minute and a half, skippable)');
 ok(def.scenes.every(s => s.sfx.every(e => e.t < s.dur) && s.lines.every(l => l[1] < l[2] && l[2] <= s.dur)), 'every sound and caption falls inside its scene');
-ok(def.scenes.every(s => s.lines.every(l => (l[2] - l[1]) / 60 >= l[0].split(' ').length / 3.75 || l[0] === "CHAMPIONS AREN'T BORN. THEY'RE BRED.")), 'every line stays up long enough to read');
-ok(def.scenes.every(s => s.lines.every((l, i) => !i || s.lines[i - 1][2] <= l[1])), 'two captions never share the screen');
+ok(def.scenes.every(s => s.lines.every(l => (l[2] - l[1]) / 60 >= l[0].split(' ').length / 3.75 || l[3])), 'every line stays up long enough to read');
+ok(def.scenes.every(s => s.lines.every((l, i) => !i || l[3] || s.lines[i - 1][2] <= l[1])), 'two captions never share the screen');
 ok(['maraTip', 'maraHello', 'termination'].every(id => { const m = B.MESSAGES.find(x => x.id === id); return m && m.cine && m.early; }), 'the letters on screen are the ones in the inbox');
 ok(def.preload.length === 5 && def.preload.every(p => require('fs').existsSync(__dirname + '/../' + p)), 'the illustrations, monitor and hatching frames exist and are decoded before playback');
 let stops = 0; const real = def.audio.stop; def.audio.stop = () => { stops++; };

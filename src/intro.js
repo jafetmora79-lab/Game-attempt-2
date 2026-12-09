@@ -2,7 +2,7 @@
    so the next opponent only needs data and two images. Cheap canvas effects only: no deformation of the artwork, no per-frame allocation.
    Timeline (60 Hz): 0-30 background fades in | 40-110 art slides in from the right | 110+ round, name, text and style are typed | 360 fight (any key or click skips). */
 (function () {
-  const B = window.BTK, R = B.Render, K = B.K, G = B.Game.prototype, U = B.UI, TOTAL = 360;
+  const B = window.BTK, R = B.Render, K = B.K, G = B.Game.prototype, U = B.UI, TOTAL = 480;
   const motes = []; for (let i = 0; i < 28; i++) motes.push({ x: (i * 97) % 480, y: (i * 61) % 270, s: 0.15 + (i % 5) * 0.05, a: 0.25 + (i % 4) * 0.12 });
   const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
   G.beginIntro = function (entry) { this.intro = { entry, t: 0, done: false }; this.state = 'intro'; this.menuSel = 0; B.sound('door'); };
@@ -72,10 +72,12 @@
     T(type(it.name, 40, 0.6), x0, 23, '#ffe08a', { font: 'font_big', outline: true });
     if (t > 40) { ctx.fillStyle = '#f5b53a'; ctx.fillRect(x0, 40, Math.min(196, (t - 40) * 4), 1); }
     if (it.sub) T(type(it.sub, 60, 0.7), x0, 44, '#d8b414', { shadow: false });
-    let y = wrap(it.desc, 204, 70, 2.2, 58, '#ece2c8') + 6;
-    if (t > 130) { T('COMBAT INTELLIGENCE', x0, y, '#b09a6a', { shadow: false }); y = wrap(it.intel, 204, 136, 2.2, y + 10, '#c8e0c0') + 6; }
-    if (t > 200) { T('SIGNATURE ABILITIES', x0, y, '#b09a6a', { shadow: false }); it.abilities.forEach((a, n) => { const s = type(a, 206 + n * 10, 1.4); if (s) T('- ' + s, x0 + 4, y + 10 + n * 9, '#f5b53a', { shadow: false }); }); y += 10 + it.abilities.length * 9 + 5; }
-    if (t > 250) ROWS.forEach(([lab, k], n) => { const yy = y + n * 10, shown = Math.min(5, Math.floor((t - 250 - n * 10) / 6)); T(lab, x0, yy + 1, '#b09a6a', { shadow: false }); for (let q = 0; q < Math.max(0, shown); q++) star(ctx, x0 + 76 + q * 9, yy, q < i.entry.ratings[k]); });
+    const ab = it.abilities || [], plan = cmp => { const wd = cmp ? 226 : 204; let y = 58 + U.wrapLines(it.desc, wd).length * 9 + 6; const yi = y; y += 10 + U.wrapLines(it.intel, wd).length * 9 + 6; const ya = y; y += 10 + (cmp ? Math.ceil(ab.length / 2) : ab.length) * 9 + 5; return { wd, yi, ya, yr: y, end: y + (cmp ? 20 : 40) }; };
+    let P = plan(false); const cmp = P.end > 254; if (cmp) P = plan(true);       // long approved descriptions: wider text, abilities and ratings in two columns
+    wrap(it.desc, P.wd, 70, 2.2, 58, '#ece2c8');
+    if (t > 130) { T('COMBAT INTELLIGENCE', x0, P.yi, '#b09a6a', { shadow: false }); wrap(it.intel, P.wd, 136, 2.2, P.yi + 10, '#c8e0c0'); }
+    if (t > 200) { T('SIGNATURE ABILITIES', x0, P.ya, '#b09a6a', { shadow: false }); ab.forEach((a, n) => { const s = type(a, 206 + n * 10, 1.4); if (s) T('- ' + s, x0 + 4 + (cmp ? (n % 2) * 112 : 0), P.ya + 10 + (cmp ? n >> 1 : n) * 9, '#f5b53a', { shadow: false }); }); }
+    if (t > 250) ROWS.forEach(([lab, k], n) => { const bx = x0 + (cmp ? (n % 2) * 112 : 0), yy = P.yr + (cmp ? n >> 1 : n) * 10, shown = Math.min(5, Math.floor((t - 250 - n * 10) / 6)); T(lab, bx, yy + 1, '#b09a6a', { shadow: false }); for (let q = 0; q < Math.max(0, shown); q++) star(ctx, bx + (cmp ? 58 : 76) + q * (cmp ? 8 : 9), yy, q < i.entry.ratings[k]); });
     if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 260, '#8a7660', { align: 'center', shadow: false });
     if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); } if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
   };
@@ -98,9 +100,12 @@
     T(type(it.round, 110, 0.9), x0, 58, '#b09a6a', { shadow: false });
     T(type(it.name, 140, 0.55), x0, 72, '#ffe08a', { font: 'font_big', outline: true });
     if (t > 140) { ctx.fillStyle = '#f5b53a'; ctx.fillRect(x0, 92, Math.min(190, (t - 140) * 3), 1); }
-    const lines = U.wrapLines(it.text, 196), shown = type(it.text, 150, 1.9).length; let used = 0;
-    lines.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, 100 + n * 10, '#ece2c8', { shadow: false }); });
-    if (t > 255) { T('FIGHTING STYLE', x0, 100 + lines.length * 10 + 12, '#b09a6a', { shadow: false }); T(type(it.style, 255, 0.6), x0, 100 + lines.length * 10 + 23, '#f5b53a'); }
+    if (it.sub) T(type(it.sub, 150, 0.7), x0, 95, '#d8b414', { shadow: false });
+    const txt = it.desc || it.text, y0 = it.sub ? 108 : 100, lines = U.wrapLines(txt, 196), shown = type(txt, 160, 1.9).length; let used = 0;
+    lines.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, y0 + n * 10, '#ece2c8', { shadow: false }); });
+    let by = y0 + lines.length * 10 + 8;
+    if (it.intel) { const il = U.wrapLines(it.intel, 196), n0 = 160 + Math.ceil(txt.length / 1.9) + 10; if (t > n0) { T('COMBAT INTELLIGENCE', x0, by, '#b09a6a', { shadow: false }); const sh = type(it.intel, n0 + 8, 1.9).length; let u2 = 0; il.forEach((l, n) => { const part = l.slice(0, Math.max(0, sh - u2)); u2 += l.length + 1; if (part) T(part, x0, by + 11 + n * 10, '#c8e0c0', { shadow: false }); }); } by += 12 + il.length * 10 + 6; }
+    if (it.style && by < 238 && t > 330) { T('FIGHTING STYLE', x0, by, '#b09a6a', { shadow: false }); T(type(it.style, 330, 0.6), x0, by + 11, '#f5b53a'); }
     if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 258, '#8a7660', { align: 'center', shadow: false });
     if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
   };

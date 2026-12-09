@@ -2,6 +2,7 @@
 (function () {
   const B = window.BTK, R = B.Render, S = 60;
   const dust = (ctx, t, n, a) => { for (let i = 0; i < n; i++) { const x = (i * 83 + t * (0.1 + (i % 4) * 0.05)) % 480, y = (i * 47 - t * (0.08 + (i % 3) * 0.04) + 2700) % 270; ctx.fillStyle = 'rgba(255,200,120,' + (a * (0.5 + 0.5 * Math.sin(t * 0.04 + i))) + ')'; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); } };
+  // ---- DEPRECATED / ARCHIVED (definitive narrative revision): this single legacy ending is UNREACHABLE. data/endings.js loads after this file and redefines `B.Cine.defs.ending` as an accessor that returns the current lineage's ending (ending_devourer / _nightmare / _juggernaut), and the true ending has its own id. Its Voss lines ("I was wrong.") contradict the approved story for every lineage but the Devourer, so it must never be played; it is kept only as a record (tools/narrative_revision_test.js checks that it cannot be reached).
   // ---- campaign ending (plays once, after a legitimate victory over the final championship opponent; also previewable from the developer room). One cinematic for all three lineages:
   // only the closing line and the summary change. Everything on the summary is a recorded save value.
   const LIN = { juggernaut: ['JUGGERNAUT', 'It endured everything they built.'], devourer: ['DEVOURER', 'It took what it needed and became more.'], nightmare: ['NIGHTMARE', 'It never stood still long enough to be caught.'] };

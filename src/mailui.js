@@ -50,12 +50,20 @@
     T(ctx, m.title, x + 43, y + 39, m.col);
     // the letter itself: dark ink on a stained sheet
     const py = y + 53, ph = y + h - py; rect(ctx, '#0a0608', x, py, w, ph); rect(ctx, '#d6caac', x + 1, py + 1, w - 2, ph - 2); rect(ctx, '#c2b494', x + 1, py + ph - 4, w - 2, 3);
-    let ty = py + 6;
-    m.text.split('\n').forEach(par => { if (!par) { ty += 4; return; } U.wrapLines(par, w - 16).forEach(ln => { T(ctx, ln, x + 8, ty, ln[0] === '[' ? '#2c4a6a' : '#241a14'); ty += 9; }); ty += 2; });
-    const sy = Math.max(ty + 2, py + ph - 6 - S.sig.length * 9); rect(ctx, '#8a7a5c', x + 8, sy - 3, 60, 1);
-    S.sig.forEach((s, k) => T(ctx, s, x + 8, sy + k * 9, '#6a5a40'));
-    const TU = B.Tutorial, gate = TU && TU.active(d) && TU.cur(d) === 'invited' && m.id === 'invitePit';      // the tutorial makes you actually read the invitation
-    if (gate) { ui.mailT = (ui.mailT || 0) + 1; const ready = ui.mailT >= TU.READ; U.btn(ctx, x + w - 92, py + ph - 20, 86, 16, ready ? 'CONTINUE' : 'READING...', () => { TU.mark(d, 'invited'); ui.mailOpen = null; ui.mailT = 0; B.sound('ok'); }, { kind: 'primary', on: ready, id: 'mailcontinue' }); }
+    // the body scrolls (the approved letters are longer than the sheet): wrapped lines + the signature are laid out once, then clipped to the view
+    const TU = B.Tutorial, gate = TU && TU.active(d) && TU.cur(d) === 'invited' && m.id === 'invitePit', btn = gate || m.go;      // the tutorial makes you actually read the invitation
+    const top = py + 5, vh = ph - 8 - (btn ? 19 : 0), sig = m.sig || S.sig, paras = B.Msgs.text(d, m).split('\n');
+    const lay = ww => { const L = []; paras.forEach(par => { if (!par) { L.push(['', 0, 4]); return; } U.wrapLines(par, ww).forEach(ln => L.push([ln, ln[0] === '[' ? 1 : 0, 9])); L[L.length - 1][2] = 11; }); L.push(['', 2, 5]); sig.forEach(t => L.push([t, 3, 9])); return L; };
+    let lines = lay(w - 16), total = lines.reduce((a, l) => a + l[2], 0); const over = total > vh; if (over) { lines = lay(w - 34); total = lines.reduce((a, l) => a + l[2], 0); }
+    const max = Math.max(0, total - vh); if (ui.mailLast !== m.id) { ui.mailLast = m.id; ui.mailScroll = 0; } ui.mailScroll = Math.max(0, Math.min(max, ui.mailScroll || 0));
+    ctx.save(); ctx.beginPath(); ctx.rect(x + 2, top - 1, w - 4, vh + 2); ctx.clip();
+    let ty = top - ui.mailScroll; lines.forEach(([t, k, h]) => { if (ty > top - 10 && ty < top + vh) { if (k === 2) rect(ctx, '#8a7a5c', x + 8, ty + 1, 60, 1); else if (t) T(ctx, t, x + 8, ty, k === 1 ? '#2c4a6a' : k === 3 ? '#6a5a40' : '#241a14'); } ty += h; });
+    ctx.restore();
+    if (over) {
+      const bx = x + w - 17; rect(ctx, '#b4a584', bx + 5, top + 14, 4, vh - 28); const th = Math.max(8, Math.round((vh - 28) * vh / total)); rect(ctx, '#6a5a40', bx + 5, top + 14 + Math.round((vh - 28 - th) * ui.mailScroll / max), 4, th);
+      U.btn(ctx, bx, top - 1, 14, 13, '^', () => { ui.mailScroll -= 27; B.sound('ui'); }, { on: ui.mailScroll > 0, id: 'mailup' }); U.btn(ctx, bx, top + vh - 12, 14, 13, 'v', () => { ui.mailScroll += 27; B.sound('ui'); }, { on: ui.mailScroll < max, id: 'maildown' });
+    }
+    if (gate) { ui.mailT = (ui.mailT || 0) + 1; const ready = ui.mailT >= TU.READ && ui.mailScroll >= max - 1; U.btn(ctx, x + w - 92, py + ph - 20, 86, 16, ready ? 'CONTINUE' : 'READING...', () => { TU.mark(d, 'invited'); ui.mailOpen = null; ui.mailT = 0; B.sound('ok'); }, { kind: 'primary', on: ready, id: 'mailcontinue' }); }
     else ui.mailT = 0;
     if (m.go && !gate) U.btn(ctx, x + w - 92, py + ph - 20, 86, 16, m.go[2], () => { ui.mailOpen = null; go(m.go[0], m.go[1]); }, { kind: 'primary' });
   }

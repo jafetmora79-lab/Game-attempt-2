@@ -156,8 +156,8 @@
   T.afterEvolve = g => { T.analysis = { t: 0 }; };
   T.drawAnalysis = function (ctx) {
     const a = T.analysis; if (!a) return; a.t++; if (a.t > 560) { T.analysis = null; return; }
-    const lines = ['GENETIC ANALYSIS COMPLETE', 'Unprecedented adaptive growth detected.', 'Specimen 007 has exceeded its projected biological limitations.'], w = 330, x = 240 - w / 2, y = 28, k = Math.min(1, a.t / 20) * Math.min(1, (560 - a.t) / 30);
-    ctx.globalAlpha = k; ctx.fillStyle = 'rgba(6,20,14,0.93)'; ctx.fillRect(x, y, w, 44); ctx.fillStyle = '#2f8a60'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 43, w, 1);
+    const lines = ['GENETIC ANALYSIS COMPLETE', 'Unprecedented adaptive growth detected.', 'Specimen 007 has exceeded its projected biological limitations.', 'Previously dormant genetic structures are now active.', 'Evolutionary potential remains undetermined.'], w = 330, x = 240 - w / 2, y = 28, k = Math.min(1, a.t / 20) * Math.min(1, (560 - a.t) / 30);
+    ctx.globalAlpha = k; ctx.fillStyle = 'rgba(6,20,14,0.93)'; ctx.fillRect(x, y, w, 68); ctx.fillStyle = '#2f8a60'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 67, w, 1);
     let used = 0; lines.forEach((s, i) => { const t0 = 20 + (i ? 70 + (i - 1) * 90 : 0), n = Math.max(0, Math.min(s.length, Math.floor((a.t - t0) * 0.9))); if (n) R.text(ctx, s.slice(0, n), 240, y + 6 + i * 12 + (i ? 2 : 0), i ? '#cfe8d8' : '#9affc4', { align: 'center', shadow: false }); });
     ctx.globalAlpha = 1;
   };

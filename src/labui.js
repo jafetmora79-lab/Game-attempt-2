@@ -29,7 +29,7 @@
   function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img[SCENES[SCN].bg] || R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
   /** Crisp station lettering: the lab art is shown at 480x270, where the painted plaque words smear. The artist's full-resolution picture sits in a canvas BEHIND the game canvas and small windows are cut through the game canvas over the four plaques, so the original lettering shows exactly as painted. Nothing else changes. */
   const HI = { el: null, img: {}, key: null, used: false };
-  const HIRES = { 2: { src: 'assets/lab/lab_bg2_hi.webp', holes: [[39, 139, 33, 8], [99, 139, 33, 8], [373, 139, 33, 8], [426, 139, 33, 8]] }, 3: { src: 'assets/lab/lab_bg3_hi.webp', holes: [[29, 144, 31, 7], [82, 144, 31, 7], [386, 144, 31, 7], [434, 144, 31, 7]] } };
+  const HIRES = { 2: { src: 'assets/lab/lab_bg2_hi.webp', holes: [[39, 139, 33, 8], [99, 139, 33, 8], [373, 139, 33, 8], [426, 139, 33, 8]] }, 3: { src: 'assets/lab/lab_bg3_hi.webp', holes: [[23, 133, 31, 8], [71, 137, 31, 8], [387, 136, 31, 8], [432, 134, 31, 8]] } };
   function hiHide() { if (HI.el) HI.el.style.display = 'none'; }
   L.hiBegin = function () { if (!HI.used) hiHide(); HI.used = false; };
   function hiShow(ctx) {
@@ -48,8 +48,8 @@
     1: { bg: 'labbg', tank: { x: 187, y: 50, w: 115, h: 122 }, cx: 245, base: 172, lamps: [[64, 40], [380, 40]] },
     2: { bg: 'labbg2', tank: { x: 156, y: 54, w: 202, h: 134 }, cx: 257, base: 186, lamps: [[92, 41], [450, 39]],
          ST: { analyzer: { x: 24, y: 132, w: 60, h: 90 }, medical: { x: 86, y: 132, w: 58, h: 90 }, chamber: { x: 150, y: 8, w: 218, h: 200 }, lab: { x: 366, y: 132, w: 42, h: 92 }, terminal: { x: 410, y: 130, w: 64, h: 92 } } },
-    3: { bg: 'labbg3', tank: { x: 146, y: 50, w: 214, h: 138 }, cx: 252, base: 186, lamps: [[88, 44], [430, 44]],
-         ST: { analyzer: { x: 20, y: 142, w: 58, h: 80 }, medical: { x: 76, y: 142, w: 48, h: 80 }, chamber: { x: 140, y: 8, w: 228, h: 198 }, lab: { x: 382, y: 132, w: 40, h: 92 }, terminal: { x: 424, y: 134, w: 52, h: 90 } } } };
+    3: { bg: 'labbg3', tank: { x: 128, y: 64, w: 234, h: 108 }, cx: 245, base: 171, lamps: [[99, 34], [380, 34]],
+         ST: { analyzer: { x: 17, y: 131, w: 50, h: 72 }, medical: { x: 66, y: 134, w: 40, h: 68 }, chamber: { x: 104, y: 14, w: 274, h: 200 }, lab: { x: 385, y: 135, w: 37, h: 66 }, terminal: { x: 422, y: 131, w: 50, h: 74 } } } };
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [], confirm: null, openT: 2 };
   const panelRect = id => id === 'menu' ? { x: 170, y: 80, w: 140, h: 92 } : { x: 55, y: 24, w: 370, h: 240 };
   L.enter = function (g, msg) { syncScene(); ui.open = null; ui.splice = null; ui.away = false; if (B.Splice) B.Splice.preload(); ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
@@ -218,10 +218,11 @@
   function reacts2(ctx, t, evo) {
     const H = id => ui.heat[id] || 0, pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0; ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
     // (the painted name plates are kept as generated; only the tank plate carries live text)
-    const G = SCN === 3 ? { sx: 25, sy: 153, sw: 41, sh: 19, led: [31, 181], gg: [45, 162], med: { bx: 95, by: 156, gx: 105, gy: 161 }, tp: [233, 273, 194, 207, 252, 199], cyl: [401, 188, 393, 176, 14], tg: [448, 163] } : { sx: 33, sy: 151, sw: 44, sh: 20, led: [40, 176], gg: [55, 161], med: { bx: 114, by: 153, gx: 100, gy: 158 }, tp: [238, 277, 196, 210, 257, 201], cyl: [388, 181, 380, 173, 17], tg: [442, 161] };
+    const G = SCN === 3 ? { noGen: true, sx: 20, sy: 143, sw: 38, sh: 24, led: [26, 172], gg: [38, 155], med: { bx: 84, by: 149, gx: 93, gy: 156 }, tp: null, tx: [245, 191], cyl: [400, 172, 392, 160, 17], tg: [448, 156] } : { sx: 33, sy: 151, sw: 44, sh: 20, led: [40, 176], gg: [55, 161], med: { bx: 114, by: 153, gx: 100, gy: 158 }, tp: [238, 277, 196, 210, 257, 201], tx: [257, 201], cyl: [388, 181, 380, 173, 17], tg: [442, 161] };
     // GENETICS: a horizontal helix turns on the monitor; the code feed on its right scrolls when the pointer is over the station
     let h = H('analyzer'), hh = Math.min(1, h * 1.7);
-    { const SX = G.sx, SY = G.sy, SW = G.sw, SH = G.sh, HX = SX + 1, HW = 29, CX = SX + 32, CW = SW - 34, cy = SY + SH / 2;
+    if (G.noGen && h > 0.05) glow(ctx, G.gg[0], G.gg[1], 40, '120,255,190', 0.14 * h);
+    if (!G.noGen) { const SX = G.sx, SY = G.sy, SW = G.sw, SH = G.sh, HX = SX + 1, HW = 29, CX = SX + 32, CW = SW - 34, cy = SY + SH / 2;
       ctx.fillStyle = '#0a2216'; ctx.fillRect(SX, SY, SW, SH); ctx.fillStyle = '#16402a'; ctx.fillRect(SX, SY, SW, 1); ctx.fillRect(SX, SY + SH - 1, SW, 1); ctx.fillStyle = '#0e301f'; ctx.fillRect(SX + 30, SY + 2, 1, SH - 4);
       ui.hx = (ui.hx || 0) + 0.07 + 0.32 * h;
       for (let x = HX; x < HX + HW; x++) { const ph2 = x * 0.3 - ui.hx, a2 = Math.sin(ph2) * 6, z = Math.cos(ph2); ctx.fillStyle = z > 0 ? '#9affc4' : '#3fa070'; ctx.fillRect(x, Math.round(cy + a2) - 1, 1, 2); ctx.fillStyle = z > 0 ? '#3fa070' : '#9affc4'; ctx.fillRect(x, Math.round(cy - a2) - 1, 1, 2); if (x % 4 === 0) { ctx.fillStyle = '#2a7a52'; const y1 = Math.round(cy + a2), y2 = Math.round(cy - a2); ctx.fillRect(x, Math.min(y1, y2) + 1, 1, Math.max(0, Math.abs(y1 - y2) - 1)); } }
@@ -239,7 +240,7 @@
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 40) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 60), Math.round(150 - ((t * 0.8 + i * 20) % 90)), 1, 1); }
     // specimen name plate: SPECIMEN + the name the player gave it (or its registry number)
-    { const d0 = L.d(), nm = B.specName(); patch(ctx, G.tp[0], G.tp[1], G.tp[2], G.tp[3]); tiny(ctx, nm, G.tp[4], G.tp[5], '#f2d9a4', '#0e0705'); }
+    { const d0 = L.d(), nm = B.specName(); if (G.tp) patch(ctx, G.tp[0], G.tp[1], G.tp[2], G.tp[3]); tiny(ctx, nm, G.tx[0], G.tx[1], '#f2d9a4', '#0e0705'); }
     // UPGRADES: the amber reactor cylinder breathes and bubbles; hotter and busier when the pointer is over it
     h = H('lab'); { const k = 0.5 + 0.5 * Math.sin(t * 0.05); glow(ctx, G.cyl[0], G.cyl[1], 24, '245,181,58', 0.1 + 0.08 * k + 0.22 * h);
       const U = ui.ub = ui.ub || []; if (Math.random() < 0.05 + 0.4 * h && U.length < 18) U.push({ x: G.cyl[2] + 1 + Math.random() * 13, y: G.cyl[3] + 17, v: 0.25 + Math.random() * 0.45 + h * 0.3, r: Math.random() < 0.3 ? 2 : 1, s: Math.random() * 6 });

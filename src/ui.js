@@ -37,7 +37,13 @@
   const ADAPT_ICON = { carapace: 'carapace', muscle: 'muscleAd', reflex: 'reflex', tendril: 'tendril', regen: 'regen', metab: 'metab' };
   U.adaptIcon = id => ADAPT_ICON[id] || 'metab';
   const cache = {};
-  U.icon = function (name, grey) {
+  // the generated icon set (assets/ui/icons_kit.png, 32 px cells): used once it has loaded, the hand-drawn 10 px icons above are the fallback
+  const KIT = { biomass: 0, muscle: 1, bone: 2, neural: 3, rare: 4, scrap: 5, heart: 6, claws: 7, shield: 8, bolt: 9, spore: 10, flame: 11, coin: 12, lock: 13, check: 14, cross: 15, drone: 16, battery: 17, crate: 18, hull: 19, scanner: 20, arm: 21, coil: 22, mail: 23, warning: 24, skull: 25, star: 26, dna: 27 };
+  const KITMAP = { money: 'coin', stage: 'star', carapace: 'shield', muscleAd: 'claws', reflex: 'bolt', tendril: 'spore', regen: 'heart', metab: 'flame', kill: 'skull' };
+  U.icon = function (name, grey, size) {
+    const kn = KITMAP[name] || name, ki = KIT[kn], sz = size || 12, cell = sz === 16 ? 16 : sz === 12 ? 12 : 32, at = ki !== undefined ? U.lazy('assets/ui/icons_kit' + (cell === 32 ? '' : cell) + '.png') : null;      // 12 and 16 px icons are baked and sharpened offline (tools/ui_kit_slice.py); other sizes scale the 32 px cells
+    if (at) { const key = 'k:' + name + sz + (grey ? '!' : ''); if (cache[key]) return cache[key]; const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d'); g.imageSmoothingEnabled = cell !== sz; g.imageSmoothingQuality = 'high'; g.drawImage(at, (ki % 8) * cell, Math.floor(ki / 8) * cell, cell, cell, 0, 0, sz, sz);
+      if (grey) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(30,22,20,0.7)'; g.fillRect(0, 0, sz, sz); } return (cache[key] = c); }
     const key = name + (grey ? '!' : ''); if (cache[key]) return cache[key];
     const rows = G[name], p = PAL[name] || PAL.rare, c = document.createElement('canvas'); c.width = c.height = 10; const g = c.getContext('2d');
     rows.forEach((r, y) => { for (let x = 0; x < 10; x++) { const ch = r[x]; if (ch === '.') continue; g.fillStyle = ch === 'k' ? C.ink : grey ? (ch === 'h' ? '#7a6a5a' : ch === 'b' ? '#3a2e28' : '#56483c') : ch === 'a' ? p[0] : ch === 'b' ? p[1] : p[2]; g.fillRect(x, y, 1, 1); } });
@@ -47,7 +53,7 @@
   /** icon in a small recessed socket (the "slot" look); s is the socket size (default 14) */
   U.socket = function (ctx, name, x, y, s, grey) {
     s = s || 14; ctx.fillStyle = C.ink; ctx.fillRect(x, y, s, s); ctx.fillStyle = '#2a1c1a'; ctx.fillRect(x + 1, y + 1, s - 2, s - 2); ctx.fillStyle = '#1a1010'; ctx.fillRect(x + 1, y + 1, s - 2, 1); ctx.fillRect(x + 1, y + 1, 1, s - 2);
-    ctx.drawImage(U.icon(name, grey), x + ((s - 10) >> 1), y + ((s - 10) >> 1));
+    { const sz = s >= 18 ? 16 : 12, ic = U.icon(name, grey, sz); ctx.drawImage(ic, x + ((s - ic.width) >> 1), y + ((s - ic.height) >> 1)); }
   };
   // ---------------------------------------------------------------- frame state shared with the screen that is drawing (set by U.begin)
   let S = { btns: [], mx: -1, my: -1 }, tips = [], press = null;
@@ -68,20 +74,58 @@
   U.inset = function (ctx, x, y, w, h, tint) { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = tint || '#201414'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillStyle = 'rgba(255,220,160,0.07)'; ctx.fillRect(x + 1, y + h - 2, w - 2, 1); };
   U.heading = function (ctx, s, x, y, w) { T(ctx, s, x, y, C.amb); ctx.fillStyle = '#4a3326'; ctx.fillRect(x, y + 10, w, 1); ctx.fillStyle = 'rgba(245,181,58,0.5)'; ctx.fillRect(x, y + 10, Math.min(w, R.textW(s)), 1); };
   /** main modal plate with a title bar and a close button. returns inner rect. open: 0..1 */
+  /** Header plate (generated art): fixed left cap, a seamless tile repeated (never stretched) across the middle, fixed right cap (mirror of the left). 22 px tall; sits inside the panel's 6 px frame. */
+  U.titleBar = function (ctx, x, y, w) {
+    const L = R.img.tb_l, M = R.img.tb_m, Rr = R.img.tb_r; x = Math.round(x); y = Math.round(y); w = Math.round(w);
+    if (!L || !M || !Rr) { ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, 22); return; }
+    const sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    ctx.save(); ctx.beginPath(); ctx.rect(x + L.width, y, w - L.width - Rr.width, M.height); ctx.clip();
+    for (let tx = x + L.width; tx < x + w - Rr.width; tx += M.width) ctx.drawImage(M, tx, y);
+    ctx.restore(); ctx.drawImage(L, x, y); ctx.drawImage(Rr, x + w - Rr.width, y); ctx.imageSmoothingEnabled = sm;
+  };
+  /** Any-height box in the header plate's style (same caps, rails and tile): top/bottom rows are copied as they are, the flat interior row is repeated, so nothing is distorted. */
+  U.plateBox = function (ctx, x, y, w, h) {
+    const L = R.img.tb_l, M = R.img.tb_m, Rr = R.img.tb_r; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+    if (!L || !M || !Rr) { U.inset(ctx, x, y, w, h, '#241a10'); return; }
+    const T0 = 6, B0 = 5, H = M.height, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+    const band = (im, sx, sw, dx, dw) => { ctx.drawImage(im, sx, 0, sw, T0, dx, y, dw, T0); ctx.drawImage(im, sx, H - B0, sw, B0, dx, y + h - B0, dw, B0); if (h - T0 - B0 > 0) ctx.drawImage(im, sx, 11, sw, 1, dx, y + T0, dw, h - T0 - B0); };
+    ctx.save(); ctx.beginPath(); ctx.rect(x + L.width, y, w - L.width - Rr.width, h); ctx.clip();
+    for (let tx = x + L.width; tx < x + w - Rr.width; tx += M.width) band(M, 0, M.width, tx, M.width);
+    ctx.restore(); band(L, 0, L.width, x, L.width); band(Rr, 0, Rr.width, x + w - Rr.width, Rr.width); ctx.imageSmoothingEnabled = sm;
+  };
+  /** Close button drawn pixel by pixel (9 x 9, 1 px clear of both rails). (x, y, w, h) is the hit box; the art is centred in it. */
+  U.closeGlyph = function (ctx, x, y, w, h, hov, dn) {
+    const bx = Math.floor(x + (w - 11) / 2), by = Math.floor(y + (h - 11) / 2) + (dn ? 1 : 0), f = (c, a, b, cw, ch) => { ctx.fillStyle = c; ctx.fillRect(bx + a, by + b, cw, ch); };
+    const hi = hov ? '#e0705a' : '#c0523c', body = hov ? '#b83a2e' : '#8e2a24';
+    f('#12060a', 0, 0, 11, 11); f(body, 1, 1, 9, 9); f(hi, 1, 1, 9, 1); f(hi, 1, 1, 1, 9); f('#5a1414', 1, 9, 9, 1); f('#5a1414', 9, 1, 1, 9);
+    for (let i = 0; i < 7; i++) { f('#f6dcb0', 2 + i, 2 + i, 1, 1); f('#f6dcb0', 8 - i, 2 + i, 1, 1); }
+  };
   U.panelBox = function (ctx, x, y, w, h, title, close, open) {
     open = open === undefined ? 1 : open; const mid = y + h / 2, hh = Math.max(4, Math.round(h * Math.min(1, open))), y0 = Math.round(mid - hh / 2);
     ctx.save(); ctx.beginPath(); ctx.rect(x, y0, w, hh); ctx.clip();
-    R.panel(ctx, x, y, w, h); ctx.fillStyle = '#2a1618'; ctx.fillRect(x + 4, y + 4, w - 8, 17); ctx.fillStyle = '#4a2a22'; ctx.fillRect(x + 4, y + 4, w - 8, 1); ctx.fillStyle = C.ink; ctx.fillRect(x + 4, y + 21, w - 8, 1); ctx.fillStyle = '#6a4a30'; ctx.fillRect(x + 4, y + 22, w - 8, 1);
-    T(ctx, title, x + 10, y + 8, C.amb, { font: 'font_small' }); if (close) U.btn(ctx, x + w - 21, y + 5, 14, 13, 'X', close, { kind: 'danger', clip: true, id: 'close' });
+    R.panel(ctx, x, y, w, h); U.titleBar(ctx, x + 6, y + 6, w - 12);
+    T(ctx, title, close ? x + 22 : x + Math.round((w - R.textW(title)) / 2), y + 13, C.amb, { font: 'font_small' });      // panels without a close button centre their title if (close) U.btn(ctx, x + w - 33, y + 7, 15, 19, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
   // ---------------------------------------------------------------- buttons
   /** kind: primary (amber on burgundy), secondary, danger. o.on false = disabled; o.why = reason shown on hover; o.icon = icon name */
   U.btn = function (ctx, x, y, w, h, label, fn, o) {
     o = o || {}; const on = o.on !== false, hov = on && U.hover(x, y, w, h), dn = on && U.pressed(x, y), kind = o.kind || 'secondary', oy = dn ? 1 : 0;
-    if (!on) { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#241a18'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = '#31241f'; ctx.fillRect(x + 1, y + 1, w - 2, 1); }
-    else R.panel(ctx, x, y + oy, w, h, kind === 'primary' || hov || dn ? 'sel' : 'btn');
-    if (on && kind === 'primary' && !dn) { ctx.fillStyle = 'rgba(255,224,138,' + (0.1 + 0.08 * Math.sin(S.t * 0.12 || 0)) + ')'; ctx.fillRect(x + 3, y + 3, w - 6, 1); }
+    if (label === 'X' && kind === 'danger' && o.id === 'close' && on) { U.closeGlyph(ctx, x, y, w, h, hov, dn);
+      S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); return hov; }
+    if (o.flat) {      // simplified copper-bordered button: ink outline, 1 px lit/shaded copper edge, flat fill. normal / hover / pressed / disabled
+      const pr = kind === 'primary', fill = !on ? '#1c1413' : dn ? '#2a1210' : hov ? (pr ? '#6e3322' : '#4a2c22') : (pr ? '#4e2218' : '#33201c'), lit = !on ? '#3a2a26' : dn ? '#5a3220' : hov ? '#f0b46a' : '#c8844a', sh = !on ? '#2a1e1c' : dn ? '#c8844a' : '#6a3a20';
+      ctx.fillStyle = '#0e0708'; ctx.fillRect(x, y, w, h); ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = lit; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillRect(x + 1, y + 1, 1, h - 2); ctx.fillStyle = sh; ctx.fillRect(x + 1, y + h - 2, w - 2, 1); ctx.fillRect(x + w - 2, y + 1, 1, h - 2);
+      const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : hov ? '#fff0c0' : C.hi, { shadow: on });
+      S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
+    }
+    if ((o.art !== undefined ? o.art : h >= 20 && w >= 32 && kind !== 'danger') && R.img.btn_buy) {      // the generated BUY plate: 4 states, 9 px corners kept whole, live text on top
+      R.slice(ctx, R.img[!on ? 'btn_buy_dis' : dn ? 'btn_buy_dn' : hov ? 'btn_buy_hov' : 'btn_buy'], x, y, w, h, 9);
+      const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : kind === 'primary' || o.art ? '#fff0c0' : hov ? C.hi : C.txt, { shadow: on });
+      S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
+    }
+    const pri = kind === 'primary', skin = !on ? (pri ? 'button_pridis' : 'button_dis') : dn ? (pri ? 'button_pridn' : 'button_dn') : pri ? (hov ? 'button_prihov' : 'button_pri') : hov ? 'button_sel' : 'button';      // the generated button kit: normal, hover, pressed, disabled, in both flavours
+    R.panel(ctx, x, y, w, h, skin);
     const col = !on ? C.mute : kind === 'danger' ? (hov ? '#ffb0a0' : C.red) : kind === 'primary' ? C.hi : hov ? C.hi : C.txt;
     const iw = o.icon ? 12 : 0, tw = R.textW(label), tx = x + Math.round((w - tw - iw) / 2) + iw, ty = y + oy + Math.round((h - 7) / 2);
     if (o.icon) ctx.drawImage(U.icon(o.icon, !on), tx - 12, y + oy + Math.round((h - 10) / 2));
@@ -90,9 +134,16 @@
     if (!on && o.why) U.tipAt(x, y, w, h, o.why); else if (o.tip) U.tipAt(x, y, w, h, o.tip);
     return hov;
   };
+  /** Text-only tab sitting in a slot of a generated bezel: selected = amber label with a glow and underline, hover = brighter. */
+  U.slotTab = function (ctx, x, y, w, h, label, cur, fn, id) {
+    const hov = U.hover(x, y, w, h);
+    if (cur) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = C.amb; ctx.fillRect(x + 2, y + h - 2, w - 4, 1); } else if (hov) { ctx.fillStyle = 'rgba(255,220,160,0.12)'; ctx.fillRect(x, y, w, h); }
+    T(ctx, label, x + Math.round((w - R.textW(label)) / 2), y + Math.round((h - 7) / 2), cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
+  };
   U.tab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);
-    if (cur) { R.panel(ctx, x, y, w, h + 2, 'sel'); ctx.fillStyle = C.amb; ctx.fillRect(x + 3, y + h, w - 6, 1); } else { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = hov ? '#3a2620' : '#2a1c1a'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); }
+    if (R.img.tab) R.slice(ctx, R.img[cur ? 'tab_on' : hov ? 'tab_hov' : 'tab'], x, y, w, h + 2, 5);
+    else if (cur) { R.panel(ctx, x, y, w, h + 2, 'sel'); ctx.fillStyle = C.amb; ctx.fillRect(x + 3, y + h, w - 6, 1); } else { ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, h); ctx.fillStyle = hov ? '#3a2620' : '#2a1c1a'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); }
     T(ctx, label, x + Math.round((w - R.textW(label)) / 2), y + Math.round((h - 7) / 2) + 1, cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
   };
   // ---------------------------------------------------------------- bars
@@ -100,10 +151,12 @@
   /** fill bar. cols = [dark, mid, light]. ghost = preview fraction drawn lighter beyond frac. key animates the fill smoothly. */
   U.bar = function (ctx, x, y, w, h, frac, cols, o) {
     o = o || {}; frac = Math.max(0, Math.min(1, frac || 0)); const k = o.key || (x + ',' + y); const cur = anim[k] === undefined ? (anim[k] = frac) : (anim[k] += (frac - anim[k]) * 0.25); if (Math.abs(frac - anim[k]) < 0.004) anim[k] = frac;
-    ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, h);
+    if (R.img.bar_frame && o.frame !== false) { R.slice(ctx, R.img.bar_frame, x - 3, y - 3, w + 6, h + 6, 5); ctx.fillStyle = '#1a0e10'; ctx.fillRect(x, y, w, h); } else { ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, w + 2, h + 2); ctx.fillStyle = '#2a1618'; ctx.fillRect(x, y, w, h); }
     const n = Math.round(w * cur); cols = cols || ['', '#7a2a24', '#e0584a'];
+    const rounded = R.img.bar_frame && o.frame !== false && h >= 5; if (rounded) { ctx.save(); ctx.beginPath(); ctx.moveTo(x + 1, y); ctx.lineTo(x + w - 1, y); ctx.lineTo(x + w - 1, y + 1); ctx.lineTo(x + w, y + 1); ctx.lineTo(x + w, y + h - 1); ctx.lineTo(x + w - 1, y + h - 1); ctx.lineTo(x + w - 1, y + h); ctx.lineTo(x + 1, y + h); ctx.lineTo(x + 1, y + h - 1); ctx.lineTo(x, y + h - 1); ctx.lineTo(x, y + 1); ctx.lineTo(x + 1, y + 1); ctx.closePath(); ctx.clip(); }
     if (o.ghost !== undefined && o.ghost > frac) { const gn = Math.round(w * Math.min(1, o.ghost)); ctx.fillStyle = 'rgba(255,240,180,0.45)'; ctx.fillRect(x + n, y, Math.max(0, gn - n), h); }
     ctx.fillStyle = cols[1]; ctx.fillRect(x, y, n, h); ctx.fillStyle = cols[2]; ctx.fillRect(x, y, n, Math.max(1, h >> 1)); if (h >= 6) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(x, y, n, 1); }
+    if (rounded) ctx.restore();
     if (o.ticks) { ctx.fillStyle = 'rgba(10,6,8,0.7)'; for (let i = 1; i < o.ticks; i++) ctx.fillRect(x + Math.round(w * i / o.ticks), y, 1, h); }
   };
   U.GREEN = ['', '#2a7a4a', '#7adc9a']; U.RED = ['', '#8a2a24', '#e8584a']; U.BLUE = ['', '#2a6a8a', '#9cd8f0']; U.AMBER = ['', '#9a6a1a', '#f5b53a'];

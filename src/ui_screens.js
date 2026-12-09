@@ -76,7 +76,7 @@
     items.forEach((s, i) => { const sel = i === this.menuSel; (this.hits = this.hits || []).push({ x: x + 6, y: cy - 1, w: w - 12, h: rh - 1, i }); U.menuBtn(ctx, x + 6, cy - 1, w - 12, rh - 2, s, sel); cy += rh; });
   };
   G.drawControls = function (ctx) {
-    const In = B.Input, cap = In.cap; ctx.fillStyle = 'rgba(10,6,8,0.82)'; ctx.fillRect(0, 0, K.W, K.H); const acts = Object.keys(B.ACTION_LABEL), rh = 12, h = 56 + (acts.length + 2) * rh;
+    const In = B.Input, cap = In.cap; ctx.fillStyle = 'rgba(10,6,8,0.82)'; ctx.fillRect(0, 0, K.W, K.H); const acts = Object.keys(B.ACTION_LABEL), rh = 12, h = 62 + (acts.length + 2) * rh;
     const x = 100, y = Math.max(3, (K.H - h) >> 1), w = 280; R.panel(ctx, x, y, w, h); T(ctx, 'CONTROLS', x + w / 2, y + 8, C.amb, { align: 'center' }); ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + 19, w - 20, 1);
     this.hits = []; let cy = y + 25;
     acts.forEach((a, i) => {
@@ -86,10 +86,10 @@
       ctx.fillStyle = C.ink; ctx.fillRect(x + w - 14 - kw, cy - 2, kw, 10); ctx.fillStyle = mine ? '#8a2a20' : other ? '#9a4a20' : '#d8c8a0'; ctx.fillRect(x + w - 13 - kw, cy - 1, kw - 2, 8); T(ctx, lab, x + w - 14 - (kw >> 1), cy, mine ? C.hi : C.ink, { align: 'center', shadow: false }); cy += rh;
     });
     [['RESET TO DEFAULTS', acts.length, In.isDefault()], ['BACK', acts.length + 1, false]].forEach(([t, i, dis]) => { const sel = this.sel === i; this.hits.push({ x: x + 6, y: cy - 3, w: w - 12, h: rh, i }); if (sel) R.panel(ctx, x + 6, cy - 3, w - 12, rh, 'sel'); T(ctx, t, x + w / 2, cy, sel ? C.hi : dis ? C.mute : C.dim, { align: 'center' }); cy += rh; });
-    ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + h - 24, w - 20, 1);
+    ctx.fillStyle = '#4a3326'; ctx.fillRect(x + 10, y + h - 29, w - 20, 1);
     const msg = !cap ? 'ENTER: CHANGE KEY    ESC: BACK    ARROWS: SELECT' : cap.stage === 'conflict' ? In.pretty(cap.code) + ' IS USED BY ' + B.ACTION_LABEL[cap.other] : cap.msg || 'PRESS THE NEW KEY FOR ' + B.ACTION_LABEL[cap.action];
-    const sub = !cap ? 'AUTO-SAVED. IN FIGHTS, DOUBLE-TAP A DIRECTION TO RUN' : cap.stage === 'conflict' ? 'ENTER: SWAP THE TWO     ESC: CANCEL' : 'ESC: CANCEL     (ENTER AND ESC ARE RESERVED)';
-    T(ctx, msg, x + w / 2, y + h - 20, cap ? C.hi : C.mute, { align: 'center', shadow: false }); T(ctx, sub, x + w / 2, y + h - 11, C.mute, { align: 'center', shadow: false });
+    const sub = !cap ? 'AUTO-SAVED.  DOUBLE-TAP A DIRECTION TO RUN' : cap.stage === 'conflict' ? 'ENTER: SWAP THE TWO     ESC: CANCEL' : 'ESC: CANCEL     (ENTER AND ESC ARE RESERVED)';
+    T(ctx, msg, x + w / 2, y + h - 25, cap ? C.hi : C.mute, { align: 'center', shadow: false }); T(ctx, sub, x + w / 2, y + h - 15, C.mute, { align: 'center', shadow: false });
   };
   // ------------------------------------------------------------------------------------------------ EVOLUTION CARD
   G.drawCard = function (ctx) {
@@ -123,15 +123,28 @@
   // ------------------------------------------------------------------------------------------------ FIGHTING HUD: the abilities along the bottom, with key caps and an explicit reason when unavailable
   /* 007's ability badges, in the order of assets/ui/abilities.png (28 px each, tools/build_art_sheet.py) */
   const ABILITY = ['RAVENOUS BITE', 'TENDRIL LASH', 'CARAPACE GUARD', 'SEISMIC SLAM', 'BONE BREAKER', 'LIVING FORTRESS', 'PREDATORY DASH', 'AERIAL REND', 'PHANTOM STRIKE', 'APEX PREDATOR'];
+  /* the ability dock: one compact copper card per unlocked special (read from the fighter's own move list), centred along the bottom edge. Icon, key, name and BIO cost; no permanent messages. */
+  const ICON14 = {};      // the 28 px ability art at an exact half (2 x 2 average): 14 px icons
+  const icon14 = art => { if (ICON14[art]) return ICON14[art]; const c = document.createElement('canvas'); c.width = c.height = 14; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(R.img.abilities, art * 28, 0, 28, 28, 0, 0, 14, 14); return (ICON14[art] = c); };
+  const miniKey = (ctx, x, y, label, on) => { const w = Math.max(11, R.textW(label) + 5); ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, 11); ctx.fillStyle = on ? '#d8c8a0' : '#6a5a48'; ctx.fillRect(x + 1, y + 1, w - 2, 9); ctx.fillStyle = on ? '#fff4d0' : '#8a7860'; ctx.fillRect(x + 1, y + 1, w - 2, 1); T(ctx, label, x + 1 + ((w - 2 - R.textW(label) + 1) >> 1), y + 2, C.ink, { shadow: false }); return w; };
   R.abilityHud = function (ctx, g, f, t) {
-    const list = [['sp1', 'special1'], ['sp2', 'special2']].filter(([, mk]) => f.def.moves[mk]), w = 126, gap = 8, x0 = Math.round(240 - (list.length * w + (list.length - 1) * gap) / 2);
-    list.forEach(([a, mk], i) => {
-      const mv = f.def.moves[mk], ix = x0 + i * (w + gap), iy = 238, okBio = f.bio >= mv.bioCost, okSt = f.st >= f.cost(mv.stamina), ready = okBio && okSt, art = ABILITY.indexOf(mv.name);
-      ctx.fillStyle = 'rgba(10,6,8,0.72)'; ctx.fillRect(ix - 2, iy - 2, w + 4, 32);
-      if (art >= 0 && R.img.abilities) ctx.drawImage(R.img.abilities, art * 28, 0, 28, 28, ix, iy, 28, 28); else { ctx.drawImage(R.img.icon_frame, ix + 3, iy + 3); ctx.drawImage(R.img[(mv.icon || 'icon_bite').split('/').pop().replace('.png', '')], ix + 6, iy + 6); }
-      if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(ix, iy, 28, 28); } else if (Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(ix, iy + 29, 28, 1); }
-      keycap(ctx, ix - 3, iy + 19, B.Input.label(a), ready);
-      T(ctx, cap(mv.name || 'Special'), ix + 33, iy + 4, ready ? C.txt : C.mute, { shadow: false }); T(ctx, !okBio ? 'Needs bio ' + mv.bioCost : !okSt ? 'Low stamina' : 'Bio ' + mv.bioCost, ix + 33, iy + 17, ready ? '#3fbf80' : C.red, { shadow: false });
+    const moves = f.def.moves, list = Object.keys(moves).filter(k => /^special\d+$/.test(k) && moves[k]).sort().map(k => ({ mk: k, mv: moves[k], act: 'sp' + k.slice(7) })).filter(q => B.Input.keys && B.Input.keys[q.act]);
+    if (!list.length) return;
+    const H = 27, gap = 5, my = K.H - 4 - H, full = list.map(q => { const nm = U.fitText ? U.fitText(cap(q.mv.name || 'Special'), 74) : cap(q.mv.name || 'Special'), kl = B.Input.label(q.act); return { q, nm, kl, w: Math.max(84, Math.min(126, 28 + Math.max(R.textW(nm), R.textW(q.mv.bioCost + ' BIO')) + 6 + Math.max(11, R.textW(kl) + 5) + 11)) }; });
+    let compact = full.reduce((a, c) => a + c.w, 0) + gap * (full.length - 1) > K.W - 16; const cw = 54;
+    const total = compact ? list.length * cw + gap * (list.length - 1) : full.reduce((a, c) => a + c.w, 0) + gap * (full.length - 1); let x = Math.round(240 - total / 2);
+    full.forEach(c => {
+      const { q, nm, kl } = c, mv = q.mv, w = compact ? cw : c.w, okBio = f.bio >= mv.bioCost, okSt = f.st >= f.cost(mv.stamina), ready = okBio && okSt, art = ABILITY.indexOf(mv.name), live = f.moveId === q.mk;
+      U.plateBox(ctx, x, my, w, H);
+      const ix = x + 9, iy = my + 7;
+      if (art >= 0 && R.img.abilities) ctx.drawImage(icon14(art), ix, iy); else if (R.img.icon_frame) { ctx.fillStyle = C.ink; ctx.fillRect(ix, iy, 14, 14); }
+      if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(ix, iy, 14, 14); }
+      const costCol = !okBio ? '#b8584a' : !okSt ? '#c8a050' : '#9cf0c4', cost = mv.bioCost + ' BIO';
+      if (compact) { T(ctx, cost, ix + 17, iy, costCol, { shadow: false }); miniKey(ctx, x + w - 9 - Math.max(11, R.textW(kl) + 5) - 1, my + 8, kl, ready); }
+      else { T(ctx, nm, x + 28, my + 5, ready ? '#f0d8a0' : C.mute, { shadow: false }); T(ctx, cost, x + 28, my + 15, costCol, { shadow: false }); const kw = Math.max(11, R.textW(kl) + 5); miniKey(ctx, x + w - 10 - kw, my + 8, kl, ready); }
+      if (ready && Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = 'rgba(156,240,196,0.7)'; ctx.fillRect(ix, iy + 15, 14, 1); }
+      if (live) { ctx.fillStyle = 'rgba(255,230,160,0.28)'; ctx.fillRect(x + 6, my + 5, w - 12, H - 10); }
+      x += w + gap;
     });
   };
 })();

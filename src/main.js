@@ -243,6 +243,7 @@
     // ------------------------------------------------------------------ drawing
     draw() {
       if (this.hooks.draw && this.hooks.draw(this.ctx)) return;
+      if (B.Lab && B.Lab.hiBegin) B.Lab.hiBegin();
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
       if (this.state === 'loading') { if (this.loadError) { if (R.img.font_small) { R.text(ctx, 'LOAD FAILED - TAP TO RETRY', 240, 128, '#ff8270', { align: 'center' }); R.text(ctx, this.loadError.slice(0, 54), 240, 148, '#f5b53a', { align: 'center' }); } else { ctx.fillStyle = '#ff8270'; ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.fillText('LOAD FAILED - TAP TO RETRY', 240, 135); } return; } R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       this.hits = []; if (this.state === 'title') return this.drawTitle(ctx);
@@ -318,7 +319,6 @@
     }
     hudAndOverlay(ctx, m) {
       R.hud(ctx, this); if (this.mode === 'practice') B.Practice.draw(ctx, this);
-      if (m.cfg.rounds > 1) [0, 1].forEach(i => [0, 1].forEach(k => { const won = m.rwin[i] > k, x = i ? 252 + k * 9 : 222 - k * 9; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, 29, 7, 7); ctx.fillStyle = won ? '#f5b53a' : '#3a2c28'; ctx.fillRect(x, 30, 5, 5); }));
       const f = m.fighters;
       if (m.phase === 'intro') {
         const k = Math.min(1, m.pt / 22), e = 1 - Math.pow(1 - k, 3), out = m.pt > 108 ? (m.pt - 108) / 22 : 0;
@@ -329,8 +329,8 @@
       } else if (m.phase === 'count') {
         if (m.cfg.rounds > 1 && m.pt < 120) R.text(ctx, 'ROUND ' + m.round, 240, 66, '#d8d0c0', { font: 'font_big', align: 'center', outline: true });
         const n = 3 - Math.floor(m.pt / 60), s = m.pt >= 180 ? 'FIGHT!' : String(Math.max(1, n));
-        if (m.pt < 180 || true) R.text(ctx, m.pt >= 120 ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, 90, m.pt >= 120 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
-      } else if (m.phase === 'fight' && m.fightFrames < (this.mode === 'prologue' ? 1500 : 420)) {
+        { const fight = m.pt >= 120, k = (m.pt % 60) / 60, pop = fight ? Math.min(1, (m.pt - 120) / 10) : Math.max(0, 1 - k * 4), s = fight ? 3 : 5; ctx.save(); ctx.globalAlpha = fight ? Math.min(1, (m.pt - 120) / 6) : 1; B.TitleArt.word(ctx, fight ? 'FIGHT!' : String(3 - Math.floor(m.pt / 60)), 240, fight ? 72 : 66 - Math.round(pop * 4), s, fight); ctx.restore(); }
+      } else if (m.phase === 'fight' && this.mode === 'prologue' && m.fightFrames < 1500) {      // the controls strip belongs to the very first fight only
         const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], ['BACK', 'Block'], ['DOWN+BACK', 'Low block'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, ((this.mode === 'prologue' ? 1500 : 420) - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
@@ -338,6 +338,7 @@
     }
     drawTitle(ctx) {
       const T = this.t, W = K.W, H = K.H, TA = B.TitleArt, tag = "CHAMPIONS AREN'T BORN. THEY'RE BRED.";
+      if (R.img.title_ws) return this.drawTitleTerminal(ctx, R.img.title_ws, tag);      // the generated workstation fills the screen; logo and menu live on its monitor
       TA.back(ctx, this); TA.logo(ctx, 12, T, TA.spotX(T));
       if (this.tsub === 'splash') {
         R.text(ctx, tag, 240, 96, '#d8b878', { align: 'center', outline: true });
@@ -352,6 +353,22 @@
         R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : opt ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 236, '#a89478', { align: 'center', outline: true });
       }
       R.text(ctx, 'V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
+      ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
+      if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
+    }
+    drawTitleTerminal(ctx, WS, tag) {      // full-screen workstation image; its monitor screen is x 98..381, y 36..200
+      const T = this.t, W = K.W, H = K.H, TA = B.TitleArt, SX = 102, SW = 276; ctx.drawImage(WS, 0, 0);
+      ctx.save(); ctx.beginPath(); ctx.rect(98, 36, 284, 165); ctx.clip(); TA.logo(ctx, 40, T, TA.spotX(T)); ctx.restore();
+      const say = (s, y, col) => R.text(ctx, s, 239, y, col, { align: 'center' });
+      if (this.tsub === 'splash') { say(tag, 126, '#d8b878'); if (Math.floor(T / 30) % 2 === 0) say('PRESS ANY KEY', 156, '#ffe08a'); }
+      else if (this.tsub === 'credits') {
+        ['ART & ANIMATION: PIXELLAB (AI)', 'ENVIRONMENTS & CROWD: PIXELLAB', 'PLAIN HTML5 CANVAS ENGINE', 'SYNTHESIZED SOUND AND MUSIC', 'THANK YOU FOR PLAYING'].forEach((s, i) => say(s, 114 + i * 11, i === 4 ? '#f5b53a' : '#e8e0d0')); say('ENTER / ESC  BACK', 184, '#a89478');
+      } else {
+        const it = this.items(), rh = it.length > 5 ? 14 : 15, top = 114;
+        it.forEach((s, i) => { const y = top + i * rh, sel = i === this.menuSel; this.hits.push({ x: SX, y: y - 3, w: SW, h: rh - 1, i }); if (sel) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(SX, y - 3, SW, rh - 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(SX, y - 3, 1, rh - 2); }
+          R.text(ctx, (sel ? '> ' : '  ') + s, SX + 8, y, sel ? '#ffe08a' : '#a8905a'); });
+      }
+      R.text(ctx, 'V' + B.VERSION, 474, 12, '#6a5a4a', { align: 'right' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
       if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
     }

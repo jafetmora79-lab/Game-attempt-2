@@ -2,10 +2,13 @@
 (function () {
   const BB = window.BTK;
   /** the player's name for the specimen ('' until named: the registry default is 007) and the text substitution used everywhere the UI says SPECIMEN 007 */
-  BB.NAME_MAX = 10;
+  BB.NAME_MAX = 8;      // keeps any name inside every plate, tank label and button
+  BB.DEFAULT_NAME = 'STRAIN 7';
   BB.cleanName = t => String(t || '').toUpperCase().replace(/[^A-Z0-9 \-]/g, '').replace(/\s+/g, ' ').trim().slice(0, BB.NAME_MAX);
-  BB.specName = () => { const d = BB.Save && BB.Save.data; return d && d.named && d.name ? d.name : '007'; };
-  BB.nameSub = s => { const d = BB.Save && BB.Save.data; if (!d || !d.named || !d.name) return s; const n = d.name, t = n.charAt(0) + n.slice(1).toLowerCase(); return s.replace(/SPECIMEN 007/g, n).replace(/Specimen 007/g, t).replace(/specimen 007/g, t); };
+  BB.isNamed = () => { const d = BB.Save && BB.Save.data; return !!(d && d.named && d.name); };
+  BB.specName = () => BB.isNamed() ? String(BB.Save.data.name).slice(0, BB.NAME_MAX) : BB.DEFAULT_NAME;
+  /** every "Specimen 007" / "007" in any text becomes the player's name, or STRAIN 7 until the creature is named ("Program 007" is the research programme and stays) */
+  BB.nameSub = s => { const n = BB.specName(), t = n.charAt(0) + n.slice(1).toLowerCase(); return s.replace(/SPECIMEN 007/g, n).replace(/Specimen 007/g, t).replace(/specimen 007/g, t).replace(/(?<!\w)(?<!PROGRAM )(?<!Project )(?<!Program )007(?!\w)/g, t); };
   const B = window.BTK, KEY = 'btk.save.v1';
   const fresh = () => ({ name: '', named: false, stage: 1, biomass: 0, money: 0, trained: false, evolved: false, firstFight: 'pending', lineage: null, divergence: null, mutation: null, beaten: [], wins: 0, losses: 0, unlocked: { stages: [1] }, items: [], upgrades: [], inv: {}, hunts: 0, contractsDone: [], extractions: 0, contract: null, claim: [], lab: { level: 1, growth: 0, hp: 1, adapt: {}, prog: {}, seenEvo: {}, spent: 0, gene: {} } });
   B.Save = {

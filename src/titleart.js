@@ -102,6 +102,30 @@
     }));
   };
 
+  // ---- a word in the logo's forged-steel style (round countdown): K x scaled font_big, steel face, dark outline, rust extrusion
+  const WORDS = {};
+  function buildWord(text, K2, hot) {
+    const w = R.textW(text, 'font_big') + 2, h = 22, [small, sg] = canvas(w, h);
+    R.text(sg, text, 1, 1, '#ffffff', { font: 'font_big', shadow: false });
+    const px = sg.getImageData(0, 0, w, h).data; let top = h, bottom = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 127) { top = Math.min(top, y); bottom = Math.max(bottom, y); }
+    const bw = w * K2, bh = h * K2, y0 = top * K2, y1 = (bottom + 1) * K2;
+    const tint = style => { const [c, g] = canvas(bw, bh); g.drawImage(small, 0, 0, bw, bh); g.globalCompositeOperation = 'source-in'; g.fillStyle = style; g.fillRect(0, 0, bw, bh); return c; };
+    const [probe, pg] = canvas(1, 1), steel = pg.createLinearGradient(0, y0, 0, y1);
+    (hot ? [[0, '#fff2d0'], [0.2, '#ffc060'], [0.46, '#e0482a'], [0.52, '#5a140e'], [0.56, '#ffb070'], [0.72, '#d8602a'], [0.9, '#8a2214'], [1, '#d8803a']] : [[0, '#fffaf0'], [0.2, '#d9d3cc'], [0.46, '#8d8583'], [0.52, '#3f3638'], [0.56, '#f1e6d4'], [0.72, '#b9a690'], [0.9, '#7a5f4c'], [1, '#c8975a']]).forEach(q => steel.addColorStop(q[0], q[1]));
+    const face = tint(steel), fg = face.getContext('2d'); fg.globalCompositeOperation = 'source-atop';
+    const edge = (dy, col) => { const [c, g] = canvas(bw, bh); g.drawImage(tint(col), 0, 0); g.globalCompositeOperation = 'destination-out'; g.drawImage(tint('#000000'), 0, dy); return c; };
+    fg.drawImage(edge(2, '#ffffff'), 0, 0); fg.drawImage(edge(-2, '#2a1a18'), 0, 0);
+    return { w: bw, h: bh, face, dark: tint('#08040a'), rust: tint(hot ? '#6a1208' : '#5c100c'), y0, y1 };
+  }
+  A.word = function (ctx, text, cx, y, K2, hot) {
+    const k = text + '|' + K2 + '|' + (hot ? 1 : 0), L = WORDS[k] || (WORDS[k] = buildWord(text, K2, hot)), x = Math.round(cx - L.w / 2);
+    for (let dy = 4; dy >= 1; dy--) for (const dx of [-2, 2]) ctx.drawImage(L.dark, x + dx, y + dy + 2);
+    for (let dy = 4; dy >= 1; dy--) ctx.drawImage(L.rust, x, y + dy);
+    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2]]) ctx.drawImage(L.dark, x + dx, y + dy);
+    ctx.drawImage(L.face, x, y);
+  };
+
   // ---- the menu plates
   A.button = function (ctx, x, y, w, h, label, sel, t) {
     rect(ctx, '#07040a', x - 1, y - 1, w + 2, h + 2);

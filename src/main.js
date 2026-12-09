@@ -243,6 +243,7 @@
     // ------------------------------------------------------------------ drawing
     draw() {
       if (this.hooks.draw && this.hooks.draw(this.ctx)) return;
+      if (B.Lab && B.Lab.hiBegin) B.Lab.hiBegin();
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
       if (this.state === 'loading') { if (this.loadError) { if (R.img.font_small) { R.text(ctx, 'LOAD FAILED - TAP TO RETRY', 240, 128, '#ff8270', { align: 'center' }); R.text(ctx, this.loadError.slice(0, 54), 240, 148, '#f5b53a', { align: 'center' }); } else { ctx.fillStyle = '#ff8270'; ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.fillText('LOAD FAILED - TAP TO RETRY', 240, 135); } return; } R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       this.hits = []; if (this.state === 'title') return this.drawTitle(ctx);

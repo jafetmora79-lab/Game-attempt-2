@@ -27,6 +27,20 @@
   const cable = (c, x0, y0, x1, y1, sag, col) => { c.fillStyle = col; const n = Math.abs(x1 - x0); for (let i = 0; i <= n; i++) { const t = i / n, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t + Math.sin(t * Math.PI) * sag; c.fillRect(Math.round(x), Math.round(y), 1, 2); } };
   let BG = null;
   function buildBG() { const cv = document.createElement('canvas'); cv.width = K.W; cv.height = K.H; cv.getContext('2d').drawImage(R.img[SCENES[SCN].bg] || R.img.labbg, 0, 0); return cv; }   // PixelLab wall + equipment, composed by tools/build_pl_env.py
+  /** Crisp station lettering: the lab art is shown at 480x270, where the painted plaque words smear. The artist's full-resolution picture sits in a canvas BEHIND the game canvas and small windows are cut through the game canvas over the four plaques, so the original lettering shows exactly as painted. Nothing else changes. */
+  const HI = { el: null, img: {}, key: null, used: false };
+  const HIRES = { 2: { src: 'assets/lab/lab_bg2_hi.webp', holes: [[39, 139, 33, 8], [99, 139, 33, 8], [373, 139, 33, 8], [426, 139, 33, 8]] }, 3: { src: 'assets/lab/lab_bg3_hi.webp', holes: [[29, 144, 31, 7], [82, 144, 31, 7], [386, 144, 31, 7], [434, 144, 31, 7]] } };
+  function hiHide() { if (HI.el) HI.el.style.display = 'none'; }
+  L.hiBegin = function () { if (!HI.used) hiHide(); HI.used = false; };
+  function hiShow(ctx) {
+    const H0 = HIRES[SCN]; if (!H0 || !ctx.canvas || !ctx.canvas.getBoundingClientRect) return; let im = HI.img[SCN];
+    if (!im) { im = HI.img[SCN] = { el: new Image(), ok: false }; im.el.onload = () => { im.ok = true; }; im.el.src = H0.src + '?v=' + (B.VERSION || 0); return; }
+    if (!im.ok) return;
+    if (!HI.el) { HI.el = document.createElement('canvas'); HI.el.style.cssText = 'position:fixed;pointer-events:none;z-index:0;display:none'; document.body.insertBefore(HI.el, ctx.canvas); }
+    const cv = ctx.canvas; if (HI.key !== SCN) { HI.el.width = im.el.naturalWidth; HI.el.height = im.el.naturalHeight; const g = HI.el.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im.el, 0, 0); HI.key = SCN; }
+    const r = cv.getBoundingClientRect(); Object.assign(HI.el.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); cv.style.position = 'relative'; cv.style.zIndex = '1'; cv.style.background = 'transparent';
+    H0.holes.forEach(([x, y, w, h]) => ctx.clearRect(x, y, w, h)); HI.used = true;
+  }
   const tankRect = { x: 187, y: 50, w: 115, h: 122 }; let TCX = 245, TBASE = 172, SCN = 1;
   /** laboratory scenes: 1 = back-room lab (the original painted room); 2 = upgraded laboratory (levels 2-3: the wide Large/Grand tank, generated from assets/reference/lab_stage2_concept.webp by tools/build_lab_stage2.py).
       Station rectangles, the glass interior, lamp positions and the painted background all come from the active scene; overlays are drawn per scene. */
@@ -242,6 +256,7 @@
     if (ui.flash > 0) ui.flash--;
     const lv = L.level(), flick = (t % 400 > 380 && (t >> 1) % 2) ? 0.1 : 1; { const lp = SCENES[SCN].lamps; glow(ctx, lp[0][0], lp[0][1], 48, '245,181,58', 0.22 * flick); glow(ctx, lp[1][0], lp[1][1], 48, '245,181,58', 0.22 * (t % 530 > 515 ? 0.1 : 1)); }
     if (SCN === 1) equipment(ctx, t, lv); chamber(ctx, g, t, evo, def); if (SCN === 1) reacts(ctx, t, evo); else reacts2(ctx, t, evo); L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
+    if (!evo && !def && !(L.power < 1) && !(B.EvoFX && B.EvoFX.state) && SCN >= 2) hiShow(ctx);
   };
   // sparse dust drifting through the lamp light (hard pixels, 14 motes); the lamps are at x 64 and x 380
   L.dust = function (ctx, t) {

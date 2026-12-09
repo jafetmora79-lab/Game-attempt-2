@@ -54,6 +54,8 @@
   // ---------------------------------------------------------------- the guide: what to click next, said in one line
   const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, treated: 3, fed: 3, contracted: 4, invested: 4, evolved: 5, invited: 6, trained: 7, briefed: 7 }, STEPS = 7;
   /** { say, st: station id } or { say, ids: [button ids] }, or null when the player is free to do as they like */
+  const READ = 240;      // ticks the invitation must stay open before CONTINUE unlocks (4 s)
+  T.READ = READ;
   T.guide = (d, ui) => {
     if (!T.active(d)) return null; const s = T.cur(d), o = ui.open; if (!s || o === 'menu') return null;
     const at = (station, say) => o === station ? null : o ? { say: 'Close this panel first.', ids: ['close'] } : { say, st: station };
@@ -77,6 +79,7 @@
         case 'evolved': if (!L.evoStatus().ok) return null;
           return at('chamber', 'Stage II gets it in the Pit. Go to the tank.') || (ui.tab.chamber !== 'evolve' ? btn('Open the EVOLVE tab.', 'tab:evolve') : btn('EVOLVE it.', 'evolve'));
         case 'invited': if (!d.msgs || !d.msgs.invitePit) return null;
+          if (ui.mailOpen === 'invitePit' && o === 'terminal') return { say: (ui.mailT || 0) >= READ ? 'Done reading? Press CONTINUE under the letter.' : 'Read the letter. It tells you what comes next.', ids: [] };      // nothing is dimmed while you read
           return term('msgs', 'You have mail. Open the terminal.', ui.mailOpen && ui.mailOpen !== 'invitePit' ? btn('Back to the inbox.', 'mailback') : btn('Read the letter from the Pit.', 'mail:invitePit'));
         case 'trained': return term('train', 'Let it practise first. Open the terminal.', btn('Practise on the training worm.', 'train'));
         case 'briefed': if (!L.canEnter(B.LAB.champ[0])) return null; return term('champ', 'Time to fight. Open the terminal.', btn('Enter The Pit. Survive, win, get paid.', 'fight:leech'));
@@ -91,22 +94,25 @@
   T.coach = function (ctx, g, ui, ST) {
     const q = ui.guide, panel = !!ui.open, rs = q.st ? [ST[q.st]] : ui.btns.filter(b => b.on !== false && q.ids.indexOf(b.id) >= 0), t = ui.t, no = ui.nope > 0 ? ui.nope-- : 0;
     if (rs.length) {
-      const x0 = Math.min(...rs.map(r => r.x)) - 2, y0 = Math.max(0, Math.min(...rs.map(r => r.y)) - 2), x1 = Math.max(...rs.map(r => r.x + r.w)) + 2, y1 = Math.max(...rs.map(r => r.y + r.h)) + 2, dim = 'rgba(4,2,4,' + (panel ? 0.42 : 0.5) + ')';
-      rect(ctx, dim, 0, 0, K.W, y0); rect(ctx, dim, 0, y1, K.W, K.H - y1); rect(ctx, dim, 0, y0, x0, y1 - y0); rect(ctx, dim, x1, y0, K.W - x1, y1 - y0);
-      const col = no ? '#ff5a40' : (t >> 4) % 2 ? '#ffe08a' : '#f5b53a';
-      rect(ctx, col, x0, y0, x1 - x0, 1); rect(ctx, col, x0, y1 - 1, x1 - x0, 1); rect(ctx, col, x0, y0, 1, y1 - y0); rect(ctx, col, x1 - 1, y0, 1, y1 - y0);
-      // a bouncing arrow above the target (below it when there is no room above)
-      const up = y0 < 40, ax = Math.round((x0 + x1) / 2), bob = Math.round(Math.sin(t * 0.14) * 2), ay = up ? y1 + 4 + bob : y0 - 12 - bob;
-      for (let i = 0; i < 6; i++) { const w = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, '#0a0608', ax - (w >> 1) - 1, ay + i, w + 2, 2); } for (let i = 0; i < 6; i++) { const w = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, col, ax - (w >> 1), ay + i, w, 1); }
+      const x0 = Math.min(...rs.map(r => r.x)) - 2, y0 = Math.max(0, Math.min(...rs.map(r => r.y)) - 2), x1 = Math.max(...rs.map(r => r.x + r.w)) + 2, y1 = Math.max(...rs.map(r => r.y + r.h)) + 2;
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0, round = w / Math.max(1, h) < 1.7;      // squarish targets get a circle, long ones a pill
+      const hole = g2 => { const rx = w / 2 + 5 + g2, ry = h / 2 + 5 + g2; if (round) { ctx.moveTo(cx + rx, cy); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); } else { const r = Math.min(ry, 18 + g2), l = cx - rx, tp = cy - ry; ctx.moveTo(l + r, tp); ctx.arcTo(l + 2 * rx, tp, l + 2 * rx, tp + 2 * ry, r); ctx.arcTo(l + 2 * rx, tp + 2 * ry, l, tp + 2 * ry, r); ctx.arcTo(l, tp + 2 * ry, l, tp, r); ctx.arcTo(l, tp, l + 2 * rx, tp, r); ctx.closePath(); } };
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, K.W, K.H); hole(0); ctx.fillStyle = 'rgba(4,2,4,' + (panel ? 0.58 : 0.64) + ')'; ctx.fill('evenodd'); ctx.restore();      // the dimmed room with a round hole over the target
+      const col = no ? '#ff5a40' : '#ffc860', beat = (t % 60) / 60;
+      ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 0.12); ctx.beginPath(); hole(0); ctx.stroke();      // a steady ring that breathes
+      ctx.globalAlpha = (1 - beat) * 0.6; ctx.lineWidth = 1; ctx.beginPath(); hole(beat * 12); ctx.stroke(); ctx.restore();      // and a ripple that leaves it
+      // a bouncing pointer above the ring (below it when there is no room above)
+      const ry = h / 2 + 5, up = cy - ry < 44, ax = Math.round(cx), bob = Math.round(Math.sin(t * 0.14) * 2), ay = up ? Math.round(cy + ry) + 4 + bob : Math.round(cy - ry) - 12 - bob;
+      for (let i = 0; i < 6; i++) { const ww = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, '#0a0608', ax - (ww >> 1) - 1, ay + i, ww + 2, 2); } for (let i = 0; i < 6; i++) { const ww = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, col, ax - (ww >> 1), ay + i, ww, 1); }
     }
     const sx = no ? Math.round(Math.sin(no * 1.6) * 3) : 0, skip = () => T.skip(L.d());
-    if (panel) {      // inside a panel: the strip at its foot, which no panel draws into
-      const x = 63 + sx, y = 244; rect(ctx, '#0a0608', x, y, 354, 15); rect(ctx, no ? '#4a1410' : '#2c2008', x + 1, y + 1, 352, 13); rect(ctx, '#f5b53a', x + 1, y + 1, 2, 13);
-      R.text(ctx, q.say, x + 9, y + 4, '#ffe9b8', { shadow: false }); U.btn(ctx, x + 354 - 42, y + 2, 40, 11, 'SKIP', skip, { id: 'skip' });
-    } else {          // in the room: a card along the floor, under every station
-      const w = 372, x = 240 - w / 2 + sx, y = 224; rect(ctx, '#0a0608', x, y, w, 40); rect(ctx, no ? '#3a100c' : '#1c1408', x + 1, y + 1, w - 2, 38); rect(ctx, '#f5b53a', x + 1, y + 1, w - 2, 1);
-      R.text(ctx, 'STEP ' + q.n + ' OF ' + STEPS, x + 10, y + 7, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 10, y + 22, '#fff0cc', { shadow: false });
-      U.btn(ctx, x + w - 90, y + 6, 82, 13, 'SKIP TUTORIAL', skip, { id: 'skip' });
+    if (panel) {      // inside a panel: a plate at its foot, which no panel draws into
+      const x = 63 + sx, y = 241, w = 354; U.plateBox(ctx, x, y, w, 26); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 6, y + 6, w - 12, 15); }
+      R.text(ctx, q.say, x + 12, y + 10, '#ffe9b8', { shadow: false }); U.btn(ctx, x + w - 56, y + 7, 44, 12, 'SKIP', skip, { id: 'skip' });
+    } else {          // in the room: a plate along the floor, under every station
+      const w = 380, x = 240 - w / 2 + sx, y = 216, hh = 48; U.plateBox(ctx, x, y, w, hh); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 8, y + 7, w - 16, hh - 14); }
+      R.text(ctx, 'STEP ' + q.n + ' OF ' + STEPS, x + 14, y + 11, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 14, y + 27, '#fff0cc', { shadow: false });
+      U.btn(ctx, x + w - 100, y + 9, 88, 13, 'SKIP TUTORIAL', skip, { id: 'skip' });
     }
     return rs.length ? rs.map(r => ({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 })) : null;
   };

@@ -54,7 +54,10 @@
     m.text.split('\n').forEach(par => { if (!par) { ty += 4; return; } U.wrapLines(par, w - 16).forEach(ln => { T(ctx, ln, x + 8, ty, ln[0] === '[' ? '#2c4a6a' : '#241a14'); ty += 9; }); ty += 2; });
     const sy = Math.max(ty + 2, py + ph - 6 - S.sig.length * 9); rect(ctx, '#8a7a5c', x + 8, sy - 3, 60, 1);
     S.sig.forEach((s, k) => T(ctx, s, x + 8, sy + k * 9, '#6a5a40'));
-    if (m.go) U.btn(ctx, x + w - 92, py + ph - 20, 86, 16, m.go[2], () => { ui.mailOpen = null; go(m.go[0], m.go[1]); }, { kind: 'primary' });
+    const TU = B.Tutorial, gate = TU && TU.active(d) && TU.cur(d) === 'invited' && m.id === 'invitePit';      // the tutorial makes you actually read the invitation
+    if (gate) { ui.mailT = (ui.mailT || 0) + 1; const ready = ui.mailT >= TU.READ; U.btn(ctx, x + w - 92, py + ph - 20, 86, 16, ready ? 'CONTINUE' : 'READING...', () => { TU.mark(d, 'invited'); ui.mailOpen = null; ui.mailT = 0; B.sound('ok'); }, { kind: 'primary', on: ready, id: 'mailcontinue' }); }
+    else ui.mailT = 0;
+    if (m.go && !gate) U.btn(ctx, x + w - 92, py + ph - 20, 86, 16, m.go[2], () => { ui.mailOpen = null; go(m.go[0], m.go[1]); }, { kind: 'primary' });
   }
   /** go(station, tab): labui.js opens it */
   M.draw = function (ctx, d, ui, x, y, w, h, go) {

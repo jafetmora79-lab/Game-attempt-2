@@ -105,7 +105,8 @@
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
       else { d.losses++; this.reward = 0; L.setHp(0.3); }
       if (B.Endings) B.Endings.addRun(d, m);      // running totals for the fighting-style grade
-      if (won && e.final && !d.ending) { d.ending = 1; if (B.Endings) B.Endings.finish(d); this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
+      if (won && e.final && !d.ending && L.stage() >= 6) {      // the ending only plays for a fully evolved branch (the Sovereign cannot even be entered below Stage VI)
+       d.ending = 1; if (B.Endings) B.Endings.finish(d); this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
       this.newRecord = false; if (st.combo >= 2 && st.combo > (d.bestCombo || 0)) { d.bestCombo = st.combo; this.newRecord = true; }      // personal record kept in the save (default 0 for old saves)
       d.bestHit = Math.max(d.bestHit || 0, Math.round(st.comboDmg || 0));
       B.Save.save(); B.sound(won ? 'victory' : 'defeat'); if (this.newRecord) setTimeout(() => B.sound('record'), 900);

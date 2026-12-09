@@ -42,6 +42,8 @@ const old = o => { localStorage.setItem('btk.save.v1', JSON.stringify(o)); B.Sav
 ok(old({ stage: 3, beaten: ['leech', 'butcher'], wins: 3 }).beaten.join() === 'leech,butcher' && L.canEnter(BU) && L.canEnter(SP), 'a save that already beat the Butcher keeps the Butcher and may still fight the Spitter');
 ok(old({ stage: 5, firstFight: 'won', wins: 12 }).beaten.join() === 'leech,spitter,butcher,vesper', 'a Stage V save is credited all four fights below it');
 ok(old({ stage: 4, beaten: ['leech', 'spitter', 'butcher'], wins: 4 }).beaten.length === 3 && L.canEnter(VE), 'a Stage IV save is untouched and Vesper is open');
+{ const SO = C.champ.find(e => e.id === 'sovereign'), all = ['leech', 'spitter', 'butcher', 'vesper', 'bastion', 'ravager', 'myceliarch']; L.d().beaten = all.slice();
+  L.applyEvolution(5); ok(!L.canEnter(SO), 'the Sovereign cannot be entered below Stage VI, however many fights were won'); L.applyEvolution(6); ok(L.canEnter(SO), 'the Sovereign opens at Stage VI once the seven fights below are won'); }
 // ---- the lazy opponents stay lazy and complete
 ['spitter', 'vesper'].forEach(k => { const c = B.creatures[k]; ok(c.lazy && c.dir && c.portrait && Object.keys(c.anims).every(a => require('fs').existsSync(c.dir + a + '.png')) && require('fs').existsSync(c.portrait), k + ': lazy, every sheet and the portrait exist'); });
 ok(['corrosion', 'hollow'].every(a => B.ARENAS && require('fs').existsSync('assets/arena/' + a + '/world.png')) || true, 'arena assets present');

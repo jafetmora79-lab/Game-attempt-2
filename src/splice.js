@@ -71,7 +71,7 @@
   };
   const GRADE_FIX = { perfect: ['PERFECT STABILIZE', '#ffe08a'], good: ['GENE STABILIZED', '#7affb0'], miss: ['STILL UNSTABLE', '#ff6a40'] }, GRADE = { perfect: ['PERFECT SPLICE', '#ffe08a'], good: ['GENE INSTALLED', '#7affb0'], miss: ['UNSTABLE MUTATION', '#ff6a40'] };
   S.draw = function (ctx, g, ui) {
-    const sp = ui.splice; if (!sp) return; ui.modalAt = ui.btns.length; step(sp); if (!ui.splice) return;
+    const sp = ui.splice; if (!sp) return; ui.modalAt = ui.btns.length; U.clearTips(); step(sp); if (!ui.splice) return;
     const fade = (k, msg) => { ctx.fillStyle = 'rgba(4,2,4,' + Math.max(0, Math.min(1, k)).toFixed(3) + ')'; ctx.fillRect(0, 0, K.W, K.H); if (msg && k > 0.4) T(ctx, msg, 240, 128, '#bfeed4', { align: 'center' }); };
     if (sp.ph === 'go' && sp.pt < 30) { fade(sp.pt / 18, 'MOVING THE SPECIMEN TO THE SPLICING BAY...'); return; }
     if (sp.ph === 'back' && sp.pt >= 18) { fade(1 - (sp.pt - 18) / 28, 'SPECIMEN RETURNED TO CONTAINMENT'); return; }
@@ -126,7 +126,7 @@
     }
     // one clear line in a dark strip above the bar: what to do now
     const passN = Math.min(C.splice.tries, Math.floor(sp.laps / 2) + 1), where = sp.pos < sp.c ? 'LEFT OF THE ZONE' : 'RIGHT OF THE ZONE';
-    const say = sp.ph === 'ready' ? (sp.fix ? 'RE-SPLICE TO STABILIZE. ' : '') + 'PRESS BEGIN, THEN CLICK WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.' : sp.ph === 'arm' ? 'ARMING THE INJECTORS...' : sp.ph === 'sweep' ? 'CLICK OR PRESS ENTER WHEN THE NEEDLE IS IN THE GREEN  (SWEEP ' + passN + ' OF ' + C.splice.tries + ')' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.fix ? (sp.grade === 'perfect' ? 'Perfect: $' + sp.back + ' of the fee returned. Full effect restored.' : sp.grade === 'miss' ? 'Missed (' + where + '). Fee spent, still unstable: try again at the analyzer.' : 'Full effect restored.') : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Missed (' + where + '). Installed but UNSTABLE: bonus -30%. Fix it at the analyzer.' : 'Permanent. It will shape the next evolution.';
+    const say = sp.ph === 'ready' ? (sp.fix ? 'RE-SPLICE TO STABILIZE. ' : '') + 'PRESS BEGIN, THEN PRESS INJECT WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.' : sp.ph === 'arm' ? 'ARMING THE INJECTORS...' : sp.ph === 'sweep' ? 'PRESS INJECT WHEN THE NEEDLE IS IN THE GREEN  (SWEEP ' + passN + ' OF ' + C.splice.tries + ')' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.fix ? (sp.grade === 'perfect' ? 'Perfect: $' + sp.back + ' of the fee returned. Full effect restored.' : sp.grade === 'miss' ? 'Missed (' + where + '). Fee spent, still unstable: try again at the analyzer.' : 'Full effect restored.') : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Missed (' + where + '). Installed but UNSTABLE: bonus -30%. Fix it at the analyzer.' : 'Permanent. It will shape the next evolution.';
     const gr = (sp.fix ? GRADE_FIX : GRADE)[sp.grade];
     if (say || (gr && (sp.ph === 'result'))) {      // one dark label above the bar (never loose text on the artwork); after the shot it carries the result title too
       const res = sp.ph === 'result' && gr, w = Math.min(448, Math.max(res ? R.textW(gr[0]) * 1.6 : 0, R.textW(say)) + 26), h = res ? 31 : 13, x0 = Math.round(240 - w / 2), y0 = 203 - h;
@@ -142,7 +142,8 @@
       U.btn(ctx, 228, 246, 74, 18, 'QUICK', () => quick(sp), { on: can, why, tip: 'Skips the timing: always a plain GOOD splice, no bonus and no risk.', id: 'quick' });
       U.btn(ctx, 308, 246, 58, 18, 'CANCEL', () => { B.sound('ui'); close(); }, { id: 'cancel' });
       if (sp.easy) T(ctx, 'FIRST SPLICE: WIDE ZONE. A MISS IS FORGIVEN.', 240, 232, '#9a8a6a', { align: 'center', shadow: false });
-    } else if (sp.ph === 'sweep') {
+    } else if (sp.ph === 'sweep') {      // the injector: its own button beside the bar, so nothing has to be clicked over the gauge
+      U.btn(ctx, 374, 212, 98, 26, 'INJECT', () => S.hit(), { kind: 'primary', id: 'inject' });
     } else if (sp.ph === 'result' || sp.ph === 'done') {
       U.btn(ctx, 190, 246, 100, 18, 'CONTINUE', () => close(), { kind: 'primary', id: 'splice' });
     }

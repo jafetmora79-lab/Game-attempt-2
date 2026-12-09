@@ -33,7 +33,7 @@ ok(B.MESSAGES.every(m => B.SENDERS[m.from] && /@/.test(B.SENDERS[m.from].email) 
 // --- flag machine: out-of-order play never traps, later flags complete earlier steps
 T.mark(d, 'hunting'); ok(T.cur(d) === 'moved', 'starting a hunt completes inspect/read/terminal');
 T.mark(d, 'pulsed'); ok(T.cur(d) === 'extracted' && d.tut.f.moved && d.tut.f.collected, 'stunning implies driving and harvesting');
-T.mark(d, 'extracted'); ok(T.cur(d) === 'treated', 'extraction completes collection and leads to the medical station');
+T.mark(d, 'extracted'); ok(T.cur(d) === 'modules', 'extraction completes collection and leads to the drone modules lesson'); T.mark(d, 'modules'); ok(T.cur(d) === 'treated', 'the modules lesson leads to the medical station');
 T.mark(d, 'treated'); ok(T.cur(d) === 'fed', 'visiting the medical station leads to feeding (nothing is bought)');
 T.mark(d, 'fed'); T.mark(d, 'evolved'); ok(T.cur(d) === 'invited', 'feeding then evolving leaves only the invitation');
 ok(T.info(d).obj && T.info(d).target === 'terminal', 'the last step points at the terminal');

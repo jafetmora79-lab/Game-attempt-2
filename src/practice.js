@@ -42,13 +42,21 @@
     this.player = this.heroDef(d.stage); this.enemy = def; P.mode = 0; P.n = 0; P.swing = 0;
     this.newMatch({ story: false, timer: 999, rounds: 1, infiniteHp: [true, true], infiniteSt: [false, true] }); this.mode = 'practice'; this.back = 'match'; this.dummy = P.dummy;
     if (B.Tutorial && B.Tutorial.active(d) && B.Tutorial.cur(d) === 'trained') B.Tutorial.mark(d, 'trained');
-    this.practice = { steps: P.steps(this.player), done: {}, announced: false, moves: P.moveList(this.player) };
+    const tu = B.Tutorial ? B.Tutorial.ensure(d) : null; this.practice = { steps: P.steps(this.player), done: {}, announced: false, moves: P.moveList(this.player), tip: tu && !tu.comboTip && !tu.legacy ? { t: 0 } : null };
   };
   P.tick = function (g) {
     const p = g.practice, m = g.match; if (!p || !m) return; const s = m.stats[0];
     [1, 2, 3].forEach(n => { if (In.down && In.down.has('Digit' + n)) P.setMode(n - 1); });
     p.steps.forEach(st => { if (!p.done[st[0]] && st[3](s)) { p.done[st[0]] = 1; B.sound('ok'); } });
     if (!p.announced && p.steps.every(st => p.done[st[0]])) { p.announced = true; const d = g.S(); if (!d.trained) { d.trained = 1; B.Save.save(); } B.UI.notify('TRAINING COMPLETE. Keep practising or leave from the pause menu.', B.UI.C.grn, null); B.sound('victory'); }
+  };
+  /** the first time in the practice room: what a combo is and that evolving brings more. Fades after the first 2-hit chain (or a while). */
+  const tipDraw = (ctx, g) => {
+    const p = g.practice, tip = p.tip; if (!tip) return; tip.t++; if (tip.t === 2) { const tu = B.Tutorial.ensure(g.S()); tu.comboTip = 1; B.Save.save(); }
+    if (p.done.combo && !tip.end) tip.end = tip.t + 150; if (tip.t > 2400 || (tip.end && tip.t > tip.end)) { p.tip = null; return; }
+    const k = Math.min(1, tip.t / 20) * (tip.end ? Math.max(0, Math.min(1, (tip.end - tip.t) / 30 + 0.0)) : 1), U = B.UI;
+    const lines = U.wrapLines('COMBOS: hit with ATTACK, then press the next move right away to chain it. Practise on the worm.', 320).concat(U.wrapLines('Further evolutions unlock special abilities and more.', 320)), h = 12 + lines.length * 10;
+    ctx.globalAlpha = k; U.plateBox(ctx, 70, 22, 340, h); lines.forEach((l, i) => R.text(ctx, l, 240, 29 + i * 10, i < lines.length - 1 ? '#ffe9b8' : '#9affc4', { align: 'center', shadow: false })); ctx.globalAlpha = 1;
   };
   const box = (ctx, x, y, w, h) => { ctx.fillStyle = 'rgba(8,16,12,0.82)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#2f8a60'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); };
   P.draw = function (ctx, g) {
@@ -64,6 +72,7 @@
     line('HIT THEN PRESS NEXT MOVE', 9, y + mh - 32, '#9dc9b2');
     line(B.K.POLISH.enabled ? 'AFTER 3 HITS: ' + (g.player.combatGenes && g.player.combatGenes.precision ? '14' : '20') + ' BIO CANCEL' : '3 HIT COMBO LIMIT', 9, y + mh - 22, '#9dc9b2');
     line(st.combo >= 2 ? 'BEST COMBO ' + st.combo + ' HITS, ' + Math.round(st.comboDmg) + ' DMG' : 'BEST COMBO: NONE YET', 9, y + mh - 11, '#f5b53a');
+    tipDraw(ctx, g);
     // bottom: what the worm does
     const bw = 300, bx = 240 - bw / 2, by = 238; box(ctx, bx, by, bw, 13); line('WORM', bx + 6, by + 3, '#6fd8a0');
     P.MODES.forEach((m, i) => line('[' + (i + 1) + '] ' + m, bx + 52 + i * 78, by + 3, i === P.mode ? '#ffe08a' : '#7a9a88'));

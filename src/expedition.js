@@ -142,6 +142,15 @@
       for (let i = rint(r, CH.nodes[0], CH.nodes[1]); i > 0; i--) { const p = pull(); if (!p) break; const kind = roll(LV.chamberMix), rs = X.resources[kind]; nodes.push(Object.assign({ id: nodes.length, room: a.id, kind, amount: rint(r, rs.amount[0], rs.amount[1]) + 1, progress: 0, depleted: false, chamber: true }, centre(p))); }
       if (a.type === 'hostile' && r() < CH.guard) { const p = pull(); if (p) enemies.push(Object.assign({ id: enemies.length, room: a.id, kind: 'predator', chamber: true }, centre(p))); }
     }));
+    {      // THE TRAPPED CACHE: in the deepest room that has a chamber, one extra-rich pod far from the doorway. No random numbers, so every layout stays exactly as it was.
+      const used = n => nodes.some(o => Math.hypot(o.x - n.x, o.y - n.y) < 12) || enemies.some(o => Math.hypot(o.x - n.x, o.y - n.y) < 20), deep = (x, y) => x.sort((p, q) => dd[q.id] - dd[p.id] || p.id - q.id);
+      const kind = Object.keys(LV.chamberMix).sort((a, b) => LV.chamberMix[b] - LV.chamberMix[a])[0], put = (room, p, chamber) => nodes.push(Object.assign({ id: nodes.length, room: room.id, kind, amount: X.resources[kind].amount[1] + X.cache.extra, progress: 0, depleted: false, cache: true, chamber }, centre(p)));
+      const ch = deep(rooms.filter(a => a.chambers.length))[0];
+      if (ch) { const c = ch.chambers[0], doorAt = c.door[0] || [c.x, c.y], cand = c.cells.map(p => ({ p, d: Math.hypot(p[0] - doorAt[0], p[1] - doorAt[1]) })).filter(o => !used(centre(o.p))).sort((a, b) => b.d - a.d)[0]; if (cand) put(ch, cand.p, true); }
+      if (!nodes.some(n => n.cache)) {      // no chamber on this map: the pod sits in the far corner of the deepest ordinary room instead
+        const room = deep(rooms.filter(a => a.type === 'standard' || a.type === 'hostile' || a.type === 'resource'))[0];
+        if (room) { const cx = room.ox + mx, cy = room.oy + my, cand = spots(room).filter(p => !used(centre(p))).sort((p, q) => Math.hypot(q[0] - cx, q[1] - cy) - Math.hypot(p[0] - cx, p[1] - cy))[0]; if (cand) put(room, cand, false); } }
+    }
     return { seed, cols, rows, tile, rooms, nodes, enemies, spawn: { x: sx * T + T / 2, y: sy * T + T / 2 }, pad: { x: padX * T + T / 2, y: padY * T + T / 2, r: T * 1.5 }, extractionRoom: exId, bossRoom: bossId, level: LV.id, depth: dd, w: cols * T, h: rows * T };
   }
   /** deterministic: the same seed always gives the same territory. A failed validation moves to a derived seed, so every seed still produces a valid map. */
@@ -159,7 +168,7 @@
       o = o || {}; this.seed = (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0; this.world = generate(this.seed, o.level); this.rng = rngOf(this.seed ^ 0x5bd1e995);
       const S = X.robot, w = this.world; this.S = Object.assign({}, S, o.robot || {}); this.P = Object.assign({}, X.predator, X.levels[w.level].predator); /* a level can sharpen its predators */ this.on_ = {}; this.frame = 0; this.status = 'run'; this.reason = ''; this.settled = false;
       this.robot = { x: w.spawn.x, y: w.spawn.y, vx: 0, vy: 0, hull: this.S.hull, battery: this.S.battery, pulseCd: 0, hurt: 0, face: 0, moving: false };
-      this.cargo = {}; Object.keys(X.resources).forEach(k => { this.cargo[k] = 0; }); this.trophy = {}; this.eggs = []; this.bossDown = false; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0 };
+      this.cargo = {}; Object.keys(X.resources).forEach(k => { this.cargo[k] = 0; }); this.trophy = {}; this.eggs = []; this.bossDown = false; this.lures = this.S.lures || 0; this.decoy = null; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0 };
       this.seen = new Uint8Array(w.cols * w.rows); this.vis = new Uint8Array(w.cols * w.rows); this.seenVer = 0; this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
       this.boss = o.noEnemies || o.noBoss ? null : this.spawnBoss();
       this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false;
@@ -237,12 +246,12 @@
       if (!here && b.state !== 'sleep' && b.state !== 'stunned' && b.state !== 'charge') { b.state = 'sleep'; b.t = 0; }
       if (b.state === 'sleep') { if (here) { b.state = 'stalk'; b.t = 0; this.emit('boss', 'wake'); this.emit('sfx', 'growl'); } else if (Math.hypot(b.hx - b.x, b.hy - b.y) > 2) { const l = Math.hypot(b.hx - b.x, b.hy - b.y); this.bossMove((b.hx - b.x) / l * D.stalkSpeed, (b.hy - b.y) / l * D.stalkSpeed); } return; }
       if (b.state === 'stalk') { aim(); this.bossMove(b.dx * D.stalkSpeed * rage, b.dy * D.stalkSpeed * rage); if (b.t > 70 / rage) { b.state = 'windup'; b.t = 0; this.emit('sfx', 'growl'); } }
-      else if (b.state === 'windup') { if (b.t < D.windup * 0.6 / rage) aim(); if (b.t >= D.windup / rage) { b.state = 'charge'; b.t = 0; b.run = 0; } }      // the direction locks before it launches: that is the moment to step aside
+      else if (b.state === 'windup') { const wu = D.windup * (b.again ? 0.75 : 1); if (b.t < wu * 0.6 / rage) aim(); if (b.t >= wu / rage) { b.state = 'charge'; b.t = 0; b.run = 0; } }      // the direction locks before it launches: that is the moment to step aside
       else if (b.state === 'charge') {
         const sp = D.chargeSpeed * rage, n = Math.ceil(sp / 2);
         for (let i = 0; i < n; i++) { if (!this.bossMove(b.dx * sp / n, b.dy * sp / n)) { if (b.run >= D.minCharge) { b.state = 'stunned'; this.emit('boss', 'slam'); this.emit('sfx', 'clank'); } else b.state = 'recover'; b.t = 0; break; } b.run += sp / n; }
       } else if (b.state === 'stunned') { if (b.t >= D.stun) { b.state = 'recover'; b.t = 0; } return; }
-      else if (b.state === 'recover') { if (b.t >= D.recover) { b.state = 'stalk'; b.t = 0; } }
+      else if (b.state === 'recover') { if (b.t >= D.recover) { if (D.double && b.plates <= D.double && !b.again) { b.again = true; b.state = 'windup'; b.t = 0; if (!b.warned) { b.warned = true; this.emit('boss', 'double'); } this.emit('sfx', 'growl'); } else { b.again = false; b.state = 'stalk'; b.t = 0; } } }
       if (b.state !== 'recover' && dist(b, r) < D.size / 2 + this.S.size / 2) this.hurt(b.state === 'charge' ? D.damage : D.touch, b);
     }
     stepEggs() {
@@ -337,6 +346,7 @@
       this.nodes.forEach(n => { if (n.depleted) return; const d = dist(r, n), s = n.dropped ? d + 1000 : d; if (d <= reach && s < bd) { bd = s; best = { type: 'node', ref: n }; } });      // what the drone put down itself comes last, or it would be picked straight back up
       this.enemies.forEach(e => { if (e.dead || e.kind !== 'scavenger' || !(e.stun > 0 || e.cornered >= 30)) return; const d = dist(r, e); if (d <= reach && d < bd) { bd = d; best = { type: 'creature', ref: e }; } });
       const b = this.boss; if (b && !b.dead && b.state === 'stunned') { const d = dist(r, b) - b.def.size / 2; if (d <= reach && d < bd) { bd = d; best = { type: 'boss', ref: b }; } }
+      this.eggs.forEach(g => { const d = dist(r, g); if (d <= reach && d < bd) { bd = d; best = { type: 'egg', ref: g }; } });
       this.relays.forEach(n => { if (n.on) return; const d = dist(r, n); if (d <= reach && d < bd) { bd = d; best = { type: 'relay', ref: n }; } });
       this.cells.forEach(n => { if (n.taken) return; const d = dist(r, n); if (d <= reach && d < bd) { bd = d; best = { type: 'cell', ref: n }; } });
       const el = this.elite; if (el && !this.code && !el.dead && el.stun > 0) { const d = dist(r, el); if (d <= reach && d < bd) { bd = d; best = { type: 'code', ref: el }; } }
@@ -354,7 +364,11 @@
       const rm = this.roomAt(r.x, r.y); if (rm) this.visited[rm.id] = 1;
       { const vt = Math.floor(r.x / T) + Math.floor(r.y / T) * this.world.cols; if (vt !== this.visTile || this.frame % 10 === 0) { this.visTile = vt; this.updateVision(); } }
       // battery
-      const D = X.drain; r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) * (X.levels[this.world.level].drain || 1) / 60);
+      const D = X.drain; const bq = this.boss, cold = bq && bq.def.chill && !bq.dead && bq.state !== 'sleep' && r.x > bq.box.x0 && r.x < bq.box.x1 && r.y > bq.box.y0 && r.y < bq.box.y1 ? bq.def.chill : 1;
+      if (cold > 1 && !this.chilled) { this.chilled = true; this.emit('boss', 'chill'); }
+      r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) * (X.levels[this.world.level].drain || 1) * cold / 60);
+      if (this.decoy && --this.decoy.t <= 0) { this.decoy = null; this.emit('lure', 'end'); }
+      if (inp.lure) this.dropLure();
       if (inp.pulse) this.firePulse();
       this.stepHarvest(inp); this.stepExtract(inp);
       if (this.tutorial) { r.battery = Math.max(r.battery, 40); r.hull = Math.max(r.hull, 20); if (!this.hunterOut && this.cargoUsed() > 0) { this.hunterOut = true; const h = this.spawn({ id: 0, room: this.world.rooms[0].id, kind: 'predator', x: this.hunterAt.x, y: this.hunterAt.y }); h.state = 'chase'; this.enemies.push(h); this.emit('alert', h); this.emit('sfx', 'growl'); } }
@@ -365,6 +379,11 @@
     }
     end(status, reason) { if (this.status !== 'run') return; this.status = status; this.reason = reason; this.emit('end', { status, reason }); }
     abandon() { this.end('failed', 'abandoned'); }
+    /** the DECOY: a noisy beacon dropped where the drone stands. Hunters near it go to it and ignore the drone for a few seconds (they still bite what is right next to them). */
+    dropLure() {
+      const r = this.robot; if (this.decoy || this.lures <= 0) return false; if (r.battery < X.lure.cost) { this.emit('sfx', 'block'); this.emit('weak'); return false; }
+      r.battery -= X.lure.cost; this.lures--; this.decoy = { x: r.x, y: r.y, t: X.lure.time }; this.emit('lure', 'drop'); this.emit('sfx', 'clank'); return true;
+    }
     firePulse() {
       const S = this.S, r = this.robot; if (r.pulseCd > 0) return false; if (r.battery < S.pulseCost) { this.emit('sfx', 'block'); this.emit('weak'); return false; }
       r.battery -= S.pulseCost; r.pulseCd = S.pulseCooldown; this.pulseFx = 22; this.stat.pulses++; this.emit('sfx', 'clank');
@@ -376,7 +395,7 @@
       const S = this.S, h = this.harvest, t = inp.extract && this.onPad() ? null : this.findTarget();      // one key does both: on the pad it extracts
       if (inp.harvest && t) {
         if (!h.target || h.target.ref !== t.ref) { h.target = t; h.p = 0; }
-        h.p += t.type === 'boss' ? (this.saw ? S.harvestSpeed / t.ref.def.cutTime : 0) : S.harvestSpeed / ({ relay: X.relayTime, cell: 30, code: 60 }[t.type] || S.harvestTime);
+        h.p += t.type === 'boss' ? (this.saw ? S.harvestSpeed / t.ref.def.cutTime : 0) : S.harvestSpeed / ({ relay: X.relayTime, cell: 30, code: 60, egg: 30 }[t.type] || S.harvestTime);
         if (h.p >= 1) { h.p = 0; this.complete(t); }
       } else { h.p = Math.max(0, h.p - 0.03); if (!t) { h.target = null; h.p = 0; } else if (!inp.harvest) h.target = t; }
     }
@@ -384,12 +403,14 @@
     complete(t) {
       if (t.type === 'boss') { this.cutPlate(); return; }
       if (t.type === 'relay') { t.ref.on = true; this.enemies.forEach(e => { if (!e.dead && e.kind === 'predator' && e.stun <= 0 && dist(e, t.ref) < X.relayNoise) { e.state = 'chase'; e.stuck = 0; e.hx = t.ref.x; e.hy = t.ref.y; e.calm = 0; } }); this.emit('lock', 'relay'); this.emit('sfx', 'growl'); this.tryOpen(); return; }
+      if (t.type === 'egg') { this.eggs = this.eggs.filter(g => g !== t.ref); this.robot.battery = Math.min(this.S.battery, this.robot.battery + this.boss.def.eggs.yolk); this.emit('lock', 'egg'); this.emit('sfx', 'loot'); return; }
       if (t.type === 'cell') { t.ref.taken = true; this.robot.battery = Math.min(this.S.battery, this.robot.battery + X.cells.charge); this.emit('lock', 'cell'); this.emit('sfx', 'loot'); return; }
       if (t.type === 'code') { this.code = true; this.emit('lock', 'code'); this.emit('sfx', 'loot'); this.tryOpen(); return; }
       const free = this.cargoFree(); let kind, units;
       if (t.type === 'node') { const n = t.ref; kind = n.kind; units = Math.min(n.amount, Math.floor(free / X.resources[kind].weight)); if (units > 0) { n.amount -= units; if (n.amount <= 0) { n.amount = 0; n.depleted = true; } } }
       else { const e = t.ref; kind = 'biomass'; units = Math.min(X.scavenger.biomass, Math.floor(free / X.resources.biomass.weight)); if (units > 0) { e.dead = true; e.harvested = true; } }
       if (units <= 0) { this.emit('full', { kind, target: t }); this.emit('sfx', 'block'); return; }
+      if (t.type === 'node' && t.ref.cache) { this.enemies.forEach(e => { if (!e.dead && e.kind === 'predator' && e.stun <= 0 && dist(e, t.ref) < X.cache.noise) { e.state = 'chase'; e.stuck = 0; e.hx = t.ref.x; e.hy = t.ref.y; e.calm = 0; } }); this.emit('lock', 'cache'); this.emit('sfx', 'growl'); }
       this.cargo[kind] += units; this.stat.harvested += units; this.emit('harvest', { kind, units, from: t.type }); this.emit('sfx', 'loot');
     }
     stepExtract(inp) {
@@ -419,6 +440,12 @@
         return;
       }
       // territorial predator
+      const dc = this.decoy;
+      if (dc && e.state !== 'attack' && dist(e, dc) < X.lure.radius) {      // the decoy: go and gnaw at it; the drone is ignored unless it stands right next to the hunter
+        e.lured = true; e.state = 'chase'; e.stuck = 0; if (dist(e, dc) > 8) toward(dc.x, dc.y, X.lure.speed);
+        if (d < P.attackRange && e.cd === 0) { e.state = 'attack'; e.windup = P.windup; } return;
+      }
+      if (e.lured) { e.lured = false; e.state = 'return'; e.calm = 40; }
       const loud = this.alarm ? 2.5 : 1;
       if (e.state === 'patrol') {
         if (e.pause > 0) e.pause--; else { const w = e.wp[e.wi]; if (toward(w.x, w.y, P.patrolSpeed) < 0.05 || dist(e, w) < 4) { e.wi = (e.wi + 1) % e.wp.length; e.pause = 40 + Math.floor(this.rng() * 50); } }

@@ -70,7 +70,7 @@
     nextMod(id) { const X = B.EXPEDITION, def = X.modules.find(m => m.id === id), l = this.modLevel(id); if (!def || l >= def.cost.length) return null; const cost = def.cost[l]; return { def, level: l + 1, cost, why: this.drone().tier < l + 1 ? 'Needs the ' + X.drones[l + 1].name + ' drone.' : !this.canPay(cost) ? 'Needs $' + cost.money + ' and ' + cost.scrap + ' scrap.' : null }; },
     buyMod(id) { const n = this.nextMod(id); if (!n || n.why) return false; this.spend(n.cost); const r = this.drone(); r.mods = r.mods || {}; r.mods[id] = n.level; this.save(); return true; },
     /** the drone's run stats: its MK tier plus every installed module */
-    droneStats() { const X = B.EXPEDITION, dr = this.drone(), t = X.drones[dr.tier], o = { hull: t.hull, battery: t.battery, cargo: t.cargo, harvestSpeed: X.robot.harvestSpeed, pulseCooldown: X.robot.pulseCooldown, vision: X.vision.radius };
+    droneStats() { const X = B.EXPEDITION, dr = this.drone(), t = X.drones[dr.tier], o = { hull: t.hull, battery: t.battery, cargo: t.cargo, harvestSpeed: X.robot.harvestSpeed, pulseCooldown: X.robot.pulseCooldown, vision: X.vision.radius, lures: 0 };
       X.modules.forEach(m => { const l = this.modLevel(m.id); if (!l) return; if (m.add) o[m.key] += m.add[l - 1]; else o[m.key] = Math.round(o[m.key] * (m.mul[l - 1]) * 100) / 100; }); return o; },
     buySaw() { const c = B.EXPEDITION.saw.cost, r = this.drone(); if (r.saw || !this.canPay(c)) return false; this.spend(c); r.saw = true; this.save(); return true; },
     /** may the drone go down to this level? (null = yes) */

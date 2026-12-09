@@ -98,7 +98,7 @@
       preload: spec.art ? ['assets/ending/' + spec.art + '.png'] : [],
       top: (ctx, t) => {
         let cur = null; for (let i = 0; i < L.length; i++) if (t >= L[i].at) cur = L[i]; if (!cur) return;
-        ctx.fillStyle = 'rgba(5,3,4,0.82)'; ctx.fillRect(20, 184, 440, 64); ctx.fillStyle = cur.who[1]; ctx.fillRect(20, 184, 440, 1); ctx.fillRect(20, 247, 440, 1);
+        B.UI.plateBox(ctx, 16, 179, 448, 74); B.UI.inset(ctx, 24, 186, 432, 60, '#0c0a0a');      // the same metal plate as every other box in the game
         R.text(ctx, cur.who[0], 30, 189, cur.who[1], { shadow: false });
         const full = sub(cur.s), shown = Math.min(full.length, Math.floor((t - cur.at) * CPS)); let used = 0;
         B.UI.wrapLines(full, 418).forEach((ln, i) => { const part = ln.slice(0, Math.max(0, shown - used)); used += ln.length + 1; if (part) R.text(ctx, part, 30, 203 + i * 12, '#f0e6d0', { shadow: false }); });
@@ -106,13 +106,13 @@
   }
   const card = (spec, tint) => { const STEP = 90, n = spec.card.length;
     return { dur: 30 + n * STEP + 150, fadeIn: 30, fadeOut: 40, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 30, n: 'cineDrone' }],
-      top: (ctx, t) => { const wr = spec.card.map(s => B.UI.wrapLines(sub(s), 380)), tot = wr.reduce((a, l) => a + l.length * 12 + 12, -12); let y = Math.round(135 - tot / 2);
+      top: (ctx, t) => { const wr = spec.card.map(s => B.UI.wrapLines(sub(s), 380)), tot = wr.reduce((a, l) => a + l.length * 12 + 12, -12); let y = Math.round(135 - tot / 2); ctx.globalAlpha = clamp(t / 30); B.UI.plateBox(ctx, 30, y - 16, 420, tot + 32); B.UI.inset(ctx, 37, y - 9, 406, tot + 18, '#0c0a0a'); ctx.globalAlpha = 1;
         wr.forEach((ls, i) => { const a = clamp((t - 30 - i * STEP) / 40); if (a > 0) { ctx.globalAlpha = a; ls.forEach((ln, j) => R.text(ctx, ln, 240, y + j * 12, i === n - 1 ? '#ffe08a' : '#c8b088', { align: 'center', outline: true })); } y += ls.length * 12 + 12; }); ctx.globalAlpha = 1; } }; };
   const open = (spec, tint) => ({ dur: 5 * S, fadeIn: 30, noBars: true, cam: { z: 1 }, layers: backdrop('#2a1808'), sfx: [{ t: 0, n: 'cineDrone' }, { t: 20, n: 'cineHit' }, { t: 80, n: 'evoReady' }],
     top: (ctx, t) => { ctx.globalAlpha = clamp(t / 40); R.text(ctx, spec.open[0], 240, 108, '#ffb040', { font: 'font_big', align: 'center', outline: true }); if (t > 80) { ctx.globalAlpha = clamp((t - 80) / 30); R.text(ctx, sub(spec.open[1]), 240, 130, '#e8dcc0', { align: 'center' }); } ctx.globalAlpha = 1; } });
   const closing = (spec, tint) => ({ dur: 7 * S, fadeOut: 60, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 20, n: 'cineRise' }, { t: 190, n: 'cineHit' }, { t: 195, n: 'cineGlitch' }],
     top: (ctx, t) => {
-      const a = k => clamp((t - k) / 30), n = spec.closing.length;
+      const a = k => clamp((t - k) / 30), n = spec.closing.length; ctx.globalAlpha = a(10); B.UI.plateBox(ctx, 90, 74, 300, 104); B.UI.inset(ctx, 97, 81, 286, 90, '#0c0a0a'); ctx.globalAlpha = 1;
       spec.closing.forEach((s, i) => { ctx.globalAlpha = a(20 + i * 80); R.text(ctx, s, 240, 92 + i * 16, i === n - 1 ? '#ffe08a' : '#c8b088', { align: 'center' }); });
       ctx.globalAlpha = a(190); R.text(ctx, 'BRED TO KILL', 240, 150, '#f5b53a', { font: 'font_big', align: 'center', outline: true }); ctx.globalAlpha = 1;
     } });
@@ -120,16 +120,16 @@
   const LCOL = { juggernaut: '#9ab0b8', devourer: '#f5b53a', nightmare: '#e0584a' }, LNAME = { juggernaut: 'JUGGERNAUT', devourer: 'DEVOURER', nightmare: 'NIGHTMARE' };
   const summary = (lin, tint) => ({ dur: 9 * S, fadeIn: 20, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 20, n: 'msg' }, { t: 120, n: 'evoReady' }],
     top: (ctx, t) => {
-      const all = lin === 'all', d = (B.Save && B.Save.data) || {}, a = clamp((t - 10) / 30); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(6,20,14,0.92)'; ctx.fillRect(70, 28, 340, 214); ctx.fillStyle = '#2f8a60'; ctx.fillRect(70, 28, 340, 1); ctx.fillRect(70, 241, 340, 1);
+      const all = lin === 'all', d = (B.Save && B.Save.data) || {}, a = clamp((t - 10) / 30); ctx.globalAlpha = a; B.UI.plateBox(ctx, 70, 24, 340, 222); B.UI.inset(ctx, 77, 31, 326, 208, '#08140e');
       R.text(ctx, all ? 'THREE PATHS. ONE ORIGIN.' : 'CAMPAIGN SUMMARY', 240, 36, '#9affc4', { align: 'center', shadow: false });
       if (all) {
         const rec = (meta.load().endings || {}), keys = ['devourer', 'nightmare', 'juggernaut'];
-        keys.forEach((k, i) => { const x = 70 + 56 + i * 114, r = rec[k] || { letter: '?', score: 0 }; if (t < 40 + i * 30) return; R.text(ctx, LNAME[k], x, 62, LCOL[k], { align: 'center', shadow: false }); ctx.save(); ctx.scale(3, 3); R.text(ctx, r.letter, x / 3, 84 / 3, '#ffe08a', { font: 'font_big', align: 'center', outline: true }); ctx.restore(); R.text(ctx, r.score + ' / 100', x, 128, '#a0b8a8', { align: 'center', shadow: false }); });
+        keys.forEach((k, i) => { const x = 70 + 56 + i * 114, r = rec[k] || { letter: '?', score: 0 }; if (t < 40 + i * 30) return; R.text(ctx, LNAME[k], x, 62, LCOL[k], { align: 'center', shadow: false }); B.TitleArt.steel(ctx, r.letter, x, 84, 3); R.text(ctx, r.score + ' / 100', x, 128, '#a0b8a8', { align: 'center', shadow: false }); });
         B.UI.wrapLines('One specimen. Three possibilities. Every choice shaped what it became.', 320).forEach((ln, i) => R.text(ctx, ln, 240, 190 + i * 12, '#c8b088', { align: 'center', shadow: false }));
       } else {
         const g = grade(d, lin), col = LCOL[lin];
         [['Lineage', LNAME[lin]], ['Final evolution', 'Stage ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][d.stage || 1]], ['Championship record', (d.wins || 0) + ' W   ' + (d.losses || 0) + ' L']].forEach(([k, v], i) => { if (t < 30 + i * 12) return; const y = 52 + i * 12; R.text(ctx, k, 84, y, '#a0b8a8', { shadow: false }); R.text(ctx, v, 396, y, '#f5e0a0', { align: 'right', shadow: false }); });
-        if (t > 80) { ctx.save(); ctx.scale(3, 3); R.text(ctx, g.letter, 130 / 3, 104 / 3, '#ffe08a', { font: 'font_big', align: 'center', outline: true }); ctx.restore(); R.text(ctx, 'STYLE GRADE', 130, 92, col, { align: 'center', shadow: false }); R.text(ctx, g.score + ' / 100' + (g.demo ? '  (preview)' : ''), 130, 134, '#a0b8a8', { align: 'center', shadow: false }); }
+        if (t > 80) { B.TitleArt.steel(ctx, g.letter, 130, 104, 3); R.text(ctx, 'STYLE GRADE', 130, 92, col, { align: 'center', shadow: false }); R.text(ctx, g.score + ' / 100' + (g.demo ? '  (preview)' : ''), 130, 134, '#a0b8a8', { align: 'center', shadow: false }); }
         g.rows.forEach((r, i) => { if (t < 100 + i * 14) return; const y = 94 + i * 16; R.text(ctx, r.name, 190, y - 8, col, { shadow: false }); barDraw(ctx, 190, y + 1, 110, r.frac, col); R.text(ctx, r.text, 396, y - 8, '#a0b8a8', { align: 'right', shadow: false }); });
         if (t > 200) { ctx.globalAlpha = a * clamp((t - 200) / 40); B.UI.wrapLines(g.flavor, 300).forEach((ln, i) => R.text(ctx, ln, 240, 170 + i * 12, '#e8dcc0', { align: 'center', shadow: false })); }
       }

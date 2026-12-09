@@ -85,6 +85,31 @@
     LOGO = { w: bw, h: bh, face, dark: tint('#08040a'), rust: tint('#5c100c'), shine: tint('#ffffff'), letters, y0, y1, probe };
     return LOGO;
   }
+  /** The logo's forged-steel lettering for any short text (the ending rank letters): same font, gradient, brushed grain, edge light and dark outline, no blood. Centred on cx, top at y, k = pixel scale. Cached. */
+  const STEEL = {};
+  A.steel = function (ctx, text, cx, y, k) {
+    k = k || 3; const key = text + '|' + k; let S = STEEL[key];
+    if (!S) {
+      const w = R.textW(text, 'font_big') + 2, h = 22, P = 6, [small, sg] = canvas(w, h);
+      R.text(sg, text, 1, 1, '#ffffff', { font: 'font_big', shadow: false });
+      const px = sg.getImageData(0, 0, w, h).data; let top = h, bottom = 0;
+      for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (px[(yy * w + xx) * 4 + 3] > 127) { top = Math.min(top, yy); bottom = Math.max(bottom, yy); }
+      const bw = w * k, bh = h * k, y0 = top * k, y1 = (bottom + 1) * k;
+      const tint = style => { const [c, g] = canvas(bw, bh); g.drawImage(small, 0, 0, bw, bh); g.globalCompositeOperation = 'source-in'; g.fillStyle = style; g.fillRect(0, 0, bw, bh); return c; };
+      const [probe, pg] = canvas(1, 1), steel = pg.createLinearGradient(0, y0, 0, y1);
+      [[0, '#fffaf0'], [0.2, '#d9d3cc'], [0.46, '#8d8583'], [0.52, '#3f3638'], [0.56, '#f1e6d4'], [0.72, '#b9a690'], [0.9, '#7a5f4c'], [1, '#c8975a']].forEach(q => steel.addColorStop(q[0], q[1]));
+      const face = tint(steel), fg = face.getContext('2d'); fg.globalCompositeOperation = 'source-atop';
+      for (let i = 0; i < 60; i++) { const x = rnd(i, 21) * bw, yy = y0 + rnd(i, 22) * (y1 - y0); fg.fillStyle = i % 2 ? 'rgba(255,255,255,0.28)' : 'rgba(20,10,10,0.25)'; fg.fillRect(Math.round(x), Math.round(yy), 2 + Math.round(rnd(i, 23) * 6), 1); }
+      const edge = (dy, col) => { const [c, g] = canvas(bw, bh); g.drawImage(tint(col), 0, 0); g.globalCompositeOperation = 'destination-out'; g.drawImage(tint('#000000'), 0, dy); return c; };
+      fg.drawImage(edge(2, '#ffffff'), 0, 0); fg.drawImage(edge(-2, '#2a1a18'), 0, 0);
+      const [c, g] = canvas(bw + P * 2, y1 - y0 + P * 2), dark = tint('#08040a'), rust = tint('#5c100c');
+      for (let dy = 4; dy >= 1; dy--) g.drawImage(rust, P, P - y0 + dy);
+      for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2]]) g.drawImage(dark, P + dx, P - y0 + dy);
+      g.drawImage(face, P, P - y0);
+      S = STEEL[key] = { c, w: c.width, h: c.height, P };
+    }
+    ctx.drawImage(S.c, Math.round(cx - S.w / 2), Math.round(y - S.P)); return S.h - S.P * 2;
+  };
   /** y = top of the logo canvas; lx = where the spotlight is, so the glint travels with it */
   A.logo = function (ctx, y, t, lx) {
     const L = LOGO || buildLogo(), x = Math.round(W / 2 - L.w / 2);

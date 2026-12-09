@@ -126,7 +126,7 @@
     const fi = f.frame(), x = Math.round(f.x), y = Math.round(f.y - f.lift), flip = f.facing !== d.nativeFacing;
     // contact shadow: stepped, solid, shrinks with height
     const gy = f.ground, h = Math.max(0, gy - f.y), sc = 1 - Math.min(0.55, h / 150), rx = Math.round(d.shadow * sc);
-    ctx.fillStyle = 'rgba(8,4,6,0.5)'; [[1, 0], [0.88, 1], [0.66, 2]].forEach(([k, r]) => ctx.fillRect(x - Math.round(rx * k), gy + 1 + r - 1, Math.round(rx * k) * 2, 1));
+    ctx.fillStyle = 'rgba(8,4,6,0.42)'; [[0.7, -2], [0.92, -1], [1, 0], [0.92, 1], [0.7, 2], [0.4, 3]].forEach(([k, r]) => ctx.fillRect(x - Math.round(rx * k), gy + 1 + r, Math.round(rx * k) * 2, 1));      // a soft stepped ellipse under every fighter, on every arena
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(x - Math.round(rx * 0.55), gy + 1, Math.round(rx * 1.1), 1);
     const draw = (c, ox, oy) => {
       c.save(); c.translate(ox, oy);

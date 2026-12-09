@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>BRED TO KILL - Developer Testing Room</title>
+<style>
+html,body{margin:0;background:#0b0709;color:#d8d0c0;font:12px/1.35 Consolas,monospace}
+#wrap{display:flex;flex-wrap:wrap;gap:10px;padding:8px;align-items:flex-start}
+canvas{image-rendering:pixelated;background:#0a0608;flex:none}
+#side{width:430px;display:flex;flex-direction:column;gap:6px;overflow:auto;max-height:98vh}
+fieldset{border:1px solid #4a2f26;margin:0;padding:5px 8px;border-radius:2px} legend{color:#f5b53a;padding:0 4px}
+label{display:inline-block;margin-right:8px;white-space:nowrap} select,button,input{font:inherit;background:#1e1216;color:#d8d0c0;border:1px solid #5a3a2c;padding:1px 4px}
+button{cursor:pointer} button:hover{background:#3b1d1a} input[type=range]{width:130px;padding:0}
+table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #2a1f1c;padding:1px 4px;text-align:right} td:first-child,th:first-child{text-align:left}
+#fps{color:#4ed08a} .hot{color:#ffe08a} h1{font-size:13px;margin:0;color:#ff3a2a}
+</style></head><body>
+<div id="wrap"><canvas id="c" width="480" height="270"></canvas>
+<div id="side">
+<h1>DEVELOPER TESTING ROOM - not part of the player build</h1>
+<div id="fps">-</div>
+<div><a href="download/BredToKill_dev_room.zip" download style="color:#9cf0c4">&#8681; download the game + developer room (zip, needs Python; run START_DEV_ROOM.bat)</a></div>
+<fieldset><legend>Mode</legend>
+ <label><input type="radio" name="mode" value="train" checked> training match</label><label><input type="radio" name="mode" value="viewer"> animation viewer</label><label><input type="radio" name="mode" value="compare"> original vs corrected</label><label><input type="radio" name="mode" value="chamber"> training chamber</label>
+ <button id="reset">instant reset (R)</button></fieldset>
+<fieldset><legend>Fighters</legend>
+ <label>player <select id="selP"></select></label><label>opponent <select id="selO"></select></label>
+ <label>dummy <select id="dummy"><option>stationary</option><option>crouch</option><option>block high</option><option>block low</option><option>jumper</option><option>cpu</option><option>repeat spit</option><option>repeat barrage</option><option>repeat bite</option><option>repeat slash</option><option>repeat double slash</option><option>repeat dive</option><option>repeat glide</option></select></label>
+ <label>AI <select id="diff"><option>easy</option><option selected>normal</option><option>hard</option></select></label>
+ <label>P1 control <select id="p1ctl"><option>human</option><option>AI easy</option><option>AI normal</option><option>AI hard</option></select></label> <label>opponent profile <select id="aprof"><option>auto</option><option>default</option><option>leech</option><option>butcher</option><option>spitter</option><option>vesper</option></select></label>
+ <label>arena <select id="selArena"><option value="">the Pit</option><option value="corrosion">Corrosion Chamber</option><option value="hollow">The Hollow</option></select></label> <button id="preSpitter">pre-match: Spitter</button> <button id="preVesper">pre-match: Vesper</button></fieldset>
+<fieldset><legend>Combat playtest (local developer room)</legend>
+ <label>setup <select id="combatPreset"><option value="stage2">Stage II vs Leech</option><option value="stage3">Stage III vs Butcher</option></select></label>
+ <label>Level II gene <select id="combatGene"><option value="">none</option><option value="metab">Metabolism: toxin</option><option value="carapace">Armor: brace</option><option value="reflex">Agility: precision</option></select></label>
+ <label><input type="checkbox" id="combatPolish" checked>combat polish enabled</label>
+ <button id="combatLoad">load setup</button></fieldset>
+ <fieldset><legend>Story and presentation previews (developer only: nothing is saved or rewarded)</legend><button id="pvIntro">opening cinematic</button> <button id="pvEnding">campaign ending (current lineage)</button> <button class="pvEnd" data-e="ending_devourer">ending: Devourer</button> <button class="pvEnd" data-e="ending_nightmare">ending: Nightmare</button> <button class="pvEnd" data-e="ending_juggernaut">ending: Juggernaut</button> <button class="pvEnd" data-e="ending_true">ending: true</button> <button id="preLeech">pre-match: Leech</button> <button id="preButcher">pre-match: Butcher</button> <button id="pvCombo">combo + damage numbers</button> <button id="pvCallouts">callouts</button> <button id="pvLadder">championship ladder</button></fieldset>
+<fieldset><legend>AI decisions (combat lab)</legend><pre id="aidbg" style="margin:0;white-space:pre-wrap;font-size:11px">-</pre></fieldset>
+<fieldset><legend>Rules</legend>
+ <label><input type="checkbox" id="ihp1"> infinite HP (P1)</label><label><input type="checkbox" id="ist1"> infinite stamina (P1)</label><br>
+ <label><input type="checkbox" id="ihp2"> infinite HP (opp)</label><label><input type="checkbox" id="ist2"> infinite stamina (opp)</label><br>
+ <label>damage x <input type="range" id="dmg" min="0.25" max="3" step="0.25" value="1"><span id="dmgv">1</span></label><br>
+ <label>stamina cost x <input type="range" id="stm" min="0" max="3" step="0.25" value="1"><span id="stmv">1</span></label><br>
+ <label>speed <input type="range" id="spd" min="0.1" max="2" step="0.1" value="1"><span id="spdv">1</span></label>
+ <label><input type="checkbox" id="pause"> freeze</label><button id="step">step 1 tick</button></fieldset>
+<fieldset><legend>Forms, arena, camera</legend>
+ <button id="evo">evolve player to next form</button><button id="devo">de-evolve</button><br>
+ <b>lineages</b> (Stage III forms jug3 / nm3 are in the player and opponent lists) <select id="lnSel"><option>juggernaut</option><option>devourer</option><option>nightmare</option></select> <button id="lnMut">replay mutation (12 s)</button> <small>(Esc / Enter skip; never saved)</small><br>
+ <label>arena width <input type="range" id="aw" min="480" max="1200" step="40" value="1200"><span id="awv">1200</span> px (view 480)</label><br>
+ <label>P1 speed x <input type="range" id="psp" min="0.5" max="2" step="0.05" value="1"><span id="pspv">1</span></label>
+ <label>P1 max HP <input id="php" size="4"></label><label>opp max HP <input id="ohp" size="4"></label> <button id="applystats">apply + reset</button></fieldset>
+<fieldset><legend>Feeding Grounds (hunting scene)</legend>
+ <label><input type="radio" name="mode" value="hunt"> hunt preview</label><label><input type="radio" name="mode" value="assets"> asset inspector</label><br>
+ <label>sector <select id="hSector"><option value="S01">S01 Feeding Grounds</option><option value="S02">S02 Drainage Works (explore, no enemies)</option></select></label> <label>form <select id="hForm"></select></label><button id="hRestart">restart hunt</button><button id="hGate">toggle deep gate</button><button id="hExtract">instant extraction</button><br>
+ <label><input type="checkbox" class="hl" data-i="0" checked> far</label><label><input type="checkbox" class="hl" data-i="1" checked> mid</label><label><input type="checkbox" class="hl" data-i="2" checked> rear</label><label><input type="checkbox" class="hl" data-i="3" checked> world</label><label><input type="checkbox" class="hl" data-i="4" checked> foreground</label><br>
+ <label>far <input type="range" class="hp" data-k="far" min="0" max="1.5" step="0.05" value="0.15"><span></span></label><label>mid <input type="range" class="hp" data-k="mid" min="0" max="1.5" step="0.05" value="0.4"><span></span></label><br>
+ <label>rear <input type="range" class="hp" data-k="rear" min="0" max="1.5" step="0.05" value="0.7"><span></span></label><label>fg <input type="range" class="hp" data-k="fg" min="0" max="2" step="0.05" value="1.25"><span></span></label><br>
+ <label>camera speed <input type="range" id="hk" min="0.02" max="0.5" step="0.02" value="0.14"><span id="hkv">0.14</span></label><br>
+ <label>dead zone <input type="range" id="hdz" min="0" max="80" step="2" value="24"><span id="hdzv">24</span></label><label>look-ahead <input type="range" id="hla" min="0" max="80" step="2" value="40"><span id="hlav">40</span></label><br>
+ <label>enemy <select id="eType"><option>crawler</option><option>shellback</option><option>skitter</option></select></label><button id="eSpawn">spawn near player</button><button id="eClear">clear enemies</button><label><input type="checkbox" id="eFreeze"> freeze enemy AI</label><br>
+ <label>drop <select id="dKind"><option>biomass</option><option>muscle</option><option>bone</option><option>neural</option><option>rare</option></select></label><button id="dDrop">drop material</button><button id="dKill">kill nearest + drop table</button><br>
+ <label>wave difficulty x <input type="range" id="wdiff" min="1" max="3" step="0.25" value="1"><span id="wdv">1</span></label><button id="wStart">start next wave now</button><button id="hInfHp">toggle infinite HP</button><br>
+ <label>enemy animation <select id="aCr"><option>crawler</option><option>shellback</option><option>skitter</option></select><select id="aAn"></select></label> (asset inspector mode plays it)<br>
+ <label><input type="checkbox" id="oTerr"> terrain collision (yellow/orange)</label> <label>asset background <select id="aBg"><option>dark</option><option>green</option><option>rust</option><option>white</option><option>magenta</option></select></label></fieldset>
+<fieldset><legend>Training organism</legend>
+ <button id="orgSpawn">respawn organism</button><button id="orgFeed">+20 biomass</button><button id="orgFull">fill biomass bar</button><button id="orgReset">reset chamber</button></fieldset>
+<fieldset><legend>Collision profile editor (player form)</legend>
+ <textarea id="colj" rows="9" style="width:100%;background:#1e1216;color:#d8d0c0;border:1px solid #5a3a2c;font:11px Consolas"></textarea>
+ <button id="colapply">apply live</button><button id="colcopy">copy JSON</button> <span id="colmsg"></span></fieldset>
+<fieldset><legend>Overlays</legend>
+ <label><input type="checkbox" id="oHit" checked> attack hitboxes (red)</label><label><input type="checkbox" id="oHurt" checked> hurtboxes (green)</label><label><input type="checkbox" id="oAnchor" checked> ground anchor</label><label><input type="checkbox" id="oPush"> pushboxes (blue)</label><label><input type="checkbox" id="oCam"> camera / arena bounds</label></fieldset>
+<fieldset id="viewerBox"><legend>Animation viewer</legend>
+ <label>creature <select id="vc"></select></label><label>animation <select id="va"></select></label><br>
+ <button id="vprev">&lt; frame</button><button id="vplay">play/pause</button><button id="vnext">frame &gt;</button>
+ <label>speed <input type="range" id="vs" min="0.1" max="2" step="0.05" value="1"></label> <button id="v1">1x</button><button id="v2">1/2x</button><button id="v4">1/4x</button>
+ <div id="vinfo"></div></fieldset>
+<fieldset><legend>Attack timing (ticks at 60 Hz)</legend><div id="timing"></div></fieldset>
+<fieldset><legend>Live telemetry</legend><pre id="tele" style="margin:0"></pre></fieldset>
+</div></div>
+<script src="data/creatures.js?v=220"></script><script src="data/forms.js?v=220"></script><script src="data/roster.js?v=220"></script><script src="data/lineages.js?v=220"></script><script src="data/lineage_forms.js?v=220"></script><script src="data/butcher.js?v=220"></script><script src="data/spitter.js?v=220"></script><script src="data/vesper.js?v=220"></script><script src="data/bastion.js?v=220"></script><script src="data/ravager.js?v=220"></script><script src="data/myceliarch.js?v=220"></script><script src="data/sovereign.js?v=220"></script><script src="data/butcher_fx.js?v=220"></script><script src="data/feeding_atlas.js?v=220"></script><script src="data/feeding_level.js?v=220"></script><script src="data/sectors.js?v=220"></script><script src="data/enemies_atlas.js?v=220"></script><script src="data/contracts.js?v=220"></script><script src="data/ui_meta.js?v=220"></script>
+<script src="src/combat.js?v=220"></script><script src="data/ai_profiles.js?v=220"></script><script src="src/ai.js?v=220"></script><script src="src/coach.js?v=220"></script><script src="src/input.js?v=220"></script><script src="src/audio.js?v=220"></script><script src="data/music.js?v=220"></script><script src="src/music.js?v=220"></script>
+<script src="src/camera.js?v=220"></script><script src="src/training.js?v=220"></script><script src="src/save.js?v=220"></script><script src="data/lab.js?v=220"></script><script src="src/enemy.js?v=220"></script><script src="src/render.js?v=220"></script><script src="data/arenas.js?v=220"></script><script src="src/arena.js?v=220"></script><script src="src/lab.js?v=220"></script><script src="src/ui.js?v=220"></script><script src="src/labui.js?v=220"></script><script src="src/splice.js?v=220"></script><script src="src/evofx.js?v=220"></script><script src="src/lineage.js?v=220"></script><script src="src/drain_geo.js?v=220"></script><script src="src/hunt.js?v=220"></script><script src="data/drain_atlas.js?v=220"></script><script src="data/drain_level.js?v=220"></script><script src="src/drain.js?v=220"></script><script src="src/titleart.js?v=220"></script><script src="src/main.js?v=220"></script><script src="src/ui_screens.js?v=220"></script><script src="src/intro.js?v=220"></script><script src="src/practice.js?v=220"></script><script src="src/cine.js?v=220"></script><script src="data/cinematics.js?v=220"></script><script src="src/ending_fx.js?v=220"></script>
+  <script src="data/endings.js?v=220"></script><script src="data/cine_intro_audio.js?v=220"></script><script src="data/cine_intro.js?v=220"></script><script src="data/messages.js?v=220"></script><script src="src/msgs.js?v=220"></script><script src="src/mailui.js?v=220"></script><script src="src/tutorial.js?v=220"></script><script src="src/dev.js?v=220"></script>
+<script src="src/dev_anim.js"></script>
+</body></html>

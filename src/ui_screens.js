@@ -126,7 +126,7 @@
   /* the ability dock: one compact copper card per unlocked special (read from the fighter's own move list), centred along the bottom edge. Icon, key, name and BIO cost; no permanent messages. */
   const ICON14 = {};      // the 28 px ability art at an exact half (2 x 2 average): 14 px icons
   const icon14 = art => { if (ICON14[art]) return ICON14[art]; const c = document.createElement('canvas'); c.width = c.height = 14; const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(R.img.abilities, art * 28, 0, 28, 28, 0, 0, 14, 14); return (ICON14[art] = c); };
-  const miniKey = (ctx, x, y, label, on) => { const w = Math.max(11, R.textW(label) + 5); ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, 11); ctx.fillStyle = on ? '#d8c8a0' : '#6a5a48'; ctx.fillRect(x + 1, y + 1, w - 2, 9); ctx.fillStyle = on ? '#fff4d0' : '#8a7860'; ctx.fillRect(x + 1, y + 1, w - 2, 1); T(ctx, label, x + 1 + ((w - 2 - R.textW(label)) >> 1), y + 2, C.ink, { shadow: false }); return w; };
+  const miniKey = (ctx, x, y, label, on) => { const w = Math.max(11, R.textW(label) + 5); ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, 11); ctx.fillStyle = on ? '#d8c8a0' : '#6a5a48'; ctx.fillRect(x + 1, y + 1, w - 2, 9); ctx.fillStyle = on ? '#fff4d0' : '#8a7860'; ctx.fillRect(x + 1, y + 1, w - 2, 1); T(ctx, label, x + 1 + ((w - 2 - R.textW(label) + 1) >> 1), y + 2, C.ink, { shadow: false }); return w; };
   R.abilityHud = function (ctx, g, f, t) {
     const moves = f.def.moves, list = Object.keys(moves).filter(k => /^special\d+$/.test(k) && moves[k]).sort().map(k => ({ mk: k, mv: moves[k], act: 'sp' + k.slice(7) })).filter(q => B.Input.keys && B.Input.keys[q.act]);
     if (!list.length) return;
@@ -141,7 +141,7 @@
       if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(ix, iy, 14, 14); }
       const costCol = !okBio ? '#b8584a' : !okSt ? '#c8a050' : '#9cf0c4', cost = mv.bioCost + ' BIO';
       if (compact) { T(ctx, cost, ix + 17, iy, costCol, { shadow: false }); miniKey(ctx, x + w - 9 - Math.max(11, R.textW(kl) + 5) - 1, my + 8, kl, ready); }
-      else { T(ctx, nm, x + 28, my + 6, ready ? '#f0d8a0' : C.mute, { shadow: false }); T(ctx, cost, x + 28, my + 14, costCol, { shadow: false }); const kw = Math.max(11, R.textW(kl) + 5); miniKey(ctx, x + w - 10 - kw, my + 8, kl, ready); }
+      else { T(ctx, nm, x + 28, my + 5, ready ? '#f0d8a0' : C.mute, { shadow: false }); T(ctx, cost, x + 28, my + 15, costCol, { shadow: false }); const kw = Math.max(11, R.textW(kl) + 5); miniKey(ctx, x + w - 10 - kw, my + 8, kl, ready); }
       if (ready && Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = 'rgba(156,240,196,0.7)'; ctx.fillRect(ix, iy + 15, 14, 1); }
       if (live) { ctx.fillStyle = 'rgba(255,230,160,0.28)'; ctx.fillRect(x + 6, my + 5, w - 12, H - 10); }
       x += w + gap;

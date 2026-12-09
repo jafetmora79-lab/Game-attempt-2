@@ -214,7 +214,7 @@
     [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 429 : 19; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 24, 36, 1); ctx.fillRect(px, 59, 36, 1); ctx.fillRect(px, 24, 1, 36); ctx.fillRect(px + 35, 24, 1, 36); });
     R.comboHud(ctx, m, t);
     ctx.drawImage(R.img.hud_timer || R.img.timer, 215, R.img.hud_timer ? 0 : 4);
-    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 10, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 7, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // the player's two abilities (drawn by src/ui_screens.js)
     if (g.match && !g.noHud && R.abilityHud) R.abilityHud(ctx, g, F[0], t);
   };

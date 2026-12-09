@@ -401,7 +401,7 @@
       B.MAT_ORDER.forEach(m => { const n = L.inv()[m] || 0, gv = Math.round(C.growth[m] * L.growthMul() * 10) / 10;
         U.inset(ctx, x, y, w, 21, n ? '#241a16' : '#1a1210'); U.socket(ctx, m, x + 4, y + 2, 18, !n); T(ctx, U.fitText(NAMES[m], 148), x + 27, y + 7, n ? UC.txt : UC.mute); T(ctx, 'x' + n, x + 218, y + 7, n ? UC.hi : UC.mute, { align: 'right' }); T(ctx, '+' + gv, x + 280, y + 7, n ? UC.grn : UC.mute, { align: 'right' }); U.tipAt(x, y, 172, 24, matTip(m));
         const b1 = x + w - 120, b2 = x + w - 60; if (n && U.hover(b1, y + 2, 56, 18)) preview = gv; if (n && U.hover(b2, y + 2, 56, 18)) preview = gv * n;
-        U.btn(ctx, b1, y + 2, 56, 18, 'FEED 1', () => feed(g, m, 1), { on: n > 0, kind: 'primary', why: 'No material available.', id: 'feed' }); U.btn(ctx, b2, y + 2, 56, 18, 'FEED ALL', () => feed(g, m, 999), { on: n > 0, why: 'No material available.', id: 'feed' }); y += 22; });
+        U.btn(ctx, b1, y + 2, 56, 18, 'FEED 1', () => feed(g, m, 1), { on: n > 0, kind: 'primary', why: 'No material available.', id: 'feed' }); U.btn(ctx, b2, y + 2, 56, 18, 'FEED ALL', () => feed(g, m, 999), { on: n > 0, why: 'No material available.', id: 'fall:' + m }); y += 22; });
       y += 6; U.heading(ctx, 'GROWTH PROGRESS', x, y, w); y += 17; const val = ev.final ? 'MAX' : Math.floor(lab.growth) + ' / ' + goal, valueW = Math.max(55, R.textW(val) + 6);
       U.bar(ctx, x + 2, y + 2, w - valueW - 10, 9, ev.final ? 1 : lab.growth / goal, U.BLUE, { key: 'fdgrow', ghost: preview && !ev.final ? Math.min(1, (lab.growth + preview) / goal) : undefined }); T(ctx, val, x + w, y + 2, UC.txt, { align: 'right' });
       T(ctx, preview ? 'Preview +' + Math.min(preview, Math.max(0, goal - lab.growth)).toFixed(1) + ' growth' : 'Hover a button to preview.', x + w, y - 17, preview ? UC.grn : UC.dim, { align: 'right' });
@@ -522,7 +522,7 @@
     const sx = 451, sy = 130, sw = 29, sh = 20; ctx.fillStyle = '#07241a'; ctx.fillRect(sx - 1, sy + oy + 1, sw + 1, sh - 2); ctx.fillRect(sx, sy + oy - 1, sw, sh); ctx.fillStyle = 'rgba(60,200,120,0.18)'; for (let i = 1; i < 5; i++) ctx.fillRect(sx, sy + oy + i * 4, sw, 1); for (let i = 1; i < 7; i++) ctx.fillRect(sx + i * 4, sy + oy, 1, sh);
     ctx.fillStyle = '#6af7a8'; let py = 0; for (let i = 0; i < sw; i++) { const v = Math.sin((i + t * 14) * 0.55) * 3 + Math.sin((i + t * 9) * 1.7) * 1.5 + (((i + Math.floor(t * 14)) % 17) === 0 ? -5 : 0), y = Math.round(sy + sh / 2 + v); ctx.fillRect(sx + i, y + oy, 1, 1); if (i && Math.abs(y - py) > 1) ctx.fillRect(sx + i, Math.min(y, py) + oy, 1, Math.abs(y - py)); py = y; }
   }
-  const TERM_SLOTS = [[60, 111], [122, 173], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)
+  const TERM_SLOTS = [[60, 111], [118, 177], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)
   function pTerminal(ctx, g) {      // on the bezel the content area is inset 7 px from the screen edge
     const inset = R.img.term_lab ? 12 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
     try { termBody(ctx, g); } finally { IN.x = sx; IN.w = sw; }
@@ -702,7 +702,7 @@
   };
   L.click = function (g, x, y) {
     ui.mx = x; ui.my = y; const inside = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-    if (ui.splice) { const sp = ui.splice; if (sp.ph === 'sweep') { B.Splice.hit(); return; } for (let i = ui.btns.length - 1; i >= (ui.modalAt || 0); i--) { const b = ui.btns[i]; if (inside(b)) { if (b.on) b.fn(); else B.sound('ui'); return; } } if (sp.ph === 'result') B.Splice.hit(); return; }
+    if (ui.splice) { const sp = ui.splice; for (let i = ui.btns.length - 1; i >= (ui.modalAt || 0); i--) { const b = ui.btns[i]; if (inside(b)) { if (b.on) b.fn(); else B.sound('ui'); return; } } if (sp.ph === 'result') B.Splice.hit(); return; }
     if (ui.gate && !ui.confirm && !ui.naming && ui.open !== 'menu') {      // the tutorial is pointing at something: only that, the exits and SKIP answer
       const hit = ui.btns.slice().reverse().find(inside), exit = hit && (hit.id === 'skip' || hit.id === 'menu' || hit.id === 'close');
       if (!exit && !ui.gate.some(inside)) { ui.nope = 24; B.sound('ui'); return; }

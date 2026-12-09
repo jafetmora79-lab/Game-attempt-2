@@ -233,9 +233,21 @@
       const pad = take(0.97);
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) w.tile[(Math.floor(pad.y / T) + j) * C + Math.floor(pad.x / T) + i] = PAD;
       w.pad = { x: pad.x, y: pad.y, r: T * 1.5 };
-      this.nodes = [['biomass', 3, 0.3], ['biomass', 3, 0.6], ['bone', 1, 0.45]].map(([kind, amount, from], id) => Object.assign({ id, room: a.id, kind, amount, progress: 0, depleted: false }, take(from)));
-      this.hunterAt = take(0.75); this.hunterOut = false;
+      this.S = Object.assign({}, this.S, { cargo: Math.max(this.S.cargo, 18) });      // the practice drone can carry the whole first evolution: 4 muscle (12 growth) and 3 bone
+      this.nodes = [['muscle', 2, 0.3], ['muscle', 2, 0.6], ['bone', 3, 0.45]].map(([kind, amount, from], id) => Object.assign({ id, room: a.id, kind, amount, progress: 0, depleted: false }, take(from)));
+      this.hunterAt = take(0.75); this.hunterOut = false; this.amb = null;
+      const sp = take(0.52); this.scav = this.spawn({ id: 0, room: a.id, kind: 'scavenger', x: sp.x, y: sp.y }); this.scav.tut = true; this.enemies.push(this.scav);
       this.P = Object.assign({}, this.P, { damage: 4, detect: 400, giveUp: 600, leash: 900 });
+    }
+    /** the practice run's second lesson: the moment the drone starts to extract, a hunter comes out of the dark. Close enough, time crawls and the game says press SPACE (the pulse pushes it back and stuns it). */
+    stepAmbush() {
+      const r = this.robot, a = this.amb;
+      if (!a) { if (this.extract > 0.1 && this.onPad() && this.cargoUsed() > 0) {
+        let p = null; for (let k = 0; k < 40 && !p; k++) { const q = this.freeNear(r.x, r.y, 120); if (q && dist(q, r) > 60) p = q; } p = p || this.hunterAt;
+        const h = this.spawn({ id: 1, room: this.world.rooms[0].id, kind: 'predator', x: p.x, y: p.y }); h.state = 'chase'; h.tut = true; this.enemies.push(h); this.amb = { st: 'come', h, p0: this.stat.pulses }; this.hunterOut = true; this.emit('scare', h); this.emit('sfx', 'growl'); }
+        return; }
+      if (a.st === 'come' && dist(a.h, r) < 52) { a.st = 'slow'; this.slow = true; r.pulseCd = 0; r.battery = Math.max(r.battery, 40); this.emit('sfx', 'alarm'); }
+      else if (a.st === 'slow' && this.stat.pulses > a.p0) { a.st = 'done'; this.slow = false; this.emit('sfx', 'ok'); }
     }
     relaysOn() { return this.relays.filter(r => r.on).length; }
     tryOpen() {
@@ -383,7 +395,7 @@
       if (inp.lure) this.dropLure();
       if (inp.pulse) this.firePulse();
       this.stepHarvest(inp); this.stepExtract(inp);
-      if (this.tutorial) { r.battery = Math.max(r.battery, 40); r.hull = Math.max(r.hull, 20); if (!this.hunterOut && this.cargoUsed() > 0) { this.hunterOut = true; const h = this.spawn({ id: 0, room: this.world.rooms[0].id, kind: 'predator', x: this.hunterAt.x, y: this.hunterAt.y }); h.state = 'chase'; this.enemies.push(h); this.emit('alert', h); this.emit('sfx', 'growl'); } }
+      if (this.tutorial) { r.battery = Math.max(r.battery, 40); r.hull = Math.max(r.hull, 20); this.stepAmbush(); }
       this.enemies.forEach(e => { if (!e.dead) this.stepEnemy(e); }); this.stepBoss(); this.stepEggs();
       if (this.tileAt(r.x, r.y) === TOXIC) { r.hull = Math.max(0, r.hull - X.hazard.dps / 60); this.hazardT = (this.hazardT || 0) + 1; if (this.hazardT % 40 === 1) this.emit('sfx', 'hit'); }
       if (this.status !== 'run') return;
@@ -426,7 +438,7 @@
       this.cargo[kind] += units; this.stat.harvested += units; this.emit('harvest', { kind, units, from: t.type }); this.emit('sfx', 'loot');
     }
     stepExtract(inp) {
-      const S = this.S; if (inp.extract && this.onPad()) { this.extract += 1 / S.extractTime; if (this.extract >= 1) { this.extract = 1; this.end('success', 'extracted'); } } else this.extract = Math.max(0, this.extract - 0.05);
+      const S = this.S; if (inp.extract && this.onPad()) { const cap = this.tutorial && this.cargoUsed() > 0 && !(this.amb && this.amb.st === 'done') ? 0.35 : 1; this.extract = Math.min(cap, this.extract + 1 / S.extractTime); if (this.extract >= 1) { this.extract = 1; this.end('success', 'extracted'); } } else this.extract = Math.max(0, this.extract - 0.05);
     }
     hurt(dmg, from) {
       const r = this.robot; if (r.hurt > 0) return false; r.hull = Math.max(0, r.hull - dmg); r.hurt = this.S.hurtGrace; this.stat.hits++;
@@ -434,7 +446,7 @@
     }
     // ---- hostile organisms
     stepEnemy(e) {
-      const r = this.robot, P = this.P, Sc = X.scavenger, size = (e.kind === 'predator' ? P.size : Sc.size) / 2; e.t++;
+      const r = this.robot, P = this.P, Sc = e.tut ? Object.assign({}, X.scavenger, { flee: 0.5, fleeRange: 46 }) : X.scavenger, size = (e.kind === 'predator' ? P.size : Sc.size) / 2; e.t++;
       if (e.cd > 0) e.cd--; if (e.calm > 0) e.calm--;
       if (Math.abs(e.kx) + Math.abs(e.ky) > 0.05) { this.slide(e, e.kx, e.ky, size); e.kx *= 0.84; e.ky *= 0.84; }
       if (e.stun > 0) { e.stun--; e.state = 'stunned'; if (e.stun === 0) e.state = e.kind === 'predator' ? (dist(e, r) < P.detect ? 'chase' : 'return') : 'wander'; return; }

@@ -59,6 +59,7 @@
   let S = { btns: [], mx: -1, my: -1 }, tips = [], press = null;
   U.begin = function (ui) { S = ui; tips = []; if (press) press.t++; };
   U.hover = (x, y, w, h) => S.mx >= x && S.mx < x + w && S.my >= y && S.my < y + h;
+  U.clearTips = function () { tips = []; };
   U.tipAt = function (x, y, w, h, text) { if (text) tips.push({ x, y, w, h, text }); };
   U.pressed = (x, y) => press && press.x === x && press.y === y && press.t < 7;
   U.markPress = (x, y) => { press = { x, y, t: 0 }; };

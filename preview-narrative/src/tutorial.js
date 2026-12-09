@@ -5,9 +5,9 @@
    if the thing is not on screen, nothing is blocked. State: save.tut = { on, f:{}, brief, legacy? }. Old saves get { on:false, legacy:1 }. */
 (function () {
   const B = window.BTK, R = B.Render, K = B.K, U = B.UI, In = B.Input, L = B.Lab, T = B.Tutorial = {};
-  const ORDER = ['opened', 'read', 'hunting', 'moved', 'collected', 'pulsed', 'extracted', 'treated', 'fed', 'contracted', 'invested', 'evolved', 'invited', 'trained', 'briefed'];
+  const ORDER = ['opened', 'read', 'hunting', 'moved', 'collected', 'pulsed', 'extracted', 'modules', 'treated', 'fed', 'contracted', 'invested', 'evolved', 'invited', 'trained', 'briefed'];
   T.ORDER = ORDER;
-  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.evolved && !f.invested) f.invested = 1; if (f.invested && !f.contracted) f.contracted = 1; if (f.extracted) f.pulsed = 1; if (f.briefed) f.trained = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
+  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.treated && !f.modules) f.modules = 1; if (f.evolved && !f.invested) f.invested = 1; if (f.invested && !f.contracted) f.contracted = 1; if (f.extracted) f.pulsed = 1; if (f.briefed) f.trained = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
   T.begin = d => { d.tut = { on: true, f: {} }; d.msgs = {}; d.anticipated = 0; };
   T.active = d => { const t = T.ensure(d); return t.on; };
   T.skip = d => { const t = T.ensure(d); t.on = false; t.skipped = 1; B.Save.save(); U.notify('Tutorial skipped. Objectives still guide you.', U.C.dim, null); };
@@ -24,6 +24,7 @@
       case 'hunting': return { where: 'lab', obj: 'Obtain nutrients. Use the terminal and send the drone into Cold Storage.', target: 'terminal', tab: 'hunt' };
       // the drone lessons are shown inside the practice expedition itself (src/expedition_ui.js)
       case 'moved': case 'collected': case 'pulsed': case 'extracted': return { where: 'lab', obj: 'Finish the drone practice run. Send the drone into Cold Storage again.', target: 'terminal', tab: 'hunt' };
+      case 'modules': return { where: 'lab', obj: 'Modules are permanent drone upgrades. Terminal, EXPLORE tab, MODULES.', target: 'terminal', tab: 'hunt' };
       case 'treated': return { where: 'lab', obj: 'Visit the medical station. Basic recovery is free; complete recovery costs funds.', target: 'medical' };
       case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed' };
       case 'contracted': return { where: 'lab', obj: 'Contracts pay cash. Accept one at the computer terminal, CONTRACTS tab.', target: 'terminal', tab: 'contracts' };
@@ -46,13 +47,14 @@
       const o = L.ui.open; if (o === 'chamber') { t.openT = (t.openT || 0) + 1; T.mark(d, 'opened'); } else if (t.openT) { if (t.f.opened) T.mark(d, 'read'); t.openT = 0; }
       // jam pacing: the medical, contract and training lessons are no longer forced; the stations explain themselves and the loop (drone, feed, evolve, Pit) stays guided
       { const c = T.cur(d); if (c === 'treated' || c === 'contracted' || c === 'trained') T.mark(d, c); }
+      if (T.cur(d) === 'modules') { if (L.ui.tab.bay) t.bayT = 1; else if (t.bayT) { T.mark(d, 'modules'); t.bayT = 0; } }
       if (L.stageInvest(1) > 0 || L.totalInvest() > 0) T.mark(d, 'invested');
-      if (L.stage() >= 2) T.mark(d, 'evolved');
+      if (L.stage() >= 2 && !t.f.evolved) { T.mark(d, 'evolved'); U.notify('First lessons complete. Next: prepare for The Pit.', U.C.grn, null); } else if (L.stage() >= 2) T.mark(d, 'evolved');
     }
   };
   T.input = function () {};      // the old hunt reported key presses here; the drone lessons read the run itself
   // ---------------------------------------------------------------- the guide: what to click next, said in one line
-  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, treated: 3, fed: 3, contracted: 4, invested: 4, evolved: 5, invited: 6, trained: 7, briefed: 7 }, STEPS = 7;
+  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, modules: 3, treated: 4, fed: 4, contracted: 5, invested: 5, evolved: 6, invited: 7, trained: 7, briefed: 7 }, STEPS = 6;
   /** { say, st: station id } or { say, ids: [button ids] }, or null when the player is free to do as they like */
   const READ = 240;      // ticks the invitation must stay open before CONTINUE unlocks (4 s)
   T.READ = READ;
@@ -67,9 +69,11 @@
         case 'opened': return at('chamber', 'Your one shot at The Pit. Click the tank.');
         case 'read': return o === 'chamber' ? btn('Its health and growth. Now close the panel.', 'close') : at('chamber', 'Click the tank again.');
         case 'hunting': case 'moved': case 'collected': case 'pulsed': case 'extracted': return send('It must grow to fight. Open the terminal.');
+        case 'modules': return term('hunt', 'Your drone can be upgraded. Open the terminal.', btn(ui.tab.bay ? 'MODULES: permanent drone upgrades. Press BACK.' : 'Open MODULES to see the drone upgrades.', 'bay'));
         case 'treated': return at('medical', 'The medical station heals it. Take a look.');
         case 'fed': if (!B.MAT_ORDER.some(m => (L.inv()[m] || 0) > 0)) return send('Nothing to feed it. Open the terminal.');
-          return at('chamber', 'Feed it what the drone brought back.') || (ui.tab.chamber !== 'feed' ? btn('Open the FEED tab.', 'tab:feed') : btn('Choose a material and feed it.', 'feed'));
+          { const m = ['muscle'].concat(B.MAT_ORDER).find(k => (L.inv()[k] || 0) > 0), goal = L.evoStatus().req ? L.evoStatus().req.growth : 12;
+            return at('chamber', 'Feed it what the drone brought back.') || (ui.tab.chamber !== 'feed' ? btn('Open the FEED tab.', 'tab:feed') : btn('Press FEED ALL on ' + B.MATERIALS[m].short + ': it needs ' + goal + ' growth.', 'fall:' + m)); }
         case 'contracted': return term('contracts', 'Contracts pay cash. Open the terminal.', btn('Accept one, then fill it on a drone run.', ...L.contractList().filter(c => L.contractState(c) === 'open').map(c => 'accept:' + c.id)));
         case 'invested': { const p = L.genePlan(); if (!p) return null;
           if (p.kind !== 'buy' && L.claimable().length) return term('contracts', 'Your contract is done. Open the terminal.', btn('CLAIM your pay.', ...L.claimable().map(id => 'claim:' + id)));
@@ -111,17 +115,24 @@
       R.text(ctx, q.say, x + 12, y + 10, '#ffe9b8', { shadow: false }); U.btn(ctx, x + w - 56, y + 7, 44, 12, 'SKIP', skip, { id: 'skip' });
     } else {          // in the room: a plate along the floor, under every station
       const w = 380, x = 240 - w / 2 + sx, y = 216, hh = 48; U.plateBox(ctx, x, y, w, hh); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 8, y + 7, w - 16, hh - 14); }
-      R.text(ctx, 'STEP ' + q.n + ' OF ' + STEPS, x + 14, y + 11, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 14, y + 27, '#fff0cc', { shadow: false });
+      R.text(ctx, q.n > STEPS ? 'NEXT: THE PIT' : 'STEP ' + q.n + ' OF ' + STEPS, x + 14, y + 11, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 14, y + 27, '#fff0cc', { shadow: false });
       U.btn(ctx, x + w - 100, y + 9, 88, 13, 'SKIP TUTORIAL', skip, { id: 'skip' });
     }
     return rs.length ? rs.map(r => ({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 })) : null;
   };
   // ---------------------------------------------------------------- the quick intro: the whole game on one card, once
-  T.briefing = (d, ui) => T.active(d) && !d.tut.brief && !ui.naming && !ui.open && T.cur(d) === 'opened';
-  T.closeBriefing = (d, ui) => { d.tut.brief = 1; ui.briefing = false; B.Save.save(); B.sound('ok'); };
+  T.modCard = (d, ui) => T.active(d) && T.cur(d) === 'modules' && !d.tut.modSeen && ui.open === 'terminal' && !!ui.tab.bay;      // the drone modules explained, once, the first time the list is opened
+  T.briefing = (d, ui) => (T.active(d) && !d.tut.brief && !ui.naming && !ui.open && T.cur(d) === 'opened') || T.modCard(d, ui);
+  T.closeBriefing = (d, ui) => { if (T.modCard(d, ui)) d.tut.modSeen = 1; else d.tut.brief = 1; ui.briefing = false; B.Save.save(); B.sound('ok'); };
   const PLAN = [['1  SALVAGE', 'Your drone brings', 'tissue. Sell it or', 'fill contracts.'], ['2  BREED', 'Feed the specimen,', 'upgrade its genes', 'and evolve it.'], ['3  FIGHT', 'Win in The Pit.', 'The prize money', 'keeps you alive.']];
   T.drawBriefing = function (ctx, g, ui) {
-    ui.modalAt = ui.btns.length; rect(ctx, 'rgba(3,2,4,0.8)', 0, 0, K.W, K.H); R.panel(ctx, 30, 36, 420, 198);
+    ui.modalAt = ui.btns.length; rect(ctx, 'rgba(3,2,4,0.8)', 0, 0, K.W, K.H);
+    if (T.modCard(L.d(), ui)) {      // what modules are
+      U.plateBox(ctx, 60, 56, 360, 150); R.text(ctx, 'DRONE MODULES', 240, 68, '#f5b53a', { align: 'center', font: 'font_big', outline: true });
+      ['Modules are permanent upgrades for your drone.', 'Each one improves something it does: a bigger cargo rack, a longer battery, faster harvesting, a quicker pulse recharge.', 'They cost money and scrap, which the drone salvages underground. A stronger drone carries more home.'].forEach((s, i) => U.wrapLines(s, 320).forEach((ln, j) => R.text(ctx, ln, 240, 92 + i * 30 + j * 10, i ? '#d8ccb4' : '#fff0cc', { align: 'center', shadow: false })));
+      U.btn(ctx, 180, 180, 120, 18, 'GOT IT', () => T.closeBriefing(L.d(), ui), { kind: 'primary', id: 'brief' }); return;
+    }
+    R.panel(ctx, 30, 36, 420, 198);
     R.text(ctx, 'HOW YOU STAY ALIVE', 240, 46, '#f5b53a', { align: 'center', font: 'font_big', outline: true });
     const pic = [(x, y) => { const im = B.Cine && B.Cine.img('assets/expedition/robot.png'), S = B.EXPEDITION_ROBOT; if (im && S) ctx.drawImage(im, 0, 4 * S.h, S.w, S.h, x - S.w / 2, y - 6, S.w, S.h); },
       (x, y) => { const def = B.STAGES[L.stage()], sh = def.sheets && def.sheets.idle; if (!sh) return; const a = def.anims.idle, fi = Math.floor(ui.t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(x - def.anchor[0]), Math.round(y + 54 - def.anchor[1]), cw, ch); },

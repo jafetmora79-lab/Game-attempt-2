@@ -22,11 +22,11 @@ BTK.creatures.sovereign = {
     attack: { frames: 6 }, high: { frames: 10 }, low: { frames: 8 }, special1: { frames: 6 }, special2: { frames: 6 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, impale: { frames: 6 }, leap: { frames: 3, ticks: 6 }, phantom: { frames: 8 }, counter: { frames: 8 } },
   moves: {
     // DESIGN: PRECISION STRIKE - fast, controlled claw strike
-    attack: { anim: 'attack', name: 'PRECISION STRIKE', level: 'mid', seq: [0,1,2,3,4,5], ticks: [6,5,4,3,5,8], active: [3,3], vx: [0,0,1.2,0.6,0,0], box: { x: 30, y: -100, w: 64, h: 54 }, dmg: 6, hitstun: 15, blockstun: 9, kb: 2.2, hitstop: 5, stamina: 8, bio: 5, sfx: 'whip' },
+    attack: { anim: 'attack', name: 'PRECISION STRIKE', level: 'mid', seq: [0,1,2,3,4,5], ticks: [6,5,4,3,5,8], active: [3,3], vx: [0,0,1.2,0.6,0,0], box: { x: 30, y: -100, w: 41, h: 54 }, dmg: 6, hitstun: 15, blockstun: 9, kb: 2.2, hitstop: 5, stamina: 8, bio: 5, sfx: 'whip' },
     // DESIGN: DOUBLE EXECUTION - two alternating precision strikes with a visible reset between them
     high: { anim: 'high', name: 'DOUBLE EXECUTION', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9], ticks: [6,4,3,3,8,6,3,3,6,10], active: [2,2], active2: [6,6], vx: [0,0,1,0.5,0,0,0.9,0.5,0,0], box: { x: 30, y: -100, w: 64, h: 54 }, dmg: 6, hitstun: 14, blockstun: 9, kb: 2.2, hitstop: 5, stamina: 12, bio: 5, sfx: 'whip' },
     // DESIGN: LOW TENDRIL SWEEP - a rear tendril sweeps the floor
-    low: { anim: 'low', name: 'LOW TENDRIL SWEEP', level: 'low', seq: [0,1,2,3,4,5,6,7], ticks: [7,6,3,3,4,6,8,10], active: [3,4], vx: [0,0,0,0.3,0.3,0,0,0], box: { x: 20, y: -26, w: 110, h: 26 }, dmg: 6, hitstun: 16, blockstun: 10, kb: 2.4, hitstop: 6, stamina: 10, bio: 5, sfx: 'whip' },
+    low: { anim: 'low', name: 'LOW TENDRIL SWEEP', level: 'low', seq: [0,1,2,3,4,5,6,7], ticks: [7,6,3,3,4,6,8,10], active: [3,4], vx: [0,0,0,0.3,0.3,0,0,0], box: { x: 20, y: -26, w: 46, h: 26 }, dmg: 6, hitstun: 16, blockstun: 10, kb: 2.4, hitstop: 6, stamina: 10, bio: 5, sfx: 'whip' },
     // DESIGN: EXTINCTION PROTOCOL (signature) - stationary; core intensifies, tendrils spread; a telegraphed sequence of tendril and energy strikes ending in a discharge. NOT invulnerable. After it: core dims,
     // posture unstable, defensive efficiency down (frames 12-15 = the counterattack window)
     special1: { anim: 'special1', name: 'EXTINCTION PROTOCOL', icon: 'assets/ui/icon_lunge.png', level: 'mid', seq: [0,1,2,3,4,5], ticks: [16,12,8,8,10,26], active: [2,3], active2: [4,4],

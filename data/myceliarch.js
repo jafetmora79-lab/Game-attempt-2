@@ -21,7 +21,7 @@ BTK.creatures.myceliarch = {
     attack: { frames: 6 }, high: { frames: 8 }, low: { frames: 8 }, special1: { frames: 14 }, special2: { frames: 8 }, block: { frames: 4, ticks: 3 }, lowblock: { frames: 4, ticks: 3 }, snare: { frames: 8, ticks: 6 }, mutation: { frames: 8, ticks: 6 } },
   moves: {
     // MAW BITE - the flower mouth opens, reaches out on its stalk, snaps and pulls back (same startup / active / recovery as the planned ROOT SLAM)
-    attack: { anim: 'attack', name: 'MAW BITE', level: 'mid', seq: [0,1,2,3,4,5], ticks: [12,10,3,3,12,13], active: [2,3], vx: [0,0,0.3,0.3,0,0], box: { x: 40, y: -84, w: 74, h: 44 }, dmg: 12, hitstun: 17, blockstun: 10, kb: 2.4, hitstop: 6, stamina: 10, bio: 6, sfx: 'whip' },
+    attack: { anim: 'attack', name: 'MAW BITE', level: 'mid', seq: [0,1,2,3,4,5], ticks: [12,10,3,3,12,13], active: [2,3], vx: [0,0,0.3,0.3,0,0], box: { x: 40, y: -84, w: 55, h: 44 }, dmg: 12, hitstun: 17, blockstun: 10, kb: 2.4, hitstop: 6, stamina: 10, bio: 6, sfx: 'whip' },
     // DESIGN: BLOOM STRIKE - opens the flower appendage and strikes forward
     high: { anim: 'high', name: 'BLOOM STRIKE', level: 'mid', seq: [0,1,2,3,4,5,6,7], ticks: [9,6,4,3,3,6,9,10], active: [3,4], vx: [0,0,0,0.4,0.4,0,0,0], box: { x: 44, y: -86, w: 86, h: 54 }, dmg: 10, hitstun: 16, blockstun: 10, kb: 2.2, hitstop: 6, stamina: 9, bio: 6, sfx: 'whip' },
     // ROOT SWEEP - drops flat and sweeps slime along the floor (the user's low attack art; the targeted ROOT ERUPTION idea has no art)

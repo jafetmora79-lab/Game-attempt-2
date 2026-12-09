@@ -84,7 +84,12 @@ BTK.stageForms = {
     "loop": true
    },
    "victory": {
-    "frames": 8,
+    "frames": 30,
+    "ticks": 5,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 5,
     "loop": true
    },
@@ -270,6 +275,11 @@ BTK.stageForms = {
    },
    "victory": {
     "frames": 30,
+    "ticks": 5,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 5,
     "loop": true
    },
@@ -567,6 +577,11 @@ BTK.stageForms = {
    },
    "victory": {
     "frames": 30,
+    "ticks": 5,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 5,
     "loop": true
    },
@@ -934,6 +949,11 @@ BTK.stageForms = {
     "ticks": 5,
     "loop": true
    },
+   "vidle": {
+    "frames": 16,
+    "ticks": 5,
+    "loop": true
+   },
    "walk": {
     "frames": 8,
     "ticks": 3,
@@ -1295,6 +1315,11 @@ BTK.stageForms = {
    },
    "victory": {
     "frames": 30,
+    "ticks": 5,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 5,
     "loop": true
    },

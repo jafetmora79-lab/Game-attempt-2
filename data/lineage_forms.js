@@ -90,6 +90,11 @@ BTK.lineageForms = {
     "ticks": 4,
     "loop": true
    },
+   "vidle": {
+    "frames": 16,
+    "ticks": 4,
+    "loop": true
+   },
    "walk": {
     "frames": 8,
     "ticks": 5,
@@ -459,6 +464,11 @@ BTK.lineageForms = {
    },
    "victory": {
     "frames": 38,
+    "ticks": 4,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 4,
     "loop": true
    },
@@ -900,6 +910,11 @@ BTK.lineageForms = {
     "ticks": 4,
     "loop": true
    },
+   "vidle": {
+    "frames": 16,
+    "ticks": 4,
+    "loop": true
+   },
    "walk": {
     "frames": 8,
     "ticks": 5,
@@ -1334,6 +1349,11 @@ BTK.lineageForms = {
    },
    "victory": {
     "frames": 44,
+    "ticks": 4,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 4,
     "loop": true
    },
@@ -1782,6 +1802,11 @@ BTK.lineageForms = {
     "ticks": 4,
     "loop": true
    },
+   "vidle": {
+    "frames": 16,
+    "ticks": 4,
+    "loop": true
+   },
    "walk": {
     "frames": 8,
     "ticks": 5,
@@ -2132,6 +2157,11 @@ BTK.lineageForms = {
    },
    "victory": {
     "frames": 36,
+    "ticks": 4,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 4,
     "loop": true
    },
@@ -2559,6 +2589,11 @@ BTK.lineageForms = {
    },
    "victory": {
     "frames": 38,
+    "ticks": 4,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 4,
     "loop": true
    },
@@ -2990,6 +3025,11 @@ BTK.lineageForms = {
    },
    "victory": {
     "frames": 40,
+    "ticks": 4,
+    "loop": true
+   },
+   "vidle": {
+    "frames": 16,
     "ticks": 4,
     "loop": true
    },

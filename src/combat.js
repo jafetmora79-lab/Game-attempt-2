@@ -135,7 +135,10 @@
       this.animT += this.running && this.state === 'walk' ? 2 : 1; if (this.state !== 'idle' && this.state !== 'walk') this.runV = 0;
       switch (this.state) {
         case 'intro': this.setAnim('idle'); this.face(opp); break;
-        case 'win': this.setAnim('victory'); break;
+        case 'win': {      // the full threat display plays once, then a quiet breathing idle holds while the result screen stays up (forms that have one)
+          const va = this.def.anims.victory, vi = this.def.anims.vidle;
+          this.setAnim(vi && (this.anim === 'vidle' || (this.anim === 'victory' && this.animT >= va.frames * (va.ticks || 4))) ? 'vidle' : 'victory'); break;
+        }
         case 'ko':
           if (this.koFly) {      // the finishing blow throws the body: it flies back in the upright recoil pose, bounces once, then slumps into the knock-out frames where it lands (no flattening in place)
             this.setAnim('hit'); this.animT = 6; this.vx *= 0.985; this.slide(null); this.fall();

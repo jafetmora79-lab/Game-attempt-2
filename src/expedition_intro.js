@@ -49,14 +49,17 @@
   function shaft(ctx, o, t) {
     const L = LOOK[o.level] || LOOK[1], s = travel(t), offset = (s * 0.48) % 170, nearOffset = (s * 0.62) % 170;
     rect(ctx, '#05040a', 0, 0, W, H);
-    ctx.save(); ctx.beginPath(); ctx.rect(112, 0, 256, H); ctx.clip();
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();      // the wall runs edge to edge: no black bars either side of the lift
     for (let row = -1; row < 3; row++) {
       const y = Math.round(row * 170 - offset), nearY = Math.round(row * 170 - nearOffset);
-      ['wall_plain', row % 2 ? 'wall_vent' : 'wall_light', 'wall_cracked', 'wall_plain'].forEach((name, col) =>
-        part(ctx, name, 114 + col * 63, y, 64, 170));
+      for (let col = -2; col <= 6; col++) {
+        const names = ['wall_plain', row % 2 ? 'wall_vent' : 'wall_light', 'wall_cracked', 'wall_plain'];
+        part(ctx, names[((col % 4) + 4) % 4], 114 + col * 63, y, 64, 170);
+      }
       part(ctx, 'vent', 179, nearY + 45, 32, 32);
       part(ctx, 'pipe_wall', 119, nearY + 25, 43, 73);
       part(ctx, 'amber_light', 290, nearY + 105, 45, 20);
+      part(ctx, 'pipe_wall', 30, nearY + 40, 43, 73); part(ctx, 'vent', 410, nearY + 70, 32, 32); part(ctx, 'amber_light', 30, nearY + 140, 45, 20); part(ctx, 'pipe_wall', 400, nearY - 40, 43, 73);
       if (o.level === 1) {
         rect(ctx, 'rgba(160,225,255,0.22)', 115, y + 145, 250, 2);
         rect(ctx, 'rgba(200,245,255,0.25)', 121, y + 17, 28, 2);
@@ -82,7 +85,8 @@
       part(ctx, 'door_light_red', 339, 228, 26, 10);
     }
     rect(ctx, 'rgba(2,3,10,0.54)', 160, 0, 157, H);
-    ctx.fillStyle = 'rgba(' + L.rgb + ',' + (o.level === 1 ? 0.18 : 0.09) + ')'; ctx.fillRect(113, 0, 255, H);
+    { const gl = ctx.createLinearGradient(0, 0, 112, 0); gl.addColorStop(0, 'rgba(4,3,8,0.62)'); gl.addColorStop(1, 'rgba(4,3,8,0.18)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, 112, H); const gr = ctx.createLinearGradient(368, 0, W, 0); gr.addColorStop(0, 'rgba(4,3,8,0.18)'); gr.addColorStop(1, 'rgba(4,3,8,0.62)'); ctx.fillStyle = gr; ctx.fillRect(368, 0, W - 368, H); }      // the outer walls sit back in the dark
+    ctx.fillStyle = 'rgba(' + L.rgb + ',' + (o.level === 1 ? 0.14 : 0.08) + ')'; ctx.fillRect(0, 0, W, H);
     for (let i = 0; i < (o.level === 1 ? 34 : 19); i++) {
       const x = 125 + rnd(i, 1) * 230;
       const y = ((rnd(i, 2) * H + t * L.fall * (0.4 + rnd(i, 3))) % H + H) % H;
@@ -114,22 +118,27 @@
   /** depth readout, the level's name and what is waiting. One band at the top, one at the bottom: neither touches the drone */
   function captions(ctx, o, t) {
     const L = LOOK[o.level] || LOOK[1], s = travel(t), out = clamp((I.SHUT - 8 - t) / 18); if (out <= 0) return;
+    const U = B.UI, plate = (x, y, w, h) => { if (U && U.plateBox) U.plateBox(ctx, x, y, w, h); else { rect(ctx, '#1c1210', x, y, w, h); } };
     ctx.globalAlpha = out;
-    R.text(ctx, 'LIFT 03', 14, 118, '#6a8a7a', { shadow: false }); R.text(ctx, 'DEPTH ' + Math.round(L.depth * s / 1500) + ' M', 14, 130, '#9affc4', { shadow: false });
-    R.text(ctx, t < 118 ? 'DESCENDING' : 'ARRIVED', 14, 142, t < 118 ? ((t >> 3) % 2 ? '#f5b53a' : '#8a6a20') : '#6fd08c', { shadow: false });
+    // depth readout: a copper plate on the left wall
+    plate(6, 112, 96, 50);
+    R.text(ctx, 'LIFT 03', 22, 124, '#a8905a', { shadow: false }); R.text(ctx, 'DEPTH ' + Math.round(L.depth * s / 1500) + ' M', 22, 136, '#9cf0c4', { shadow: false });
+    R.text(ctx, t < 118 ? 'DESCENDING' : 'ARRIVED', 22, 148, t < 118 ? ((t >> 3) % 2 ? '#f5b53a' : '#c8a050') : '#9cf0c4', { shadow: false });
+    // level card
     const a = clamp((t - 22) / 14) * out;
     if (a > 0) {
-      ctx.globalAlpha = a; ctx.fillStyle = 'rgba(4,3,6,0.88)'; ctx.fillRect(0, 14, W, 58); rect(ctx, L.col, 0, 14, W, 1); rect(ctx, L.col, 0, 71, W, 1);
-      R.text(ctx, 'LEVEL ' + o.level, W / 2, 21, '#a89070', { align: 'center' });
-      big(ctx, o.name, W / 2, 33, L.col, 3);
-      if (t > 40) R.text(ctx, L.line.slice(0, Math.floor((t - 40) * 1.2)), W / 2, 58, '#e8dcc0', { align: 'center' });
+      ctx.globalAlpha = a; plate(70, 8, 340, 70);
+      R.text(ctx, 'LEVEL ' + o.level, W / 2, 21, '#a8905a', { align: 'center', shadow: false });
+      big(ctx, o.name, W / 2, 32, '#f5b53a', 3);
+      if (t > 40) R.text(ctx, L.line.slice(0, Math.floor((t - 40) * 1.2)), W / 2, 61, '#e8dcc0', { align: 'center', shadow: false });
     }
+    // what waits below
     const b = clamp((t - 76) / 12) * out;
     if (b > 0) {
-      ctx.globalAlpha = b; ctx.fillStyle = 'rgba(4,3,6,0.88)'; ctx.fillRect(0, 206, W, 40); rect(ctx, L.col, 0, 206, W, 1); rect(ctx, L.col, 0, 245, W, 1);
-      R.text(ctx, 'DANGER', W / 2 - 46, 213, '#a89070'); for (let i = 0; i < 5; i++) rect(ctx, i < o.danger && t > 80 + i * 5 ? '#ff5a40' : '#3a2224', W / 2 + i * 9, 214, 7, 7);
-      R.text(ctx, o.boss ? 'IN THE LAIR: ' + o.boss : 'THE LAIR IS EMPTY', W / 2, 230, o.boss ? '#ff8a70' : '#8a7a68', { align: 'center' });
-      R.text(ctx, 'PRESS ' + o.skipKey + ' TO SKIP', W - 10, H - 14, '#6a6058', { align: 'right' });
+      ctx.globalAlpha = b; plate(100, 202, 280, 50);
+      R.text(ctx, 'DANGER', W / 2 - 46, 214, '#a8905a', { shadow: false }); for (let i = 0; i < 5; i++) rect(ctx, i < o.danger && t > 80 + i * 5 ? '#ff5a40' : '#3a2224', W / 2 + i * 9, 215, 7, 7);
+      R.text(ctx, o.boss ? 'IN THE LAIR: ' + o.boss : 'THE LAIR IS EMPTY', W / 2, 230, o.boss ? '#ff8a70' : '#a8905a', { align: 'center', shadow: false });
+      R.text(ctx, 'PRESS ' + o.skipKey + ' TO SKIP', W - 10, H - 12, '#e8dcc0', { align: 'right' });
     }
     ctx.globalAlpha = 1;
   }

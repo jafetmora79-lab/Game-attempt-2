@@ -53,6 +53,7 @@
   const withArticle = s => (/^[AEIOU]/.test(s) ? 'AN ' : 'A ') + s;
   const mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
+  const box = (ctx, x, y, w, h) => { const U = B.UI; if (U && U.plateBox) U.plateBox(ctx, x, y, w, h); else R.panel(ctx, x, y, w, h); };      // HUD boxes share the lab's metal plate; text keeps about 10 px from its edge
   const bar = (ctx, x, y, w, h, f, col, back) => { rect(ctx, '#0a0608', x - 1, y - 1, w + 2, h + 2); rect(ctx, back || '#2a2224', x, y, w, h); rect(ctx, col, x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, f)))), h); };
 
   // ------------------------------------------------------------------ starting and finishing
@@ -449,10 +450,10 @@
   }
   /** top-right panel: sector / time / room type, then the explored map: floors, outlined walls, remembered resource nodes, the pad once seen, a pulsing marker for the robot */
   function drawMini(ctx, run, t, ord, typ) {
-    const m = miniLayer(run), w = run.world, r = run.robot, pw = 122, ph = 80, px = W - pw - 3, py = 3;
-    const mapW = pw - 12, mapH = ph - 31, S = Math.min(m.S, mapW / m.tw, mapH / m.th);
-    const drawW = m.tw * S, drawH = m.th * S, mx = px + Math.round((pw - drawW) / 2), my = py + 25 + Math.round((mapH - drawH) / 2);
-    R.panel(ctx, px, py, pw, ph); R.text(ctx, X.levels[w.level].name, px + 7, py + 5, C.warn, { shadow: false }); R.text(ctx, mm(run.frame / 60), px + pw - 7, py + 5, C.txt, { align: 'right', shadow: false }); R.text(ctx, typ, px + 7, py + 15, C.dim, { shadow: false });
+    const m = miniLayer(run), w = run.world, r = run.robot, pw = 122, ph = 88, px = W - pw - 3, py = 3;
+    const mapW = pw - 24, mapH = ph - 38, S = Math.min(m.S, mapW / m.tw, mapH / m.th);
+    const drawW = m.tw * S, drawH = m.th * S, mx = px + Math.round((pw - drawW) / 2), my = py + 28 + Math.round((mapH - drawH) / 2);
+    box(ctx, px, py, pw, ph); R.text(ctx, X.levels[w.level].name, px + 11, py + 9, C.warn, { shadow: false }); R.text(ctx, mm(run.frame / 60), px + pw - 11, py + 9, C.txt, { align: 'right', shadow: false }); R.text(ctx, typ, px + 11, py + 19, C.dim, { shadow: false });
     rect(ctx, '#0a0b10', mx - 1, my - 1, drawW + 2, drawH + 2);
     ctx.save(); ctx.beginPath(); ctx.rect(mx, my, drawW, drawH); ctx.clip(); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(m.img, 0, 0, m.PW, m.PH, mx, my, drawW, drawH);
@@ -479,39 +480,39 @@
     if (G.noPadChip) return;
     const p = run.world.pad; if (!run.seen[Math.floor(p.y / T) * run.world.cols + Math.floor(p.x / T)]) return;   // the pad is only announced once it has been seen
     const sx = (p.x - ox) * ZOOM, sy = (p.y - oy) * ZOOM; if (sx > 20 && sx < W - 20 && sy > 20 && sy < H - 20) return;
-    const a = Math.atan2(p.y - run.robot.y, p.x - run.robot.x), d = Math.round(run.padDistance() / T), label = 'EXTRACT ' + d + ' M', cw = R.textW(label) + 30, ch = 16;
+    const a = Math.atan2(p.y - run.robot.y, p.x - run.robot.x), d = Math.round(run.padDistance() / T), label = 'EXTRACT ' + d + ' M', cw = R.textW(label) + 56, ch = 24;
     let cx = W / 2 + Math.cos(a) * (W / 2 - cw / 2 - 8) * 1.6, cy = H / 2 + Math.sin(a) * (H / 2 - 30) * 1.6; cx = Math.max(cw / 2 + 6, Math.min(W - cw / 2 - 6, cx)); cy = Math.max(86, Math.min(H - 36, cy)); if (cx + cw / 2 > W - 100 && cy < 94) cy = 94;
-    const x = Math.round(cx - cw / 2), y = Math.round(cy - ch / 2); R.panel(ctx, x, y, cw, ch);
+    const x = Math.round(cx - cw / 2), y = Math.round(cy - ch / 2); box(ctx, x, y, cw, ch);
     // pad icon (a lit ring) and a chevron rotated toward the pad
-    ctx.strokeStyle = '#5ae0e0'; ctx.strokeRect(x + 4.5, y + 4.5, 7, 7); rect(ctx, '#5ae0e0', x + 7, y + 7, 2, 2);
-    const ax = x + cw - 9, ay = y + ch / 2; ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.moveTo(ax + Math.cos(a) * 5, ay + Math.sin(a) * 5); ctx.lineTo(ax + Math.cos(a + 2.4) * 4.5, ay + Math.sin(a + 2.4) * 4.5); ctx.lineTo(ax + Math.cos(a - 2.4) * 4.5, ay + Math.sin(a - 2.4) * 4.5); ctx.fill();
-    R.text(ctx, label, x + 15, y + 5, C.warn, { shadow: false });
+    ctx.strokeStyle = '#5ae0e0'; ctx.strokeRect(x + 12.5, y + 8.5, 7, 7); rect(ctx, '#5ae0e0', x + 15, y + 11, 2, 2);
+    const ax = x + cw - 15, ay = y + ch / 2; ctx.fillStyle = '#ffd040'; ctx.beginPath(); ctx.moveTo(ax + Math.cos(a) * 5, ay + Math.sin(a) * 5); ctx.lineTo(ax + Math.cos(a + 2.4) * 4.5, ay + Math.sin(a + 2.4) * 4.5); ctx.lineTo(ax + Math.cos(a - 2.4) * 4.5, ay + Math.sin(a - 2.4) * 4.5); ctx.fill();
+    R.text(ctx, label, x + 26, y + 9, C.warn, { shadow: false });
   }
 
   // ------------------------------------------------------------------ the HUD
   G.drawExpHud = function (ctx) {
     const run = this.exp, r = run.robot, S = run.S, t = this.t, used = run.cargoUsed(), cdf = Math.max(0, Math.min(1, 1 - r.pulseCd / S.pulseCooldown)), rm = run.roomAt(r.x, r.y);
     // top-left: hull / battery / cargo (label | bar | value, nothing overlaps)
-    R.panel(ctx, 3, 3, 130, 42);
-    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + ''], ['BATTERY', r.battery / S.battery, r.battery < 25 && (t >> 3) % 2 ? C.bad : C.bat, Math.ceil(r.battery) + ''], ['CARGO', used / S.cargo, used >= S.cargo ? C.bad : C.cargo, used + '/' + S.cargo]].forEach((q, i) => { const y = 8 + i * 11; R.text(ctx, q[0], 9, y, C.dim, { shadow: false }); bar(ctx, 54, y + 2, 36, 5, q[1], q[2]); R.text(ctx, q[3], 126, y, C.txt, { align: 'right', shadow: false }); });
+    box(ctx, 3, 3, 134, 50);
+    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + ''], ['BATTERY', r.battery / S.battery, r.battery < 25 && (t >> 3) % 2 ? C.bad : C.bat, Math.ceil(r.battery) + ''], ['CARGO', used / S.cargo, used >= S.cargo ? C.bad : C.cargo, used + '/' + S.cargo]].forEach((q, i) => { const y = 12 + i * 11; R.text(ctx, q[0], 13, y, C.dim, { shadow: false }); bar(ctx, 57, y + 2, 36, 5, q[1], q[2]); R.text(ctx, q[3], 127, y, C.txt, { align: 'right', shadow: false }); });
     // top-right: sector, time and the minimap (rooms seen so far, the robot, the pad once its room is known)
     const ord = rm ? run.world.depth[rm.id] || 0 : 0, TYPE = { entrance: 'ENTRANCE', resource: 'RESOURCE BAY', standard: 'CORRIDOR', hazard: 'HAZARD ZONE', hostile: 'HOSTILE ZONE', extraction: 'EXTRACTION', boss: 'THE LAIR' };
     drawMini(ctx, run, t, ord, rm ? TYPE[rm.type] || '' : '');
     // bottom-left: what the robot has collected (temporary cargo, banked on extraction)
-    const kinds = Object.keys(X.levels[run.world.level].mix), ph = kinds.length * 11 + 11; R.panel(ctx, 3, H - ph - 3, 132, ph);
-    kinds.forEach((k, i) => { const rs = X.resources[k], y = H - ph + 3 + i * 11; item(ctx, 'hud', k, 8, y - 2, 11); R.text(ctx, rs.name, 22, y, C.txt, { shadow: false }); R.text(ctx, 'x' + run.cargo[k], 128, y, run.cargo[k] ? C.warn : C.dim, { align: 'right', shadow: false }); });
+    const kinds = Object.keys(X.levels[run.world.level].mix), ph = kinds.length * 11 + 17; box(ctx, 3, H - ph - 3, 140, ph);
+    kinds.forEach((k, i) => { const rs = X.resources[k], y = H - ph + 5 + i * 11; item(ctx, 'hud', k, 12, y - 2, 11); R.text(ctx, rs.name, 26, y, C.txt, { shadow: false }); R.text(ctx, 'x' + run.cargo[k], 133, y, run.cargo[k] ? C.warn : C.dim, { align: 'right', shadow: false }); });
     // bottom-right: pulse status
-    R.panel(ctx, W - 107, H - 30, 104, 27); R.text(ctx, 'PULSE', W - 100, H - 25, C.dim, { shadow: false }); R.text(ctx, cdf >= 1 ? 'READY' : Math.floor(cdf * 100) + '%', W - 10, H - 25, cdf >= 1 ? C.pulse : C.dim, { align: 'right', shadow: false }); bar(ctx, W - 100, H - 12, 90, 4, cdf, cdf >= 1 ? C.pulse : '#3a7a7a');
+    box(ctx, W - 119, H - 37, 116, 34); R.text(ctx, 'PULSE', W - 109, H - 30, C.dim, { shadow: false }); R.text(ctx, cdf >= 1 ? 'READY' : Math.floor(cdf * 100) + '%', W - 13, H - 30, cdf >= 1 ? C.pulse : C.dim, { align: 'right', shadow: false }); bar(ctx, W - 109, H - 18, 94, 4, cdf, cdf >= 1 ? C.pulse : '#3a7a7a');
     { const hb = Object.keys(run.trophy); if (hb.length) { const s = 'BOSS HAUL: ' + hb.map(k => run.trophy[k] + ' ' + k.toUpperCase()).join('  '); R.text(ctx, s, 8, H - ph - 13, C.warn, { outline: true }); } }
     // the boss: name and the plates it still wears, while it is awake
-    { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 128, x = Math.round(W / 2 - w / 2) - 12; R.panel(ctx, x, 3, w, 27); R.text(ctx, b.def.name, x + w / 2, 8, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 10 + i * 37, 20, 33, 4, i < b.plates ? 1 : 0, b.key === 'frostback' ? '#5ad0e8' : '#b8d4e0'); } }
+    { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 146, x = Math.round(W / 2 - w / 2) - 12; box(ctx, x, 3, w, 36); R.text(ctx, b.def.name, x + w / 2, 11, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 14 + i * 38, 25, 34, 4, i < b.plates ? 1 : 0, b.key === 'frostback' ? '#5ad0e8' : '#b8d4e0'); } }
     // what still stands between the drone and the boss
     { const k = run.lock, b = run.boss; let s = ''; if (k && !k.open) s = 'LAIR SEALED:' + (k.relays ? ' RELAYS ' + run.relaysOn() + '/' + k.relays : '') + (k.elite && !run.code ? (k.relays ? ',' : '') + ' TAKE THE CODE FROM THE MARKED HUNTER' : ''); else if (b && !b.dead && !run.saw) s = 'NO BONE SAW: NOTHING CAN BE CUT';
-      if (run.alarm) s = 'ALARM: GET TO THE PAD'; if (s) R.text(ctx, s, 8, 62, run.alarm ? C.bad : C.warn, { outline: true }); }
+      if (run.alarm) s = 'ALARM: GET TO THE PAD'; if (s) R.text(ctx, s, 8, 72, run.alarm ? C.bad : C.warn, { outline: true }); }
     // the first expedition: one instruction at a time, read from what has happened in this run
     if (run.tutorial) { const moved = Math.hypot(r.x - run.world.spawn.x, r.y - run.world.spawn.y) > 28 || used > 0, T2 = B.Tutorial;
       const s = !moved ? ['DRIVE THE DRONE', 'Use ' + key('jump') + ' ' + key('left') + ' ' + key('crouch') + ' ' + key('right') + '.'] : used === 0 ? ['HARVEST A POD', 'Stand next to it and hold ' + key('evolve') + '.'] : run.stat.pulses === 0 ? ['STUN THE HUNTER', 'Press ' + key('block') + ' when it is close.'] : ['EXTRACT', 'Harvest the rest, then hold ' + key('evolve') + ' on the pad.'];
-      const w = 208, x = 140; R.panel(ctx, x, 3, w, 29); R.text(ctx, s[0], x + w / 2, 8, C.ok, { align: 'center', shadow: false }); R.text(ctx, s[1], x + w / 2, 19, C.txt, { align: 'center', shadow: false }); }
+      const w = 214, x = 140; box(ctx, x, 3, w, 38); R.text(ctx, s[0], x + w / 2, 11, C.ok, { align: 'center', shadow: false }); R.text(ctx, s[1], x + w / 2, 23, C.txt, { align: 'center', shadow: false }); }
     // contextual prompt
     const on = run.onPad(), tg = on ? null : run.findTarget(); let line = '', col = C.txt;
     if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
@@ -521,9 +522,9 @@
     else if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = 'HOLD [' + key('evolve') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)'); col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: [' + key('evolve') + '] TO SWAP'; col = C.bad; } }
     else if (run.boss && !run.boss.dead && (run.boss.state === 'windup' || run.boss.state === 'charge')) { line = 'GET OUT OF ITS WAY'; col = C.bad; }
     else if (r.battery < 25) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
-    if (line) { const w = R.textW(line) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 24, w, 17); R.text(ctx, line, W / 2, H - 20, col, { align: 'center', shadow: false }); }
+    if (line) { const w = R.textW(line) + 32, px = Math.round(W / 2 - w / 2), py = px < 146 || px + w > W - 123 ? H - 94 : H - 31; box(ctx, px, py, w, 25); R.text(ctx, line, W / 2, py + 9, col, { align: 'center', shadow: false }); }
     // short control reminder at the start of the run
-    if (this.expHint > 0 && !run.tutorial) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const s = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   HARVEST / EXTRACT [' + key('evolve') + ']   PULSE [' + key('block') + ']   CARGO [' + key('sp2') + ']'; const w = R.textW(s) + 14; R.panel(ctx, Math.round(W / 2 - w / 2), H - 68, w, 17); R.text(ctx, s, W / 2, H - 64, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
+    if (this.expHint > 0 && !run.tutorial) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const s = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   HARVEST / EXTRACT [' + key('evolve') + ']   PULSE [' + key('block') + ']   CARGO [' + key('sp2') + ']'; const w = R.textW(s) + 32; box(ctx, Math.round(W / 2 - w / 2), H - 128, w, 25); R.text(ctx, s, W / 2, H - 119, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
     // pick-up messages
     (this.expMsgs || []).forEach((m, i) => { const y = 100 + i * 11 - Math.min(m.t, 40) * 0.2; ctx.globalAlpha = Math.max(0, Math.min(1, (100 - m.t) / 30)); R.text(ctx, m.text, W / 2, y, m.col, { align: 'center', outline: true }); ctx.globalAlpha = 1; });
     if (r.hurt > 30) { rect(ctx, 'rgba(200,30,20,0.22)', 0, 0, W, H); }
@@ -636,7 +637,7 @@
     const band = (t * 0.6) % (H + 60) - 30; for (let i = 0; i < 3; i++) { ctx.fillStyle = 'rgba(200,210,130,0.02)'; ctx.fillRect(0, Math.round(band) + i * 4, W, 24 - i * 8); }
     for (let i = 0; i < (this.expShake > 0 ? 160 : 70); i++) { ctx.fillStyle = i % 3 ? 'rgba(225,225,185,0.18)' : 'rgba(0,0,0,0.4)'; ctx.fillRect(Math.floor(hash(t, i, 1) * W), Math.floor(hash(t, i, 2) * H), i % 7 ? 1 : 3, 1); }
     if ((t >> 5) % 2 === 0) { ctx.fillStyle = '#ff4a3a'; ctx.fillRect(10, 48, 4, 4); }
-    R.text(ctx, 'LIVE  DRONE CAM 0' + this.exp.world.level, 18, 46, '#9fe8b8', { outline: true });
+    R.text(ctx, 'LIVE  DRONE CAM 0' + this.exp.world.level, 18, 58, '#9fe8b8', { outline: true });
   };
   G.drawExpedition = function (ctx) {
     const o = this.expIn;

@@ -524,14 +524,14 @@
     else if (r.battery < 25) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
     if (line) { const w = R.textW(line) + 32, px = Math.round(W / 2 - w / 2), py = px < 146 || px + w > W - 123 ? H - 94 : H - 31; box(ctx, px, py, w, 25); R.text(ctx, line, W / 2, py + 9, col, { align: 'center', shadow: false }); }
     // short control reminder at the start of the run
-    if (this.expHint > 0 && !run.tutorial) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const s = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   HARVEST / EXTRACT [' + key('evolve') + ']   PULSE [' + key('block') + ']   CARGO [' + key('sp2') + ']'; const w = R.textW(s) + 32; box(ctx, Math.round(W / 2 - w / 2), H - 128, w, 25); R.text(ctx, s, W / 2, H - 119, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
+    if (this.expHint > 0 && !run.tutorial) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const l1 = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   PULSE [' + key('block') + ']', l2 = 'HARVEST [' + key('evolve') + ']   CARGO [' + key('sp2') + ']', w = Math.max(R.textW(l1), R.textW(l2)) + 32, hx = Math.round(W / 2 - w / 2 + 6); box(ctx, hx, 3, w, 38); R.text(ctx, l1, hx + w / 2, 11, C.txt, { align: 'center', shadow: false }); R.text(ctx, l2, hx + w / 2, 23, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
     // pick-up messages
     (this.expMsgs || []).forEach((m, i) => { const y = 100 + i * 11 - Math.min(m.t, 40) * 0.2; ctx.globalAlpha = Math.max(0, Math.min(1, (100 - m.t) / 30)); R.text(ctx, m.text, W / 2, y, m.col, { align: 'center', outline: true }); ctx.globalAlpha = 1; });
     if (r.hurt > 30) { rect(ctx, 'rgba(200,30,20,0.22)', 0, 0, W, H); }
   };
 
   // ------------------------------------------------------------------ the cargo bay: one square per kind carried, and what is being passed up from the floor when the bay is full
-  const BAG = { x: 62, y: 34, w: 356, h: 202, slot: 44, n: 4 };
+  const BAG = { x: 62, y: 28, w: 356, h: 214, slot: 44, n: 4 };
   G.openBag = function (target) {
     const here = target && (target.type === 'node' || target.type === 'creature') ? target : null;
     this.expBag = { here, sel: null, hits: [], note: '' }; const list = this.bagSlots(); this.expBag.sel = here ? 'here' : list[0] || null; B.sound('ui');
@@ -568,23 +568,23 @@
     return out.join(' ');
   }
   G.drawBag = function (ctx) {
-    const bag = this.expBag, run = this.exp, used = run.cargoUsed(), cap = run.S.cargo, here = this.bagHere(), list = this.bagSlots(), s = BAG.slot, X0 = BAG.x + 16, Y0 = BAG.y + 38;
-    bag.hits = []; rect(ctx, 'rgba(4,3,6,0.66)', 0, 0, W, H); R.panel(ctx, BAG.x, BAG.y, BAG.w, BAG.h);
-    R.text(ctx, used >= cap || (here && run.cargoFree() < X.resources[here[0]].weight) ? 'CARGO BAY FULL' : 'CARGO BAY', X0, BAG.y + 9, used >= cap ? C.bad : C.warn, { shadow: false });
-    R.text(ctx, 'SPACE ' + used + '/' + cap, BAG.x + BAG.w - 16, BAG.y + 9, C.txt, { align: 'right', shadow: false }); bar(ctx, X0, BAG.y + 21, BAG.w - 32, 4, used / cap, used >= cap ? C.bad : C.cargo);
+    const bag = this.expBag, run = this.exp, used = run.cargoUsed(), cap = run.S.cargo, here = this.bagHere(), list = this.bagSlots(), s = BAG.slot, X0 = BAG.x + 18, Y0 = BAG.y + 44;
+    bag.hits = []; rect(ctx, 'rgba(4,3,6,0.66)', 0, 0, W, H); box(ctx, BAG.x, BAG.y, BAG.w, BAG.h);
+    R.text(ctx, used >= cap || (here && run.cargoFree() < X.resources[here[0]].weight) ? 'CARGO BAY FULL' : 'CARGO BAY', X0, BAG.y + 12, used >= cap ? C.bad : C.warn, { shadow: false });
+    R.text(ctx, 'SPACE ' + used + '/' + cap, BAG.x + BAG.w - 18, BAG.y + 12, C.txt, { align: 'right', shadow: false }); bar(ctx, X0, BAG.y + 25, BAG.w - 36, 4, used / cap, used >= cap ? C.bad : C.cargo);
     const square = (x, k, n, id) => { const sel = id && bag.sel === id; rect(ctx, sel ? '#ffe08a' : '#5a4636', x, Y0, s, s); rect(ctx, '#140e12', x + (sel ? 2 : 1), Y0 + (sel ? 2 : 1), s - (sel ? 4 : 2), s - (sel ? 4 : 2)); if (!k) return; item(ctx, 'items', k, x + 6, Y0 + 4, 32); R.text(ctx, 'x' + n, x + s - 4, Y0 + s - 11, C.warn, { align: 'right', outline: true }); bag.hits.push({ x, y: Y0, w: s, h: s, slot: id }); };
     for (let i = 0; i < BAG.n; i++) { const k = list[i]; square(X0 + i * (s + 6), k, k ? run.cargo[k] : 0, k); }
-    if (here) { const x = BAG.x + BAG.w - 16 - s; R.text(ctx, 'FOUND HERE', x + s / 2, Y0 - 9, C.ok, { align: 'center', shadow: false }); square(x, here[0], here[1], 'here'); }
+    if (here) { const x = BAG.x + BAG.w - 18 - s; R.text(ctx, 'FOUND HERE', x + s / 2, Y0 - 9, C.ok, { align: 'center', shadow: false }); square(x, here[0], here[1], 'here'); }
     // the explanation of the selected square
     const k = bag.sel === 'here' ? here && here[0] : bag.sel, dy = Y0 + s + 8;
-    if (k) { const rs = X.resources[k]; R.text(ctx, rs.name, X0, dy, rs.col, { shadow: false }); R.text(ctx, 'EACH TAKES ' + rs.weight + ' SPACE', BAG.x + BAG.w - 16, dy, C.dim, { align: 'right', shadow: false }); wrap(purpose(k), BAG.w - 32).slice(0, 4).forEach((l, i) => R.text(ctx, l, X0, dy + 13 + i * 10, C.txt, { shadow: false })); }
+    if (k) { const rs = X.resources[k]; R.text(ctx, rs.name, X0, dy, rs.col, { shadow: false }); R.text(ctx, 'EACH TAKES ' + rs.weight + ' SPACE', BAG.x + BAG.w - 18, dy, C.dim, { align: 'right', shadow: false }); wrap(purpose(k), BAG.w - 36).slice(0, 4).forEach((l, i) => R.text(ctx, l, X0, dy + 13 + i * 10, C.txt, { shadow: false })); }
     else R.text(ctx, 'The bay is empty.', X0, dy, C.dim, { shadow: false });
-    if (bag.note) R.text(ctx, bag.note, W / 2, BAG.y + BAG.h - 44, C.bad, { align: 'center', shadow: false });
-    const by = BAG.y + BAG.h - 32, btn = (x, w, label, act, on) => { R.panel(ctx, x, by, w, 17, on ? 'sel' : undefined); R.text(ctx, label, x + w / 2, by + 5, on ? '#ffe08a' : '#6a5a48', { align: 'center', shadow: false }); if (on) bag.hits.push({ x, y: by, w, h: 17, act }); };
+    if (bag.note) R.text(ctx, bag.note, W / 2, BAG.y + BAG.h - 52, C.bad, { align: 'center', shadow: false });
+    const by = BAG.y + BAG.h - 42, btn = (x, w, label, act, on) => { R.panel(ctx, x, by, w, 17, on ? 'sel' : undefined); R.text(ctx, label, x + w / 2, by + 5, on ? '#ffe08a' : '#6a5a48', { align: 'center', shadow: false }); if (on) bag.hits.push({ x, y: by, w, h: 17, act }); };
     const carried = !!bag.sel && bag.sel !== 'here';
     if (bag.sel === 'here') btn(X0, 100, 'TAKE IT', 'take', !!here); else { btn(X0, 76, 'DROP ONE', 'one', carried); btn(X0 + 82, 76, 'DROP ALL', 'all', carried); }
-    btn(BAG.x + BAG.w - 16 - 76, 76, 'CLOSE', 'close', true);
-    R.text(ctx, '[' + key('left') + '/' + key('right') + '] SELECT   [' + key('evolve') + '] ' + (bag.sel === 'here' ? 'TAKE' : 'DROP ONE') + '   [' + key('sp2') + '] CLOSE', W / 2, BAG.y + BAG.h - 11, C.dim, { align: 'center', shadow: false });
+    btn(BAG.x + BAG.w - 18 - 76, 76, 'CLOSE', 'close', true);
+    R.text(ctx, '[' + key('left') + '/' + key('right') + '] SELECT   [' + key('evolve') + '] ' + (bag.sel === 'here' ? 'TAKE' : 'DROP ONE') + '   [' + key('sp2') + '] CLOSE', W / 2, BAG.y + BAG.h - 17, C.dim, { align: 'center', shadow: false });
   };
 
   // ------------------------------------------------------------------ screens
@@ -651,24 +651,24 @@
   /** the result screen: what was banked into the laboratory, or what was lost */
   G.drawExpSum = function (ctx) {
     const u = this.sum, res = u.res, t = u.t, a = Math.min(1, t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#12100e'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
-    ctx.globalAlpha = a; const w = 250, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) + (res.contract ? 12 : 0) + (res.adapt && res.adapt.length ? 12 : 0) + (res.pkg ? 12 : 0) : 0, h = 142 + (res.ok ? rows * 12 : 14) + extra, y = Math.max(2, Math.min(18, (H - h) >> 1)); R.panel(ctx, x, y, w, h);
+    ctx.globalAlpha = a; const w = 270, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) + (res.contract ? 12 : 0) + (res.adapt && res.adapt.length ? 12 : 0) + (res.pkg ? 12 : 0) : 0, h = 148 + (res.ok ? rows * 12 : 14) + extra, y = Math.max(2, Math.min(18, (H - h) >> 1)); box(ctx, x, y, w, h);
     const why = { hull: 'HULL INTEGRITY LOST', battery: 'BATTERY EMPTY', abandoned: 'EXPEDITION ABANDONED' }[res.reason];
-    R.text(ctx, res.ok ? 'EXTRACTION COMPLETE' : 'EXPEDITION FAILED', W / 2, y + 10, res.ok ? '#f5b53a' : C.bad, { align: 'center' }); let cy = y + 26;
+    R.text(ctx, res.ok ? 'EXTRACTION COMPLETE' : 'EXPEDITION FAILED', W / 2, y + 13, res.ok ? '#f5b53a' : C.bad, { align: 'center' }); let cy = y + 32;
     if (res.ok) {
-      R.text(ctx, 'BANKED INTO THE LABORATORY', x + 12, cy, C.dim, { shadow: false }); cy += 12;
-      if (!res.rows.length && !res.bossDown && !Object.keys(res.trophy || {}).length) { R.text(ctx, 'NOTHING WAS COLLECTED', x + 16, cy, '#7a6a58', { shadow: false }); cy += 12; }
-      res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'scrap' ? 'SCRAP (DRONE BAY)' : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 14, cy + 1, 6, 6); R.text(ctx, q.name, x + 24, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
-      Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 14, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 24, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 12, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
+      R.text(ctx, 'BANKED INTO THE LABORATORY', x + 16, cy, C.dim, { shadow: false }); cy += 12;
+      if (!res.rows.length && !res.bossDown && !Object.keys(res.trophy || {}).length) { R.text(ctx, 'NOTHING WAS COLLECTED', x + 20, cy, '#7a6a58', { shadow: false }); cy += 12; }
+      res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'scrap' ? 'SCRAP (DRONE BAY)' : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 18, cy + 1, 6, 6); R.text(ctx, q.name, x + 28, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 16, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
+      Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 18, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 28, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 16, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
       if (res.contract) { R.text(ctx, 'ORDER FILLED: CLAIM $' + res.contract.bonus + ' AT THE TERMINAL', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
       if (res.pkg) { R.text(ctx, 'LAB CARE PACKAGE: +$60 AND SUPPLIES', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
-      if (res.adapt && res.adapt.length) { R.text(ctx, (B.UI && B.UI.fitText ? B.UI.fitText.bind(B.UI) : (t => t))('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), w - 16), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
+      if (res.adapt && res.adapt.length) { R.text(ctx, (B.UI && B.UI.fitText ? B.UI.fitText.bind(B.UI) : (t => t))('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), w - 36), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
       if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) + ' (NEEDS ' + X.drones[this.sum.level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
     } else {
       R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
       const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 14;
     }
-    cy += 4; [['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%'], ['SEED', String(u.seed)]].forEach(q => { R.text(ctx, q[0], x + 12, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 12, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
-    cy += 8; this.hits = []; const items = this.items(); items.forEach((s, i) => { const sel = i === this.menuSel; this.hits.push({ x: x + 20, y: cy - 4, w: w - 40, h: 16, i }); if (sel) R.panel(ctx, x + 24, cy - 3, w - 48, 14, 'sel'); R.text(ctx, s, W / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
+    cy += 4; [['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%'], ['SEED', String(u.seed)]].forEach(q => { R.text(ctx, q[0], x + 16, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 16, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
+    cy += 8; this.hits = []; const items = this.items(); items.forEach((s, i) => { const sel = i === this.menuSel; this.hits.push({ x: x + 20, y: cy - 4, w: w - 40, h: 16, i }); if (sel) R.panel(ctx, x + 28, cy - 3, w - 48, 14, 'sel'); R.text(ctx, s, W / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
     ctx.globalAlpha = 1;
   };
   /** pause menu drawn over the frozen expedition */

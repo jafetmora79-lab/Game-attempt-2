@@ -124,14 +124,14 @@
   /* 007's ability badges, in the order of assets/ui/abilities.png (28 px each, tools/build_art_sheet.py) */
   const ABILITY = ['RAVENOUS BITE', 'TENDRIL LASH', 'CARAPACE GUARD', 'SEISMIC SLAM', 'BONE BREAKER', 'LIVING FORTRESS', 'PREDATORY DASH', 'AERIAL REND', 'PHANTOM STRIKE', 'APEX PREDATOR'];
   R.abilityHud = function (ctx, g, f, t) {
-    const list = [['sp1', 'special1'], ['sp2', 'special2']].filter(([, mk]) => f.def.moves[mk]), pw = 130, gap = 6, x0 = Math.round(240 - (list.length * pw + (list.length - 1) * gap) / 2);
+    const list = [['sp1', 'special1'], ['sp2', 'special2']].filter(([, mk]) => f.def.moves[mk]), pw = 168, gap = 6, x0 = Math.round(240 - (list.length * pw + (list.length - 1) * gap) / 2), py = 214;
     list.forEach(([a, mk], i) => {
-      const mv = f.def.moves[mk], px = x0 + i * (pw + gap), ix = px + 10, iy = 237, okBio = f.bio >= mv.bioCost, okSt = f.st >= f.cost(mv.stamina), ready = okBio && okSt, art = ABILITY.indexOf(mv.name);
-      U.plateBox(ctx, px, 231, pw, 39);
+      const mv = f.def.moves[mk], px = x0 + i * (pw + gap), ix = px + 17, iy = py + 16, okBio = f.bio >= mv.bioCost, okSt = f.st >= f.cost(mv.stamina), ready = okBio && okSt, art = ABILITY.indexOf(mv.name);
+      if (R.img.hud_slot) ctx.drawImage(R.img.hud_slot, px, py); else U.plateBox(ctx, px, 231, pw, 39);
       if (art >= 0 && R.img.abilities) ctx.drawImage(R.img.abilities, art * 28, 0, 28, 28, ix, iy, 28, 28); else { ctx.drawImage(R.img.icon_frame, ix + 3, iy + 3); ctx.drawImage(R.img[(mv.icon || 'icon_bite').split('/').pop().replace('.png', '')], ix + 6, iy + 6); }
       if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.62)'; ctx.fillRect(ix, iy, 28, 28); } else if (Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = '#9cf0c4'; ctx.fillRect(ix, iy + 29, 28, 1); }
-      keycap(ctx, ix - 2, iy + 19, B.Input.label(a), ready);
-      T(ctx, cap(mv.name || 'Special'), ix + 33, iy + 4, ready ? C.txt : C.mute, { shadow: false }); T(ctx, !okBio ? 'Needs bio ' + mv.bioCost : !okSt ? 'Low stamina' : 'Bio ' + mv.bioCost, ix + 33, iy + 17, ready ? '#3fbf80' : C.red, { shadow: false });
+      keycap(ctx, px + 55, py + 26, B.Input.label(a), ready);
+      T(ctx, cap(mv.name || 'Special'), px + 80, py + 22, ready ? C.txt : C.mute, { shadow: false }); T(ctx, !okBio ? 'Needs bio ' + mv.bioCost : !okSt ? 'Low stamina' : 'Bio ' + mv.bioCost, px + 80, py + 31, ready ? '#3fbf80' : C.red, { shadow: false });
     });
   };
 })();

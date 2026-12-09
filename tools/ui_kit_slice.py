@@ -118,3 +118,17 @@ im = Image.open(SRC + 'title_workstation.webp').convert('RGB'); out = np.array(i
 Image.fromarray(out, 'RGB').save(OUT + 'title_ws.png')
 g = (out[..., 1] > out[..., 0]) & (out.astype(int).sum(axis=2) < 150); l2, _ = ndi.label(g); c = l2[135, 240]; ys, xs = np.where(l2 == c)
 print('title_ws screen x', xs.min(), xs.max(), 'y', ys.min(), ys.max())
+# ---- fight HUD kit (fight_hud.webp): fighter plates (portrait socket + health/stamina/bio channels), timer plate, ability slot, fill strips, round pips.
+a, bg, objs = load('fight_hud.webp'); fb = sorted([bbox(o) for o in objs], key=lambda b: (b[1] // 200, b[0]))
+big = [b for b in fb if b[2] - b[0] > 900]; timer = [b for b in fb if 400 < b[2] - b[0] < 500][0]; slot = [b for b in fb if 600 < b[2] - b[0] < 700][0]
+strips = sorted([b for b in fb if 350 < b[2] - b[0] < 420], key=lambda b: b[1]); pips = sorted([b for b in fb if 100 < b[2] - b[0] < 160], key=lambda b: b[0])
+def hud_plate(box):      # the generated plate has a red health bar baked into its second channel: paint it back to the empty channel colour (the live fill is drawn on top)
+    x0, y0, x1, y1 = box; sub = a[y0:y1, x0:x1]; red = (sub[..., 0] > 120) & (sub[..., 1] < 90) & (sub[..., 2] < 90); red = ndi.binary_dilation(red, iterations=2) & (sub[..., 0] > 50) & (sub[..., 1] < 140)
+    sub[red] = (34, 22, 22); im = cut(a, bg, box, 0, size=(212, 72)); px = np.array(im)
+    for x0, x1 in ((66, 198),): px[34:40, x0:x1, :3] = np.where(px[34:40, x0:x1, :3].sum(-1, keepdims=True) > 90, (34, 22, 22), px[34:40, x0:x1, :3])      # left plate's health channel
+    return Image.fromarray(px, 'RGBA')
+hud_plate(big[0]).save(OUT + 'hud_l.png'); r_ = hud_plate(big[1]); r_.save(OUT + 'hud_r.png')
+cut(a, bg, timer, 0, size=(50, 27)).save(OUT + 'hud_timer.png'); cut(a, bg, slot, 0, size=(168, 56)).save(OUT + 'hud_slot.png')
+for nm, b, sz in zip(['hud_fill_hp', 'hud_fill_st', 'hud_fill_bio'], strips, [(132, 6), (86, 6), (86, 6)]):      # only the coloured core of each strip (no outline): it is drawn inside the plate's own channel
+    x0, y0, x1, y1 = b; core = a[y0 + 12:y0 + 34, x0 + 14:x1 - 14].astype(np.uint8); Image.fromarray(core, 'RGB').resize(sz, Image.BOX).convert('RGBA').save(OUT + nm + '.png')
+cut(a, bg, pips[0], 0, size=(14, 14)).save(OUT + 'hud_pip_on.png'); cut(a, bg, pips[1], 0, size=(14, 14)).save(OUT + 'hud_pip_off.png')

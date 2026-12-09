@@ -5,7 +5,7 @@
   const R = B.Render = { img: {}, tints: {}, fx: null };
   // the world art is 1200 px wide (2.5 screens): layers 1 and 3 scroll slower than the camera (depth), the rest move 1:1 with the fighters
   const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [1, 1, 1, 1, 1, 1, 1];      // the PixelLab arena is one 1:1 layer, so floor, pillar and fighters never drift apart
-  const UI = ['bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'button_dn', 'button_dis', 'button_pri', 'button_prihov', 'button_pridn', 'button_pridis', 'tb_l', 'tb_m', 'tb_r', 'term_handheld', 'term_lab', 'title_ws', 'btn_buy', 'btn_buy_hov', 'btn_buy_dn', 'btn_buy_dis', 'tab', 'tab_hov', 'tab_on', 'bar_frame', 'btn_close', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
+  const UI = ['hud_l', 'hud_r', 'hud_timer', 'hud_slot', 'hud_fill_hp', 'hud_fill_st', 'hud_fill_bio', 'bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'button_dn', 'button_dis', 'button_pri', 'button_prihov', 'button_pridn', 'button_pridis', 'tb_l', 'tb_m', 'tb_r', 'term_handheld', 'term_lab', 'title_ws', 'btn_buy', 'btn_buy_hov', 'btn_buy_dn', 'btn_buy_dis', 'tab', 'tab_hov', 'tab_on', 'bar_frame', 'btn_close', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
   const load = src => new Promise((res, rej) => {
     let attempt = 0, timer;
     const fetchImage = () => {
@@ -186,25 +186,27 @@
   R.hud = function (ctx, g) {
     const m = g.match, F = m.fighters, t = g.t;
     g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = f.hp / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
-    const U = B.UI;
-    [0, 1].forEach(i => {      // one metal plate per fighter (same plate art as the lab UI): portrait, name, health, stamina and bio all sit inside it
-      const f = F[i], d = f.def, left = i === 0, bx = left ? 56 : 274, px = left ? 9 : 431, py = 12;
-      if (U && U.plateBox) U.plateBox(ctx, left ? 2 : 266, 0, 212, 64);
-      R.portrait(ctx, d, px + 4, py + 4); ctx.drawImage(R.img.portrait_frame, px, py);
-      if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px + 4, py + 4, 32, 32); }
-      R.text(ctx, left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, left ? bx : bx + 150, 8, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right' });
-      bar(ctx, bx + 4, 23, 142, 6, f.hp / f.stats.hp, COL.hp, !left, g.ghost[i]); ctx.drawImage(R.img.bar_hp, bx, 19);
-      const sx = left ? bx : bx + 150 - 110;
-      bar(ctx, sx + 3, 39, 104, 4, f.st / f.stats.stamina, COL.st, !left); ctx.drawImage(R.img.bar_small, sx, 36);
-      bar(ctx, sx + 3, 51, 104, 4, f.bio / f.stats.bio, COL.bio, !left); ctx.drawImage(R.img.bar_small, sx, 48);
-      R.text(ctx, 'STA', left ? bx + 114 : bx + 150 - 114, 38, '#a8905a', { align: left ? 'left' : 'right', shadow: false });
-      R.text(ctx, 'BIO', left ? bx + 114 : bx + 150 - 114, 50, '#3fbf80', { align: left ? 'left' : 'right', shadow: false });
+    [0, 1].forEach(i => {      // the generated fighter plate (assets/ui/hud_l / hud_r): portrait socket, a name channel, a health channel and two thin ones (STA, BIO) with their labels baked in
+      const f = F[i], d = f.def, left = i === 0, X0 = left ? 2 : 266, im = R.img[left ? 'hud_l' : 'hud_r'];
+      if (!im) return;
+      const px = X0 + (left ? 17 : 163);
+      ctx.drawImage(im, X0, 0); R.portrait(ctx, d, px, 26);
+      if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px, 26, 32, 32); }
+      const fill = (img, lx, y, frac, ghost) => {
+        const w = img.width, h = img.height, x = X0 + lx, n = Math.round(w * Math.max(0, Math.min(1, frac)));
+        if (ghost > frac) { const gn = Math.round(w * Math.min(1, ghost)); ctx.fillStyle = 'rgba(255,240,180,0.45)'; if (left) ctx.fillRect(x + n, y, gn - n, h); else ctx.fillRect(x + w - gn, y, gn - n, h); }
+        if (n > 0) { if (left) ctx.drawImage(img, 0, 0, n, h, x, y, n, h); else ctx.drawImage(img, w - n, 0, n, h, x + w - n, y, n, h); }
+      };
+      fill(R.img.hud_fill_hp, left ? 66 : 15, 34, f.hp / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);
+      const nm = left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name;
+      const label = R.textW(nm) <= 84 ? nm : nm.split(' - ')[0].replace(/\s+\(.*$/, m => R.textW(nm.split('  (')[0]) <= 84 ? '' : '').trim();
+      R.text(ctx, label, left ? X0 + 79 : X0 + 143, 19, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right', shadow: false });
     });
     // low-health pulse around the portrait (restrained: only the frame, never the screen)
-    [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 431 : 9; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 12, 40, 1); ctx.fillRect(px, 51, 40, 1); ctx.fillRect(px, 12, 1, 40); ctx.fillRect(px + 39, 12, 1, 40); });
+    [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 428 : 18; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 24, 36, 1); ctx.fillRect(px, 59, 36, 1); ctx.fillRect(px, 24, 1, 36); ctx.fillRect(px + 35, 24, 1, 36); });
     R.comboHud(ctx, m, t);
-    if (U && U.plateBox) U.plateBox(ctx, 216, 0, 48, 34); else ctx.drawImage(R.img.timer, 217, 4);
-    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 12, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+    ctx.drawImage(R.img.hud_timer || R.img.timer, 215, R.img.hud_timer ? 0 : 4);
+    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 10, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // the player's two abilities (drawn by src/ui_screens.js)
     if (g.match && !g.noHud && R.abilityHud) R.abilityHud(ctx, g, F[0], t);
   };

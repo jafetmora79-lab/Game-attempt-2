@@ -176,7 +176,7 @@
   R.comboHud = function (ctx, m, t) {
     if (!m.cmb || m.phase === 'intro' || m.phase === 'count') return;
     for (let s = 0; s < 2; s++) { const c = m.cmb[s]; if (c.n < 2) continue; const left = s === 0, x = left ? 10 : 470, al = left ? 'left' : 'right', fade = c.hold > 0 && c.hold < 14 && c.hold % 2 ? 0 : 1; if (!fade) continue;
-      const y = left ? 84 : 58, mile = (MILE.find(e => c.n >= e[0]) || [0, ''])[1], hot = c.bump > 0, done = c.hold > 0;
+      const y = left ? 84 : 84, mile = (MILE.find(e => c.n >= e[0]) || [0, ''])[1], hot = c.bump > 0, done = c.hold > 0;
       ctx.save(); ctx.scale(2, 2); R.text(ctx, String(c.n), x / 2, (y - (hot ? 2 : 0)) / 2, hot ? '#fff0b0' : done ? '#c8b088' : '#f5b53a', { font: 'font_big', align: al, outline: true }); ctx.restore();      // 2x integer scale: prominent, pixel-safe
       const nw = R.textW(String(c.n), 'font_big') * 2 + 4; R.text(ctx, 'HIT COMBO', left ? x + nw : x - nw, y + 8, '#e8dcc0', { align: al, outline: true });
       R.text(ctx, Math.round(c.dmg) + ' DAMAGE', x, y + 30, '#d8b414', { align: al, outline: true });
@@ -186,23 +186,25 @@
   R.hud = function (ctx, g) {
     const m = g.match, F = m.fighters, t = g.t;
     g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = f.hp / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
-    [0, 1].forEach(i => {
-      const f = F[i], d = f.def, left = i === 0, bx = left ? 46 : 480 - 46 - 150, px = left ? 4 : 436;
-      R.portrait(ctx, d, px + 4, 8); ctx.drawImage(R.img.portrait_frame, px, 4);
-      if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px + 4, 8, 32, 32); }
-      R.text(ctx, left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, left ? bx : bx + 150, 3, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right' });
-      bar(ctx, bx + 4, 18, 142, 6, f.hp / f.stats.hp, COL.hp, !left, g.ghost[i]); ctx.drawImage(R.img.bar_hp, bx, 14);
+    const U = B.UI;
+    [0, 1].forEach(i => {      // one metal plate per fighter (same plate art as the lab UI): portrait, name, health, stamina and bio all sit inside it
+      const f = F[i], d = f.def, left = i === 0, bx = left ? 56 : 274, px = left ? 9 : 431, py = 12;
+      if (U && U.plateBox) U.plateBox(ctx, left ? 2 : 266, 0, 212, 64);
+      R.portrait(ctx, d, px + 4, py + 4); ctx.drawImage(R.img.portrait_frame, px, py);
+      if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px + 4, py + 4, 32, 32); }
+      R.text(ctx, left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, left ? bx : bx + 150, 8, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right' });
+      bar(ctx, bx + 4, 23, 142, 6, f.hp / f.stats.hp, COL.hp, !left, g.ghost[i]); ctx.drawImage(R.img.bar_hp, bx, 19);
       const sx = left ? bx : bx + 150 - 110;
-      bar(ctx, sx + 3, 33, 104, 4, f.st / f.stats.stamina, COL.st, !left); ctx.drawImage(R.img.bar_small, sx, 30);
-      bar(ctx, sx + 3, 45, 104, 4, f.bio / f.stats.bio, COL.bio, !left); ctx.drawImage(R.img.bar_small, sx, 42);
-      R.text(ctx, 'STA', left ? bx + 114 : bx + 150 - 114, 29, '#a8905a', { align: left ? 'left' : 'right', shadow: false });
-      R.text(ctx, 'BIO', left ? bx + 114 : bx + 150 - 114, 41, '#3fbf80', { align: left ? 'left' : 'right', shadow: false });
+      bar(ctx, sx + 3, 39, 104, 4, f.st / f.stats.stamina, COL.st, !left); ctx.drawImage(R.img.bar_small, sx, 36);
+      bar(ctx, sx + 3, 51, 104, 4, f.bio / f.stats.bio, COL.bio, !left); ctx.drawImage(R.img.bar_small, sx, 48);
+      R.text(ctx, 'STA', left ? bx + 114 : bx + 150 - 114, 38, '#a8905a', { align: left ? 'left' : 'right', shadow: false });
+      R.text(ctx, 'BIO', left ? bx + 114 : bx + 150 - 114, 50, '#3fbf80', { align: left ? 'left' : 'right', shadow: false });
     });
     // low-health pulse around the portrait (restrained: only the frame, never the screen)
-    [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 436 : 4; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 4, 40, 1); ctx.fillRect(px, 43, 40, 1); ctx.fillRect(px, 4, 1, 40); ctx.fillRect(px + 39, 4, 1, 40); });
+    [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 431 : 9; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 12, 40, 1); ctx.fillRect(px, 51, 40, 1); ctx.fillRect(px, 12, 1, 40); ctx.fillRect(px + 39, 12, 1, 40); });
     R.comboHud(ctx, m, t);
-    ctx.drawImage(R.img.timer, 217, 4);
-    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 8, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+    if (U && U.plateBox) U.plateBox(ctx, 216, 0, 48, 34); else ctx.drawImage(R.img.timer, 217, 4);
+    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 12, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // the player's two abilities (drawn by src/ui_screens.js)
     if (g.match && !g.noHud && R.abilityHud) R.abilityHud(ctx, g, F[0], t);
   };

@@ -11,6 +11,8 @@
   T.begin = d => { d.tut = { on: true, f: {} }; d.msgs = {}; d.anticipated = 0; };
   T.active = d => { const t = T.ensure(d); return t.on; };
   T.skip = d => { const t = T.ensure(d); t.on = false; t.skipped = 1; B.Save.save(); U.notify('Tutorial skipped. Objectives still guide you.', U.C.dim, null); };
+  /** the first practice run just ended: the only way on is back to the lab (the next lessons are there), so the summary offers nothing else */
+  T.labFirst = d => T.active(d) && !!d.tut.f.extracted && ['modules', 'treated', 'fed'].includes(T.cur(d));
   T.mark = (d, flag) => { const t = T.ensure(d), i = ORDER.indexOf(flag); if (i < 0) return; for (let k = 0; k <= i; k++) t.f[ORDER[k]] = 1; if (T.cur(d) === null) { t.on = false; t.done = 1; } B.Save.save(); };
   T.cur = d => { const t = T.ensure(d); return ORDER.find(k => !t.f[k]) || null; };
   /** called by the Game when the campaign starts or the lab is entered after the intro cinematic: the lab begins mostly powered down and comes up over a few seconds */

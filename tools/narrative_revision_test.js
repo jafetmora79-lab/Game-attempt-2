@@ -55,4 +55,9 @@ ok(/DEPRECATED/.test(rd('data/cinematics.js')), 'data/cinematics.js marks the le
 // ---- the opening
 const intro = rd('data/cine_intro.js'); ok(/Once humanity learned to engineer life/.test(intro) && !/Millions watched/.test(intro) && /Then Mara made me an offer\./.test(intro), 'opening narration replaced');
 ok(!/lines: \[\[/.test(intro), 'no old opening captions left');
+// ---- final corrections
+const act = ['data/cine_intro.js', 'data/endings.js', 'data/messages.js', 'data/lab.js'].map(rd).join('\n');
+ok(/'SPECIMEN 007', 'RESEARCH SUSPENDED'/.test(rd('data/cine_intro.js')) && !/DISPOSAL PENDING/.test(act), 'opening mail screen: RESEARCH SUSPENDED, no "disposal pending" status');
+ok(/THREE PATHS\. ONE ORIGIN\./.test(rd('data/endings.js')) && /One specimen\. Three possibilities\. Every choice shaped what it became\./.test(rd('data/endings.js')) && !/THREE LINES|three hands/i.test(act), 'true ending summary wording');
+ok([].concat(...Object.keys(SC).map(id => [].concat(...SC[id].scenes.filter(s => s.lines).map(s => s.lines.map(l => l[0][0]))))).every(w => ['MARA', 'DR. VOSS', 'LAB SYSTEM', 'NARRATION'].includes(w)), 'the protagonist never speaks: speakers are Mara, Voss, the lab and NARRATION only');
 console.log(fails ? '\n' + fails + ' FAILED of ' + n : '\nALL PASSED (' + n + ' checks)'); process.exit(fails ? 1 : 0);

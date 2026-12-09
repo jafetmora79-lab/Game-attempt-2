@@ -16,7 +16,7 @@ const ci = fs.readFileSync(root + 'data/cine_intro.js', 'utf8');
 const narr = vm.runInNewContext(grab(ci, 'const NARRATION = [', '\n  ];') + '\nNARRATION');
 const places = []; const sc = grab(ci, 'const SCENES = [', '\n  ];'); sc.split(/\n    \{ dur:/).slice(1).forEach(p => { const m = /place: '([^']*)'/.exec(p); places.push(m ? m[1] : null); });
 out.intro = narr.map((lines, i) => ({ place: places[i] || null, lines: lines.map(l => l[0]) }));
-out.introArt = ['LABORATORY MAIL SYSTEM', 'INBOX / UNREAD', '> INCOMING MESSAGE', 'THE PIT  -  CHAMPIONSHIP BROADCAST', 'LIVE', 'THE LEECH  VS  ROTMAW', 'LABORATORY FUNDS $0', 'RESEARCH FUNDING TERMINATED', 'SPECIMEN 007 DISPOSAL PENDING'];
+out.introArt = ['LABORATORY MAIL SYSTEM', 'INBOX / UNREAD', '> INCOMING MESSAGE', 'THE PIT  -  CHAMPIONSHIP BROADCAST', 'LIVE', 'THE LEECH  VS  ROTMAW', 'LABORATORY FUNDS $0', 'RESEARCH FUNDING TERMINATED', 'SPECIMEN 007 RESEARCH SUSPENDED'];
 // the first-evolution report typed on screen
 const tu = fs.readFileSync(root + 'src/tutorial.js', 'utf8'); out.tutorialReport = vm.runInNewContext('(' + /const lines = (\[[^\]]*\])/.exec(tu.slice(tu.indexOf('T.drawAnalysis')))[1] + ')');
 out.champs = BTK.LAB.champ.map(c => ({ id: c.id, name: c.name, text: c.text, prize: c.prize, intro: c.intro || null }));

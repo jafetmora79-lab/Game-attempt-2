@@ -270,16 +270,16 @@ resolved = [
     ('Names for the project', '"Program 007" for the project, "Specimen 007" for the organism.'),
     ('Funding in three different ways', 'Only the Devourer ending restores funding; the others do not mention it; the True ending is explicitly a symbolic retrospective of three alternative outcomes.'),
     ('The Sovereign\'s plating', 'The Sovereign is an independent champion; its armor is simply taken from the arena floor by the Devourer.'),
-    ('The Butcher', 'Now has a complete introduction (subtitle, description, tip). (The first edition of this document wrongly reported it had none; it had an older description in a different card layout, now replaced.)'),
+    ('The Butcher', 'Historical note: the first edition of this document reported the Butcher had no description. That was inaccurate: it already had an older description ("Bred for slaughter, not survival...") in a different card layout, with a fighting-style line and no subtitle or tip. The approved replacement description, subtitle and tip now supersede it.'),
 ]
 for h, b in resolved:
     para(h + ':  ' + b, after=4, indent=0.2)
 doc.add_heading('B. Open items to confirm', 2)
 open_items = [
     'EMAIL ORDER: email 15 (lineage chosen, Stage III+) can arrive before email 14 (Spitter beaten). When 14 arrives after 15, the game shows the approved late wording for its last three paragraphs. If both arrive in the same moment, the normal wording is shown. No other order issue was found.',
-    'ARTWORK: nm_2 (Nightmare scene 2) and true_2 (True scene 2) each show a seated male silhouette at a console/desk that previously represented Voss. With Voss removed it reads as the researcher. No Voss-specific detail is visible; confirm this is acceptable. dev_3 and dev_4 show Voss and Mara as intended.',
-    'TEXT DRAWN INTO THE OPENING MAIL SCREEN (code, not artwork): the status row "SPECIMEN 007 / DISPOSAL PENDING" still appears beside Voss\'s email, which now says the researcher may keep the specimen. Not changed: exact replacement text is needed.',
-    'TEXT DRAWN INTO THE TRUE ENDING SUMMARY: "THREE LINES, THREE GRADES" and "Same specimen. Three hands on the controls." were not part of the supplied text and are unchanged.',
+    'ARTWORK (resolved): canonical assignments are nm_2 = the Researcher, true_2 = the Researcher, dev_3 = Dr. Voss, dev_4 = Dr. Voss. All artwork is unchanged.',
+    'OPENING MAIL SCREEN (resolved): the status row now reads "SPECIMEN 007 / RESEARCH SUSPENDED".',
+    'TRUE ENDING SUMMARY (resolved): heading "THREE PATHS. ONE ORIGIN." and caption "One specimen. Three possibilities. Every choice shaped what it became." (two lines).',
     'TYPOGRAPHY: the pixel font has no em dash, so em dashes in the supplied text appear as hyphens (for example "SPECIMEN 007 - CHAMPION", "PROGRAM 007: FUNDING TERMINATED", "winnings-"). The opening title card shows "CHAMPIONS AREN\'T BORN." and "THEY\'RE BRED." on two lines under the logo.',
     'OPENING SCENE 6 has no place card in the existing structure; the supplied heading "SPECIMEN 007" was treated as a scene label.',
     'BUTCHER CARD: its old "FIGHTING STYLE: Heavy / Aggressive" line is dropped when the new text leaves no room. The tagline "HEAVY, AGGRESSIVE" still appears on the fight list.',

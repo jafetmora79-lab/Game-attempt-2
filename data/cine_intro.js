@@ -167,7 +167,7 @@
       if ((t >> 4) % 2 === 0) rect(ctx, ink, sx + 7 + Math.min(sw - 17, R.textW(body[body.length - 1] || '')), sy + by + (body.length - 1) * step, 3, 7);
     }
     const status = (i, label, value, color, at) => { if (t < 34) return; const y = sy + sh - 29 + i * 9, changed = t >= at; rect(ctx, 'rgba(6,21,13,0.82)', sx + 5, y - 1, sw - 10, 9); text(label, sx + 8, y, muted); text(changed ? value : '--', sx + sw - 8, y, changed ? color : muted, { align: 'right' }); if (changed && t < at + 12 && (t >> 2) % 2 === 0) rect(ctx, color, sx + sw - 4, y + 2, 2, 2); };
-    if (!mara) { status(0, 'LABORATORY FUNDS', '$0', alarm, 60); status(1, 'RESEARCH FUNDING', 'TERMINATED', alarm, 84); status(2, 'SPECIMEN 007', 'DISPOSAL PENDING', amber, 108); }
+    if (!mara) { status(0, 'LABORATORY FUNDS', '$0', alarm, 60); status(1, 'RESEARCH FUNDING', 'TERMINATED', alarm, 84); status(2, 'SPECIMEN 007', 'RESEARCH SUSPENDED', amber, 108); }
     ctx.restore();
   }
 

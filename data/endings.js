@@ -121,11 +121,11 @@
   const summary = (lin, tint) => ({ dur: 9 * S, fadeIn: 20, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 20, n: 'msg' }, { t: 120, n: 'evoReady' }],
     top: (ctx, t) => {
       const all = lin === 'all', d = (B.Save && B.Save.data) || {}, a = clamp((t - 10) / 30); ctx.globalAlpha = a; ctx.fillStyle = 'rgba(6,20,14,0.92)'; ctx.fillRect(70, 28, 340, 214); ctx.fillStyle = '#2f8a60'; ctx.fillRect(70, 28, 340, 1); ctx.fillRect(70, 241, 340, 1);
-      R.text(ctx, all ? 'THREE LINES, THREE GRADES' : 'CAMPAIGN SUMMARY', 240, 36, '#9affc4', { align: 'center', shadow: false });
+      R.text(ctx, all ? 'THREE PATHS. ONE ORIGIN.' : 'CAMPAIGN SUMMARY', 240, 36, '#9affc4', { align: 'center', shadow: false });
       if (all) {
         const rec = (meta.load().endings || {}), keys = ['devourer', 'nightmare', 'juggernaut'];
         keys.forEach((k, i) => { const x = 70 + 56 + i * 114, r = rec[k] || { letter: '?', score: 0 }; if (t < 40 + i * 30) return; R.text(ctx, LNAME[k], x, 62, LCOL[k], { align: 'center', shadow: false }); ctx.save(); ctx.scale(3, 3); R.text(ctx, r.letter, x / 3, 84 / 3, '#ffe08a', { font: 'font_big', align: 'center', outline: true }); ctx.restore(); R.text(ctx, r.score + ' / 100', x, 128, '#a0b8a8', { align: 'center', shadow: false }); });
-        R.text(ctx, 'Same specimen. Three hands on the controls.', 240, 190, '#c8b088', { align: 'center', shadow: false });
+        B.UI.wrapLines('One specimen. Three possibilities. Every choice shaped what it became.', 320).forEach((ln, i) => R.text(ctx, ln, 240, 190 + i * 12, '#c8b088', { align: 'center', shadow: false }));
       } else {
         const g = grade(d, lin), col = LCOL[lin];
         [['Lineage', LNAME[lin]], ['Final evolution', 'Stage ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][d.stage || 1]], ['Championship record', (d.wins || 0) + ' W   ' + (d.losses || 0) + ' L']].forEach(([k, v], i) => { if (t < 30 + i * 12) return; const y = 52 + i * 12; R.text(ctx, k, 84, y, '#a0b8a8', { shadow: false }); R.text(ctx, v, 396, y, '#f5e0a0', { align: 'right', shadow: false }); });

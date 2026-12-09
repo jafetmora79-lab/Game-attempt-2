@@ -122,13 +122,14 @@ print('title_ws screen x', xs.min(), xs.max(), 'y', ys.min(), ys.max())
 a, bg, objs = load('fight_hud.webp'); fb = sorted([bbox(o) for o in objs], key=lambda b: (b[1] // 200, b[0]))
 big = [b for b in fb if b[2] - b[0] > 900]; timer = [b for b in fb if 400 < b[2] - b[0] < 500][0]; slot = [b for b in fb if 600 < b[2] - b[0] < 700][0]
 strips = sorted([b for b in fb if 350 < b[2] - b[0] < 420], key=lambda b: b[1]); pips = sorted([b for b in fb if 100 < b[2] - b[0] < 160], key=lambda b: b[0])
+CUT0, CUT1 = 98, 122      # the plain middle of a fighter plate (channels and rails are uniform there): 24 px come out, 212 -> 188 wide, the portrait socket is never scaled
 def hud_plate(box, hp_x):      # the generated plate has a red health bar baked into its second channel: repaint just that channel's interior (hp_x = its x range in the 212 px plate) to the empty channel colour; the live fill is drawn on top
     im = cut(a, bg, box, 0, size=(212, 72)); px = np.array(im); x0, x1 = hp_x; reg = px[34:40, x0:x1, :3]
     px[34:40, x0:x1, :3] = np.where(reg.astype(int).sum(-1, keepdims=True) > 90, (34, 22, 22), reg)
     r2 = px[32:43, x0:x1, :3].astype(int); red = (r2[..., 0] > r2[..., 1] * 2) & (r2[..., 0] > 60); px[32:43, x0:x1, :3][red] = (34, 22, 22)      # leftover red glow on the channel's rims
-    return Image.fromarray(px, 'RGBA')
+    px = np.concatenate([px[:, :CUT0], px[:, CUT1:]], axis=1); return Image.fromarray(px, 'RGBA')
 hud_plate(big[0], (66, 198)).save(OUT + 'hud_l.png'); hud_plate(big[1], (15, 147)).save(OUT + 'hud_r.png')
-cut(a, bg, timer, 0, size=(50, 27)).save(OUT + 'hud_timer.png'); cut(a, bg, slot, 0, size=(168, 56)).save(OUT + 'hud_slot.png')
-for nm, b, sz in zip(['hud_fill_hp', 'hud_fill_st', 'hud_fill_bio'], strips, [(132, 6), (86, 6), (86, 6)]):      # only the coloured core of each strip (no outline): it is drawn inside the plate's own channel
+cut(a, bg, timer, 0, size=(50, 27)).save(OUT + 'hud_timer.png')
+for nm, b, sz in zip(['hud_fill_hp', 'hud_fill_st', 'hud_fill_bio'], strips, [(108, 6), (62, 6), (62, 6)]):      # only the coloured core of each strip (no outline): it is drawn inside the plate's own channel
     x0, y0, x1, y1 = b; core = a[y0 + 12:y0 + 34, x0 + 14:x1 - 14].astype(np.uint8); Image.fromarray(core, 'RGB').resize(sz, Image.BOX).convert('RGBA').save(OUT + nm + '.png')
-cut(a, bg, pips[0], 0, size=(14, 14)).save(OUT + 'hud_pip_on.png'); cut(a, bg, pips[1], 0, size=(14, 14)).save(OUT + 'hud_pip_off.png')
+cut(a, bg, pips[0], 0, size=(10, 10)).save(OUT + 'hud_pip_on.png'); cut(a, bg, pips[1], 0, size=(10, 10)).save(OUT + 'hud_pip_off.png')

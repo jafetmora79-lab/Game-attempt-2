@@ -5,7 +5,7 @@
   const R = B.Render = { img: {}, tints: {}, fx: null };
   // the world art is 1200 px wide (2.5 screens): layers 1 and 3 scroll slower than the camera (depth), the rest move 1:1 with the fighters
   const LAYERS = ['1', '2', '3', '4', '5', '6', '7'], PARALLAX = [1, 1, 1, 1, 1, 1, 1];      // the PixelLab arena is one 1:1 layer, so floor, pillar and fighters never drift apart
-  const UI = ['hud_l', 'hud_r', 'hud_timer', 'hud_slot', 'hud_fill_hp', 'hud_fill_st', 'hud_fill_bio', 'bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'button_dn', 'button_dis', 'button_pri', 'button_prihov', 'button_pridn', 'button_pridis', 'tb_l', 'tb_m', 'tb_r', 'term_handheld', 'term_lab', 'title_ws', 'btn_buy', 'btn_buy_hov', 'btn_buy_dn', 'btn_buy_dis', 'tab', 'tab_hov', 'tab_on', 'bar_frame', 'btn_close', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
+  const UI = ['hud_l', 'hud_r', 'hud_timer', 'hud_fill_hp', 'hud_fill_st', 'hud_fill_bio', 'hud_pip_on', 'hud_pip_off', 'bar_hp', 'bar_small', 'timer', 'portrait_frame', 'icon_frame', 'panel', 'button', 'button_sel', 'button_dn', 'button_dis', 'button_pri', 'button_prihov', 'button_pridn', 'button_pridis', 'tb_l', 'tb_m', 'tb_r', 'term_handheld', 'term_lab', 'title_ws', 'btn_buy', 'btn_buy_hov', 'btn_buy_dn', 'btn_buy_dis', 'tab', 'tab_hov', 'tab_on', 'bar_frame', 'btn_close', 'icon_bite', 'icon_lash', 'icon_lunge', 'abilities', 'font_small', 'font_big', 'portrait_specimen007', 'portrait_leech'];
   const load = src => new Promise((res, rej) => {
     let attempt = 0, timer;
     const fetchImage = () => {
@@ -186,24 +186,32 @@
   R.hud = function (ctx, g) {
     const m = g.match, F = m.fighters, t = g.t;
     g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = f.hp / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
-    [0, 1].forEach(i => {      // the generated fighter plate (assets/ui/hud_l / hud_r): portrait socket, a name channel, a health channel and two thin ones (STA, BIO) with their labels baked in
-      const f = F[i], d = f.def, left = i === 0, X0 = left ? 2 : 266, im = R.img[left ? 'hud_l' : 'hud_r'];
+    [0, 1].forEach(i => {      // the generated fighter plate (assets/ui/hud_l / hud_r, 188 x 72): portrait socket, a name channel, the long health channel and two short ones (STA, BIO) with their labels baked in
+      const f = F[i], d = f.def, left = i === 0, X0 = left ? 2 : 290, im = R.img[left ? 'hud_l' : 'hud_r'];
       if (!im) return;
-      const px = X0 + (left ? 17 : 163);
+      const px = X0 + (left ? 17 : 139);
       ctx.drawImage(im, X0, 0); R.portrait(ctx, d, px, 26);
       if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px, 26, 32, 32); }
-      const fill = (img, lx, y, frac, ghost) => {
-        const w = img.width, h = img.height, x = X0 + lx, n = Math.round(w * Math.max(0, Math.min(1, frac)));
+      const fill = (img, lx, y, frac, ghost) => {      // fills never leave their channel: the width is the strip's own width, a fraction crops it (left plate from the left, right plate from the right)
+        const w = img.width, h = img.height, x = X0 + lx, n = Math.round(w * Math.max(0, Math.min(1, frac || 0)));
         if (ghost > frac) { const gn = Math.round(w * Math.min(1, ghost)); ctx.fillStyle = 'rgba(255,240,180,0.45)'; if (left) ctx.fillRect(x + n, y, gn - n, h); else ctx.fillRect(x + w - gn, y, gn - n, h); }
         if (n > 0) { if (left) ctx.drawImage(img, 0, 0, n, h, x, y, n, h); else ctx.drawImage(img, w - n, 0, n, h, x + w - n, y, n, h); }
       };
       fill(R.img.hud_fill_hp, left ? 66 : 15, 34, f.hp / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);
-      const nm = left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name;
-      const label = R.textW(nm) <= 84 ? nm : nm.split(' - ')[0].replace(/\s+\(.*$/, m => R.textW(nm.split('  (')[0]) <= 84 ? '' : '').trim();
-      R.text(ctx, label, left ? X0 + 79 : X0 + 143, 19, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right', shadow: false });
+      const nm = left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, short = nm.split(' - ')[0].replace(/\s+\(.*$/, ''), label = R.textW(nm) <= 60 ? nm : R.textW(short) <= 60 ? short : B.UI && B.UI.fitText ? B.UI.fitText(short, 60) : short;
+      R.text(ctx, label, left ? X0 + 79 : X0 + 119, 19, left ? '#f5b53a' : '#d8d0c0', { align: left ? 'left' : 'right', shadow: false });
     });
+    // round lights either side of the timer: dark copper = round not won, lit amber = won (first to win more than half of the rounds takes the match)
+    if (m.cfg.rounds > 1 && m.rwin && R.img.hud_pip_on) {
+      const need = Math.floor(m.cfg.rounds / 2) + 1; m._rwSeen = m._rwSeen || [0, 0]; m._rwPulse = m._rwPulse || [0, 0];
+      [0, 1].forEach(i => { if (m.rwin[i] > m._rwSeen[i]) m._rwPulse[i] = 26; m._rwSeen[i] = m.rwin[i]; if (m._rwPulse[i] > 0) m._rwPulse[i]--; });
+      [0, 1].forEach(i => { for (let k = 0; k < need; k++) {
+        const x = i ? 267 + k * 12 : 203 - k * 12, on = m.rwin[i] > k; ctx.drawImage(R.img[on ? 'hud_pip_on' : 'hud_pip_off'], x, 10);
+        if (on && m.rwin[i] === k + 1 && m._rwPulse[i] > 0 && (m._rwPulse[i] >> 2) % 2) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45; ctx.drawImage(R.img.hud_pip_on, x, 10); ctx.restore(); }
+      } });
+    }
     // low-health pulse around the portrait (restrained: only the frame, never the screen)
-    [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 428 : 18; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 24, 36, 1); ctx.fillRect(px, 59, 36, 1); ctx.fillRect(px, 24, 1, 36); ctx.fillRect(px + 35, 24, 1, 36); });
+    [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 429 : 19; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 24, 36, 1); ctx.fillRect(px, 59, 36, 1); ctx.fillRect(px, 24, 1, 36); ctx.fillRect(px + 35, 24, 1, 36); });
     R.comboHud(ctx, m, t);
     ctx.drawImage(R.img.hud_timer || R.img.timer, 215, R.img.hud_timer ? 0 : 4);
     const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 10, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });

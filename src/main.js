@@ -318,7 +318,6 @@
     }
     hudAndOverlay(ctx, m) {
       R.hud(ctx, this); if (this.mode === 'practice') B.Practice.draw(ctx, this);
-      if (m.cfg.rounds > 1) [0, 1].forEach(i => [0, 1].forEach(k => { const won = m.rwin[i] > k, x = i ? 252 + k * 9 : 222 - k * 9; ctx.fillStyle = '#0a0608'; ctx.fillRect(x - 1, 29, 7, 7); ctx.fillStyle = won ? '#f5b53a' : '#3a2c28'; ctx.fillRect(x, 30, 5, 5); }));
       const f = m.fighters;
       if (m.phase === 'intro') {
         const k = Math.min(1, m.pt / 22), e = 1 - Math.pow(1 - k, 3), out = m.pt > 108 ? (m.pt - 108) / 22 : 0;

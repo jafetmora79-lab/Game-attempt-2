@@ -26,6 +26,7 @@ BTK.EXPEDITION = {
     harvestSpeed: 1,
     harvestReach: 22,                     // px from the robot centre to a node / stunned creature
     pulseCooldown: 360, pulseRadius: 58, pulseCost: 7, pulseStun: 110, pulsePush: 9,
+    lures: 0,                             // decoys per run (only the DECOY LURE module gives any)
     extractTime: 80,                      // ticks standing on the pad with the extract key held
     hurtGrace: 40                         // invulnerable ticks after being hit
   },
@@ -43,8 +44,11 @@ BTK.EXPEDITION = {
     { id: 'cap', name: 'CAPACITOR', key: 'battery', add: [20, 40, 60], fmt: 'BATTERY', cost: [{ money: 110, scrap: 6 }, { money: 250, scrap: 13 }, { money: 430, scrap: 23 }] },
     { id: 'coil', name: 'PULSE COIL', key: 'pulseCooldown', mul: [0.8, 0.65, 0.5], fmt: 'PULSE RECHARGE', cost: [{ money: 130, scrap: 7 }, { money: 270, scrap: 15 }, { money: 470, scrap: 26 }] },
     { id: 'scan', name: 'SCANNER', key: 'vision', add: [1, 2, 3], fmt: 'VIEW RANGE', cost: [{ money: 140, scrap: 8 }, { money: 280, scrap: 16 }, { money: 480, scrap: 28 }] },
+    { id: 'lure', name: 'DECOY LURE', key: 'lures', add: [1, 2, 3], fmt: 'DECOYS PER RUN', cost: [{ money: 150, scrap: 8 }, { money: 300, scrap: 16 }, { money: 500, scrap: 26 }] },     // a new ACTION: drop a noisy beacon that draws hunters away from you
     { id: 'plate', name: 'HULL PLATING', key: 'hull', add: [15, 30, 50], fmt: 'HULL', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }, { money: 440, scrap: 24 }] }],
   saw: { name: 'BONE SAW', cost: { money: 150, scrap: 5 } },          // without it nothing can be cut from a boss
+  lure: { cost: 4, time: 420, radius: 150, speed: 1.15 },               // the decoy: battery to drop it, ticks it lasts, how far its noise carries, how fast hunters go to it
+  cache: { extra: 2, noise: 300 },                                       // the TRAPPED CACHE: one extra-rich pod in one chamber per level; cracking it sets off every hunter this close
   cells: { count: 2, charge: 30 },                                       // spare battery cells lying in side rooms
   relayTime: 150, relayNoise: 260,                                       // starting a power relay takes this long and draws every hunter this close
   repeatPay: 0.5,                                                        // a boss killed again gives this share of its haul
@@ -68,13 +72,13 @@ BTK.EXPEDITION = {
   /* THE FROSTBACK: the robot cannot hurt it head on. It lines up and charges; a charge that ends in a wall or pillar leaves it stunned, and the robot cuts one piece off (harvest key: level 1's are the frozen organs in its back; `plates` counts them). Three cuts kill it.
      `plate` goes into the haul for every plate, `core` on the kill, `first` only the first time the level is ever cleared (with the keycard to the next level). */
   boss: {
-    frostback: { name: 'THE FROSTBACK', plates: 3, size: 22, stalkSpeed: 0.55, windup: 48, chargeSpeed: 3.3, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12,
+    frostback: { name: 'THE FROSTBACK', plates: 3, size: 22, stalkSpeed: 0.55, windup: 48, chargeSpeed: 3.3, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12, chill: 1.5,      // CHILL: the battery drains 1.5x inside its lair while it is awake
       plate: { bone: 2, muscle: 1 }, core: { muscle: 3, bone: 2 }, first: { rare: 1, money: 150 } },
     /* THE BROOD MOTHER: the same fight, plus eggs. While awake she lays one every `every` ticks; an egg left alone hatches into a small predator after `hatch` ticks. A pulse crushes the eggs in range. */
     broodmother: { name: 'THE BROOD MOTHER', plates: 3, size: 22, stalkSpeed: 0.6, windup: 44, chargeSpeed: 3.4, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12,
-      eggs: { every: 200, hatch: 300, max: 3, bite: 7 }, plate: { neural: 1, biomass: 2 }, core: { neural: 3 }, first: { rare: 1, money: 250 } },
+      eggs: { every: 200, hatch: 300, max: 3, bite: 7, yolk: 6 }, plate: { neural: 1, biomass: 2 }, core: { neural: 3 }, first: { rare: 1, money: 250 } },
     // THE WARDEN: the plain charge fight, faster and harder hitting; its three power cores are what gets cut
-    warden: { name: 'THE WARDEN', plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14,
+    warden: { name: 'THE WARDEN', plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14, double: 1,      // OVERLOAD: with one power core left it charges twice in a row
       plate: { biomass: 3 }, core: { rare: 1 }, first: { rare: 3, money: 500 } }
   },
   // hostile organisms

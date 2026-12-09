@@ -218,12 +218,12 @@
   function reacts2(ctx, t, evo) {
     const H = id => ui.heat[id] || 0, pf = ui.pulse.feed > 0 ? ui.pulse.feed / 90 : 0, ph = ui.pulse.heal > 0 ? Math.min(1, ui.pulse.heal / 40) : 0; ui.pulse.feed = Math.max(0, ui.pulse.feed - 1); ui.pulse.heal = Math.max(0, ui.pulse.heal - 1);
     // (the painted name plates are kept as generated; only the tank plate carries live text)
-    const G = SCN === 3 ? { noGen: true, sx: 20, sy: 143, sw: 38, sh: 24, led: [26, 172], gg: [38, 155], med: { bx: 84, by: 149, gx: 93, gy: 156 }, tp: null, tx: [245, 191], cyl: [400, 172, 392, 160, 17], tg: [448, 156] } : { sx: 33, sy: 151, sw: 44, sh: 20, led: [40, 176], gg: [55, 161], med: { bx: 114, by: 153, gx: 100, gy: 158 }, tp: [238, 277, 196, 210, 257, 201], tx: [257, 201], cyl: [388, 181, 380, 173, 17], tg: [442, 161] };
+    const G = SCN === 3 ? { sx: 20, sy: 144, sw: 37, sh: 22, led: [26, 172], gg: [38, 155], med: { bx: 84, by: 149, gx: 93, gy: 156 }, tp: null, tx: [245, 191], cyl: [400, 172, 392, 160, 17], tg: [448, 156] } : { sx: 33, sy: 151, sw: 44, sh: 20, led: [40, 176], gg: [55, 161], med: { bx: 114, by: 153, gx: 100, gy: 158 }, tp: [238, 277, 196, 210, 257, 201], tx: [257, 201], cyl: [388, 181, 380, 173, 17], tg: [442, 161] };
     // GENETICS: a horizontal helix turns on the monitor; the code feed on its right scrolls when the pointer is over the station
     let h = H('analyzer'), hh = Math.min(1, h * 1.7);
     if (G.noGen && h > 0.05) glow(ctx, G.gg[0], G.gg[1], 40, '120,255,190', 0.14 * h);
-    if (!G.noGen) { const SX = G.sx, SY = G.sy, SW = G.sw, SH = G.sh, HX = SX + 1, HW = 29, CX = SX + 32, CW = SW - 34, cy = SY + SH / 2;
-      ctx.fillStyle = '#0a2216'; ctx.fillRect(SX, SY, SW, SH); ctx.fillStyle = '#16402a'; ctx.fillRect(SX, SY, SW, 1); ctx.fillRect(SX, SY + SH - 1, SW, 1); ctx.fillStyle = '#0e301f'; ctx.fillRect(SX + 30, SY + 2, 1, SH - 4);
+    if (!G.noGen) { const SX = G.sx, SY = G.sy, SW = G.sw, SH = G.sh, HX = SX + 1, HW = SW - 15, CX = SX + SW - 12, CW = 10, cy = SY + SH / 2;
+      ctx.fillStyle = '#0a2216'; ctx.fillRect(SX, SY, SW, SH); ctx.fillStyle = '#16402a'; ctx.fillRect(SX, SY, SW, 1); ctx.fillRect(SX, SY + SH - 1, SW, 1); ctx.fillStyle = '#0e301f'; ctx.fillRect(CX - 2, SY + 2, 1, SH - 4);
       ui.hx = (ui.hx || 0) + 0.07 + 0.32 * h;
       for (let x = HX; x < HX + HW; x++) { const ph2 = x * 0.3 - ui.hx, a2 = Math.sin(ph2) * 6, z = Math.cos(ph2); ctx.fillStyle = z > 0 ? '#9affc4' : '#3fa070'; ctx.fillRect(x, Math.round(cy + a2) - 1, 1, 2); ctx.fillStyle = z > 0 ? '#3fa070' : '#9affc4'; ctx.fillRect(x, Math.round(cy - a2) - 1, 1, 2); if (x % 4 === 0) { ctx.fillStyle = '#2a7a52'; const y1 = Math.round(cy + a2), y2 = Math.round(cy - a2); ctx.fillRect(x, Math.min(y1, y2) + 1, 1, Math.max(0, Math.abs(y1 - y2) - 1)); } }
       ctx.save(); ctx.beginPath(); ctx.rect(CX, SY + 2, CW, SH - 4); ctx.clip();
@@ -251,12 +251,29 @@
     if (h > 0.05) glow(ctx, G.tg[0], G.tg[1], 40, '120,255,170', 0.18 * h);
     ui.steam = [];
   }
+  /** AMBIENT LIFE for the upgraded laboratories: bubbles climbing the specimen tubes, a turning fan, light running along the reactor strips, a shimmer across the banner and a scrolling feed on the terminal.
+      Everything is a few hard pixels over the painted art and is a pure function of the clock, so it needs no state and costs next to nothing. Rectangles are [x, y, w, h] in the 480x270 picture. */
+  const AMB_SC = {
+    2: { tubes: [[16, 86, 19, 44, '#c8ff90'], [40, 88, 17, 40, '#ffe9a0'], [60, 90, 16, 37, '#ffc0a0']], flag: [393, 57, 72, 50], strips: [[238, 12, 39, 6], [238, 28, 39, 9]], feed: [445, 153, 20, 15] },
+    3: { tubes: [[5, 14, 10, 26, '#c8ff90'], [45, 21, 13, 28, '#c8ff90'], [64, 35, 11, 22, '#ffd8a0'], [34, 92, 13, 27, '#c8ff90'], [50, 90, 12, 27, '#ffc0a0'], [64, 98, 8, 17, '#ffd8a0'], [469, 8, 10, 28, '#c8ff90'], [190, 0, 10, 14, '#c8ff90'], [277, 4, 10, 13, '#ffd8a0'], [289, 0, 11, 15, '#ffd8a0'], [320, 12, 8, 15, '#c8ff90']],
+         fan: [445, 24, 19], flag: [412, 70, 52, 48], strips: [[221, 28, 50, 10], [228, 48, 36, 7]], feed: [449, 146, 17, 16] } };
+  function ambient(ctx, t) {
+    const A = AMB_SC[SCN]; if (!A) return;
+    A.tubes.forEach(([x, y, w, h, col], k) => { ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); ctx.fillStyle = col;
+      for (let i = 0; i < 4; i++) { const sp = 0.16 + ((k + i) % 3) * 0.07, by = y + h - ((t * sp + i * h / 4 + k * 7) % (h + 4)), bx = x + 2 + ((i * 5 + k * 3) % Math.max(1, w - 4)) + Math.round(Math.sin(t * 0.03 + i + k)); ctx.globalAlpha = 0.8; ctx.fillRect(bx, Math.round(by), i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
+      ctx.restore(); });
+    if (A.fan) { const [cx, cy, r] = A.fan, a0 = t * 0.12; ctx.fillStyle = 'rgba(24,10,6,0.55)'; for (let b = 0; b < 6; b++) { const a = a0 + b * Math.PI / 3 + Math.sin(a0 * 0.5) * 0.1; for (let q = 4; q <= r; q++) { const w = 1 + (q > 10 ? 1 : 0); ctx.fillRect(Math.round(cx + Math.cos(a) * q), Math.round(cy + Math.sin(a) * q), w, w); ctx.fillRect(Math.round(cx + Math.cos(a + 0.28) * q), Math.round(cy + Math.sin(a + 0.28) * q), 1, 1); } }
+      ctx.fillStyle = '#3a2418'; ctx.fillRect(cx - 2, cy - 2, 5, 5); ctx.fillStyle = '#8a5a34'; ctx.fillRect(cx - 1, cy - 1, 2, 2); }
+    if (A.flag) { const [x, y, w, h] = A.flag; ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); const bx = x - 14 + (t * 0.35) % (w + 40); for (let r = 0; r < h; r += 2) { ctx.fillStyle = 'rgba(255,225,150,' + (0.1 + 0.05 * Math.sin(r * 0.3 + t * 0.05)).toFixed(3) + ')'; ctx.fillRect(Math.round(bx + r * 0.35 + Math.sin(r * 0.25 + t * 0.04) * 2), y + r, 6, 2); } ctx.restore(); }
+    (A.strips || []).forEach(([x, y, w, h], k) => { const ph = ((t * (0.012 + k * 0.004)) + k * 0.4) % 1, px = x + 3 + (w - 6) * (ph < 0.5 ? ph * 2 : 2 - ph * 2); glow(ctx, px, y + h / 2, Math.round(9 + 0.4 * h), '255,200,90', 0.3 + 0.12 * Math.sin(t * 0.08 + k)); });
+    if (A.feed) { const [x, y, w, h] = A.feed; ctx.fillStyle = '#06240e'; ctx.fillRect(x, y, w, h); ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); const sc = Math.floor(t / 7), off = (t % 7) / 7; for (let r = 0; r < Math.ceil(h / 3) + 1; r++) { const li = sc + r, hv = ((li * 2654435761) >>> 8) % 100, ww = 5 + hv % (w - 5); ctx.fillStyle = hv % 7 === 0 ? '#f5b53a' : hv % 3 === 0 ? '#9affc4' : '#58d83a'; ctx.fillRect(x + 1, y + r * 3 - Math.round(off * 3), ww, 1); } ctx.restore(); if ((t >> 5) % 2) { ctx.fillStyle = '#c8ff90'; ctx.fillRect(x + 1, y + h - 2, 3, 1); } }
+  }
   L.drawScene = function (ctx, g, evo, def) {
     syncScene(); const t = g.t; ui.t = t; if (!BG) BG = buildBG(); ctx.drawImage(BG, 0, 0);
     if (Math.random() < (evo ? 0.5 : 0.08) && ui.bub.length < (evo ? 60 : 16)) bubble(); ui.bub = ui.bub.filter(b => (b.y -= b.v * (evo ? 3 : 1)) > tankRect.y + 2);
     if (ui.flash > 0) ui.flash--;
     const lv = L.level(), flick = (t % 400 > 380 && (t >> 1) % 2) ? 0.1 : 1; { const lp = SCENES[SCN].lamps; glow(ctx, lp[0][0], lp[0][1], 48, '245,181,58', 0.22 * flick); glow(ctx, lp[1][0], lp[1][1], 48, '245,181,58', 0.22 * (t % 530 > 515 ? 0.1 : 1)); }
-    if (SCN === 1) equipment(ctx, t, lv); chamber(ctx, g, t, evo, def); if (SCN === 1) reacts(ctx, t, evo); else reacts2(ctx, t, evo); L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
+    if (SCN === 1) equipment(ctx, t, lv); chamber(ctx, g, t, evo, def); if (SCN === 1) reacts(ctx, t, evo); else { reacts2(ctx, t, evo); ambient(ctx, t); } L.dust(ctx, t); if (L.power < 1) L.drawPower(ctx, t);
     if (!evo && !def && !(L.power < 1) && !(B.EvoFX && B.EvoFX.state) && SCN >= 2) hiShow(ctx);
   };
   // sparse dust drifting through the lamp light (hard pixels, 14 motes); the lamps are at x 64 and x 380
@@ -624,7 +641,7 @@
     const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
     ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
-    U.notePos = ui.open && ui.open !== 'menu' ? { x: 240, y: P.y + 5, max: 220 } : ui.guide ? { x: 240, y: 204, max: 330 } : null;
+    U.notePos = null;      // every notice (mail, tutorial, purchases, claims, rewards) rides along the bottom edge, clear of the top HUD, the objective box and the open panels
     if (ui.splice && B.Splice) { ui.gate = null; B.Splice.draw(ctx, g, ui); }
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);
   };

@@ -120,10 +120,13 @@
   };
   /** a lab button comes alive: primary buttons breathe a warm edge, a hovered one lights up and a pressed one dims */
   U.fx = function (ctx, x, y, w, h, pri, hov, dn, on) {
-    if (!on) return; const t = Date.now() / 1000;
-    if (pri && !dn) { ctx.save(); ctx.globalAlpha = 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(t * 2.6)); ctx.fillStyle = '#ffb040'; ctx.fillRect(x + 2, y + 1, w - 4, 1); ctx.fillRect(x + 2, y + h - 2, w - 4, 1); ctx.restore(); }
-    if (hov && !dn) { ctx.save(); ctx.globalAlpha = 0.10 + 0.05 * Math.sin(t * 9); ctx.fillStyle = '#ffd890'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); const sx = x + 2 + ((t * 40) % (w + 20)) - 10; ctx.globalAlpha = 0.16; ctx.fillStyle = '#fff0c0'; ctx.fillRect(Math.max(x + 2, Math.min(x + w - 4, sx)), y + 2, 2, h - 4); ctx.restore(); }
-    else if (dn) { ctx.save(); ctx.globalAlpha = 0.18; ctx.fillStyle = '#000'; ctx.fillRect(x + 2, y + 2, w - 4, h - 4); ctx.restore(); }
+    if (!on) return; const t = Date.now() / 1000, r = Math.min(5, (h - 4) / 2), ix = x + 2, iy = y + 2, iw = w - 4, ih = h - 4;
+    const path = () => { ctx.beginPath(); ctx.moveTo(ix + r, iy); ctx.arcTo(ix + iw, iy, ix + iw, iy + ih, r); ctx.arcTo(ix + iw, iy + ih, ix, iy + ih, r); ctx.arcTo(ix, iy + ih, ix, iy, r); ctx.arcTo(ix, iy, ix + iw, iy, r); ctx.closePath(); };
+    ctx.save(); path(); ctx.clip();      // everything below stays inside the plate's rounded outline
+    if (pri && !dn) { ctx.globalAlpha = 0.14 + 0.14 * (0.5 + 0.5 * Math.sin(t * 2.6)); ctx.strokeStyle = '#ffb848'; ctx.lineWidth = 2; path(); ctx.stroke(); }
+    if (hov && !dn) { ctx.globalAlpha = 0.10 + 0.04 * Math.sin(t * 9); ctx.fillStyle = '#ffd890'; ctx.fillRect(ix, iy, iw, ih); const sx = ix + ((t * 40) % (iw + 20)) - 10; ctx.globalAlpha = 0.14; ctx.fillStyle = '#fff0c0'; ctx.fillRect(sx, iy, 2, ih); }
+    else if (dn) { ctx.globalAlpha = 0.18; ctx.fillStyle = '#000'; ctx.fillRect(ix, iy, iw, ih); }
+    ctx.restore();
   };
   // ---------------------------------------------------------------- buttons
   /** kind: primary (amber on burgundy), secondary, danger. o.on false = disabled; o.why = reason shown on hover; o.icon = icon name */

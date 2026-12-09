@@ -519,7 +519,7 @@
     glow(472, 198, 7, '90,255,110', 0.15 + 0.3 * (Math.sin(t * 3.1) > 0.2 ? 1 : 0.2));      // the green lamp lower right
     [[27, 5, 0], [450, 5, 1.4]].forEach(([x, y, ph]) => glow(x, y, 16, '255,150,40', 0.14 + 0.1 * Math.sin(t * 1.7 + ph))); glow(237, 242, 28, '255,170,50', 0.12 + 0.08 * Math.sin(t * 2.1));      // the top and bottom glow
     // the little scope on the right: a live trace on its own dark glass
-    const sx = 451, sy = 130, sw = 24, sh = 18; ctx.fillStyle = '#07241a'; ctx.fillRect(sx, sy + oy, sw, sh); ctx.fillStyle = 'rgba(60,200,120,0.18)'; for (let i = 1; i < 4; i++) ctx.fillRect(sx, sy + oy + i * 4, sw, 1); for (let i = 1; i < 6; i++) ctx.fillRect(sx + i * 4, sy + oy, 1, sh);
+    const sx = 451, sy = 130, sw = 29, sh = 20; ctx.fillStyle = '#07241a'; ctx.fillRect(sx - 1, sy + oy + 1, sw + 1, sh - 2); ctx.fillRect(sx, sy + oy - 1, sw, sh); ctx.fillStyle = 'rgba(60,200,120,0.18)'; for (let i = 1; i < 5; i++) ctx.fillRect(sx, sy + oy + i * 4, sw, 1); for (let i = 1; i < 7; i++) ctx.fillRect(sx + i * 4, sy + oy, 1, sh);
     ctx.fillStyle = '#6af7a8'; let py = 0; for (let i = 0; i < sw; i++) { const v = Math.sin((i + t * 14) * 0.55) * 3 + Math.sin((i + t * 9) * 1.7) * 1.5 + (((i + Math.floor(t * 14)) % 17) === 0 ? -5 : 0), y = Math.round(sy + sh / 2 + v); ctx.fillRect(sx + i, y + oy, 1, 1); if (i && Math.abs(y - py) > 1) ctx.fillRect(sx + i, Math.min(y, py) + oy, 1, Math.abs(y - py)); py = y; }
   }
   const TERM_SLOTS = [[60, 111], [122, 173], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)

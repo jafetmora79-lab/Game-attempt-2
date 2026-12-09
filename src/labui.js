@@ -657,7 +657,7 @@
     if (m >= 0 && m < e.morph && m % TK === 0) B.sound('evoCrunch', m / e.morph);
     if (m === 7 * TK) B.sound('evoClimax');
     if (m === e.morph) B.sound('evoReveal');
-    if (m > e.morph && t % 9 === 0 && R() < 0.6) B.sound('evoSparkle');
+    if (m > e.morph && t < e.dur && t % 9 === 0 && R() < 0.6) B.sound('evoSparkle');
   };
   L.drawEvolve = function (ctx, g) {
     const e = g.ev, t = e.t, m = t - e.pre, TK = C.evolveTicks, charge = Math.min(1, t / e.pre), mph = Math.max(0, Math.min(1, m / e.morph)), after = Math.max(0, m - e.morph), climaxAt = 7 * TK;
@@ -677,9 +677,13 @@
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 18); ctx.fillRect(0, 252, K.W, 18);
     T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true });
     const line = t < e.pre ? 'THE BODY CHARGES. THE LAB STRAINS TO HOLD IT...' : m < e.morph * 0.4 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : m < e.morph ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.';
-    if (m >= e.morph) { const u = Math.min(1, after / 24); ctx.globalAlpha = u; const sc = C.stageCombat && C.stageCombat[e.to]; T(ctx, B.STAGES[e.to].title, 240, (sc ? 212 : 222) - Math.round((1 - u) * 6), TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, sc ? 230 : 238, AMB, { align: 'center' }); if (sc) T(ctx, U.fitText('NEW: ' + sc.tag + '. ' + sc.text, 440), 240, 241, '#9cd0ff', { align: 'center' }); ctx.globalAlpha = 1; }
+    if (m >= e.morph) {      // the result: a plain panel under the tank (never loose text on the artwork), held until the player dismisses it
+      const u = Math.min(1, after / 24), sc = C.stageCombat && C.stageCombat[e.to], note = sc ? U.wrapLines('NEW: ' + sc.tag + '. ' + sc.text, 252).slice(0, 2) : [], h = 38 + note.length * 10, py = 248 - h - Math.round((1 - u) * 6);
+      ctx.globalAlpha = u; R.panel(ctx, 100, py, 280, h); T(ctx, B.STAGES[e.to].title, 240, py + 7, TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, py + 22, AMB, { align: 'center' });
+      note.forEach((ln, i) => T(ctx, ln, 240, py + 34 + i * 10, '#9cd0ff', { align: 'center' })); ctx.globalAlpha = 1;
+    }
     else { T(ctx, line, 240, 238, DIM, { align: 'center' }); }
-    if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
+    if (m >= e.morph + 30) { if ((t >> 5) % 2) T(ctx, '[CLICK / ENTER] CONTINUE', 470, 258, AMB, { align: 'right' }); } else if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
   };
   L.click = function (g, x, y) {
     ui.mx = x; ui.my = y; const inside = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;

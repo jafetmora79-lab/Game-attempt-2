@@ -135,7 +135,7 @@
       T.alarm = (t < 300 ? 1 : 1 - seg(t, 300, 380)) * seg(t, 0, 20) * ((t % 40) < 20 ? 1 : 0.25);
       T.murk = ease(seg(t, 240, 330)) * (1 - ease(seg(t, 480, 570)));
       T.core = ease(seg(t, 300, 380)) * (1 - seg(t, 425, 452));
-      T.clamp = ease(seg(t, 0, 90)) * (1 - ease(seg(t, 560, 640))); T.charge = seg(t, 0, 240);
+      T.clamp = 0;      // the copper clamps that used to grip the glass were loose floating shapes: removed T.charge = seg(t, 0, 240);
     }
     return T;
   }
@@ -299,7 +299,7 @@
     add(() => {
       c.globalAlpha = clamp(T.light * 0.55 + (T.burst >= 0 ? (1 - T.burst) * 0.45 : 0), 0, 0.8); c.drawImage(litLayer(sc, mix(s.col, [120, 255, 190], 0.4)), 0, 0);
       c.globalAlpha = clamp(T.charge * 0.35 + T.surge * 0.3 + (s.o.mode === 'evo' ? 0 : T.turb * 0.2), 0, 0.75) * (1 - 0.7 * T.settle) * (0.8 + 0.2 * Math.sin(t * 0.5)); c.drawImage(sc.lamps, 0, 0);
-      if (T.alarm > 0) { c.globalAlpha = 0.45 * T.alarm; c.drawImage(litLayer(sc, [255, 40, 24]), 0, 0); }
+      if (T.alarm > 0) { c.globalAlpha = 0.26 * T.alarm; c.drawImage(litLayer(sc, [255, 40, 24]), 0, 0); }
     });
     // the charge running down the overhead pipes into the plates
     if (T.power > 0.05) S.circuits.forEach((cc, i) => { if (!cc.feed) return; for (let k = 0; k < 2; k++) { const u = (t * (0.012 + 0.012 * T.power) + k * 0.5 + i * 0.27) % 1; for (let j = 0; j < 5; j++) { const [x, y] = alongPath(cc.feed, clamp(u - j * 0.018, 0, 1)); dot(c, x, y, rgba(j ? s.col : [255, 255, 240], T.power * (1 - j / 5)), j < 2 ? 2 : 1); } } });

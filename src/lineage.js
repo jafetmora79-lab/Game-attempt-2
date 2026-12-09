@@ -85,16 +85,18 @@
       if (t < 240) { if (t % Math.max(14, Math.round(52 - t * 0.16)) === 0) B.sound('heartbeat'); }
       else if (t < 420) { if (t % 22 === 0) B.sound('heartbeat'); if (t % 9 === 0 && R0() < 0.7) B.sound('evoCrunch', (t - 240) / 180); }
       if (t === 120) B.sound('door'); if (t === 240) B.sound('evoBurst'); if (t === 360) B.sound('evoClimax'); if (t === 420) B.sound('evoReveal'); if (t > 420 && t % 12 === 0 && R0() < 0.6) B.sound('evoSparkle');
-      if (t >= mu.dur) Ln.endMutation(g);
     }
   };
+  /** the animation can be skipped to the result; the result stays until the player dismisses it (never on a timer, so it can be read) */
+  const HOLD = 600, READY = 650;
+  Ln.advance = g => { const mu = g.mu; if (!mu) return; if (mu.t < HOLD) { mu.t = HOLD; B.sound('evoReveal'); } else if (mu.t >= READY) Ln.endMutation(g); };
   Ln.key = (g, k) => {
-    if (g.state === 'mutate') { if (k === 'ok' || k === 'back') Ln.endMutation(g); return; }
+    if (g.state === 'mutate') { if (k === 'ok' || k === 'back') Ln.advance(g); return; }
   };
   Ln.move = (x, y) => { Ln.ui.mx = x; Ln.ui.my = y; };
   Ln.click = (g, x, y) => {
     Ln.move(x, y); const b = Ln.ui.btns; for (let i = b.length - 1; i >= 0; i--) { const q = b[i]; if (x >= q.x && x < q.x + q.w && y >= q.y && y < q.y + q.h) { if (q.on) q.fn(); else B.sound('ui'); return; } }
-    if (g.state === 'mutate') Ln.endMutation(g);
+    if (g.state === 'mutate') Ln.advance(g);
   };
   const hexRGB = c => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
   let scr = null, sg = null, NZ = null;
@@ -114,10 +116,29 @@
     if (p >= 1) { drawForm(ctx, b, t, TCX, TBASE); return; }
     if (p < 0.5) dissolve(ctx, a, t, seg(p, 0.05, 0.5), 'out', rgb); else dissolve(ctx, b, t, seg(p, 0.5, 0.95), 'in', rgb);
   };
-  // ------------------------------------------------------------------ the mutation sequence (12 s)
+  /** what the new lineage is, in four small panels around the tank (never over the creature): strengths, weaknesses, the new ability, how it fights; and a name plate with CONTINUE */
+  const lineageCard = (ctx, g, mu, l, k) => {
+    const q = B.Lab.geom && B.Lab.geom(), tk = q ? q.tank : TANK, gap = 8, lw = Math.max(96, Math.min(150, tk.x - gap - 8)), lx = 8, rx = Math.min(472 - 108, tk.x + tk.w + gap), rw = 472 - rx;
+    const wrap = (arr, w) => arr.map(s => U.wrapLines(s, w - 24));
+    const panel = (x, y, w, head, hc, items, ic, bullet, a) => {
+      const rows = wrap(items, w), h = 27 + rows.reduce((n, r) => n + r.length * 10 + 3, 0);
+      ctx.globalAlpha = a; R.panel(ctx, x, y, w, h); T(ctx, head, x + 9, y + 8, hc); ctx.fillStyle = 'rgba(245,181,58,0.35)'; ctx.fillRect(x + 8, y + 19, w - 16, 1);
+      let yy = y + 25; rows.forEach(r => { if (bullet) { ctx.fillStyle = ic; ctx.fillRect(x + 9, yy + 2, 3, 3); } r.forEach((ln, i) => { T(ctx, ln, x + 17, yy + i * 10, ic); }); yy += r.length * 10 + 3; }); ctx.globalAlpha = 1; return y + h;
+    };
+    const a1 = ease(seg(k, 0, 24)), a2 = ease(seg(k, 10, 34)), a3 = ease(seg(k, 22, 46));
+    const e1 = panel(lx, 28, lw, 'STRONG AT', UC.grn, l.strong, UC.grn, true, a1);
+    panel(lx, e1 + 6, lw, 'NEW ABILITY', UC.amb, [l.ability.name, l.ability.text], UC.hi, false, a2);
+    const e2 = panel(rx, 28, rw, 'WEAK AT', UC.red, l.weak, UC.red, true, a1);
+    panel(rx, e2 + 6, rw, 'HOW IT FIGHTS', UC.amb, [l.style], UC.hi, false, a2);
+    // the name plate
+    ctx.globalAlpha = a3; const px = 112, pw = 256, py = 198; R.panel(ctx, px, py, pw, 46);
+    T(ctx, 'NEW BIOLOGICAL LINEAGE DISCOVERED', 240, py + 6, UC.amb, { align: 'center' }); T(ctx, l.name, 240, py + 17, l.col, { font: 'font_big', align: 'center', outline: true }); T(ctx, l.kind + '  -  STAGE III', 240, py + 34, UC.dim, { align: 'center' }); ctx.globalAlpha = 1;
+    if (k >= 46) U.btn(ctx, 190, 249, 100, 17, 'CONTINUE', () => Ln.endMutation(g), { kind: 'primary', id: 'continue' });
+  };
+  // ------------------------------------------------------------------ the mutation sequence (10 s, then the result screen)
   const drawMutate = (ctx, g, mu) => {
     geo(); const t = mu.t, l = B.LINEAGES[mu.lin], oldD = Ln.form(Math.min(2, mu.from), null) || B.STAGES_BASE[2], newD = Ln.form(3, mu.lin);
-    const dark = 0.55 * ease(seg(t, 0, 120)) * (1 - ease(seg(t, 570, 660)));
+    const dark = 0.55 * ease(seg(t, 0, 120)) * (1 - 0.2 * ease(seg(t, 570, 660)));
     // the camera only moves when the body lets go (4 s) and at the burst
     const shake = t >= 240 && t < 252 ? 2 * (1 - (t - 240) / 12) : t >= 420 && t < 446 ? 4 * (1 - (t - 420) / 26) : 0;
     ctx.save(); if (shake > 0.2) ctx.translate(Math.round((hash(t) - 0.5) * 2 * shake), Math.round((hash(t + 99) - 0.5) * 2 * shake));
@@ -131,12 +152,9 @@
     const flash = t >= 406 && t < 464 ? 0.7 * (t < 424 ? Math.pow(seg(t, 406, 424), 2) : Math.pow(1 - seg(t, 424, 464), 2)) : 0;
     if (flash > 0.004) { ctx.fillStyle = `rgba(240,250,240,${flash.toFixed(3)})`; ctx.fillRect(0, 0, K.W, K.H); }
     ctx.restore();
-    // 10-12 s: classification card
-    const ca = ease(seg(t, 600, 636)); if (ca > 0) {
-      ctx.globalAlpha = ca; R.panel(ctx, 80, 184, 320, 82); T(ctx, 'NEW BIOLOGICAL LINEAGE DISCOVERED', 240, 190, UC.amb, { align: 'center' }); T(ctx, l.name, 240, 201, l.col, { font: 'font_big', align: 'center', outline: true }); T(ctx, l.kind + '  -  STAGE III', 240, 218, UC.dim, { align: 'center' });
-      T(ctx, 'NEW ABILITY: ' + l.ability.name, 240, 229, UC.hi, { align: 'center' }); T(ctx, l.strong[0] + '  /  ' + l.strong[1], 240, 240, UC.grn, { align: 'center' }); T(ctx, l.weak[0], 240, 251, UC.red, { align: 'center' }); ctx.globalAlpha = 1;
-    }
-    T(ctx, 'SKIP: ENTER / ESC / CLICK', 474, 4, UC.mute, { align: 'right' });
+    // 10 s on: the result screen, held until the player dismisses it
+    if (t >= HOLD - 4) lineageCard(ctx, g, mu, l, t - (HOLD - 4));
+    if (t < HOLD) T(ctx, 'SKIP: ENTER / ESC / CLICK', 474, 4, UC.mute, { align: 'right' });
   };
   Ln.draw = (ctx, g) => { const ui = Ln.ui; ui.btns = []; ui.t = g.t; U.begin(ui); if (g.state === 'mutate') drawMutate(ctx, g, g.mu); };
 })();

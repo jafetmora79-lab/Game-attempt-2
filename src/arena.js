@@ -14,7 +14,7 @@
     if (!B.ARENAS || !B.ARENAS[id]) { A.id = null; A.def = null; A.ready = false; return Promise.resolve(false); }
     if (A.id === id && A.ready) return Promise.resolve(true);
     const d = B.ARENAS[id]; A.id = id; A.def = d; A.ready = false; A.t = 0; A.last = 0;
-    const jobs = [load(d.dir + 'world.png').then(i => { A.img.world = i; }), load(d.dir + 'bodies.png').then(i => { A.img.bodies = i; })];
+    const jobs = [load(d.dir + 'world.png').then(i => { A.img.world = i; }), load(d.dir + 'bodies.png').then(i => { A.img.bodies = i; }, () => { A.img.bodies = null; })];
     if (id === 'hollow') jobs.push(load(d.dir + 'chains.png').then(i => { A.img.chains = i; }));
     return (A.loading = Promise.all(jobs).then(() => { init(d); A.ready = true; if (B.Audio && d.amb) B.Audio.setScene(d.amb); return true; }));
   };

@@ -174,7 +174,19 @@
       this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false;
       if (o.cells) this.placeCells(); if (o.locks && this.boss) this.placeLock();
       this.tutorial = !!o.tutorial; if (this.tutorial) this.setupTutorial();
+      this.floor = o.floor || 1; this.chain = o.chain || null; this.fdrain = 1; if (o.carry) this.carryIn(o.carry); if (this.floor > 1) this.applyFloor();
       this.updateVision();
+    }
+    /** a deeper floor: the robot arrives with what the last floor left it (hull, battery, cargo, decoys, the tally of hits) */
+    carryIn(c) { const r = this.robot; r.hull = Math.min(this.S.hull, c.hull); r.battery = Math.min(this.S.battery, c.battery); Object.keys(c.cargo).forEach(k => { this.cargo[k] = c.cargo[k]; }); this.lures = c.lures; Object.keys(c.stat).forEach(k => { this.stat[k] = c.stat[k]; }); }
+    /** the floor modifiers of data/expedition.js: richer nodes, some ordinary nodes turned into the level's best material, more hunters (never tougher ones), a faster battery drain */
+    applyFloor() {
+      const F = X.descent.floor[this.floor]; if (!F) return; const best = X.descent.best[this.world.level], rs = X.resources[best];
+      this.fdrain = F.drain || 1;
+      this.nodes.forEach(n => { if (n.cache) { n.amount = Math.round(n.amount * F.mat); return; } if (n.kind === 'biomass' && rs && this.rng() < F.rare) { n.kind = best; n.amount = rint(this.rng, rs.amount[0], rs.amount[1]); } n.amount = Math.max(1, Math.round(n.amount * F.mat)); });
+      const np = this.enemies.filter(e => e.kind === 'predator').length, extra = Math.min(3, Math.ceil(np * (F.threat - 1) - 0.01)), reach = this.reachable(), w = this.world;
+      const rooms = w.rooms.filter(a => (a.type === 'hostile' || a.type === 'standard' || a.type === 'resource') && reach.rooms[a.id]);
+      for (let i = 0; i < extra && rooms.length; i++) { const a = rooms[(i * 2 + Math.floor(this.rng() * rooms.length)) % rooms.length], p = this.spotIn(reach.rooms[a.id]); if (Math.hypot(p.x - w.spawn.x, p.y - w.spawn.y) < 110) continue; this.enemies.push(this.spawn({ id: this.enemies.length, room: a.id, kind: 'predator', x: p.x, y: p.y })); }
     }
     /** open floor tiles that can be driven to from the entrance (with the lair sealed, if it is), grouped by room */
     reachable() {
@@ -366,7 +378,7 @@
       // battery
       const D = X.drain; const bq = this.boss, cold = bq && bq.def.chill && !bq.dead && bq.state !== 'sleep' && r.x > bq.box.x0 && r.x < bq.box.x1 && r.y > bq.box.y0 && r.y < bq.box.y1 ? bq.def.chill : 1;
       if (cold > 1 && !this.chilled) { this.chilled = true; this.emit('boss', 'chill'); }
-      r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) * (X.levels[this.world.level].drain || 1) * cold / 60);
+      r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) * (X.levels[this.world.level].drain || 1) * this.fdrain * cold / 60);
       if (this.decoy && --this.decoy.t <= 0) { this.decoy = null; this.emit('lure', 'end'); }
       if (inp.lure) this.dropLure();
       if (inp.pulse) this.firePulse();
@@ -461,10 +473,39 @@
       }
     }
   }
+  // ---- THE DESCENT: one chain object follows an expedition from floor to floor
+  const DS = () => X.descent;
+  Expedition.newChain = function (level, seed, tier) { return { id: ((seed >>> 0) + '-' + Date.now().toString(36)), level, seed: seed | 0, floors: DS().floors, floor: 1, tier: tier || 1, secured: {}, xfer: {}, busy: false, done: false }; };
+  Expedition.floorSeed = (chain, floor) => floor <= 1 ? chain.seed : (chain.seed + (floor - 1) * 7919) | 0;
+  Expedition.canDescend = function (run) { const c = run.chain; return !!(DS().enabled && c && !run.tutorial && run.status === 'success' && !run.bossDown && !c.done && !c.busy && c.floor < c.floors); };
+  Expedition.transferCap = run => DS().transfer[(run.chain && run.chain.tier) || run.tier || 1] || 0;
+  const weightOf = sel => Object.keys(sel).reduce((a, k) => a + (sel[k] || 0) * X.resources[k].weight, 0);
+  /** what to send up: the materials the next evolution is short of first, then the heaviest-value ones, up to the transfer capacity. `need` = {labMaterial: count still missing} (may be empty) */
+  Expedition.autoSelect = function (run, need) {
+    const cap = Expedition.transferCap(run), sel = {}; let left = cap; need = need || {};
+    const kinds = Object.keys(run.cargo).filter(k => run.cargo[k] > 0 && X.resources[k].lab !== 'scrap').sort((a, b) => (need[X.resources[b].lab] ? 1 : 0) - (need[X.resources[a].lab] ? 1 : 0) || X.resources[b].weight - X.resources[a].weight);
+    const pass = onlyNeeded => kinds.forEach(k => { const rs = X.resources[k], want = need[rs.lab] || 0; if (onlyNeeded && !want) return; for (let n = (sel[k] || 0); n < run.cargo[k] && rs.weight <= left && (!onlyNeeded || n < want); n++) { sel[k] = (sel[k] || 0) + 1; left -= rs.weight; } });
+    pass(true); pass(false); return sel;
+  };
+  /** the lift: sends the chosen cargo up (banked into the lab at once, so it can never be lost) and removes it from the robot. Once per floor, never more than the transfer capacity. Returns the rows sent, or null when refused. */
+  Expedition.transfer = function (d, run, sel) {
+    const c = run.chain; if (!c || c.xfer[c.floor]) return null; sel = sel || {};
+    const clean = {}; Object.keys(sel).forEach(k => { const n = Math.min(Math.floor(sel[k] || 0), run.cargo[k] || 0); if (n > 0 && X.resources[k]) clean[k] = n; });
+    if (weightOf(clean) > Expedition.transferCap(run)) return null;
+    c.xfer[c.floor] = 1; d.inv = d.inv || {}; const rows = [];
+    Object.keys(clean).forEach(k => { const n = clean[k], rs = X.resources[k]; run.cargo[k] -= n; c.secured[k] = (c.secured[k] || 0) + n; if (rs.lab === 'scrap') d.scrap = (d.scrap || 0) + n; else d.inv[rs.lab] = (d.inv[rs.lab] || 0) + n; rows.push({ kind: k, n, lab: rs.lab, name: rs.name, col: rs.col }); });
+    return rows;
+  };
+  /** the options for the next floor: the same robot, the same cargo, a little battery back, no hull. Marks the chain busy so the lift cannot fire twice. */
+  Expedition.descend = function (run) {
+    const c = run.chain; if (!Expedition.canDescend(run)) return null; c.busy = true; c.floor++; const r = run.robot;
+    return { seed: Expedition.floorSeed(c, c.floor), floor: c.floor, chain: c, carry: { hull: r.hull, battery: Math.min(run.S.battery, r.battery + run.S.battery * DS().battery), cargo: Object.assign({}, run.cargo), lures: run.lures, stat: Object.assign({}, run.stat) } };
+  };
   /** move the contents of a finished run into the persistent lab. Success only, once only. Returns what was banked (the rows the summary shows). */
   Expedition.settle = function (d, run) {
     if (run.settled) return run.result; run.settled = true; const ex = d.expedition = Object.assign({ runs: 0, ok: 0, failed: 0 }, d.expedition || {}); ex.runs++;
-    const res = { ok: run.status === 'success', reason: run.reason, rows: [], money: 0, units: 0, time: Math.round(run.frame / 60), hull: Math.round(run.robot.hull), battery: Math.round(run.robot.battery), lost: Object.assign({}, run.cargo), seed: run.seed };
+    const res = { ok: run.status === 'success', reason: run.reason, rows: [], money: 0, units: 0, time: Math.round(run.frame / 60), hull: Math.round(run.robot.hull), battery: Math.round(run.robot.battery), lost: Object.assign({}, run.cargo), seed: run.seed, floors: run.floor || 1, secured: [] };
+    if (run.chain) { run.chain.done = true; Object.keys(run.chain.secured).forEach(k => { const rs = X.resources[k]; res.secured.push({ kind: k, n: run.chain.secured[k], lab: rs.lab, name: rs.name, col: rs.col }); }); }
     if (res.ok) {
       ex.ok++; d.inv = d.inv || {}; d.money = d.money || 0;
       Object.keys(run.cargo).forEach(k => { const n = run.cargo[k]; if (!n) return; const rs = X.resources[k]; res.units += n; res.rows.push({ kind: k, n, lab: rs.lab, name: rs.name, col: rs.col }); if (rs.lab === 'scrap') d.scrap = (d.scrap || 0) + n; else d.inv[rs.lab] = (d.inv[rs.lab] || 0) + n; });

@@ -16,7 +16,7 @@ const tick = (n = 1) => { for (let i = 0; i < n; i++) { g.tick(); g.draw ? 0 : 0
 const drawAll = () => { g.hits = []; if (g.state === 'exped') g.drawExpedition(ctx); else if (g.state === 'pause') g.drawExpPause(ctx); else if (g.state === 'expsum') g.drawExpSum(ctx); };
 const press = code => { In.down.add(code); In.edge.add(code); In.menuQ.push(code); }, release = code => In.down.delete(code);
 
-g.startExpedition({ seed: 5, noEnemies: true }); ok(g.state === 'exped' && g.exp && g.exp.seed === 5, 'startExpedition enters the expedition state with the given seed');
+g.startExpedition({ seed: 5, noEnemies: true, single: true }); ok(g.state === 'exped' && g.exp && g.exp.seed === 5, 'startExpedition enters the expedition state with the given seed');
 let err = null; try { for (let i = 0; i < 30; i++) { tick(); drawAll(); } } catch (e) { err = e; } ok(!err, 'the world and HUD draw every frame without errors' + (err ? err.stack : ''));
 const x0 = g.exp.robot.x; press('KeyD'); In.menuQ.length = 0; tick(30); release('KeyD'); ok(g.exp.robot.x > x0 + 10, 'the player\'s own bound keys (right = D) move the robot');
 press('ArrowUp'); In.menuQ.length = 0; const y0 = g.exp.robot.y; tick(20); release('ArrowUp'); ok(g.exp.robot.y < y0 || g.exp.robot.vy < 0, 'arrow keys also steer the robot');
@@ -64,4 +64,13 @@ ok(g.expIn && g.exp.robot.battery === at.bat && g.exp.robot.x === at.x, 'the int
 tick(); ok(!g.expIn, 'the intro ends by itself'); tick(2); ok(g.exp.robot.battery < at.bat, 'then the run begins');
 g.startExpedition({ level: 1, seed: 7, intro: true }); tick(30); In.edge.add('KeyF'); tick(); ok(g.expIn.t >= B.ExpIntro.SHUT - 14, 'the harvest key skips to the doors');
 g.startExpedition({ level: 1, seed: 7 }); ok(!g.expIn, 'tools and tests start without an intro');
+// ---- the lift between floors (multi-floor expeditions)
+{ const dd = B.Save.data; dd.inv = { bone: 1 }; dd.tut = { on: false }; g.startExpedition({ seed: 31, noEnemies: true }); const ch = g.exp.chain; ok(!!ch && ch.floors === 3 && g.exp.floor === 1, 'an ordinary expedition starts a three-floor chain');
+  g.exp.cargo.bone = 2; g.exp.cargo.biomass = 3; g.exp.robot.x = g.exp.world.pad.x; g.exp.robot.y = g.exp.world.pad.y; press('KeyE'); In.menuQ.length = 0; tick(100); release('KeyE'); ok(!!g.expLift && !g.expOut, 'holding extract on the pad of floor 1 opens the lift, not the exit');
+  err = null; try { for (let i = 0; i < 4; i++) { tick(); drawAll(); } } catch (e) { err = e; } ok(!err, 'the lift screen draws' + (err ? err.stack : ''));
+  tick(20); g.liftAct('auto'); ok(g.liftUsed() <= 6 && g.liftUsed() > 0, 'AUTO fills the Mk I package without exceeding 6 space (' + g.liftUsed() + ')');
+  const hull = g.exp.robot.hull; g.liftAct('descend'); g.liftAct('descend'); ok(g.exp.floor === 2 && !g.expLift && g.exp.robot.hull === hull, 'descending starts floor 2 with the same hull (a double press changes nothing)');
+  ok(dd.inv.bone >= 2 && ch.xfer[1] === 1, 'the package reached the lab inventory at once'); const invAfter = JSON.stringify(dd.inv); ok(g.expIn && g.expIn.short, 'the transition between floors is the short lift'); g.expIn = null;      // headless: the art never loads, so the real wait cannot finish here
+  g.exp.cargo.bone = 1; g.exp.end('failed', 'hull'); tick(2); ok(g.state === 'expsum' && g.sum.res.floors === 2 && g.sum.res.secured.length > 0 && JSON.stringify(dd.inv) === invAfter, 'destroyed on floor 2: the sent materials stay, the bay is lost, nothing is duplicated');
+  err = null; try { for (let i = 0; i < 20; i++) { g.sum.t++; drawAll(); } } catch (e) { err = e; } ok(!err, 'the multi-floor failure screen draws' + (err ? err.stack : '')); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

@@ -81,6 +81,17 @@ BTK.EXPEDITION = {
     warden: { name: 'THE WARDEN', plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14, double: 1,      // OVERLOAD: with one power core left it charges twice in a row
       plate: { biomass: 3 }, core: { rare: 1 }, first: { rare: 3, money: 500 } }
   },
+  // MULTI-FLOOR EXPEDITIONS: after the first evolution a lift at the end of each floor offers EXTRACT or DESCEND. All tuning is here; set enabled:false for the old single-floor trips.
+  descent: {
+    enabled: true, floors: 3,
+    transfer: [0, 6, 8, 12],                 // cargo SPACE (by weight, per drone tier) that can be sent up to the lab at each intermediate lift
+    battery: 0.15,                           // share of the maximum battery the lift restores on each descent (no hull repair)
+    names: [null, ['STORAGE SECTOR', 'FROZEN CONTAINMENT', 'DEEP FREEZE'], ['INCUBATION SECTOR', 'EXPERIMENTAL HATCHERY', 'BREEDING CHAMBER'], ['SECURITY SECTOR', 'RESTRICTED RESEARCH', 'CLASSIFIED CONTAINMENT']],
+    // per floor (index = floor): threat = extra hunters (share of the floor's own count), mat = material amount multiplier, rare = share of ordinary nodes turned into the level's best material, drain = battery drain multiplier, dark = extra fog
+    floor: [null, { threat: 1, mat: 1, rare: 0, drain: 1 }, { threat: 1.15, mat: 1.25, rare: 0.15, drain: 1.08 }, { threat: 1.35, mat: 1.5, rare: 0.3, drain: 1.18 }],
+    best: [null, 'bone', 'genetic', 'sample'],   // the level's richest ordinary material
+    danger: [null, 'LOW', 'MODERATE', 'HIGH'], reward: [null, 'STANDARD', 'RICHER', 'RICHEST']
+  },
   // hostile organisms
   scavenger: { speed: 0.55, flee: 1.35, fleeRange: 70, calmRange: 120, biomass: 2, stunMul: 1.4, size: 8 },
   predator: {

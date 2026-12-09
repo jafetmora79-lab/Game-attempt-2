@@ -61,21 +61,23 @@
   G.startExpedition = function (o) {
     o = o || {}; const level = X.levels[o.level] ? o.level : 1, lab = B.Lab && this.S() ? B.Lab : null, dr = lab ? lab.drone() : { tier: 1, saw: true }, T1 = X.drones[dr.tier], home = !lab || lab.bossHome(level);
     const tut = !!(B.Tutorial && this.S() && o.seed == null && level === 1 && B.Tutorial.active(this.S()) && !this.S().tut.f.extracted); if (tut) o.seed = 4242;
-    if (o.intro && this.canvas && typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = this.canvas.width; cv.height = this.canvas.height; cv.getContext('2d').drawImage(this.canvas, 0, 0); this.expHoldFrame = cv; }
-    const run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies, tutorial: tut, robot: lab ? lab.droneStats() : { hull: T1.hull, battery: T1.battery, cargo: T1.cargo }, saw: dr.saw, locks: true, cells: true, noBoss: !home });
+    const D = X.descent, tutOn = !!(B.Tutorial && this.S() && B.Tutorial.active(this.S())); if (!o.chain && lab && !tut && !tutOn && D && D.enabled && !o.single) { if (o.seed == null) o.seed = Math.floor(Math.random() * 2147483647); o.chain = E.newChain(level, o.seed, dr.tier); }
+    const chain = o.chain || null, floor = o.floor || 1, cleared = !!(lab && ((this.S().expedition || {}).cleared || {})[level]), bossFloor = cleared && chain ? chain.floors : 1;
+    if (o.intro && !o.short && this.canvas && typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = this.canvas.width; cv.height = this.canvas.height; cv.getContext('2d').drawImage(this.canvas, 0, 0); this.expHoldFrame = cv; }
+    const run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies, tutorial: tut, robot: lab ? lab.droneStats() : { hull: T1.hull, battery: T1.battery, cargo: T1.cargo }, saw: dr.saw, locks: true, cells: true, noBoss: !home || (!!chain && floor !== bossFloor), chain, floor, carry: o.carry });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
     run.on('full', e => this.openBag(e.target)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); else if (e === 'chill') this.expMsg('THE COLD EATS THE BATTERY IN HERE.', C.warn); else if (e === 'double') this.expMsg('OVERLOADED. IT CHARGES TWICE NOW.', C.bad); }); run.on('lure', e => { if (e === 'drop') this.expMsg('DECOY DOWN. ' + run.lures + ' LEFT.', C.pulse); else if (e === 'end') this.expMsg('THE DECOY WENT QUIET', C.dim); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); });
     run.on('lock', e => { const k = run.lock; if (e === 'relay') this.expMsg('RELAY ' + run.relaysOn() + '/' + k.relays + ' ONLINE. THE NOISE CARRIES.', C.warn); else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'egg') this.expMsg('EGG CRACKED. BATTERY +' + run.boss.def.eggs.yolk, C.ok); else if (e === 'cache') this.expMsg('TRAPPED! EVERYTHING NEARBY IS COMING.', C.bad); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
-    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(DOORS); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, waiting: true, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
-    this.snapExpCam(); const job = lab && lab.activeContract(); if (job && !tut) this.expMsg('ORDER: ' + job.text, C.warn); if (!home && !tut) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim);
+    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(DOORS); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; if (chain) chain.busy = false; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, waiting: true, short: !!o.short, floor, floors: chain ? chain.floors : 1, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    this.snapExpCam(); const job = lab && lab.activeContract(); if (job && !tut) this.expMsg('ORDER: ' + job.text, C.warn); if (!home && !tut && floor === bossFloor) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim); this.expLift = null;
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) B.Tutorial.mark(d, 'hunting'); }
   };
   G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
   /** the run ended (extracted, hull lost, battery empty or abandoned): settle it once and show the result */
   G.finishExpedition = function () {
-    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Lab && d.lab) B.Lab.commit(B.Lab.newTele(), { alive: true, extracted: true }); if (res.ok && B.Lab && d.lab && !res.adapt) res.adapt = B.Lab.commitHaul(res.rows); if (res.ok && B.Tutorial && B.Tutorial.active(d) && !d.tut.pkg) { d.tut.pkg = 1; const inv = B.Lab.inv(); d.money = (d.money || 0) + 60; inv.biomass = (inv.biomass || 0) + 14; inv.muscle = (inv.muscle || 0) + 2; inv.bone = (inv.bone || 0) + 6; res.pkg = true; }      // jam pacing: the first practice run pays for the first upgrade and evolution, so one run closes the loop
-    if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason };
+    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Lab && d.lab) B.Lab.commit(B.Lab.newTele(), { alive: true, extracted: true }); if (res.ok && B.Lab && d.lab && !res.adapt) res.adapt = B.Lab.commitHaul(res.rows.concat(res.secured || [])); if (res.ok && B.Tutorial && B.Tutorial.active(d) && !d.tut.pkg) { d.tut.pkg = 1; const inv = B.Lab.inv(); d.money = (d.money || 0) + 60; inv.biomass = (inv.biomass || 0) + 14; inv.muscle = (inv.muscle || 0) + 2; inv.bone = (inv.bone || 0) + 6; res.pkg = true; }      // jam pacing: the first practice run pays for the first upgrade and evolution, so one run closes the loop
+    if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason, floors: run.chain ? run.chain.floors : 1 };
     this.state = 'expsum'; this.menuSel = 0; this.exp = null; B.sound(res.ok ? 'extract' : 'defeat');
   };
   G.expInput = function (inp) {
@@ -83,6 +85,7 @@
   };
   G.stepExpedition = function () {
     const tab = In.edge.has('Tab'), arrows = { left: In.edge.has('ArrowLeft'), right: In.edge.has('ArrowRight'), ok: In.edge.has('Enter') }, inp = In.poll(); if (!inp.evolve) this.expHold = false;
+    if (this.expLift) { this.stepLift(inp, arrows); return; }      // the lift decision: the world holds still and the pause menu stays shut (it could abandon a finished floor)
     if (this.expBag) { this.stepBag(inp, arrows, tab); return; }      // the cargo bay is open: the world holds still
     if ((inp.pressed.sp2 || tab) && !this.expOut && !this.expIn) { this.openBag(null); return; }
     if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false;
@@ -92,9 +95,10 @@
     if (run.tutorial && B.Tutorial && B.Tutorial.active(this.S())) { const d = this.S(), f = d.tut.f; if (!f.moved && Math.hypot(run.robot.x - run.world.spawn.x, run.robot.y - run.world.spawn.y) > 28) B.Tutorial.mark(d, 'moved'); if (!f.pulsed && run.hunterOut && run.stat.pulses > 0) B.Tutorial.mark(d, 'pulsed'); } if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
     this.trackBot(run); this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
     this.stepTool(run);
-    if (run.status === 'success') { this.expOut = { t: 0 }; B.sound('power'); } else if (run.status !== 'run') this.finishExpedition();
+    if (run.status === 'success') { if (run.chain && run.chain.floor < run.chain.floors && !run.tutorial && X.descent.enabled) this.openLift(); else { this.expOut = { t: 0 }; B.sound('power'); } } else if (run.status !== 'run') this.finishExpedition();
   };
   /** the arrival: lift, doors, set-down. Harvest / pulse / extract skips straight to the set-down. */
+  const SHORT = 96;      // the lift between floors: about 1.6 s, no cinematic
   G.stepExpIntro = function (inp) {
     const o = this.expIn, I = B.ExpIntro;
     if (o.waiting) {
@@ -111,6 +115,7 @@
       return;
     }
     o.t++;
+    if (o.short) { if (o.t === 2) B.sound('door'); else if (o.t === 30) B.sound('power'); if (o.t >= SHORT) this.expIn = null; return; }
     if (o.t > 20 && o.t < I.SHUT - 14 && (inp.pressed.feed || inp.pressed.block || inp.pressed.evolve || inp.pressed.atk)) o.t = I.SHUT - 14;
     if (!this.muteSfx) { if (o.t === 2 || o.t === I.SHUT - 4) B.sound('door'); else if (o.t === I.LAND) B.sound('power'); }
     if (o.t >= I.LEN) this.expIn = null;
@@ -208,7 +213,17 @@
   function loadMonsters(level) { const r = (B.EXPEDITION_MONSTERS || {})[level]; if (!r) return null; const o = MON[level] || (MON[level] = { r, im: null, ok: false, file: 'monsters_l' + level }); loadImg(o); return o; }
   let MS = null;
   /** side poses face right and are mirrored for left; feet at (x, y) */
-  function monster(ctx, kind, pose, x, y, flip) { const r = MS.r[kind][pose], w = r[2] / ART_SCALE, h = r[3] / ART_SCALE, dx = Math.round((x - w / 2) * ZOOM) / ZOOM, dy = Math.round((y - h) * ZOOM) / ZOOM; if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], dx, dy, w, h); return h; }
+  /** `step` (0 or 1) is given for a front or back view that is walking: the feet alternate (the lower part of the body is cut in two, one half lifts a pixel while the other plants), so the creature steps instead of sliding */
+  function monster(ctx, kind, pose, x, y, flip, step) {
+    const r = MS.r[kind][pose], w = r[2] / ART_SCALE, h = r[3] / ART_SCALE, dx = Math.round((x - w / 2) * ZOOM) / ZOOM, dy = Math.round((y - h) * ZOOM) / ZOOM;
+    if (step !== undefined && !flip && /^(down|up)/.test(pose)) {
+      const cut = Math.round(r[3] * 0.56), lift = Math.max(1, Math.round(h / 36)) / ZOOM, half = Math.floor(r[2] / 2), l = step ? lift : 0, rr = step ? 0 : lift;
+      ctx.drawImage(MS.im, r[0], r[1], r[2], cut, dx, dy, w, cut / ART_SCALE);
+      ctx.drawImage(MS.im, r[0], r[1] + cut, half, r[3] - cut, dx, dy + cut / ART_SCALE - l, half / ART_SCALE, (r[3] - cut) / ART_SCALE);
+      ctx.drawImage(MS.im, r[0] + half, r[1] + cut, r[2] - half, r[3] - cut, dx + half / ART_SCALE, dy + cut / ART_SCALE - rr, (r[2] - half) / ART_SCALE, (r[3] - cut) / ART_SCALE);
+      return h;
+    }
+    if (flip) { ctx.save(); ctx.translate(dx + w, dy); ctx.scale(-1, 1); ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], 0, 0, w, h); ctx.restore(); } else ctx.drawImage(MS.im, r[0], r[1], r[2], r[3], dx, dy, w, h); return h; }
   /** which view for a heading: mostly sideways unless clearly up or down */
   const view = (dx, dy) => Math.abs(dx) >= Math.abs(dy) * 0.8 ? 'side' : dy > 0 ? 'down' : 'up';
   /** render-only memory of where a creature has been heading, and how far it has walked (for the two-step cycle) */
@@ -225,7 +240,7 @@
     const pose = st ? 'stun' : v !== 'side' ? v : wind ? 'attack' : walking && step ? 'b' : 'a', bob = walking && !st && v !== 'side' ? step * 0.5 : 0;
     shadow(ctx, x, y + 7, hunter ? 10 : 7, hunter ? 3.5 : 2.5); shadow(ctx, x, y + 8, hunter ? 8 : 6, hunter ? 3 : 2);
     if (st) pool(ctx, x, y + 8, hunter ? 15 : 10);
-    const h = monster(ctx, e.kind, pose, x + (wind ? ((t >> 1) % 2) - 0.5 : st ? twitch(t, e.id | 0) * 0.5 : 0), y + 10 - bob, m.side < 0 && (st || v === 'side'));
+    const h = monster(ctx, e.kind, pose, x + (wind ? ((t >> 1) % 2) - 0.5 : st ? twitch(t, e.id | 0) * 0.5 : 0), y + 10 - bob, m.side < 0 && (st || v === 'side'), walking && !st && v !== 'side' ? step : undefined);
     if (wind) glow(ctx, x, y - 4, 16, '255,80,50', 0.18);
     if (e.state === 'chase' && !e.lured) R.text(ctx, '!', x, y + 10 - h - 9, '#ffe040', { align: 'center', outline: true });
     if (st) spurt(ctx, x, y + 9 - h * 0.5, t + (e.id | 0) * 11, hunter ? 7 : 5, hunter ? 9 : 7);
@@ -239,7 +254,7 @@
     const bob = walk && v !== 'side' ? step * 0.5 : !down && !stun && !walk ? Math.round(Math.sin(t / 14)) * 0.5 : 0, shake = wind ? ((t >> 1) % 2) - 0.5 : stun ? twitch(t, 0) * 0.5 : 0;
     shadow(ctx, x, y + 11, 18, 7); shadow(ctx, x, y + 12, 15, 5);
     if (down || stun) pool(ctx, x + (b.side < 0 ? -8 : 8), y + 12, down ? 30 : 23);
-    const h = monster(ctx, 'boss', pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 15 - bob, b.side < 0 && (down || stun || v === 'side'));
+    const h = monster(ctx, 'boss', pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 15 - bob, b.side < 0 && (down || stun || v === 'side'), walk && !down && !stun && v !== 'side' ? step : undefined);
     if (!down && b.plates) glow(ctx, x, y - 10, 22, '90,210,255', 0.05 + 0.03 * Math.sin(t / 16));
     if (stun) { spurt(ctx, x + (b.side < 0 ? -12 : 12), y + 4, t, 16, 17); bar(ctx, x - 14, y + 5 - h, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
   }
@@ -496,6 +511,7 @@
     // top-left: hull / battery / cargo (label | bar | value, nothing overlaps)
     box(ctx, 3, 3, 134, 50);
     [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + ''], ['BATTERY', r.battery / S.battery, r.battery < 25 && (t >> 3) % 2 ? C.bad : C.bat, Math.ceil(r.battery) + ''], ['CARGO', used / S.cargo, used >= S.cargo ? C.bad : C.cargo, used + '/' + S.cargo]].forEach((q, i) => { const y = 12 + i * 11; R.text(ctx, q[0], 13, y, C.dim, { shadow: false }); bar(ctx, 57, y + 2, 36, 5, q[1], q[2]); R.text(ctx, q[3], 127, y, C.txt, { align: 'right', shadow: false }); });
+    if (run.chain && run.chain.floors > 1) R.text(ctx, 'FLOOR ' + run.floor + '/' + run.chain.floors, 70, 56, C.warn, { align: 'center', shadow: true });
     // top-right: sector, time and the minimap (rooms seen so far, the robot, the pad once its room is known)
     const ord = rm ? run.world.depth[rm.id] || 0 : 0, TYPE = { entrance: 'ENTRANCE', resource: 'RESOURCE BAY', standard: 'CORRIDOR', hazard: 'HAZARD ZONE', hostile: 'HOSTILE ZONE', extraction: 'EXTRACTION', boss: 'THE LAIR' };
     drawMini(ctx, run, t, ord, rm ? TYPE[rm.type] || '' : '');
@@ -560,6 +576,7 @@
   /** a click or tap during the expedition: the buttons of the open bay, or the cargo list that opens it */
   G.expTap = function (x, y) {
     if (!this.exp || this.expOut || this.expIn) return;
+    if (this.expLift) return this.liftTap(x, y);
     if (!this.expBag) { if (x < 136 && (y > H - 62 || y < 46)) this.openBag(null); return; }
     const q = this.expBag.hits.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (!q) return;
     if (q.slot) { this.expBag.sel = q.slot; this.expBag.note = ''; B.sound('ui'); } else this.bagAct(q.act);
@@ -589,6 +606,78 @@
     if (bag.sel === 'here') btn(X0, 100, 'TAKE IT', 'take', !!here); else { btn(X0, 76, 'DROP ONE', 'one', carried); btn(X0 + 82, 76, 'DROP ALL', 'all', carried); }
     btn(BAG.x + BAG.w - 18 - 76, 76, 'CLOSE', 'close', true);
     R.text(ctx, '[' + key('left') + '/' + key('right') + '] SELECT   [' + key('evolve') + '] ' + (bag.sel === 'here' ? 'TAKE' : 'DROP ONE') + '   [' + key('sp2') + '] CLOSE', W / 2, BAG.y + BAG.h - 17, C.dim, { align: 'center', shadow: false });
+  };
+
+
+  // ------------------------------------------------------------------ THE LIFT (multi-floor expeditions)
+  /** what the next evolution is still short of, by lab material (the lift's AUTO button sends those first) */
+  G.liftNeed = function () {
+    const lab = B.Lab, out = {}; if (!lab || !this.S() || !B.LAB) return out; const req = B.LAB.evolve[lab.stage()]; if (!req || !req.mats) return out; const inv = lab.inv();
+    Object.keys(req.mats).forEach(m => { const miss = req.mats[m] - (inv[m] || 0); if (miss > 0) out[m] = miss; }); return out;
+  };
+  G.openLift = function () {
+    const run = this.exp, d = this.S(), first = !(d && d.seenLift); if (d) d.seenLift = 1;
+    this.expLift = { t: 0, sel: 0, send: {}, note: '', hits: [], done: false, first, can: E.canDescend(run) }; this.expHold = true; B.sound('power');
+    this.expLift.sel = this.liftItems().length - 2;      // EXTRACT is the safe default
+  };
+  G.liftKinds = function () { return ITEMS.filter(k => this.exp.cargo[k] > 0); };
+  G.liftItems = function () { return this.liftKinds().concat(['auto', 'extract', 'descend']); };
+  G.liftUsed = function () { const L = this.expLift; return Object.keys(L.send).reduce((a, k) => a + L.send[k] * X.resources[k].weight, 0); };
+  G.liftAdjust = function (k, dl) {
+    const L = this.expLift, run = this.exp, cap = E.transferCap(run), have = run.cargo[k] || 0, cur = L.send[k] || 0, w = X.resources[k].weight;
+    if (dl > 0) { if (cur >= have) { L.note = 'NO MORE ' + X.resources[k].short + ' IN THE BAY'; B.sound('block'); return; } if (this.liftUsed() + w > cap) { L.note = 'THE PACKAGE IS FULL (' + cap + ' SPACE)'; B.sound('block'); return; } L.send[k] = cur + 1; }
+    else if (cur > 0) L.send[k] = cur - 1; else return;
+    if (!L.send[k]) delete L.send[k]; L.note = ''; B.sound('ui');
+  };
+  G.liftAct = function (what) {
+    const L = this.expLift, run = this.exp; if (!L || L.done || L.t < 14) return;
+    if (what === 'auto') { L.send = E.autoSelect(run, this.liftNeed()); L.note = Object.keys(L.send).length ? '' : 'NOTHING TO SEND'; B.sound('ui'); return; }
+    if (what === 'extract') { L.done = true; this.expLift = null; this.expOut = { t: 0 }; B.sound('power'); return; }
+    if (what === 'descend') {
+      if (!L.can) { L.note = this.exp.bossDown ? 'CARRY THE CORE HOME FIRST: EXTRACT' : 'THE LIFT CANNOT GO DEEPER'; B.sound('block'); return; }
+      L.done = true; const d = this.S(), sent = E.transfer(d, run, L.send); if (!sent) { L.done = false; L.note = 'THE PACKAGE IS TOO HEAVY'; B.sound('block'); return; }
+      const opts = E.descend(run); if (!opts) { L.done = false; return; }
+      if (d && B.Save) B.Save.save(); B.sound(sent.length ? 'extract' : 'door'); this.expLift = null;
+      this.startExpedition({ level: run.world.level, seed: opts.seed, floor: opts.floor, chain: opts.chain, carry: opts.carry, intro: true, short: true });
+    }
+  };
+  G.stepLift = function (inp, arrows) {
+    const L = this.expLift; L.t++; if (!inp.evolve) this.expHold = false; if (L.t < 14) return;
+    const items = this.liftItems(), cur = items[L.sel], up = In.edge.has('ArrowUp') || In.edge.has('KeyW'), dn = In.edge.has('ArrowDown') || In.edge.has('KeyS'), lf = arrows.left || inp.pressed.left, rt = arrows.right || inp.pressed.right;
+    if (up || dn) { L.sel = (L.sel + (dn ? 1 : -1) + items.length) % items.length; B.sound('ui'); return; }
+    if (lf || rt) { if (cur === 'extract' || cur === 'descend') { L.sel = items.indexOf(cur === 'extract' ? 'descend' : 'extract'); B.sound('ui'); } else if (cur !== 'auto') this.liftAdjust(cur, rt ? 1 : -1); return; }
+    if (arrows.ok || (inp.pressed.evolve && !this.expHold) || inp.pressed.atk) this.liftAct(cur === 'auto' || cur === 'extract' || cur === 'descend' ? cur : null) || (cur !== 'auto' && cur !== 'extract' && cur !== 'descend' && this.liftAdjust(cur, 1));
+  };
+  G.liftTap = function (x, y) { const L = this.expLift; if (!L || L.t < 14) return; const q = L.hits.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (!q) return; const items = this.liftItems(); if (q.sel != null) L.sel = Math.max(0, items.indexOf(q.sel)); if (q.act) this.liftAct(q.act); else if (q.adj) this.liftAdjust(q.k, q.adj); };
+  G.drawLift = function (ctx) {
+    const L = this.expLift, run = this.exp, c = run.chain, F = X.descent, lv = run.world.level, last = c.floor >= c.floors, items = this.liftItems(), cap = E.transferCap(run), used = this.liftUsed(), kinds = this.liftKinds(), S = run.S, r = run.robot;
+    const bw = 380, bx = (W - bw) >> 1, by = 5, bh = 260; L.hits = [];
+    rect(ctx, 'rgba(4,3,6,0.72)', 0, 0, W, H); box(ctx, bx, by, bw, bh); const x0 = bx + 16, x1 = bx + bw - 16;
+    R.text(ctx, 'EXTRACTION LIFT  ·  FLOOR ' + c.floor + '/' + c.floors + '  ·  ' + F.names[lv][c.floor - 1], W / 2, by + 11, '#f5b53a', { align: 'center', shadow: false });
+    let cy = by + 25;
+    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + '/' + S.hull], ['BATTERY', r.battery / S.battery, C.bat, Math.ceil(r.battery) + '/' + S.battery], ['CARGO', run.cargoUsed() / S.cargo, C.cargo, run.cargoUsed() + '/' + S.cargo]].forEach((q, i) => { const y = cy + i * 11; R.text(ctx, q[0], x0, y, C.dim, { shadow: false }); bar(ctx, x0 + 46, y + 2, 60, 5, q[1], q[2]); R.text(ctx, q[3], x0 + 156, y, C.txt, { align: 'right', shadow: false }); });
+    const sec = Object.keys(c.secured).filter(k => c.secured[k]).map(k => c.secured[k] + ' ' + X.resources[k].short).join('  ');
+    R.text(ctx, 'SECURED THIS RUN', x1 - 150, cy, C.dim, { shadow: false }); wrap(sec || 'NOTHING YET', 150).slice(0, 3).forEach((l, i) => R.text(ctx, l, x1 - 150, cy + 11 + i * 10, sec ? C.ok : '#7a6a58', { shadow: false }));
+    cy += 42; rect(ctx, '#3a2c28', x0, cy - 3, bw - 32, 1);
+    R.text(ctx, 'SEND UP TO THE LAB (SECURED)', x0, cy + 2, C.warn, { shadow: false }); R.text(ctx, 'SPACE ' + used + '/' + cap, x1, cy + 2, used ? C.ok : C.txt, { align: 'right', shadow: false }); bar(ctx, x0, cy + 13, bw - 32, 3, used / cap, C.ok); cy += 21;
+    if (!kinds.length) { R.text(ctx, 'THE BAY IS EMPTY. NOTHING TO SEND.', x0, cy + 2, '#7a6a58', { shadow: false }); cy += 12; }
+    kinds.forEach(k => { const sel = items[L.sel] === k, rs = X.resources[k], n = L.send[k] || 0; if (sel) R.panel(ctx, x0 - 4, cy - 2, bw - 24, 12, 'sel'); rect(ctx, rs.col, x0, cy + 1, 6, 6); R.text(ctx, rs.name, x0 + 10, cy, sel ? '#ffe08a' : C.txt, { shadow: false }); R.text(ctx, 'IN BAY ' + run.cargo[k] + '  ·  ' + rs.weight + ' SPACE EACH', x0 + 118, cy, C.dim, { shadow: false });
+      R.text(ctx, '<', x1 - 52, cy, sel ? '#ffe08a' : C.dim, { shadow: false }); R.text(ctx, 'SEND ' + n, x1 - 24, cy, n ? C.ok : C.dim, { align: 'center', shadow: false }); R.text(ctx, '>', x1 - 2, cy, sel ? '#ffe08a' : C.dim, { align: 'right', shadow: false });
+      L.hits.push({ x: x1 - 62, y: cy - 2, w: 14, h: 12, sel: k, adj: -1, k }, { x: x1 - 12, y: cy - 2, w: 16, h: 12, sel: k, adj: 1, k }, { x: x0 - 4, y: cy - 2, w: bw - 90, h: 12, sel: k }); cy += 12; });
+    cy += 3; const abtn = items[L.sel] === 'auto'; R.panel(ctx, x0, cy, 210, 14, abtn ? 'sel' : undefined); R.text(ctx, 'AUTO: WHAT THE NEXT EVOLUTION NEEDS', x0 + 105, cy + 4, abtn ? '#ffe08a' : '#a8905a', { align: 'center', shadow: false }); L.hits.push({ x: x0, y: cy, w: 210, h: 14, sel: 'auto', act: 'auto' });
+    cy += 22; R.text(ctx, 'NEXT: FLOOR ' + (c.floor + 1) + '  ·  DANGER ' + F.danger[c.floor + 1] + '  ·  REWARDS ' + F.reward[c.floor + 1], W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 13;
+    const msg = L.first ? 'The lift can return your cargo to the laboratory, or take your drone deeper. Lower floors contain more valuable materials, but your drone\'s condition carries over. Secure what you need before risking the descent.' : 'Descending is a risk: hull and battery carry over (a little battery comes back, no hull). Whatever stays in the bay is LOST if the drone is destroyed. What you send up is safe.';
+    wrap(msg, bw - 40).slice(0, 4).forEach((l, i) => R.text(ctx, l, W / 2, cy + i * 10, C.dim, { align: 'center', shadow: false })); cy += 44;
+    if (L.note) R.text(ctx, L.note, W / 2, cy - 2, C.bad, { align: 'center', shadow: false });
+    cy += 10; const bwid = 150, btn = (x, label, what, on, col) => { const sel = items[L.sel] === what; R.panel(ctx, x, cy, bwid, 20, sel ? 'sel' : undefined); R.text(ctx, label, x + bwid / 2, cy + 6, !on ? '#5a4a42' : sel ? '#ffe08a' : col, { align: 'center', shadow: false }); L.hits.push({ x, y: cy, w: bwid, h: 20, sel: what, act: what }); };
+    btn(W / 2 - bwid - 8, 'EXTRACT TO LAB', 'extract', true, C.ok); btn(W / 2 + 8, 'DESCEND DEEPER', 'descend', L.can, C.bad);
+    R.text(ctx, '[UP/DOWN] SELECT   [LEFT/RIGHT] AMOUNT   [' + key('evolve') + ' / ENTER] CONFIRM', W / 2, cy + 26, C.dim, { align: 'center', shadow: false });
+  };
+  /** the 1.5 s between two floors: a black cut that opens on the new floor, with the depth card */
+  G.drawShaft = function (ctx, o) {
+    const t = o.t, a = Math.max(0, 1 - t / 44), card = t < 8 ? t / 8 : t > SHORT - 24 ? Math.max(0, (SHORT - t) / 24) : 1;
+    if (a > 0) rect(ctx, 'rgba(6,4,8,' + a.toFixed(3) + ')', 0, 0, W, H);
+    if (card > 0) { ctx.globalAlpha = card; R.text(ctx, 'FLOOR ' + o.floor + ' OF ' + o.floors, W / 2, 104, '#f5b53a', { align: 'center' }); R.text(ctx, X.descent.names[o.level][o.floor - 1], W / 2, 120, C.txt, { align: 'center' }); R.text(ctx, 'DANGER ' + X.descent.danger[o.floor] + '  ·  REWARDS ' + X.descent.reward[o.floor], W / 2, 136, C.dim, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
   };
 
   // ------------------------------------------------------------------ screens
@@ -644,7 +733,8 @@
   G.drawExpedition = function (ctx) {
     const o = this.expIn;
     if (o && o.waiting) { if (this.expHoldFrame) ctx.drawImage(this.expHoldFrame, 0, 0, W, H); else { ctx.fillStyle = '#080609'; ctx.fillRect(0, 0, W, H); } if (o.error || B.ExpIntro.failed()) { ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(48, 102, W - 96, 56); R.text(ctx, 'EXPEDITION ART COULD NOT LOAD', W / 2, 119, '#ff8a6a', { align: 'center' }); R.text(ctx, 'RELOAD TO TRY AGAIN', W / 2, 136, '#e8dcc0', { align: 'center' }); } return; }
-    if (!o) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); if (this.expBag) this.drawBag(ctx); return; }
+    if (!o) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); if (this.expBag) this.drawBag(ctx); if (this.expLift) this.drawLift(ctx); return; }
+    if (o.short) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); this.drawShaft(ctx, o); return; }
     const m = RB.m, tier = RB.tier, sheet = m && RB.ok ? { im: RB.im, w: m.w, h: m.h, ax: m.ax, ay: m.ay, lights: (c, x, y) => { c.save(); c.scale(ZOOM, ZOOM); F.lights(c, m.tiers[tier - 1].views[4], x / ZOOM, y / ZOOM, this.t, { tier }); c.restore(); } } : null;
     const r = this.exp.robot, cam = this.expCam, at = [Math.round((r.x - cam.x) * ZOOM), Math.round((r.y - cam.y) * ZOOM)];      // where the drone stands on screen once the run starts
     B.ExpIntro.draw(ctx, Object.assign({ sheet, at, skipKey: '[' + key('evolve') + ']' }, o), () => { this.drawExpWorld(ctx); this.drawExpLamp(ctx); });
@@ -653,7 +743,7 @@
   /** the result screen: what was banked into the laboratory, or what was lost */
   G.drawExpSum = function (ctx) {
     const u = this.sum, res = u.res, t = u.t, a = Math.min(1, t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#12100e'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
-    ctx.globalAlpha = a; const w = 270, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) + (res.contract ? 12 : 0) + (res.adapt && res.adapt.length ? 12 : 0) + (res.pkg ? 12 : 0) : 0, h = 148 + (res.ok ? rows * 12 : 14) + extra, y = Math.max(2, Math.min(18, (H - h) >> 1)); box(ctx, x, y, w, h);
+    ctx.globalAlpha = a; const w = 270, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) + (res.contract ? 12 : 0) + (res.adapt && res.adapt.length ? 12 : 0) + (res.pkg ? 12 : 0) : 0, h = 148 + (res.ok ? rows * 12 : 14) + extra + ((res.secured || []).length ? 12 + res.secured.length * 12 : 0) + (this.sum && this.sum.floors > 1 ? 11 : 0), y = Math.max(2, Math.min(18, (H - h) >> 1)); box(ctx, x, y, w, h);
     const why = { hull: 'HULL INTEGRITY LOST', battery: 'BATTERY EMPTY', abandoned: 'EXPEDITION ABANDONED' }[res.reason];
     R.text(ctx, res.ok ? 'EXTRACTION COMPLETE' : 'EXPEDITION FAILED', W / 2, y + 13, res.ok ? '#f5b53a' : C.bad, { align: 'center' }); let cy = y + 32;
     if (res.ok) {
@@ -665,11 +755,13 @@
       if (res.pkg) { R.text(ctx, 'LAB CARE PACKAGE: +$60 AND SUPPLIES', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
       if (res.adapt && res.adapt.length) { R.text(ctx, (B.UI && B.UI.fitText ? B.UI.fitText.bind(B.UI) : (t => t))('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), w - 36), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
       if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) + ' (NEEDS ' + X.drones[this.sum.level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
+      (res.secured || []).length && (R.text(ctx, 'SENT UP EARLIER (ALREADY IN THE LAB)', x + 16, cy, C.dim, { shadow: false }), cy += 12, res.secured.forEach(q => { rect(ctx, q.col, x + 18, cy + 1, 6, 6); R.text(ctx, q.name, x + 28, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + q.n, x + w - 16, cy, C.ok, { align: 'right', shadow: false }); cy += 12; }));
     } else {
-      R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
-      const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 14;
+      R.text(ctx, why || 'SIGNAL LOST', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; R.text(ctx, (res.secured || []).length ? 'WHAT WAS IN THE BAY IS LOST.' : 'THE ROBOT WAS RECOVERED. THE CARGO WAS LOST.', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12;
+      const lost = Object.keys(res.lost).filter(k => res.lost[k]).map(k => res.lost[k] + ' ' + X.resources[k].short).join('  '); R.text(ctx, lost ? 'LOST: ' + lost : 'NOTHING HAD BEEN COLLECTED', W / 2, cy, '#7a6a58', { align: 'center', shadow: false }); cy += 12;
+      if ((res.secured || []).length) { R.text(ctx, 'SAFE IN THE LAB: ' + res.secured.map(q => q.n + ' ' + X.resources[q.kind].short).join('  '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }
     }
-    cy += 4; [['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%']].forEach(q => { R.text(ctx, q[0], x + 16, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 16, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
+    cy += 4; (this.sum && this.sum.floors > 1 ? [["FLOORS REACHED", res.floors + "/" + this.sum.floors]] : []).concat([['TIME', mm(res.time)], ['HULL LEFT', res.hull + '%'], ['BATTERY LEFT', res.battery + '%']]).forEach(q => { R.text(ctx, q[0], x + 16, cy, C.dim, { shadow: false }); R.text(ctx, q[1], x + w - 16, cy, C.txt, { align: 'right', shadow: false }); cy += 11; });
     cy += 8; this.hits = []; const items = this.items(); items.forEach((s, i) => { const sel = i === this.menuSel; this.hits.push({ x: x + 20, y: cy - 4, w: w - 40, h: 16, i }); if (sel) R.panel(ctx, x + 28, cy - 3, w - 48, 14, 'sel'); R.text(ctx, s, W / 2, cy, sel ? '#ffe08a' : '#a8905a', { align: 'center' }); cy += 16; });
     ctx.globalAlpha = 1;
   };

@@ -26,12 +26,12 @@ BTK.creatures.bastion = {
     // DESIGN: CRUSHING BITE - mandibles snap shut
     high: { anim: 'high', name: 'CRUSHING BITE', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [2,3,3,3,5,3,3,4,4,4,4,4], active: [6,6], vx: [0,0,0,0,0,0,0.4,0,0,0,0,0], box: { x: 58, y: -60, w: 64, h: 50 }, dmg: 10, hitstun: 19, blockstun: 12, kb: 2.6, hitstop: 7, stamina: 12, bio: 6, sfx: 'chomp' },
     // DESIGN: LOW HORN SWEEP - horn sweeps close to the ground; a long recovery
-    low: { anim: 'low', name: 'LOW HORN SWEEP', level: 'low', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [3,4,5,4,4,3,3,5,5,6,6,6], active: [5,6], vx: [0,0,0,0,0,0.5,0.6,0,0,0,0,0], box: { x: 58, y: -30, w: 110, h: 30 }, dmg: 8, hitstun: 18, blockstun: 11, kb: 2.8, hitstop: 7, stamina: 13, bio: 6, sfx: 'whip' },
+    low: { anim: 'low', name: 'LOW HORN SWEEP', level: 'low', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [3,4,5,4,4,3,3,5,5,6,6,6], active: [5,6], vx: [0,0,0,0,0,0.5,0.6,0,0,0,0,0], box: { x: 58, y: -30, w: 48, h: 30 }, dmg: 8, hitstun: 18, blockstun: 11, kb: 2.8, hitstop: 7, stamina: 13, bio: 6, sfx: 'whip' },
     // DESIGN: SEISMIC CRUSH (signature) - rears up, underside exposed (frames 3-5, the weak point), slams down: a ground shockwave that can be jumped; a long recovery
     special1: { anim: 'special1', name: 'SEISMIC CRUSH', icon: 'assets/ui/icon_lunge.png', level: 'low', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [10,8,8,16,6,3,4,8,12,12,10,8], active: [6,7], vx: [0,0,0,0,0,0,0,0,0,0,0,0],
       box: { x: 20, y: -34, w: 190, h: 34 }, dmg: 15, hitstun: 26, blockstun: 16, kb: 4.5, hitstop: 10, stamina: 20, bioCost: 40, bio: 0, sfx: 'chomp', exposed: [3, 5] },
     // DESIGN: FORTRESS CHARGE - lowers, braces, charges forward
-    special2: { anim: 'special2', name: 'FORTRESS CHARGE', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [6,6,6,5,5,3,3,4,8,9,9,8], active: [5,6], vx: [0,0,0,0,0,2.8,3.0,1.0,0,0,0,0], box: { x: 40, y: -90, w: 130, h: 82 }, dmg: 12, hitstun: 22, blockstun: 14, kb: 3.8, hitstop: 9, stamina: 18, bioCost: 25, bio: 0, sfx: 'chomp' }
+    special2: { anim: 'special2', name: 'FORTRESS CHARGE', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9,10,11], ticks: [6,6,6,5,5,3,3,4,8,9,9,8], active: [5,6], vx: [0,0,0,0,0,2.8,3.0,1.0,0,0,0,0], box: { x: 40, y: -90, w: 65, h: 82 }, dmg: 12, hitstun: 22, blockstun: 14, kb: 3.8, hitstop: 9, stamina: 18, bioCost: 25, bio: 0, sfx: 'chomp' }
   }
 };
 BTK.creatures.bastion.id = 'bastion';

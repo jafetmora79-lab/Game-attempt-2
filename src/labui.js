@@ -340,7 +340,7 @@
     U.btn(ctx, 444, 0, 34, 23, '=', () => { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); }, { id: 'menu', art: true });
   }
   function objectiveBar(ctx) {
-    if (ui.open || ui.guide || ui.briefing) return; const o = objective(), lines = U.wrapLines(o.text, 196), h = 38 + lines.length * 10; U.plateBox(ctx, 4, 24, 236, h); T(ctx, 'OBJECTIVE', 20, 38, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 20, 49 + i * 10, UC.txt, { shadow: false }));
+    if (ui.open || ui.guide || ui.briefing) return; const o = objective(), lines = U.wrapLines(o.text, 136), h = 38 + lines.length * 10; U.plateBox(ctx, 4, 24, 176, h); T(ctx, 'OBJECTIVE', 20, 38, UC.dim, { shadow: false }); lines.forEach((l, i) => T(ctx, l, 20, 49 + i * 10, UC.txt, { shadow: false }));
     if (o.target) { const s = ST[o.target], bob = Math.round(Math.sin(ui.t * 0.12) * 2), ax = s.x + (s.w >> 1), ay = Math.max(24, s.y - 14) + bob; ctx.fillStyle = UC.ink; ctx.fillRect(ax - 5, ay - 1, 11, 3); ctx.fillRect(ax - 3, ay + 2, 7, 3); ctx.fillRect(ax - 1, ay + 5, 3, 3); ctx.fillStyle = UC.amb; ctx.fillRect(ax - 4, ay, 9, 1); ctx.fillRect(ax - 2, ay + 2, 5, 1); ctx.fillRect(ax, ay + 4, 1, 2); glow(ctx, ax, s.y + (s.h >> 1), 34, '245,181,58', 0.1 + 0.05 * Math.sin(ui.t * 0.12)); }
   }
   function frame(ctx, id) {

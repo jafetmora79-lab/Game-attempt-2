@@ -1,7 +1,7 @@
 /* Creature manifests. The engine knows nothing about a specific creature: everything here is data.
    Box coordinates are in sprite pixels relative to the feet anchor, creature facing RIGHT (x forward, y up is negative).
    Moves: seq = animation frame indices in play order, ticks = 60 Hz ticks each, active = [first,last] seq indices that can damage. */
-window.BTK = window.BTK || {}; BTK.VERSION = 193;
+window.BTK = window.BTK || {}; BTK.VERSION = 194;
 BTK.creatures = {
   specimen007: {
     name: 'SPECIMEN 007', short: '007', dir: 'assets/sprites/specimen007/', nativeFacing: -1, cell: [263, 145], anchor: [131, 126],
@@ -24,7 +24,7 @@ BTK.creatures = {
       hit: { frames: 5, ticks: 3 },
       guardbreak: { frames: 5, ticks: 6 },
       ko: { frames: 7, ticks: 7 },
-      victory: { frames: 8, ticks: 5, loop: true } },
+      victory: { frames: 36, ticks: 5, loop: true } },
     moves: {
       attack:   { anim: 'attack', level: 'mid', seq: [0,1,2,3,4,5,6,7], ticks: [3,3,2,2,3,3,3,3], active: [2,3], vx: [0,0.3,1.4,1.8,0.8,0,0,0], box: { x: 16, y: -57, w: 114, h: 60 }, dmg: 6, hitstun: 15, blockstun: 10, kb: 2.2, hitstop: 5, stamina: 9, bio: 5, sfx: 'bite' },
       high:     { anim: 'high', level: 'high', seq: [0,1,2,3,4,5,6,7], ticks: [3,3,3,3,3,3,3,3], active: [2,4], vx: [0,0.2,0.8,1.0,0.5,0,0,0], box: { x: 16, y: -96, w: 114, h: 34 }, dmg: 9, hitstun: 20, blockstun: 13, kb: 3, hitstop: 7, stamina: 14, bio: 7, sfx: 'whip' },

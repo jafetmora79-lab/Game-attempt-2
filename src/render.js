@@ -204,8 +204,10 @@
       };
       fill(R.img.hud_fill_hp, left ? 66 : 15, 34, f.hp / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);
       const nm = left && B.Save && B.Save.data.named && B.Save.data.name && /^STAGE /.test(d.name) ? B.Save.data.name + '  (' + d.name.split(' - ')[0].replace(/\s+/g, ' ') + ')' : d.name, short = nm.split(' - ')[0].replace(/\s+\(.*$/, ''), noThe = short.replace(/^THE /, ''), MAXW = 60;      // name channel: local x 67..129 (left plate) / 58..120 (right plate), text centred with a few px each side
-      const label = [nm, short, noThe].find(s => R.textW(s) <= MAXW) || (B.UI && B.UI.fitText ? B.UI.fitText(noThe, MAXW) : noThe);
-      R.text(ctx, label, X0 + (left ? 98 : 89), 19, left ? '#f5b53a' : '#d8d0c0', { align: 'center', shadow: false });
+      const FITW = 52, label = [nm, short, noThe].find(s => R.textW(s) <= FITW) || noThe, tight = R.textW(label) > FITW;      // every name is white; a name that would touch the channel's corners loses its letter gap (still crisp), then is cut
+      const col = '#e8e0d0', cx = X0 + (left ? 98 : 89);
+      if (!tight) R.text(ctx, label, cx, 19, col, { align: 'center', shadow: false });
+      else { const s = [...label].reduce((a, ch) => a + R.textW(ch) - 1, 0); let x = Math.round(cx - s / 2); [...label].forEach(ch => { R.text(ctx, ch, x, 19, col, { shadow: false }); x += R.textW(ch) - 1; }); }
     });
     // round lights either side of the timer: dark copper = round not won, lit amber = won (first to win more than half of the rounds takes the match)
     if (m.cfg.rounds > 1 && m.rwin && R.img.hud_pip_on) {

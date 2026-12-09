@@ -269,7 +269,7 @@ BTK.stageForms = {
     "loop": true
    },
    "victory": {
-    "frames": 12,
+    "frames": 30,
     "ticks": 5,
     "loop": true
    },
@@ -566,7 +566,7 @@ BTK.stageForms = {
     "loop": true
    },
    "victory": {
-    "frames": 8,
+    "frames": 30,
     "ticks": 5,
     "loop": true
    },
@@ -930,7 +930,7 @@ BTK.stageForms = {
     "loop": true
    },
    "victory": {
-    "frames": 8,
+    "frames": 30,
     "ticks": 5,
     "loop": true
    },
@@ -1294,7 +1294,7 @@ BTK.stageForms = {
     "loop": true
    },
    "victory": {
-    "frames": 8,
+    "frames": 30,
     "ticks": 5,
     "loop": true
    },

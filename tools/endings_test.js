@@ -30,4 +30,13 @@ const fin = E.finish({ lineage: 'juggernaut', run: run(turtle), losses: 0 }); ok
 E.markTrue(); ok(!E.trueDue(), 'it is shown once');
 const before = JSON.parse(localStorage.getItem('btk.meta.v1')).endings.juggernaut.score; E.finish({ lineage: 'juggernaut', run: run(rusher), losses: 3 }); ok(JSON.parse(localStorage.getItem('btk.meta.v1')).endings.juggernaut.score === before, 'a worse replay never lowers the recorded best');
 B.Save.data.lineage = 'nightmare'; ok(B.Cine.defs.ending.id === 'ending_nightmare', "'ending' resolves to the current lineage");
+// ---------------------------------------------------------------- living backgrounds, shared finish, scores
+require('../data/music.js'); require('../src/ending_fx.js'); const FS = require('fs'), FXs = B.EndingFX;
+const arts = [].concat(...IDS.map(i => E.SCRIPT[i].scenes.filter(s => s.art).map(s => s.art)));
+ok(arts.every(a => FXs.FX[a]), 'every ending picture has its own living-light recipe (' + arts.length + ' pictures)');
+ok(arts.every(a => FS.existsSync(__dirname + '/../assets/ending/' + a + '.png')), 'every picture the endings use exists on disk');
+ok(IDS.every(i => B.Cine.defs['ending_' + i].music === 'ending_' + i && B.MUSIC['ending_' + i] && B.MUSIC['ending_' + i].layers.every(l => l.pat.length === B.MUSIC['ending_' + i].layers[0].pat.length && l.pat.every(r => r.length === 16))), 'each ending has its own score (all bars 16 steps, layers the same length)');
+ok(IDS.every(i => B.Cine.defs['ending_' + i].smooth && B.Cine.defs['ending_' + i].ownAudio), 'endings use the smooth shared finish and their own audio');
+{ const L = B.Cine.defs.ending_devourer.scenes[1].layers; ok(L.length === 4 && L[1].kind === 'img' && L[3].kind === 'fn', 'a picture scene is stacked base, picture, living light, shared finish');
+  const q = B.Cine.defs.ending_devourer.scenes[0].layers; ok(q.length === 3, 'a card scene gets the same finish without a picture'); }
 console.log(fails ? '\n' + fails + ' FAILED of ' + n : '\nALL PASSED (' + n + ' checks)'); process.exit(fails ? 1 : 0);

@@ -85,7 +85,11 @@
   // ------------------------------------------------------------------------------------------------ building the cinematics
   const CPS = 0.8, HOLD = len => 56 + Math.round(len * 1.05), LEAD = 36, TAIL = 50;
   const sub = s => B.nameSub ? B.nameSub(s) : s;
-  const backdrop = (tint, art) => [{ kind: 'fn', draw: (ctx, t) => { ctx.fillStyle = '#050304'; ctx.fillRect(-40, -40, 560, 350); const g = ctx.createRadialGradient(240, 120, 10, 240, 120, 260); g.addColorStop(0, tint); g.addColorStop(1, '#050304'); ctx.fillStyle = g; ctx.fillRect(0, 0, 480, 270); } }].concat(art ? [{ kind: 'img', src: 'assets/ending/' + art + '.png', x: 0, y: 0 }] : []);
+  let LIN = 'true';      // the lineage of the ending being built (the shared finish leans toward it)
+  /** every scene stacks the same way: dark tinted base, the painting (if any), its living light and particles, then the one shared finish */
+  const backdrop = (tint, art) => { const lin = LIN, FX = () => B.EndingFX; return [{ kind: 'fn', draw: (ctx, t) => { ctx.fillStyle = '#050304'; ctx.fillRect(-40, -40, 560, 350); const g = ctx.createRadialGradient(240, 120, 10, 240, 120, 260); g.addColorStop(0, tint); g.addColorStop(1, '#050304'); ctx.fillStyle = g; ctx.fillRect(0, 0, 480, 270); } }]
+    .concat(art ? [{ kind: 'img', src: 'assets/ending/' + art + '.png', x: 0, y: 0 }] : [])
+    .concat([{ kind: 'fn', draw: (ctx, t) => { if (FX()) FX().scene(ctx, t, art, lin); } }, { kind: 'fn', draw: (ctx, t) => { if (FX()) FX().grade(ctx, t, lin); } }]); };
   const plan = lines => { let at = LEAD; return lines.map(([who, s, wait]) => { at += wait || 0; const o = { who, s, at, len: s.length }; at += Math.ceil(s.length / CPS) + HOLD(s.length); return o; }).concat([{ end: at + TAIL }]); };
   function dialogue(spec, tint) {
     const pl = plan(spec.lines), dur = pl[pl.length - 1].end, L = pl.slice(0, -1);
@@ -130,8 +134,8 @@
     } });
 
   function build(id) {
-    const sp = SCRIPT[id], lin = id === 'true' ? 'all' : id;
-    return { id: 'ending_' + id, cinema: true, scenes: sp.scenes.map(s => s.open ? open(s, sp.tint) : s.card ? card(s, sp.tint) : s.summary ? summary(lin, sp.tint) : s.closing ? closing(s, sp.tint) : dialogue(s, sp.tint)) };
+    const sp = SCRIPT[id], lin = id === 'true' ? 'all' : id; LIN = id;
+    return { id: 'ending_' + id, cinema: true, smooth: true, ownAudio: true, music: 'ending_' + id, scenes: sp.scenes.map(s => s.open ? open(s, sp.tint) : s.card ? card(s, sp.tint) : s.summary ? summary(lin, sp.tint) : s.closing ? closing(s, sp.tint) : dialogue(s, sp.tint)) };
   }
   Object.keys(SCRIPT).forEach(id => { B.Cine.defs['ending_' + id] = build(id); });
   // the old single id keeps working (developer room, anything that asks for 'ending'): it plays the ending of the current lineage

@@ -108,9 +108,14 @@
     if (!R.img[k] && !R.img['_ld' + k]) { R.img['_ld' + k] = 1; const im = new Image(); im.onload = () => { R.img[k] = im; }; im.src = 'assets/ui/' + k + '.png?v=' + B.VERSION; }
     return R.img[k] || null;
   };
-  R.portrait = function (ctx, d, px, py) {      // 32x32; until the picture has loaded, a window on the creature's idle frame
+  R.portrait = function (ctx, d, px, py, face) {      // face = +1 / -1: the way the picture should look (flipped when the creature was drawn the other way); also cuts the square corners      // 32x32; until the picture has loaded, a window on the creature's idle frame
     const im = d.dir && R.face(d.dir.split('/').filter(Boolean).pop());
-    if (im) { ctx.drawImage(im, px, py); return; }
+    if (im) {
+      if (!face) { ctx.drawImage(im, px, py); return; }
+      ctx.save(); ctx.beginPath(); [3, 1, 1].forEach((c, r) => { ctx.rect(px + c, py + r, 32 - 2 * c, 1); ctx.rect(px + c, py + 31 - r, 32 - 2 * c, 1); }); ctx.rect(px, py + 3, 32, 26); ctx.clip();
+      if (face !== d.nativeFacing) { ctx.translate(px * 2 + 32, 0); ctx.scale(-1, 1); }
+      ctx.drawImage(im, px, py); ctx.restore(); return;
+    }
     const sh = d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.save(); ctx.beginPath(); ctx.rect(px, py, 32, 32); ctx.clip(); ctx.fillStyle = '#1b0e10'; ctx.fillRect(px, py, 32, 32);
     const cx = ax + (d.nativeFacing === -1 ? -4 : 4), cy = ay - Math.min(26, ay * 0.55);
     ctx.drawImage(sh, 0, 0, cw, ch, px + 16 - cx, py + 16 - cy, cw, ch); ctx.restore();
@@ -190,7 +195,7 @@
       const f = F[i], d = f.def, left = i === 0, X0 = left ? 2 : 290, im = R.img[left ? 'hud_l' : 'hud_r'];
       if (!im) return;
       const px = X0 + (left ? 17 : 139);
-      ctx.drawImage(im, X0, 0); R.portrait(ctx, d, px, 26);
+      ctx.drawImage(im, X0, 0); R.portrait(ctx, d, px, 26, left ? 1 : -1);
       if (f.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(px, 26, 32, 32); }
       const fill = (img, lx, y, frac, ghost) => {      // fills never leave their channel: the width is the strip's own width, a fraction crops it (left plate from the left, right plate from the right)
         const w = img.width, h = img.height, x = X0 + lx, n = Math.round(w * Math.max(0, Math.min(1, frac || 0)));
@@ -214,7 +219,7 @@
     [0, 1].forEach(i => { const f = F[i], fr = f.hp / f.stats.hp; if (fr > 0.25 || f.hp <= 0 || m.phase === 'ko') return; const a = 0.18 + 0.18 * Math.sin(t * 0.18), px = i ? 429 : 19; ctx.fillStyle = `rgba(220,40,30,${a.toFixed(3)})`; ctx.fillRect(px, 24, 36, 1); ctx.fillRect(px, 59, 36, 1); ctx.fillRect(px, 24, 1, 36); ctx.fillRect(px + 35, 24, 1, 36); });
     R.comboHud(ctx, m, t);
     ctx.drawImage(R.img.hud_timer || R.img.timer, 215, R.img.hud_timer ? 0 : 4);
-    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 8, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
+    const secs = String(m.timeLeft).padStart(2, '0'); R.text(ctx, secs, 240, 6, m.timeLeft <= 10 ? '#ff3a2a' : '#f5b53a', { font: 'font_big', align: 'center', outline: true });
     // the player's two abilities (drawn by src/ui_screens.js)
     if (g.match && !g.noHud && R.abilityHud) R.abilityHud(ctx, g, F[0], t);
   };

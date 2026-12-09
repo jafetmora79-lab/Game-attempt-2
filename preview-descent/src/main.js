@@ -120,7 +120,7 @@
       this.ai = new B.AI(m, 1, SETTINGS.difficulty); this.ghost = [1, 1]; this.t = 0; this.state = 'match'; this.menuSel = 0;
       if (this.hooks.newMatch) this.hooks.newMatch(m);
     }
-    pause() { if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
+    pause() { if (this.state === 'exped' && this.expLift) return; if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
     // ------------------------------------------------------------------ loop
     frame(now) {
       requestAnimationFrame(t => this.frame(t));

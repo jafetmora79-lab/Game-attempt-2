@@ -617,7 +617,7 @@
   };
   G.openLift = function () {
     const run = this.exp, d = this.S(), first = !(d && d.seenLift); if (d) d.seenLift = 1;
-    this.expLift = { t: 0, sel: 0, send: {}, note: '', hits: [], done: false, first, can: E.canDescend(run) }; this.expHold = true; B.sound('power');
+    this.expLift = { t: 0, sel: 0, send: {}, note: '', hits: [], done: false, intro: first, can: E.canDescend(run) }; this.expHold = true; B.sound('power');
     this.expLift.sel = this.liftItems().length - 2;      // EXTRACT is the safe default
   };
   G.liftKinds = function () { return ITEMS.filter(k => this.exp.cargo[k] > 0); };
@@ -643,35 +643,42 @@
   };
   G.stepLift = function (inp, arrows) {
     const L = this.expLift; L.t++; if (!inp.evolve) this.expHold = false; if (L.t < 14) return;
-    const items = this.liftItems(), cur = items[L.sel], up = In.edge.has('ArrowUp') || In.edge.has('KeyW'), dn = In.edge.has('ArrowDown') || In.edge.has('KeyS'), lf = arrows.left || inp.pressed.left, rt = arrows.right || inp.pressed.right;
-    if (up || dn) { L.sel = (L.sel + (dn ? 1 : -1) + items.length) % items.length; B.sound('ui'); return; }
-    if (lf || rt) { if (cur === 'extract' || cur === 'descend') { L.sel = items.indexOf(cur === 'extract' ? 'descend' : 'extract'); B.sound('ui'); } else if (cur !== 'auto') this.liftAdjust(cur, rt ? 1 : -1); return; }
-    if (arrows.ok || (inp.pressed.evolve && !this.expHold) || inp.pressed.atk) this.liftAct(cur === 'auto' || cur === 'extract' || cur === 'descend' ? cur : null) || (cur !== 'auto' && cur !== 'extract' && cur !== 'descend' && this.liftAdjust(cur, 1));
+    const ok = arrows.ok || (inp.pressed.evolve && !this.expHold) || inp.pressed.atk;
+    if (L.intro) { if (ok) { L.intro = false; B.sound('ui'); } return; }
+    const items = this.liftItems(), cur = items[L.sel], slot = cur !== 'auto' && cur !== 'extract' && cur !== 'descend', up = In.edge.has('ArrowUp') || In.edge.has('KeyW'), dn = In.edge.has('ArrowDown') || In.edge.has('KeyS'), lf = arrows.left || inp.pressed.left, rt = arrows.right || inp.pressed.right;
+    if (lf || rt) { L.sel = (L.sel + (rt ? 1 : -1) + items.length) % items.length; B.sound('ui'); return; }
+    if (up || dn) { if (slot) this.liftAdjust(cur, up ? 1 : -1); else { L.sel = up ? 0 : items.length - 2; B.sound('ui'); } return; }
+    if (ok) { if (slot) this.liftAdjust(cur, 1); else this.liftAct(cur); }
   };
-  G.liftTap = function (x, y) { const L = this.expLift; if (!L || L.t < 14) return; const q = L.hits.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (!q) return; const items = this.liftItems(); if (q.sel != null) L.sel = Math.max(0, items.indexOf(q.sel)); if (q.act) this.liftAct(q.act); else if (q.adj) this.liftAdjust(q.k, q.adj); };
+  G.liftTap = function (x, y) { const L = this.expLift; if (!L || L.t < 14) return; if (L.intro) { L.intro = false; B.sound('ui'); return; } const q = L.hits.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (!q) return; const items = this.liftItems(); if (q.sel != null) L.sel = Math.max(0, items.indexOf(q.sel)); if (q.act) this.liftAct(q.act); else if (q.adj) this.liftAdjust(q.k, q.adj); };
   G.drawLift = function (ctx) {
-    const L = this.expLift, run = this.exp, c = run.chain, F = X.descent, lv = run.world.level, last = c.floor >= c.floors, items = this.liftItems(), cap = E.transferCap(run), used = this.liftUsed(), kinds = this.liftKinds(), S = run.S, r = run.robot;
-    const bw = 380, bx = (W - bw) >> 1, by = 5, bh = 260; L.hits = [];
-    rect(ctx, 'rgba(4,3,6,0.72)', 0, 0, W, H); box(ctx, bx, by, bw, bh); const x0 = bx + 16, x1 = bx + bw - 16;
-    R.text(ctx, 'EXTRACTION LIFT  ·  FLOOR ' + c.floor + '/' + c.floors + '  ·  ' + F.names[lv][c.floor - 1], W / 2, by + 11, '#f5b53a', { align: 'center', shadow: false });
-    let cy = by + 25;
-    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + '/' + S.hull], ['BATTERY', r.battery / S.battery, C.bat, Math.ceil(r.battery) + '/' + S.battery], ['CARGO', run.cargoUsed() / S.cargo, C.cargo, run.cargoUsed() + '/' + S.cargo]].forEach((q, i) => { const y = cy + i * 11; R.text(ctx, q[0], x0, y, C.dim, { shadow: false }); bar(ctx, x0 + 46, y + 2, 60, 5, q[1], q[2]); R.text(ctx, q[3], x0 + 156, y, C.txt, { align: 'right', shadow: false }); });
-    const sec = Object.keys(c.secured).filter(k => c.secured[k]).map(k => c.secured[k] + ' ' + X.resources[k].short).join('  ');
-    R.text(ctx, 'SECURED THIS RUN', x1 - 150, cy, C.dim, { shadow: false }); wrap(sec || 'NOTHING YET', 150).slice(0, 3).forEach((l, i) => R.text(ctx, l, x1 - 150, cy + 11 + i * 10, sec ? C.ok : '#7a6a58', { shadow: false }));
-    cy += 42; rect(ctx, '#3a2c28', x0, cy - 3, bw - 32, 1);
-    R.text(ctx, 'SEND UP TO THE LAB (SECURED)', x0, cy + 2, C.warn, { shadow: false }); R.text(ctx, 'SPACE ' + used + '/' + cap, x1, cy + 2, used ? C.ok : C.txt, { align: 'right', shadow: false }); bar(ctx, x0, cy + 13, bw - 32, 3, used / cap, C.ok); cy += 21;
-    if (!kinds.length) { R.text(ctx, 'THE BAY IS EMPTY. NOTHING TO SEND.', x0, cy + 2, '#7a6a58', { shadow: false }); cy += 12; }
-    kinds.forEach(k => { const sel = items[L.sel] === k, rs = X.resources[k], n = L.send[k] || 0; if (sel) R.panel(ctx, x0 - 4, cy - 2, bw - 24, 12, 'sel'); rect(ctx, rs.col, x0, cy + 1, 6, 6); R.text(ctx, rs.name, x0 + 10, cy, sel ? '#ffe08a' : C.txt, { shadow: false }); R.text(ctx, 'IN BAY ' + run.cargo[k] + '  ·  ' + rs.weight + ' SPACE EACH', x0 + 118, cy, C.dim, { shadow: false });
-      R.text(ctx, '<', x1 - 52, cy, sel ? '#ffe08a' : C.dim, { shadow: false }); R.text(ctx, 'SEND ' + n, x1 - 24, cy, n ? C.ok : C.dim, { align: 'center', shadow: false }); R.text(ctx, '>', x1 - 2, cy, sel ? '#ffe08a' : C.dim, { align: 'right', shadow: false });
-      L.hits.push({ x: x1 - 62, y: cy - 2, w: 14, h: 12, sel: k, adj: -1, k }, { x: x1 - 12, y: cy - 2, w: 16, h: 12, sel: k, adj: 1, k }, { x: x0 - 4, y: cy - 2, w: bw - 90, h: 12, sel: k }); cy += 12; });
-    cy += 3; const abtn = items[L.sel] === 'auto'; R.panel(ctx, x0, cy, 210, 14, abtn ? 'sel' : undefined); R.text(ctx, 'AUTO: WHAT THE NEXT EVOLUTION NEEDS', x0 + 105, cy + 4, abtn ? '#ffe08a' : '#a8905a', { align: 'center', shadow: false }); L.hits.push({ x: x0, y: cy, w: 210, h: 14, sel: 'auto', act: 'auto' });
-    cy += 22; R.text(ctx, 'NEXT: FLOOR ' + (c.floor + 1) + '  ·  DANGER ' + F.danger[c.floor + 1] + '  ·  REWARDS ' + F.reward[c.floor + 1], W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 13;
-    const msg = L.first ? 'The lift can return your cargo to the laboratory, or take your drone deeper. Lower floors contain more valuable materials, but your drone\'s condition carries over. Secure what you need before risking the descent.' : 'Descending is a risk: hull and battery carry over (a little battery comes back, no hull). Whatever stays in the bay is LOST if the drone is destroyed. What you send up is safe.';
-    wrap(msg, bw - 40).slice(0, 4).forEach((l, i) => R.text(ctx, l, W / 2, cy + i * 10, C.dim, { align: 'center', shadow: false })); cy += 44;
-    if (L.note) R.text(ctx, L.note, W / 2, cy - 2, C.bad, { align: 'center', shadow: false });
-    cy += 10; const bwid = 150, btn = (x, label, what, on, col) => { const sel = items[L.sel] === what; R.panel(ctx, x, cy, bwid, 20, sel ? 'sel' : undefined); R.text(ctx, label, x + bwid / 2, cy + 6, !on ? '#5a4a42' : sel ? '#ffe08a' : col, { align: 'center', shadow: false }); L.hits.push({ x, y: cy, w: bwid, h: 20, sel: what, act: what }); };
-    btn(W / 2 - bwid - 8, 'EXTRACT TO LAB', 'extract', true, C.ok); btn(W / 2 + 8, 'DESCEND DEEPER', 'descend', L.can, C.bad);
-    R.text(ctx, '[UP/DOWN] SELECT   [LEFT/RIGHT] AMOUNT   [' + key('evolve') + ' / ENTER] CONFIRM', W / 2, cy + 26, C.dim, { align: 'center', shadow: false });
+    const L = this.expLift, run = this.exp, c = run.chain, F = X.descent, lv = run.world.level, items = this.liftItems(), cap = E.transferCap(run), used = this.liftUsed(), kinds = this.liftKinds(), S = run.S, r = run.robot;
+    const bw = 436, bx = (W - bw) >> 1, by = 2, bh = 266; L.hits = [];
+    rect(ctx, 'rgba(4,3,6,0.78)', 0, 0, W, H); box(ctx, bx, by, bw, bh); const x0 = bx + 20, x1 = bx + bw - 20, sw = x1 - x0;
+    R.text(ctx, 'EXTRACTION LIFT', W / 2, by + 10, '#f5b53a', { align: 'center' }); R.text(ctx, 'FLOOR ' + c.floor + ' OF ' + c.floors + '  -  ' + F.names[lv][c.floor - 1], W / 2, by + 22, C.dim, { align: 'center', shadow: false });
+    // the drone and what is already safe
+    let y = by + 36; R.text(ctx, 'YOUR DRONE', x0, y, C.warn, { shadow: false }); R.text(ctx, 'ALREADY SAFE IN THE LAB', x0 + 220, y, C.warn, { shadow: false }); y += 14;
+    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + '/' + S.hull], ['BATTERY', r.battery / S.battery, C.bat, Math.ceil(r.battery) + '/' + S.battery], ['BAY', run.cargoUsed() / S.cargo, C.cargo, run.cargoUsed() + '/' + S.cargo + ' SPACE']].forEach((q, i) => { const yy = y + i * 13; R.text(ctx, q[0], x0, yy, C.dim, { shadow: false }); bar(ctx, x0 + 52, yy + 2, 70, 5, q[1], q[2]); R.text(ctx, q[3], x0 + 130, yy, C.txt, { shadow: false }); });
+    const sec = Object.keys(c.secured).filter(k => c.secured[k]); if (!sec.length) R.text(ctx, 'NOTHING YET', x0 + 220, y, '#7a6a58', { shadow: false }); sec.slice(0, 3).forEach((k, i) => { rect(ctx, X.resources[k].col, x0 + 220, y + i * 13 + 1, 6, 6); R.text(ctx, X.resources[k].name + '  x' + c.secured[k], x0 + 232, y + i * 13, C.ok, { shadow: false }); });
+    // the package: pick what goes up
+    y = by + 96; rect(ctx, '#3a2c28', x0, y - 6, sw, 1); R.text(ctx, 'SEND UP TO THE LAB (NUMBER = HOW MANY)', x0, y, C.warn, { shadow: false }); 
+    R.text(ctx, 'PACKAGE ' + used + '/' + cap, x1, y, used >= cap ? C.ok : C.txt, { align: 'right', shadow: false }); bar(ctx, x0, y + 12, sw, 4, used / cap, C.ok);
+    const sy = y + 22, sz = 46, gap = 8;
+    if (!kinds.length) R.text(ctx, 'THE BAY IS EMPTY. NOTHING TO SEND.', x0, sy + 18, '#7a6a58', { shadow: false });
+    kinds.forEach((k, i) => { const x = x0 + i * (sz + gap), sel = items[L.sel] === k, n = L.send[k] || 0, rs = X.resources[k];
+      rect(ctx, sel ? '#ffe08a' : n ? '#4f9a62' : '#5a4636', x, sy, sz, sz); rect(ctx, '#140e12', x + (sel ? 2 : 1), sy + (sel ? 2 : 1), sz - (sel ? 4 : 2), sz - (sel ? 4 : 2)); item(ctx, 'items', k, x + 9, sy + 4, 32); R.text(ctx, 'IN BAY ' + run.cargo[k], x + sz / 2, sy + sz - 11, C.dim, { align: 'center', shadow: false });
+      const by2 = sy + sz + 3; R.text(ctx, '' + n, x + sz / 2, by2 + 3, n ? C.ok : C.dim, { align: 'center', shadow: false });
+      [['-', -1, x], ['+', 1, x + sz - 15]].forEach(([t, dl, bx2]) => { rect(ctx, sel ? '#ffe08a' : '#5a4636', bx2, by2, 15, 13); rect(ctx, '#2a1e1c', bx2 + 1, by2 + 1, 13, 11); R.text(ctx, t, bx2 + 7.5, by2 + 3, sel ? '#ffe08a' : '#a8905a', { align: 'center', shadow: false }); L.hits.push({ x: bx2 - 2, y: by2 - 1, w: 19, h: 16, sel: k, adj: dl, k }); });
+      L.hits.push({ x, y: sy, w: sz, h: sz, sel: k }); });
+    const ax = x1 - 150, ay = by + 183, aSel = items[L.sel] === 'auto'; R.panel(ctx, ax, ay, 150, 14, aSel ? 'sel' : undefined); R.text(ctx, 'AUTO-FILL (EVOLUTION)', ax + 75, ay + 4, aSel ? '#ffe08a' : '#a8905a', { align: 'center', shadow: false }); L.hits.push({ x: ax, y: ay, w: 150, h: 14, sel: 'auto', act: 'auto' });
+    { const k = items[L.sel], inf = X.resources[k]; if (L.note) R.text(ctx, L.note, x0, by + 186, C.bad, { shadow: false }); else if (inf) R.text(ctx, inf.name + ': ' + inf.weight + ' SPACE EACH', x0, by + 186, C.dim, { shadow: false }); }
+    // the decision
+    y = by + 202; const bwid = 196, btn = (x, label, what, on, col, cap1, cap2) => { const sel = items[L.sel] === what; R.panel(ctx, x, y, bwid, 22, sel ? 'sel' : undefined); R.text(ctx, label, x + bwid / 2, y + 7, !on ? '#5a4a42' : sel ? '#ffe08a' : col, { align: 'center', shadow: false }); R.text(ctx, cap1, x + bwid / 2, y + 27, C.dim, { align: 'center', shadow: false }); R.text(ctx, cap2, x + bwid / 2, y + 37, C.dim, { align: 'center', shadow: false }); L.hits.push({ x, y, w: bwid, h: 22, sel: what, act: what }); };
+    btn(x0, 'EXTRACT TO LAB', 'extract', true, C.ok, 'GO HOME NOW.', 'EVERYTHING IN THE BAY IS KEPT.'); btn(x1 - bwid, 'DESCEND DEEPER', 'descend', L.can, C.bad, 'DANGER ' + F.danger[c.floor + 1] + '  -  REWARDS ' + F.reward[c.floor + 1], 'THE BAY IS LOST IF THE DRONE FALLS.');
+    R.text(ctx, '[LEFT/RIGHT] CHOOSE   [UP/DOWN] AMOUNT   [ENTER] CONFIRM', W / 2, by + bh - 14, '#8a7a62', { align: 'center', shadow: false });
+    if (L.intro) { rect(ctx, 'rgba(4,3,6,0.88)', 0, 0, W, H); box(ctx, 70, 62, 340, 138); R.text(ctx, 'THE LIFT', W / 2, 76, '#f5b53a', { align: 'center' });
+      wrap('The lift can return your cargo to the laboratory, or take your drone deeper. Lower floors contain more valuable materials, but your drone\'s condition carries over. Secure what you need before risking the descent.', 296).forEach((l, i) => R.text(ctx, l, W / 2, 96 + i * 11, C.txt, { align: 'center', shadow: false }));
+      R.text(ctx, 'SENT CARGO IS SAFE. EXTRACTING IS ALWAYS AN OPTION.', W / 2, 160, C.ok, { align: 'center', shadow: false }); R.text(ctx, '[' + key('evolve') + ' / ENTER] OK', W / 2, 180, C.dim, { align: 'center', shadow: false }); }
   };
   /** the 1.5 s between two floors: a black cut that opens on the new floor, with the depth card */
   G.drawShaft = function (ctx, o) {

@@ -14,7 +14,7 @@ ref = np.zeros((270, 792, 3), np.uint8); keep = 792 - OFF; ref[:, :keep] = a[:, 
 Image.fromarray(ref).save(d + aid + TAG + '_extE_ref.png')
 cmd = [sys.executable, os.path.join(root, 'tools', 'pl_arena.py'), aid + TAG + '_extE', '792', '270', '11', 'side-view fighting game arena, continuing to the right: ' + desc, d + aid + TAG + '_extE_ref.png', d + name + '.png',
        'continue this room seamlessly to the right: the left part is already drawn, paint the next bay of the same room on the right with the same floor line, lighting and style', 'pixel density, rendering style, palette, floor perspective']
-print(subprocess.run(cmd, capture_output=True, text=True, cwd=root).stdout[-300:])
+if not os.environ.get('SKIP_GEN'): print(subprocess.run(cmd, capture_output=True, text=True, cwd=root).stdout[-300:])
 E = Image.open(d + aid + TAG + '_extE.png').convert('RGB'); e = np.asarray(E).astype(float); af = a.astype(float)
 W = OFF + 792; diff = np.abs(af[:, X0:X1] - e[:, X0 - OFF:X1 - OFF]).sum(2); H, w = diff.shape
 cost = diff.copy(); back = np.zeros((H, w), int)

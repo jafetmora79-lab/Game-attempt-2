@@ -84,32 +84,6 @@
   const plaque = (ctx, cx, y, w, text, col) => { const hw = (w >> 1); patch(ctx, cx - hw, cx + hw, y, y + 7); tiny(ctx, text, cx, y + 1, col || '#e6c690', '#1a0d08'); };
   /** soft light that fits the glass: an ellipse inscribed in the tank, fading to nothing at its edge, so it never spills over the machinery or shows a corner */
   const tankGlow = (ctx, a, rgb, ext) => { const r = tankRect, cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2 * (ext || 1), ry = r.h / 2 * (ext || 1); ctx.save(); ctx.translate(cx, cy); ctx.scale(1, ry / rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx); g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.55, `rgba(${rgb},${a * 0.4})`); g.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = g; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore(); };
-  /** what the specimen does between feedings: looks around, paces, and now and then slams the glass. A plan is a list of steps run one after another. */
-  function petPlan(P, lim) {
-    const sd = Math.random() < 0.5 ? 1 : -1, st = [];
-    if (lim > 18 && Math.random() < 0.5) { st.push({ a: 'go', tx: sd * lim, face: sd }, { a: 'wait', n: 16 }); const hits = 1 + (Math.random() < 0.5 ? 1 : 0); for (let i = 0; i < hits; i++) st.push({ a: 'hit', side: sd }, { a: 'wait', n: 24 }); st.push({ a: 'wait', n: 20 }, { a: 'go', tx: 0, face: -sd }, { a: 'turn', face: 1 }); }
-    else if (lim > 8) { const q = Math.min(lim, 26) * 0.6; st.push({ a: 'go', tx: q * sd, face: sd }, { a: 'wait', n: 46 }, { a: 'go', tx: -q * sd, face: -sd }, { a: 'wait', n: 56 }, { a: 'go', tx: 0, face: 1 }); }
-    else st.push({ a: 'turn', face: -1 }, { a: 'wait', n: 70 }, { a: 'turn', face: 1 });
-    P.steps = st; P.i = 0; P.sub = 0;
-  }
-  function petState(d, r) {
-    const P = ui.pet || (ui.pet = { steps: null, i: 0, sub: 0, wait: 240, px: 0, face: 1, imp: [], done: false }), cw = d.cell[0], lim = Math.max(0, r.w / 2 - cw * 0.3 - 8);
-    let anim = 'idle', fi = null;
-    if (!P.steps) { if (--P.wait <= 0) petPlan(P, lim); }
-    else {
-      const st = P.steps[P.i];
-      if (!st) { P.steps = null; P.wait = 360 + Math.random() * 420; P.px = Math.abs(P.px) < 1 ? 0 : P.px; P.face = 1; }
-      else if (st.a === 'go') { P.face = st.face; const dx = st.tx - P.px; if (Math.abs(dx) <= 0.8) { P.px = st.tx; P.i++; } else { P.px += Math.sign(dx) * 0.65; if (d.sheets.walk) anim = 'walk'; } }
-      else if (st.a === 'turn') { P.face = st.face; P.i++; }
-      else if (st.a === 'wait') { if (++P.sub >= st.n) { P.sub = 0; P.i++; } }
-      else if (st.a === 'hit') {
-        const at = d.sheets.attack ? 'attack' : 'idle', n = d.anims[at].frames, tk = 3; anim = at; fi = Math.min(n - 1, Math.floor(P.sub / tk)); P.face = st.side;
-        if (fi === Math.floor(n * 0.5) && !P.done) { P.done = true; const gx = st.side > 0 ? r.x + r.w - 3 : r.x + 3; P.imp.push({ x: gx, y: r.y + r.h * (0.5 + 0.15 * Math.random()), t: 0, side: st.side }); ui.flash = Math.max(ui.flash, 6); for (let b = 0; b < 6; b++) ui.bub.push({ x: gx - st.side * (2 + Math.random() * 10), y: r.y + r.h * 0.5 + (Math.random() - 0.5) * 30, v: 0.4 + Math.random() * 0.6, r: Math.random() < 0.4 ? 2 : 1 }); try { B.sound('hit'); } catch (e) { } }
-        if (++P.sub >= n * tk) { P.sub = 0; P.done = false; P.i++; }
-      }
-    }
-    return { P, anim, fi };
-  }
   function chamber(ctx, g, t, evo, def) {
     const r = tankRect, d = evo ? null : def === false ? false : (def || B.STAGES[L.stage()]), glowK = 0.5 + 0.5 * Math.sin(t * 0.02) + (ui.flash > 0 ? ui.flash / 20 : 0) + (evo ? Math.sin(evo.t / evo.dur * Math.PI) * 1.4 : 0);
     const cine = B.EvoFX && B.EvoFX.state && (evo || typeof def === 'function'), room = ctx; if (cine) ctx = B.EvoFX.tankLayer();
@@ -121,10 +95,9 @@
     if (typeof def === 'function') def(ctx, TCX, TBASE);   // a sequence draws its own creature here, behind the liquid and the glass like any specimen
     else if (eln) B.Lineage.evoForms(ctx, evo, eln);
     else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 164, 0, 164, 126, TCX - 82, TBASE - 122, 164, 126); }   // cell and feet point: tools/build_evolve_strips.py
-    else if (d) {
-      const live = !def && SCN >= 2, pv = live ? petState(d, r) : null, an = pv ? pv.anim : 'idle', sh = d.sheets[an] || d.sheets.idle, a = d.anims[an] || d.anims.idle, fi = pv && pv.fi !== null ? pv.fi : Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor, px = pv ? Math.round(pv.P.px) : 0, fc = pv ? pv.P.face : 1;
-      if (fc < 0) { ctx.save(); ctx.translate(TCX + px, 0); ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, TBASE - ay, cw, ch); ctx.restore(); } else ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX + px - ax, TBASE - ay, cw, ch);
-      if (pv) pv.P.imp = pv.P.imp.filter(im => { im.t++; const k = im.t / 30; if (k >= 1) return false; ctx.strokeStyle = `rgba(225,255,238,${(0.75 * (1 - k)).toFixed(2)})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(im.x, im.y, 2 + k * 7, 3 + k * 22, 0, 0, 7); ctx.stroke(); if (k < 0.5) for (let c = 0; c < 5; c++) { const an2 = (c - 2) * 0.55, l = 6 + (c % 2) * 5; ctx.beginPath(); ctx.moveTo(im.x, im.y + 0.5); ctx.lineTo(Math.round(im.x - im.side * Math.cos(an2) * l), Math.round(im.y + Math.sin(an2) * l * 1.6) + 0.5); ctx.stroke(); } return true; });
+    else if (d && !(B.TankPet && B.TankPet.draw(ctx, d, t, { r, cx: TCX, base: TBASE, ui }, !def))) {   // src/tankpet.js; the plain idle until its strips arrive
+      const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor;
+      ctx.drawImage(sh, fi * cw, 0, cw, ch, TCX - ax, TBASE - ay, cw, ch);
     }
     if (cine) { ctx = tank; B.EvoFX.body(ctx); B.EvoFX.front(ctx); }
     tankGlow(ctx, 0.2, '40,200,120', 1.25);

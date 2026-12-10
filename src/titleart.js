@@ -110,8 +110,36 @@
     }
     ctx.drawImage(S.c, Math.round(cx - S.w / 2), Math.round(y - S.P)); return S.h - S.P * 2;
   };
-  /** y = top of the logo canvas; lx = where the spotlight is, so the glint travels with it */
-  A.logo = function (ctx, y, t, lx) {
+  /** the logo's arrival: the three words slam onto the screen one after another. Returns the shake, in px, for the frame that is drawn */
+  const WORD_AT = [20, 34, 48], SLAM = 8;
+  A.SETTLED = 62;
+  A.shake = age => { for (const s of WORD_AT) { const k = age - s - SLAM; if (k >= 0 && k < 8) return Math.round((k % 2 ? -1 : 1) * 3 * (1 - k / 8)); } return 0; };
+  let FULL = null;
+  function fullLogo() {
+    const L = LOGO || buildLogo(), [c, g] = canvas(L.w + 8, L.h + 12), x = 4, y = 3;
+    for (let dy = 5; dy >= 1; dy--) for (const dx of [-2, 2]) g.drawImage(L.dark, x + dx, y + dy + 2);
+    for (let dy = 5; dy >= 1; dy--) g.drawImage(L.rust, x, y + dy);
+    for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2]]) g.drawImage(L.dark, x + dx, y + dy);
+    g.drawImage(L.face, x, y);
+    const at = s => R.textW(s, 'font_big') * K, words = [[0, at('BRED') + 4], [at('BRED '), at('BRED TO') + 4], [at('BRED TO '), L.w + 8]];
+    return (FULL = { c, words });
+  }
+  A.logoIn = function (ctx, y, age) {
+    const L = LOGO || buildLogo(), F = FULL || fullLogo(), x0 = Math.round(W / 2 - L.w / 2) - 4, top = y - 3;
+    F.words.forEach(([a, b], i) => {
+      const u = (age - WORD_AT[i]) / SLAM; if (u <= 0) return;
+      const w = b - a, h = F.c.height, cx = x0 + a + w / 2, cy = top + h / 2, k = u >= 1 ? 1 : 2.6 - 1.6 * u * u;
+      ctx.globalAlpha = Math.min(1, u * 1.6); ctx.drawImage(F.c, a, 0, w, h, Math.round(cx - w * k / 2), Math.round(cy - h * k / 2), Math.round(w * k), Math.round(h * k)); ctx.globalAlpha = 1;
+      const hit = age - WORD_AT[i] - SLAM;
+      if (hit >= 0 && hit < 10) {      // white-hot on impact, sparks thrown off the bottom edge
+        ctx.save(); ctx.beginPath(); ctx.rect(x0 + a, top, w, h); ctx.clip(); ctx.globalAlpha = 0.85 * (1 - hit / 10); ctx.drawImage(L.shine, x0 + 4, y); ctx.restore();
+        for (let n = 0; n < 14; n++) { const vx = (rnd(n, i) - 0.5) * 5, vy = -rnd(n, i + 9) * 3; rect(ctx, n % 3 ? '#ffb040' : '#fff0c0', cx + (rnd(n, i + 3) - 0.5) * w + vx * hit, y + L.y1 + vy * hit + 0.22 * hit * hit, 2, 1); }
+      }
+    });
+  };
+  /** y = top of the logo canvas; lx = where the spotlight is, so the glint travels with it; grow 0..1 = how far the blood has run */
+  A.logo = function (ctx, y, t, lx, grow) {
+    grow = grow == null ? 1 : grow;
     const L = LOGO || buildLogo(), x = Math.round(W / 2 - L.w / 2);
     const g = ctx.createRadialGradient(W / 2, y + 34, 10, W / 2, y + 34, 200); g.addColorStop(0, 'rgba(180,30,20,' + (0.2 + 0.04 * Math.sin(t / 23)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(180,30,20,0)'); ctx.fillStyle = g; ctx.fillRect(W / 2 - 200, y + 34 - 200, 400, 400);
     for (let dy = 5; dy >= 1; dy--) for (const dx of [-2, 2]) ctx.drawImage(L.dark, x + dx, y + dy + 2);
@@ -121,9 +149,9 @@
     const gx = x + ((lx - LEFT) / (RIGHT - LEFT)) * (L.w - 20);
     [[22, 0.18], [12, 0.24], [4, 0.45]].forEach(([half, a]) => { ctx.save(); ctx.beginPath(); ctx.moveTo(gx + 10 - half, y); ctx.lineTo(gx + 10 + half, y); ctx.lineTo(gx - 10 + half, y + L.h); ctx.lineTo(gx - 10 - half, y + L.h); ctx.closePath(); ctx.clip(); ctx.globalAlpha = a; ctx.drawImage(L.shine, x, y); ctx.restore(); });
     L.letters.forEach((letter, n) => letter.drips.forEach((d, i) => {
-      const dx = x + d.x + 1, dy = y + d.y, len = d.len + Math.round(Math.sin(t / 40 + n * 2 + i * 3));
+      const dx = x + d.x + 1, dy = y + d.y, len = Math.round(d.len * grow) + Math.round(Math.sin(t / 40 + n * 2 + i * 3) * grow);
       rect(ctx, '#8e100e', dx, dy - 3, 2, len + 3); rect(ctx, '#a81512', dx - 1, dy + len - 1, 4, 3); rect(ctx, '#8e100e', dx, dy + len + 2, 2, 1); rect(ctx, '#f08070', dx, dy + len - 1, 1, 1);
-      if (i === 0) { const p = (t + n * 97) % 210; if (p < 34) { const fy = dy + len + p * p * 0.012; rect(ctx, 'rgba(168,21,18,' + (1 - p / 34).toFixed(2) + ')', dx, fy + 3, 2, 3); } }
+      if (i === 0 && grow >= 1) { const p = (t + n * 97) % 210; if (p < 34) { const fy = dy + len + p * p * 0.012; rect(ctx, 'rgba(168,21,18,' + (1 - p / 34).toFixed(2) + ')', dx, fy + 3, 2, 3); } }
     }));
   };
 
@@ -149,6 +177,60 @@
     for (let dy = 4; dy >= 1; dy--) ctx.drawImage(L.rust, x, y + dy);
     for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2]]) ctx.drawImage(L.dark, x + dx, y + dy);
     ctx.drawImage(L.face, x, y);
+  };
+
+  // ---- the workstation comes alive: everything below moves the picture's own pixels or lights them; nothing new is painted over the art
+  let PARTS = null;
+  function buildParts(WS) {
+    // the oscilloscope: lift the trace off its screen so it can run
+    const wx = 30, wy = 161, ww = 40, wh = 23, [src, sg] = canvas(ww, wh); sg.drawImage(WS, wx, wy, ww, wh, 0, 0, ww, wh);
+    const [back, bg] = canvas(ww, wh), [trace, tg] = canvas(ww, wh);
+    try {
+      const d = sg.getImageData(0, 0, ww, wh), p = d.data, b = bg.createImageData(ww, wh), l = tg.createImageData(ww, wh), lit = i => p[i + 1] > 62 && p[i] < p[i + 1] * 0.8;
+      for (let y = 0; y < wh; y++) {
+        let dull = (y * ww) * 4; for (let x = 0; x < ww; x++) { const i = (y * ww + x) * 4; if (!lit(i)) { dull = i; break; } }
+        for (let x = 0; x < ww; x++) { const i = (y * ww + x) * 4, on = lit(i), from = on ? dull : i; for (let c = 0; c < 4; c++) { b.data[i + c] = p[from + c]; if (on) l.data[i + c] = p[i + c]; } }
+      }
+      bg.putImageData(b, 0, 0); tg.putImageData(l, 0, 0);
+    } catch (e) { bg.drawImage(src, 0, 0); }
+    const glow = col => { const [c, g] = canvas(64, 64), r = g.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(' + col + ',0.9)'); r.addColorStop(1, 'rgba(' + col + ',0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c; };
+    return (PARTS = { wx, wy, ww, wh, back, trace, warm: glow('255,170,60'), green: glow('80,255,150'), red: glow('255,60,40') });
+  }
+  const shine = (ctx, img, x, y, r, a) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, Math.min(1, a)); ctx.drawImage(img, x - r, y - r, r * 2, r * 2); ctx.restore(); };
+  /** redraw a patch of the picture over itself, added: the painted light gets brighter */
+  const flare = (ctx, WS, x, y, w, h, a) => { if (a <= 0) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, a); ctx.drawImage(WS, x, y, w, h, x, y, w, h); ctx.restore(); };
+  /** t = tick counter, typing = the operator is at the keys */
+  A.machine = function (ctx, WS, t, typing) {
+    const P = PARTS || buildParts(WS), wave = (k, off) => 0.5 + 0.5 * Math.sin(t / k + off);
+    // the helix turns: one full twist of the painted strands (27 px) scrolls round inside the tube
+    { const x = 37, w = 31, y0 = 74, h = 63, per = 27, base = 84, shift = Math.floor(t / 4) % per;
+      for (let y = 0; y < h;) { const o = (y + shift) % per, n = Math.min(per - o, h - y); ctx.drawImage(WS, x, base + o, w, n, x, y0 + y, w, n); y += n; }
+      shine(ctx, P.green, 52, 105, 30, 0.08 + 0.1 * wave(23, 0)); }
+    // the oscilloscope trace runs
+    { const s = Math.floor(t / 2) % P.ww; ctx.drawImage(P.back, P.wx, P.wy); ctx.drawImage(P.trace, s, 0, P.ww - s, P.wh, P.wx, P.wy, P.ww - s, P.wh); if (s) ctx.drawImage(P.trace, 0, 0, s, P.wh, P.wx + P.ww - s, P.wy, s, P.wh); }
+    // the radar sweeps and picks something up
+    { const cx = 430, cy = 110, a = t / 22; ctx.save(); ctx.beginPath(); ctx.rect(412, 95, 37, 31); ctx.clip(); ctx.globalCompositeOperation = 'lighter';
+      for (let k = 0; k < 9; k++) { ctx.fillStyle = 'rgba(90,255,130,' + (0.55 * (1 - k / 9)).toFixed(2) + ')'; for (let r = 2; r < 18; r++) ctx.fillRect(Math.round(cx + Math.cos(a - k * 0.07) * r), Math.round(cy + Math.sin(a - k * 0.07) * r), 1, 1); }
+      const since = (((a - 5.6) % 6.2832) + 6.2832) % 6.2832; if (since < 2.4) { ctx.fillStyle = 'rgba(190,255,190,' + (1 - since / 2.4).toFixed(2) + ')'; ctx.fillRect(438, 102, 2, 2); } ctx.restore(); }
+    // status lamps take turns
+    { const on = Math.floor(t / 34) % 3; [[414, 141], [429, 141], [444, 141]].forEach(([x, y], i) => { if (i === on) shine(ctx, [P.green, P.warm, P.red][i], x, y, 11, 0.75); else { ctx.fillStyle = 'rgba(8,3,2,0.5)'; for (let j = -4; j <= 4; j++) { const half = Math.round(Math.sqrt(18 - j * j)); ctx.fillRect(x - half, y + j, half * 2, 1); } } }); }
+    // hanging lamps breathe, and one stutters now and then
+    const stutter = (t % 431 < 22 && (t >> 1) % 3 === 0) ? 0.1 : 1;
+    shine(ctx, P.warm, 55, 34, 34, (0.26 + 0.09 * wave(31, 0)) * stutter); shine(ctx, P.warm, 453, 35, 34, 0.26 + 0.09 * wave(37, 2));
+    if (stutter < 1) { ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(40, 30, 31, 9); }
+    // tube lights, coil, the top strip and the console buttons
+    flare(ctx, WS, 79, 88, 12, 36, 0.35 * wave(19, 0)); flare(ctx, WS, 389, 88, 12, 36, 0.35 * wave(19, 3.1)); flare(ctx, WS, 31, 96, 6, 22, 0.4 * wave(13, 1)); flare(ctx, WS, 68, 96, 6, 22, 0.4 * wave(13, 4));
+    flare(ctx, WS, 464, 159, 13, 31, 0.15 + 0.5 * rnd(t >> 2, 9)); shine(ctx, P.warm, 470, 174, 16, 0.1 + 0.15 * rnd(t >> 2, 9));
+    for (let i = 0; i < 3; i++) flare(ctx, WS, 222 + i * 14, 12, 14, 9, (Math.floor(t / 12) % 4 === i) ? 0.55 : 0.05);
+    flare(ctx, WS, 86, 226, 24, 13, (t >> 5) % 2 ? 0.45 : 0); flare(ctx, WS, 374, 227, 26, 17, 0.3 * wave(11, 0));
+    // bubbles in the sample tubes and jars
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    [[33, 201, 6, 15, '120,255,120'], [48, 201, 6, 15, '255,220,120'], [63, 201, 6, 15, '255,120,100'], [2, 73, 12, 20, '90,255,140'], [464, 68, 11, 24, '90,255,140']].forEach(([x, y, w, h, c], k) => {
+      for (let i = 0; i < 3; i++) { const u = (rnd(k, i) + t * (0.006 + 0.004 * rnd(i, k + 5))) % 1; ctx.fillStyle = 'rgba(' + c + ',' + (0.75 * Math.sin(u * 3.1416)).toFixed(2) + ')'; ctx.fillRect(x + Math.floor(rnd(k + 3, i) * w + Math.sin(t / 9 + i) * 0.8), Math.round(y + h - u * h), 1, i === 0 ? 2 : 1); }
+    });
+    ctx.restore();
+    // keys go down
+    if (typing || t % 97 < 24) { const row = Math.floor(rnd(t >> 2, 3) * 4), kx = 124 - row * 2 + Math.floor(rnd(t >> 2, 4) * 15) * 10, ky = 226 + row * 6 - (row > 1 ? 1 : 0); ctx.drawImage(WS, kx, ky, 9, 4, kx, ky + 1, 9, 4); ctx.fillStyle = 'rgba(10,4,2,0.65)'; ctx.fillRect(kx, ky, 9, 1); }
   };
 
   // ---- the menu plates

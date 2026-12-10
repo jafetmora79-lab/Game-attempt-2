@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
 const In = B.Input, X = B.EXPEDITION, E = B.Expedition;
 const g = Object.create(B.Game.prototype); Object.assign(g, { state: 'lab', t: 0, hooks: {}, cam: new B.Camera(), fps: { dt: 0, avg: 16, worst: 0 }, opts: {}, muteSfx: false, paused: false, stepOnce: false, menuSel: 0 });
 let labCalls = [], ctx = mkctx(); g.toLab = msg => { labCalls.push(msg); g.state = 'lab'; }; B.Save.reset(); g.hits = []; const d = B.Save.data; d.stage = 3; d.money = 100; d.inv = { biomass: 2 };
-const tick = (n = 1) => { for (let i = 0; i < n; i++) { g.tick(); g.draw ? 0 : 0; } };
+const tick = (n = 1) => { for (let i = 0; i < n; i++) if (g.state !== 'lab') g.tick(); };
 const drawAll = () => { g.hits = []; if (g.state === 'exped') g.drawExpedition(ctx); else if (g.state === 'pause') g.drawExpPause(ctx); else if (g.state === 'expsum') g.drawExpSum(ctx); };
 const press = code => { In.down.add(code); In.edge.add(code); In.menuQ.push(code); }, release = code => In.down.delete(code);
 
@@ -28,10 +28,8 @@ const b0 = g.exp.robot.battery; press('Space'); In.menuQ.length = 0; tick(2); re
 press('Escape'); tick(); ok(g.state === 'pause' && g.back === 'exped', 'escape pauses the expedition'); In.menuQ.length = 0; drawAll(); ok(g.items().join() === 'RESUME,CONTROLS,ABANDON EXPEDITION', 'pause menu offers resume, controls and abandon'); const fr = g.exp.frame; tick(30); ok(g.exp.frame === fr, 'the simulation is frozen while paused');
 g.menuSel = 0; g.menuKey('ok'); ok(g.state === 'exped', 'RESUME returns to the expedition');
 // extract: drive to the pad with the real keys (no enemies) and hold the extract key
-g.exp.robot.x = g.exp.world.pad.x; g.exp.robot.y = g.exp.world.pad.y; const cargo = JSON.stringify(g.exp.cargo); press('KeyE'); In.menuQ.length = 0; tick(100); ok(g.expOut && g.state === 'exped', 'holding the extract key on the pad starts the lift-off'); drawAll(); tick(60); release('KeyE'); ok(g.state === 'expsum', 'and then shows the result screen');
+g.exp.robot.x = g.exp.world.pad.x; g.exp.robot.y = g.exp.world.pad.y; const cargo = JSON.stringify(g.exp.cargo); press('KeyE'); In.menuQ.length = 0; tick(100); ok(g.expOut && g.state === 'exped', 'holding the extract key on the pad starts the lift-off'); drawAll(); tick(60); release('KeyE'); ok(g.state === 'lab' && labCalls.length === 1, 'and goes straight to the laboratory, with no result screen');
 const dd = B.Save.data; const c = JSON.parse(cargo); ok(dd.inv.biomass === 2 + (c.biomass || 0) && (dd.inv.neural || 0) === (c.genetic || 0) && dd.money === 100 && (dd.scrap || 0) === (c.scrap || 0) && dd.expedition && dd.expedition.ok === 1, 'success banked exactly the cargo into the lab inventory and scrap (' + cargo + ' -> ' + JSON.stringify(dd.inv) + ', $' + dd.money + ')'); ok(sounds.includes('extract'), 'success plays the extraction sound');
-err = null; try { g.sum.t = 5; for (let i = 0; i < 10; i++) { g.sum.t++; drawAll(); } g.sum.t = 100; drawAll(); } catch (e) { err = e; } ok(!err, 'the success screen draws' + (err ? err.stack : '')); ok(g.items().join() === 'ANOTHER EXPEDITION,RETURN TO THE LAB', 'result menu: another expedition / back to the lab');
-g.menuSel = 1; g.menuKey('ok'); ok(labCalls.length === 1 && g.state === 'lab', 'RETURN TO THE LAB leaves through the existing laboratory screen');
 // a failed run: abandon from the pause menu changes nothing in the lab
 const inv0 = JSON.stringify(B.Save.data.inv), money0 = B.Save.data.money; g.startExpedition({ seed: 8 }); tick(2); g.exp.cargo.biomass = 5; press('Escape'); tick(); In.menuQ.length = 0; g.menuSel = 2; g.menuKey('ok');
 ok(g.state === 'expsum' && !g.sum.res.ok && g.sum.reason === 'abandoned', 'abandon ends in the failure screen ' + g.state + ' ' + (g.sum && g.sum.reason) + ' ' + g.items().join()); ok(JSON.stringify(B.Save.data.inv) === inv0 && B.Save.data.money === money0, 'a failed expedition leaves inventory and money untouched'); err = null; try { for (let i = 0; i < 40; i++) { g.sum.t++; drawAll(); } } catch (e) { err = e; } ok(!err, 'the failure screen draws' + (err ? err.stack : ''));

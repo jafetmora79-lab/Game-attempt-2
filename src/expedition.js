@@ -18,7 +18,7 @@
   function attempt(seed, level) {
     const r = rngOf(seed), G = X.grid, n = rint(r, X.rooms.min, X.rooms.max), cell = {}, rooms = [], key = (x, y) => x + ',' + y;
     const add = (gx, gy) => { const room = { id: rooms.length, gx, gy, type: 'standard', doors: { n: 0, e: 0, s: 0, w: 0 }, links: [] }; cell[key(gx, gy)] = room; rooms.push(room); return room; };
-    add(rint(r, 0, G.w - 1), rint(r, 0, G.h - 1));
+    const gx0 = rint(r, 0, G.w - 1); rint(r, 0, G.h - 1); add(gx0, G.h - 1);      // the entrance is on the bottom row: its south wall is the edge of the map, where the entrance door stands
     const link = (a, b) => { a.links.push(b.id); b.links.push(a.id); };
     while (rooms.length < n) {
       const cand = []; rooms.forEach(a => DIRS.forEach(([dx, dy]) => { const x = a.gx + dx, y = a.gy + dy; if (x >= 0 && y >= 0 && x < G.w && y < G.h && !cell[key(x, y)]) cand.push([a, x, y]); }));
@@ -48,6 +48,7 @@
         if (a.doors.s) { tile[at(a.ox + mx + k, a.oy + RH - 1)] = FLOOR; for (let y = my; y < RH; y++) lane(a.ox, a.oy, mx + k, y); }
         if (a.doors.w) { tile[at(a.ox, a.oy + my + k)] = FLOOR; for (let x = 0; x <= mx; x++) lane(a.ox, a.oy, x, my + k); }
         if (a.doors.e) { tile[at(a.ox + RW - 1, a.oy + my + k)] = FLOOR; for (let x = mx; x < RW; x++) lane(a.ox, a.oy, x, my + k); }
+        if (a.id === 0) for (let y = my; y < RH - 1; y++) lane(a.ox, a.oy, mx + k, y);      // clear floor from the entrance door into the room
         for (let j = -hw - 1; j <= hw + 1; j++) { plaza(a.ox, a.oy, mx + k, my + j); plaza(a.ox, a.oy, mx + j, my + k); }        // the central plaza stays clear: every door lane meets in the middle
       }
     });
@@ -115,7 +116,7 @@
     });
     // flood fills over the tile grid (a 10 px robot fits through any one-tile gap, so tile connectivity is robot connectivity)
     const fill = (sx, sy, safe) => { const seen = new Uint8Array(cols * rows), st = [at(sx, sy)]; seen[st[0]] = 1; while (st.length) { const p = st.pop(), x = p % cols, y = (p / cols) | 0; DIRS.forEach(([dx, dy]) => { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) return; const c = nx + ny * cols, v = tile[c]; if (seen[c] || v === WALL || v === BLOCK || (safe && v === TOXIC)) return; seen[c] = 1; st.push(c); }); } return seen; };
-    const e0 = rooms[0], ex = rooms[exId], sx = e0.ox + mx, sy = e0.oy + my, padX = ex.ox + mx, padY = ex.oy + my;
+    const e0 = rooms[0], ex = rooms[exId], sx = e0.ox + mx, sy = e0.oy + RH - 3, padX = ex.ox + mx, padY = ex.oy + my;
     let reach = fill(sx, sy, false);
     for (let pass = 0; pass < 4; pass++) {      // ground sealed off by props: the crates around the pocket are cleared (whole prop at a time) and the fill repeated
       const bad = []; for (let c = 0; c < tile.length; c++) if (tile[c] !== WALL && tile[c] !== BLOCK && !reach[c]) bad.push(c); if (!bad.length) break;
@@ -151,7 +152,7 @@
         const room = deep(rooms.filter(a => a.type === 'standard' || a.type === 'hostile' || a.type === 'resource'))[0];
         if (room) { const cx = room.ox + mx, cy = room.oy + my, cand = spots(room).filter(p => !used(centre(p))).sort((p, q) => Math.hypot(q[0] - cx, q[1] - cy) - Math.hypot(p[0] - cx, p[1] - cy))[0]; if (cand) put(room, cand, false); } }
     }
-    return { seed, cols, rows, tile, rooms, nodes, enemies, spawn: { x: sx * T + T / 2, y: sy * T + T / 2 }, pad: { x: padX * T + T / 2, y: padY * T + T / 2, r: T * 1.5 }, extractionRoom: exId, bossRoom: bossId, level: LV.id, depth: dd, w: cols * T, h: rows * T };
+    return { seed, cols, rows, tile, rooms, nodes, enemies, spawn: { x: sx * T + T / 2, y: sy * T + T / 2 }, entrance: { x: sx * T + T / 2, y: (e0.oy + RH - 1) * T }, pad: { x: padX * T + T / 2, y: padY * T + T / 2, r: T * 1.5 }, extractionRoom: exId, bossRoom: bossId, level: LV.id, depth: dd, w: cols * T, h: rows * T };
   }
   /** deterministic: the same seed always gives the same territory. A failed validation moves to a derived seed, so every seed still produces a valid map. */
   function generate(seed, level) { seed = seed | 0; level = X.levels[level] ? level : 1; for (let k = 0; k < 40; k++) { const w = attempt((seed + k * 7919) | 0, level); if (w) { w.seed = seed; w.attempt = k; return w; } } throw new Error('expedition generation failed for seed ' + seed); }

@@ -69,7 +69,8 @@ console.log('-- movement');
   const run = new E({ seed: 3, noEnemies: true }); for (let i = 0; i < 300; i++) run.step({ left: true, up: true }); const r = run.robot; const p0 = { x: r.x, y: r.y }; for (let i = 0; i < 120; i++) run.step({ left: true, up: true });
   ok(Math.hypot(r.x - p0.x, r.y - p0.y) < 0.5 && Math.abs(r.vx) + Math.abs(r.vy) < 0.05, 'pushing into a corner leaves the robot resting against it (no jitter, no velocity build-up)');
   // sliding: moving diagonally into a wall keeps the free axis moving
-  const s2 = new E({ seed: 3, noEnemies: true }); for (let i = 0; i < 200; i++) s2.step({ up: true }); const yb = s2.robot.y, xb = s2.robot.x; for (let i = 0; i < 60; i++) s2.step({ up: true, right: true }); ok(s2.robot.x > xb + 20 && Math.abs(s2.robot.y - yb) < 1, 'a diagonal push into a wall slides along it');
+  let open = 3; while (E.generate(open).rooms[0].doors.n) open++;      // a start room with a wall, not a doorway, above the entrance
+  const s2 = new E({ seed: open, noEnemies: true }); for (let i = 0; i < 200; i++) s2.step({ up: true }); const yb = s2.robot.y, xb = s2.robot.x; for (let i = 0; i < 60; i++) s2.step({ up: true, right: true }); ok(s2.robot.x > xb + 20 && Math.abs(s2.robot.y - yb) < 1, 'a diagonal push into a wall slides along it');
 }
 { // a scripted robot can always drive from the start to the pad and extract, well inside the battery budget (collisions are reliable on real routes)
   let done = 0, minBat = 100, worst = 0, n = 150; for (let s = 1; s <= n; s++) { const run = new E({ seed: s, noEnemies: true }), p = route(run.world, true); drive(run, p, 60 * 200); if (run.status === 'success') { done++; minBat = Math.min(minBat, run.robot.battery); worst = Math.max(worst, run.frame / 60); } }

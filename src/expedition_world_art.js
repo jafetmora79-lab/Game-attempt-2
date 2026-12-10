@@ -82,7 +82,7 @@
     }
     // ------------------------------------------------------------ 6. infestation decals (floor level) and the pad bases
     (D.build(world, seed).decals || []).forEach(d => { const r = R[d.k]; if (!r) return; const fl = d.flip; blit(d.k, Math.round(d.x * K) + (d.ox || 0), Math.round(d.y * K) + (d.oy || 0), { flip: fl, alpha: d.a == null ? 1 : d.a }); });
-    const pad = world.pad, sp = world.spawn; const rp = R.padOn, rd = R.deploy; blit('deploy', Math.round(sp.x * K - rd[2] / 2), Math.round(sp.y * K - rd[3] / 2)); blit('padOn', Math.round(pad.x * K - rp[2] / 2), Math.round(pad.y * K - rp[3] / 2));
+    const pad = world.pad; const rp = R.padOn; blit('padOn', Math.round(pad.x * K - rp[2] / 2), Math.round(pad.y * K - rp[3] / 2));
     return { w: W, h: H, data, lamps, pools, poolMask: poolM, reg, pipes, pipeAt, poolAt: (lx, ly) => { const x = Math.round(lx * K), y = Math.round(ly * K); return x >= 0 && y >= 0 && x < W && y < H && poolM[y * W + x] === 1; } };
   }
   B.ExpeditionWorldArt = { build, hash };

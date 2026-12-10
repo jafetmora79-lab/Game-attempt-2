@@ -70,7 +70,7 @@
     run.on('full', e => this.openBag(e.target)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); else if (e === 'chill') this.expMsg('THE COLD EATS THE BATTERY IN HERE.', C.warn); else if (e === 'double') this.expMsg('OVERLOADED. IT CHARGES TWICE NOW.', C.bad); }); run.on('lure', e => { if (e === 'drop') this.expMsg('DECOY DOWN. ' + run.lures + ' LEFT.', C.pulse); else if (e === 'end') this.expMsg('THE DECOY WENT QUIET', C.dim); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); }); run.on('scare', () => { this.expShake = 26; this.scareT = 40; });
     run.on('lock', e => { const k = run.lock; if (e === 'relay') this.expMsg('RELAY ' + run.relaysAll() + '/' + (k ? k.relays : ((X.levels[run.world.level].lock || {}).relays || 1)) + ' ONLINE. THE NOISE CARRIES.' + (!k ? ' THE LIFT IS FREE.' : ''), C.warn); else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'egg') this.expMsg('EGG CRACKED. BATTERY +' + run.boss.def.eggs.yolk, C.ok); else if (e === 'cache') this.expMsg('TRAPPED! EVERYTHING NEARBY IS COMING.', C.bad); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
-    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(DOORS); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; if (chain) chain.busy = false; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, waiting: true, short: !!o.short, floor, floors: chain ? chain.floors : 1, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(DOORS); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; if (chain) chain.busy = false; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, waiting: true, short: !!o.short, floor, floors: chain ? chain.floors : 1, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; this.expEnter = null; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam(); const job = lab && lab.activeContract(); if (job && !tut) this.expMsg('ORDER: ' + job.text, C.warn); if (!home && !tut && floor === bossFloor) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim); this.expLift = null;
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) B.Tutorial.mark(d, 'hunting'); }
   };
@@ -88,10 +88,11 @@
     const tab = In.edge.has('Tab'), arrows = { left: In.edge.has('ArrowLeft'), right: In.edge.has('ArrowRight'), ok: In.edge.has('Enter') }, inp = In.poll(); if (!inp.evolve) this.expHold = false;
     if (this.expLift) { this.stepLift(inp, arrows); return; }      // the lift decision: the world holds still and the pause menu stays shut (it could abandon a finished floor)
     if (this.expBag) { this.stepBag(inp, arrows, tab); return; }      // the cargo bay is open: the world holds still
-    if ((inp.pressed.sp2 || tab) && !this.expOut && !this.expIn) { this.openBag(null); return; }
+    if ((inp.pressed.sp2 || tab) && !this.expOut && !this.expIn && !this.expEnter) { this.openBag(null); return; }
     if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false;
     if (this.expOut) { this.expMsgs.forEach(m => m.t++); if (++this.expOut.t >= OUTRO) { this.expOut = null; this.finishExpedition(); } return; }      // the drone is being pulled up: the world holds still
     if (this.expIn) { this.stepExpIntro(inp); return; }      // the arrival plays first: the world holds still
+    if (this.expEnter) { this.stepExpEnter(inp); return; }      // then the drone drives in through the entrance door
     const run = this.exp, ei = this.expInput(inp); if (run.slow) { this.slowT = (this.slowT || 0) + 1; if (this.slowT % 8 === 0 || ei.pulse) run.step(ei); } else run.step(ei);      // the practice ambush: time crawls until the pulse is fired
     if (run.tutorial && B.Tutorial && B.Tutorial.active(this.S())) { const d = this.S(), f = d.tut.f; if (!f.moved && Math.hypot(run.robot.x - run.world.spawn.x, run.robot.y - run.world.spawn.y) > 28) B.Tutorial.mark(d, 'moved'); if (!f.pulsed && run.amb && run.amb.st === 'done') B.Tutorial.mark(d, 'pulsed'); } if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
     this.trackBot(run); this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
@@ -116,11 +117,33 @@
       return;
     }
     o.t++;
-    if (o.short) { if (o.t === 2) B.sound('door'); else if (o.t === 30) B.sound('power'); if (o.t >= SHORT) this.expIn = null; return; }
+    if (o.short) { if (o.t === 2) B.sound('door'); else if (o.t === 30) B.sound('power'); if (o.t >= SHORT) { this.expIn = null; this.expEnter = { t: 0 }; } return; }
     if (o.t > 20 && o.t < I.SHUT - 14 && (inp.pressed.feed || inp.pressed.block || inp.pressed.evolve || inp.pressed.atk)) o.t = I.SHUT - 14;
     if (!this.muteSfx) { if (o.t === 2 || o.t === I.SHUT - 4) B.sound('door'); else if (o.t === I.LAND) B.sound('power'); }
-    if (o.t >= I.LEN) this.expIn = null;
+    if (o.t >= I.LEN) { this.expIn = null; this.expEnter = { t: 0 }; }
   };
+  /* the way in: the door slides open, the drone drives up out of the passage and the door shuts behind it. Drawing only: the run has not started, the drone's real position is the spawn point */
+  const ENTER = { open: 16, from: 10, to: 54, shut: 52, len: 70, far: 80 };
+  /** world px the drone is still short of its spawn point */
+  const enterGap = g => g.expIn ? ENTER.far : g.expEnter ? Math.round(ENTER.far * (1 - Math.max(0, Math.min(1, (g.expEnter.t - ENTER.from) / (ENTER.to - ENTER.from))))) : 0;
+  /** how far the entrance door stands open, 0..1 */
+  const enterOpen = g => { const e = g.expEnter; if (!e) return 0; const k = Math.max(0, Math.min(1, e.t / ENTER.open, (ENTER.len - e.t) / (ENTER.len - ENTER.shut))); return k * k * (3 - 2 * k); };
+  G.stepExpEnter = function (inp) {
+    const e = this.expEnter, b = this.expBot, before = enterGap(this);
+    e.t++;
+    if (e.t > 4 && (inp.pressed.feed || inp.pressed.block || inp.pressed.evolve || inp.pressed.atk)) { e.t = ENTER.len; this.expHold = true; }
+    b.dir = 0; const moved = before - enterGap(this); if (moved > 0) { b.dist += moved; b.idle = 0; } else b.idle++;
+    if (!this.muteSfx && (e.t === 2 || e.t === ENTER.shut)) B.sound('door');
+    if (e.t >= ENTER.len) { this.expEnter = null; b.idle = 99; }
+  };
+  /** the entrance door, centred in the south wall of the first room (assets/expedition/doors.png, the level's across door): passage and leaves lie behind the drone, jambs and lintel over it */
+  function entryDoor(ctx, run, ox, oy, g, list) {
+    const at = run.world.entrance; loadImg(DOORS); if (!at || !DOORS.ok) return;
+    const row = (Math.min(3, Math.max(1, run.world.level)) - 1) * 112, open = enterOpen(g), x = Math.round((at.x - 27 - ox) * ZOOM) / ZOOM, y = Math.round((at.y + T - 26 - oy) * ZOOM) / ZOOM;
+    const art = f => { ctx.save(); ctx.translate(x, y); ctx.scale(1 / ART_SCALE, 1 / ART_SCALE); f((sx, sy, w, h, dx) => ctx.drawImage(DOORS.im, sx, row + sy, w, h, dx == null ? sx : dx, sy, w, h)); ctx.restore(); };
+    list.push({ y: at.y + 0.1, f: () => art(cut => { ctx.fillStyle = '#05040a'; ctx.fillRect(11, 11, 86, 37); const gone = Math.round(43 * open); if (gone < 43) { cut(11 + gone, 11, 43 - gone, 37, 11); cut(54, 11, 43 - gone, 37, 54 + gone); } }) });
+    list.push({ y: at.y + 0.3, f: () => art(cut => { cut(0, 0, 108, 11); cut(0, 11, 11, 41); cut(97, 11, 11, 41); cut(11, 48, 86, 4); }) });
+  }
   /** the work beam: which one is on, for how long, and the noise it makes */
   G.stepTool = function (run) {
     const h = run.harvest, kind = h.target && h.p > 0 ? F.toolFor(h.target, run.saw) : null, a = this.expTool || (this.expTool = { kind: null, t: 0 });
@@ -297,7 +320,7 @@
   function drawRobot(ctx, run, ox, oy, t) {
     const r = run.robot, x = Math.round(r.x - ox), y = Math.round(r.y - oy), blink = r.hurt > 0 && (r.hurt >> 2) % 2, horiz = Math.abs(Math.cos(r.face)) > 0.5; if (blink) return;
     const out = G.expOutNow, gone = out ? Math.max(0, out.t - 16) / (OUTRO - 16) : 0;
-    if (G.expInNow && G.expInNow.t < B.ExpIntro.LAND) return;      // the elevator owns the drone until the world reveal begins
+    if ((G.expInNow && !G.expInNow.short) || (G.expEnterNow && G.expEnterNow.t < 10)) return;      // still on the lift, or not through the door yet
     if (RB.ok) shadow(ctx, x, y + 2, 11 * (1 - gone), 6 * (1 - gone)); else rect(ctx, 'rgba(0,0,0,0.4)', x - 8, y + 4, 16, 5);
     if (!RB.ok && RB.sheets[RB.tier] && RB.sheets[RB.tier].ok) RB.ok = true;
     if (RB.ok && RB.m) {
@@ -335,7 +358,7 @@
   }
   G.drawExpWorld = function (ctx) {
     const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round((c.x + sh[0]) * ZOOM) / ZOOM, oy = Math.round((c.y + sh[1]) * ZOOM) / ZOOM;
-    G.expBotNow = this.expBot; G.expToolNow = this.expTool; G.expOutNow = this.expOut; G.expInNow = this.expIn; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H);
+    G.expBotNow = this.expBot; G.expToolNow = this.expTool; G.expOutNow = this.expOut; G.expInNow = this.expIn; G.expEnterNow = this.expEnter; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H);
     const L = worldLayer(run); if (!L) { R.text(ctx, 'LOADING', W / 2, H / 2, C.dim, { align: 'center', shadow: false }); return; }
     ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(L.img, Math.round(ox * LK), Math.round(oy * LK), Math.round(VW * LK), Math.round(VH * LK), 0, 0, VW, VH);
@@ -354,7 +377,8 @@
     /* walls are painted into the floor layer, so the ones with open ground behind them are painted again in the sorted pass: anything standing north of a wall is partly hidden by it */
     for (let ty = Math.max(1, y0); ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (w.tile[ty * w.cols + tx] === TL.WALL && w.tile[(ty - 1) * w.cols + tx] !== TL.WALL) list.push({ y: ty * T, f: () => ctx.drawImage(L.img, tx * T * LK, ty * T * LK, T * LK, T * LK, tx * T - ox, ty * T - oy, T, T) });
     lockProps(ctx, run, ox, oy, t, tg, list);
-    list.push({ y: run.robot.y, f: () => drawRobot(ctx, run, ox, oy, t) }); list.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    entryDoor(ctx, run, ox, oy, this, list);
+    { const gap = enterGap(this), feet = run.robot.y + gap; list.push({ y: gap && feet > w.entrance.y - 12 ? w.entrance.y + 0.2 : feet, f: () => drawRobot(ctx, run, ox, oy - gap, t) }); } list.sort((a, b) => a.y - b.y).forEach(o => o.f());
     drawWork(ctx, run, ox, oy, t);
     drawPulse(ctx, run, ox, oy);
     // lighting: warm amber wall lamps, cyan monitors, purple glow from infestation, a little cyan around the robot's scanner; additive and local, the rest of the room is untouched
@@ -747,9 +771,8 @@
     if (o && o.waiting) { if (this.expHoldFrame) ctx.drawImage(this.expHoldFrame, 0, 0, W, H); else { ctx.fillStyle = '#080609'; ctx.fillRect(0, 0, W, H); } if (o.short) this.drawShaft(ctx, { t: 12, floor: o.floor, floors: o.floors, level: o.level }); if (o.error || B.ExpIntro.failed()) { ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(48, 102, W - 96, 56); R.text(ctx, 'EXPEDITION ART COULD NOT LOAD', W / 2, 119, '#ff8a6a', { align: 'center' }); R.text(ctx, 'RELOAD TO TRY AGAIN', W / 2, 136, '#e8dcc0', { align: 'center' }); } return; }
     if (!o) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); if (this.expBag) this.drawBag(ctx); if (this.expLift) this.drawLift(ctx); return; }
     if (o.short) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); this.drawShaft(ctx, o); return; }
-    const m = RB.m, tier = RB.tier, sheet = m && RB.ok ? { im: RB.im, w: m.w, h: m.h, ax: m.ax, ay: m.ay, lights: (c, x, y) => { c.save(); c.scale(ZOOM, ZOOM); F.lights(c, m.tiers[tier - 1].views[4], x / ZOOM, y / ZOOM, this.t, { tier }); c.restore(); } } : null;
-    const r = this.exp.robot, cam = this.expCam, at = [Math.round((r.x - cam.x) * ZOOM), Math.round((r.y - cam.y) * ZOOM)];      // where the drone stands on screen once the run starts
-    B.ExpIntro.draw(ctx, Object.assign({ sheet, at, skipKey: '[' + key('evolve') + ']' }, o), () => { this.drawExpWorld(ctx); this.drawExpLamp(ctx); });
+    const m = RB.m, tier = RB.tier, sheet = m && RB.ok ? { im: RB.im, w: m.w, h: m.h, ax: m.ax, ay: m.ay, lights: (c, x, y, dir) => { c.save(); c.scale(ZOOM, ZOOM); F.lights(c, m.tiers[tier - 1].views[dir], x / ZOOM, y / ZOOM, this.t, { tier }); c.restore(); } } : null;
+    B.ExpIntro.draw(ctx, Object.assign({ sheet, skipKey: '[' + key('evolve') + ']' }, o), () => { this.drawExpWorld(ctx); this.drawExpLamp(ctx); });
     const hud = Math.max(0, Math.min(1, (o.t - B.ExpIntro.LAND) / (B.ExpIntro.LEN - B.ExpIntro.LAND))); if (hud > 0) { ctx.save(); ctx.globalAlpha = hud; this.drawExpHud(ctx); this.drawExpMonitor(ctx); ctx.restore(); }
   };
   /** the result screen: what was banked into the laboratory, or what was lost */

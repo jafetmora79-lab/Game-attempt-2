@@ -1,5 +1,5 @@
 /* The arrival: the drone rides the lift down the shaft, the landing door opens, then the image fades to black and back into the level.
-   The drone is drawn at its in-game position and size, so it never jumps or changes.
+   As the door opens the drone turns its back on the camera and rolls toward it; in the level it drives in, facing the same way, through the entrance door.
    Screen px (480 x 270). Pure drawing from the intro's own tick counter: no state, no random(). src/expedition_ui.js holds the world still until it is over. */
 (function () {
   const B = window.BTK, K = B.K, R = B.Render, I = B.ExpIntro = {};
@@ -211,17 +211,16 @@
 
   function drone(ctx, o, cx, cy) {
     const m = o.sheet; if (!m || !m.im) return;
+    const turn = o.t - I.STOP - 8, dir = turn < 0 ? 4 : turn < 12 ? [5, 6, 7][Math.floor(turn / 4)] : 0;      // south (facing us), round to north (facing the door)
+    const roll = Math.max(0, o.t - I.STOP - 20), frame = roll ? 1 + (roll >> 2) % 4 : 0; cy -= Math.min(14, Math.round(roll * 0.6));
     ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(cx, cy + 4, 22, 11, 0, 0, 6.2832); ctx.fill();
-    ctx.drawImage(m.im, 0, 4 * m.h, m.w, m.h, cx - m.ax, cy - m.ay, m.w, m.h);
-    if (m.lights) m.lights(ctx, cx - m.ax, cy - m.ay);
+    ctx.drawImage(m.im, frame * m.w, dir * m.h, m.w, m.h, cx - m.ax, cy - m.ay, m.w, m.h);
+    if (m.lights) m.lights(ctx, cx - m.ax, cy - m.ay, dir);
   }
 
-  /** o = { t, level, name, danger, boss: name or '', at: [x, y] of the drone, sheet: { im, w, h, ax, ay, lights } }. */
+  /** o = { t, level, name, danger, boss: name or '', sheet: { im, w, h, ax, ay, lights } }. */
   I.draw = function (ctx, o, world) {
-    const t = o.t, at = o.at || [W / 2, H / 2];
-    /* the lift is always square in the middle of the picture, whatever the map: the drone's real spot on screen depends on how close it spawns to the edge of the map (the camera stops there).
-       It slides to that spot only during the fade to black, so by the time the level is visible nothing has moved. */
-    const k = clamp((t - I.SHUT + 10) / (I.LAND - I.SHUT)), cx = Math.round(MID + (at[0] - MID) * k), cy = Math.round(H / 2 + 1 + (at[1] - H / 2 - 1) * k);
+    const t = o.t, cx = MID, cy = Math.round(H / 2 + 1);      // the lift is square in the middle of the picture
     if (t < I.LAND) {
       shaft(ctx, o, t); platform(ctx, o, t, cx, cy, true); captions(ctx, o, t);
     } else world();

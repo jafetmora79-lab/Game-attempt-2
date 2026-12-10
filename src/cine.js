@@ -86,7 +86,7 @@
     else if (l.kind === 'lab') { B.Lab.power = rng(l.power, p); B.Lab.drawScene(ctx, this, null); B.Lab.power = 1; }
     else if (l.kind === 'sprite') {
       const d = l.def === 'stage' ? B.STAGES[B.Lab.stage ? B.Lab.stage() : 1] : B.creatures[l.def]; if (!d || !d.sheets) return;
-      const an = d.anims[l.anim || 'idle'], sh = d.sheets[l.anim || 'idle'] || d.sheets.idle; if (!sh) return; const fi = Math.floor(c.gt / (an.ticks || 4)) % an.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor, flip = (l.dir || 1) !== d.nativeFacing, x = Math.round(rng(l.x, p)), y = Math.round(rng(l.y, p));
+      const an = d.anims[l.anim || 'idle'], sh = d.sheets[l.anim || 'idle'] || d.sheets.idle; if (!sh) return; const fi = Math.floor(c.gt / (an.ticks || 4)) % an.frames, [cw, ch] = an.cell || d.cell, [ax, ay] = an.anchor || d.anchor, flip = (l.dir || 1) !== d.nativeFacing, x = Math.round(rng(l.x, p)), y = Math.round(rng(l.y, p));
       ctx.save(); ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, -ay, cw, ch); ctx.restore();
     } else if (l.kind === 'fn') l.draw(ctx, t, p, this, c);
   };

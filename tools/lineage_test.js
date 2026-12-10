@@ -3,7 +3,7 @@
 // save migration, genetic compatibility anti-exploit rules, divergence screen input safety, the 12 s sequence, containment fit, new-form combat compatibility, punish telemetry.
 global.window = global; global.localStorage = { s: {}, getItem(k) { return this.s[k] || null; }, setItem(k, v) { this.s[k] = String(v); }, removeItem(k) { delete this.s[k]; } };
 const fs = require('fs');
-['data/creatures.js', 'data/forms.js', 'data/roster.js', 'data/lineages.js', 'data/lineage_forms.js', 'data/butcher.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js', 'src/input.js'].forEach(f => require('../' + f));
+['data/creatures.js', 'data/forms.js', 'data/roster.js', 'data/lineages.js', 'data/lineage_forms.js', 'data/ending_cells.js', 'data/butcher.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js', 'src/input.js'].forEach(f => require('../' + f));
 const B = window.BTK; B.Render = { text() {}, textW: s => s.length * 5, panel() {} }; B.K = B.K || {}; B.sound = () => {};
 ['data/contracts.js', 'src/enemy.js', 'src/save.js', 'data/lab.js', 'src/lab.js', 'src/ui.js', 'src/lineage.js'].forEach(f => require('../' + f));
 const Ln = B.Lineage, L = B.Lab, K = B.K; let fails = 0, n = 0; const ok = (c, m) => { n++; if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
@@ -23,7 +23,7 @@ const dv = B.creatures.stage3; ok(dv.moves.special1 && dv.anims.special1, 'the s
 const ALL = ['jug3', 'jug4', 'jug5', 'jug6', 'nm3', 'nm4', 'nm5', 'nm6'];
 // ---------------------------------------------------------------- 2 assets exist and match their manifests
 for (const id of ALL) { const d = B.creatures[id]; let good = true, why = '';
-  for (const [a, e] of Object.entries(d.anims)) { const f = d.dir + a + '.png'; if (!fs.existsSync(f)) { good = false; why = f; break; } const [w, h] = png(f); if (w !== d.cell[0] * e.frames || h !== d.cell[1]) { good = false; why = f + ' ' + w + 'x' + h; } }
+  for (const [a, e] of Object.entries(d.anims)) { const f = d.dir + a + '.png'; if (!fs.existsSync(f)) { good = false; why = f; break; } const [w, h] = png(f); const c = e.cell || d.cell; if (w !== c[0] * e.frames || h !== c[1]) { good = false; why = f + ' ' + w + 'x' + h; } }
   ok(good, id + ': every animation sheet exists with width = cell x frames ' + why);
   ok(['idle', 'walk', 'attack', 'low', 'crouch', 'jump', 'block', 'lowblock', 'hit', 'guardbreak', 'ko', 'victory'].every(a => d.anims[a]) && d.moves.attack && d.moves.high && d.moves.low, id + ': covers the existing gameplay states');
   ok(!d.temp && d.moves.attack.temp === false && d.moves.high.temp === false && d.moves.low.temp === false, id + ': attack, high and low are rigged (final); every state is rigged and carries its abilities'); }

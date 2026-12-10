@@ -88,13 +88,17 @@
       { inst: 'clang', vol: 0.1, pat: ['c.......c.c.c...', 'c...c...c.c.c.c.', 'X...............'] },
       { inst: 'tom', vol: 0.4, pat: ['k...k...k.k.k...', 'k.k.k.k.kkkkkkkk', 'X...............'] }] }
   };
-  // The chamber has its own slow, dissonant pulse. The reveal remains under the
-  // same cue rather than restarting a bright victory fanfare.
-  B.MUSIC.evolution = { bpm: 72, root: 32, scale: PHR, layers: [
-    { inst: 'drone', oct: 0, vol: 0.17, pat: ['0---------------', '1---------------', '0---------------', '6---------------'] },
-    { inst: 'bass', oct: 0, vol: 0.13, pat: ['0.......0.......', '1.......1.......', '0.......0.......', '6.......1.......'] },
-    { inst: 'thud', vol: 0.22, pat: ['X...............', 'X.......k.......', 'X...............', 'X.......k...k...'] },
-    { inst: 'hat', vol: 0.015, pat: ['................', '............h...', '................', '........h...h...'] }
+  // The evolution score: the game's own chip voices, kept low and sour. Locrian (flat second, flat fifth), a heartbeat that fills in,
+  // a square-wave arpeggio that tightens while the body changes, and a slow falling line once it stands. It builds over 8 bars.
+  const LOC = [0, 1, 3, 5, 6, 8, 10];
+  B.MUSIC.evolution = { bpm: 96, root: 31, scale: LOC, layers: [
+    { inst: 'drone', oct: 0, vol: 0.16, pat: ['0---------------', '0---------------', '1---------------', '0---------------', '0---------------', '1---------------', '4---------------', '1---------------'] },
+    { inst: 'bass', oct: 0, vol: 0.17, pat: ['0...............', '0.......1.......', '0...0...1...0...', '0.0.0.0.1.1.1.1.', '0.00.0.01.11.1.1', '0.00.0.04.44.1.1', '0.00.0.01.11.1.1', '4.44.4.41.11.0.0'] },
+    { inst: 'thud', vol: 0.24, pat: ['X..k............', 'X..k....X..k....', 'X..k....X..k....', 'X..kX..kX..kX.kk', 'X.....k.X.k.....', 'X.....k.X.k...k.', 'X.....k.X.k.....', 'X.....k.X.k.kkkk'] },
+    { inst: 'snare', vol: 0.16, pat: ['................', '................', '................', '............s.ss', '....s.......s...', '....s.......s...', '....s.......s...', '....s.......s.ss'] },
+    { inst: 'lead', oct: 1, vol: 0.038, pat: ['................', '....0.......1...', '0...4...1...4...', '0.4.7.4.1.4.8.4.', '0474047404740474', '1585158515851585', '0474047404740474', '4.1.0.1.4.1.0.1.'] },
+    { inst: 'lead', oct: 0, vol: 0.055, pat: ['................', '................', '................', '................', '7-------8-------', '7-----------4---', '8-------7-------', '4-------1-------'] },
+    { inst: 'hat', vol: 0.018, pat: ['................', '................', '..h...h...h...h.', '..h.h.h...h.h.h.', 'h.h.h.h.h.h.h.h.', 'h.h.h.h.h.h.h.h.', 'h.h.h.h.h.h.h.h.', 'h.h.h.h.hhhhhhhh'] }
   ] };
   // Four distinct later-champion rhythms. They use the same synthesis engine,
   // but each has its own tempo, low-register riff and percussion cadence.

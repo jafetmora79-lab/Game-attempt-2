@@ -12,38 +12,51 @@
   const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
 
   // ------------------------------------------------------------------ the two laboratories, traced from assets/lab/lab_bg.png and lab_bg2.png
-  // glass: outline of the visible glass. circuits: feed = a painted pipe that carries the charge to a lamp plate (src); the plate arcs to a fitting on the glass rim (el); the fitting arcs to the specimen.
+  // glass: outline of the visible glass. Everything else is traced on the painting itself:
+  // circuits: el = a painted nozzle, pipe mouth or rim fitting the lightning jumps from to the specimen; src = the painted lamp that feeds it across the frame (optional).
+  // lamps: [x, y, w, h, bulbs, group]  pipes: [half width, points from the room into the tank].
   const SCENE = {
     1: {
       glass: [[186, 51], [192, 48], [210, 46], [245, 45], [280, 46], [298, 48], [304, 51], [304, 168], [298, 172], [280, 174], [245, 175], [210, 174], [192, 172], [186, 168]],
       circuits: [
-        { feed: [[166, 6], [167, 30], [171, 44], [186, 40], [191, 28]], src: [191, 27], el: [189, 49] },
-        { feed: [[324, 6], [323, 30], [319, 44], [304, 40], [298, 29]], src: [298, 27], el: [302, 49] },
-        { src: [245, 25], el: [245, 46] },
-        { src: [180, 184], el: [190, 170] },
-        { src: [309, 184], el: [297, 170] }],
+        { el: [188, 76] }, { el: [302, 76] }, { el: [188, 87] }, { el: [302, 87] },
+        { src: [245, 30], el: [245, 47] }, { src: [245, 183], el: [245, 173] },
+        { src: [184, 46], el: [191, 52] }, { src: [306, 46], el: [299, 52] }],
+      lamps: [[230, 20, 30, 11, 3, 0], [230, 182, 30, 11, 3, 0], [189, 24, 7, 7, 1, 1], [294, 24, 7, 7, 1, 1], [175, 180, 16, 11, 1, 1], [299, 180, 16, 11, 1, 1], [181, 43, 6, 8, 1, 0], [303, 43, 6, 8, 1, 0]],
+      pipes: [
+        [5, [[198, 5], [184, 5], [173, 11], [167, 24], [166, 48], [166, 72], [172, 83], [184, 87]]],
+        [5, [[200, 38], [190, 32], [181, 33], [173, 41], [172, 56], [172, 69], [177, 76], [186, 76]]],
+        [5, [[292, 5], [306, 5], [317, 11], [323, 24], [324, 48], [324, 72], [318, 83], [306, 87]]],
+        [5, [[290, 38], [300, 32], [309, 33], [317, 41], [318, 56], [318, 69], [313, 76], [304, 76]]]],
       consoles: [[106, 92], [156, 120], [336, 135], [418, 107]], monitor: [85, 95, 43, 28],
-      shiver: [[229, 20, 33, 11], [176, 178, 14, 12], [301, 178, 14, 12], [180, 40, 12, 12], [298, 40, 12, 12]],
       clamps: [{ y: 66 }, { y: 142 }]
     },
     2: {
       glass: [[155, 64], [158, 60], [166, 55], [180, 51], [200, 48], [230, 47], [260, 46], [290, 47], [314, 48], [334, 51], [347, 55], [354, 60], [357, 64], [357, 178], [354, 183], [347, 188], [334, 191], [300, 193], [257, 194], [214, 193], [180, 191], [167, 188], [158, 183], [155, 178]],
       circuits: [
-        { feed: [[136, 8], [134, 30], [135, 52], [139, 68], [147, 80], [146, 100]], src: [146, 108], el: [160, 66] },
-        { feed: [[378, 8], [380, 30], [379, 56], [370, 70], [366, 80], [366, 100]], src: [365, 108], el: [350, 66] },
-        { src: [242, 32], el: [200, 56] },
-        { src: [274, 32], el: [314, 56] },
-        { src: [150, 211], el: [165, 179] },
-        { src: [361, 212], el: [348, 179] }],
+        { el: [199, 56] }, { el: [314, 56] }, { el: [161, 66] }, { el: [351, 66] },
+        { el: [199, 188] }, { el: [313, 188] }, { el: [160, 174] }, { el: [351, 174] },
+        { src: [145, 110], el: [157, 110] }, { src: [366, 110], el: [355, 110] }],
+      lamps: [[238, 10, 39, 11, 4, 0], [237, 27, 41, 11, 4, 0], [141, 28, 8, 10, 1, 1], [150, 40, 10, 9, 1, 1], [354, 40, 10, 9, 1, 1], [363, 28, 8, 10, 1, 1], [142, 99, 8, 22, 1, 0], [362, 99, 8, 22, 1, 0], [143, 206, 16, 10, 1, 1], [354, 206, 16, 10, 1, 1], [196, 49, 8, 8, 1, 1], [310, 49, 8, 8, 1, 1]],
+      pipes: [
+        [6, [[170, 9], [154, 4], [139, 8], [131, 19], [130, 45], [131, 69], [138, 76], [148, 80]]],
+        [6, [[343, 9], [358, 4], [373, 8], [380, 19], [381, 45], [380, 69], [373, 76], [364, 80]]],
+        [2, [[147, 64], [147, 98]]], [2, [[147, 176], [147, 124]]], [2, [[366, 64], [366, 98]]], [2, [[366, 176], [366, 124]]]],
       consoles: [[56, 149], [113, 150], [389, 142], [443, 149]], monitor: [33, 151, 44, 20],
-      shiver: [[238, 26, 40, 12], [143, 98, 8, 24], [361, 98, 8, 24], [143, 204, 16, 14], [354, 204, 16, 14]],
       clamps: [{ y: 80 }, { y: 150 }]
     },
     3: {
       glass: [[168, 62], [132, 68], [127, 74], [124, 80], [124, 158], [128, 164], [147, 170], [200, 172], [290, 172], [341, 170], [360, 164], [364, 158], [364, 80], [362, 74], [356, 68], [319, 62]],
-      circuits: [{ src: [210, 38], el: [200, 64] }, { src: [280, 38], el: [290, 64] }],
+      circuits: [
+        { el: [191, 65] }, { el: [298, 65] }, { src: [245, 52], el: [245, 63] },
+        { src: [106, 115], el: [127, 115] }, { src: [383, 115], el: [362, 115] },
+        { src: [135, 174], el: [142, 167] }, { src: [355, 174], el: [347, 167] }],
+      lamps: [[222, 29, 46, 11, 5, 0], [226, 47, 39, 9, 4, 0], [151, 51, 19, 10, 1, 1], [320, 51, 19, 10, 1, 1], [108, 59, 11, 12, 1, 1], [370, 59, 11, 12, 1, 1], [100, 106, 9, 19, 1, 0], [380, 106, 9, 19, 1, 0], [127, 171, 15, 9, 1, 1], [348, 171, 15, 9, 1, 1], [124, 196, 15, 9, 1, 1], [350, 196, 15, 9, 1, 1], [231, 175, 29, 7, 3, 0]],
+      pipes: [
+        [4, [[195, 0], [195, 30], [193, 45], [191, 63]]], [4, [[294, 0], [294, 30], [297, 45], [298, 63]]],
+        [4, [[146, 0], [146, 38]]], [4, [[353, 0], [353, 38]]],
+        [3, [[104, 76], [104, 105]]], [3, [[384, 76], [384, 105]]], [3, [[105, 139], [104, 127]]], [3, [[383, 139], [384, 127]]]],
       consoles: [[38, 150], [86, 152], [402, 150], [447, 150]], monitor: [20, 143, 38, 25],
-      shiver: [[200, 40, 80, 12], [122, 98, 8, 24], [360, 98, 8, 24]],
       clamps: [{ y: 90 }, { y: 150 }]
     }
   };
@@ -80,6 +93,70 @@
       if (al < 0.02) continue; a[i] = col[0]; a[i + 1] = col[1]; a[i + 2] = col[2]; a[i + 3] = Math.round(al * 255);
     }
     g.putImageData(d, 0, 0); return (sc.lit[k] = c);
+  }
+  /** the painted bulbs in red: the same pixels with the same shading, only the colour changes */
+  function redLamps(sc) {
+    if (sc.red) return sc.red;
+    const [c, g] = mk(), d = g.createImageData(W, H), a = d.data;
+    if (sc.px) sc.S.lamps.forEach(([x0, y0, w, h]) => {
+      for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) {
+        const i = (y * W + x) * 4, r = sc.px[i], gg = sc.px[i + 1], b = sc.px[i + 2];
+        if (!((r > 170 && gg > 80) || r > 225) || b > r * 0.85) continue;
+        const l = (r * 0.4 + gg * 0.6) / 255, hot = Math.max(0, l - 0.72) / 0.28;
+        a[i] = Math.min(255, 120 + 150 * l); a[i + 1] = Math.round(14 + 150 * hot * hot); a[i + 2] = Math.round(10 + 110 * hot * hot); a[i + 3] = 255;
+      }
+    });
+    g.putImageData(d, 0, 0); return (sc.red = c);
+  }
+  /** every painted pixel of every pipe, with how far along its pipe it sits */
+  function pipePixels(sc) {
+    if (sc.pipe) return sc.pipe;
+    const out = [], seen = {};
+    if (sc.px) sc.S.pipes.forEach(([half, pts], n) => {
+      let walked = 0;
+      for (let k = 1; k < pts.length; k++) {
+        const [ax, ay] = pts[k - 1], [bx, by] = pts[k], dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+        for (let y = Math.max(0, Math.min(ay, by) - half); y <= Math.max(ay, by) + half; y++) for (let x = Math.min(ax, bx) - half; x <= Math.max(ax, bx) + half; x++) {
+          const q = y * W + x; if (seen[q] || sc.m[q]) continue;
+          const u = clamp(((x - ax) * dx + (y - ay) * dy) / (len * len), 0, 1), off = Math.hypot(x - ax - u * dx, y - ay - u * dy);
+          if (off > half) continue;
+          const i = q * 4, lum = (sc.px[i] * 0.5 + sc.px[i + 1] * 0.4 + sc.px[i + 2] * 0.1) / 255;
+          if (lum < 0.13) continue;      // the dark outline stays dark, so the light is inside the tube
+          seen[q] = 1; out.push([x, y, walked + u * len, Math.min(1, 0.3 + lum * 1.3) * (1 - 0.5 * off / half), n]);
+        }
+        walked += len;
+      }
+    });
+    return (sc.pipe = out);
+  }
+  /** a = the room wakes up, c = the climax, r = the new body is complete */
+  const keys = o => o.mode === 'evo' ? { a: 10, c: o.pre + 7 * o.tk, r: o.pre + o.morph } : { a: 60, c: 420, r: 540 };
+  /** the tank's own lamps turn red and blink, faster and faster, then hold until the new body is out */
+  function lampsRed(c, s) {
+    const K = keys(s.o), t = s.T.t; if (t < K.a || t > K.r + 24) return;
+    const red = redLamps(s.sc), u = seg(t, K.a, K.c), beats = (t - K.a) / 34 + u * u * (K.c - K.a) / 22, fade = 1 - seg(t, K.r, K.r + 24);
+    s.sc.S.lamps.forEach(([x, y, w, h, bulbs, group]) => {
+      for (let i = 0; i < bulbs; i++) {
+        // early on the bulbs of a panel light one after another; near the climax everything beats together
+        const lag = u < 0.55 ? i * 0.16 + group * 0.5 : 0, on = t >= K.c ? 1 : ((beats - lag) % 1 + 1) % 1 < 0.55 ? 1 : 0;
+        if (!on) continue;
+        const bx = x + Math.round(i * w / bulbs), bw = x + Math.round((i + 1) * w / bulbs) - bx;
+        c.globalAlpha = fade; c.drawImage(red, bx, y, bw, h, bx, y, bw, h); c.globalAlpha = 1;
+        halo(c, bx + bw / 2, y + h / 2, Math.max(bw, h) * 0.9 + 3, [255, 40, 24], 0.5 * fade);
+      }
+    });
+  }
+  /** light that runs inside the painted tubes, into the tank */
+  function pipeLight(c, s) {
+    const K = keys(s.o), t = s.T.t, on = seg(t, K.a, K.a + 60) * (1 - seg(t, K.r, K.r + 40)); if (on <= 0.01) return;
+    const u = seg(t, K.a, K.c), travel = (t - K.a) * 0.55 + u * u * (K.c - K.a) * 0.45, gap = 36, tail = 12, col = mix(s.col, [90, 255, 120], 0.75), hot = mix(col, [255, 255, 220], 0.75);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    pipePixels(s.sc).forEach(([x, y, d, v, n]) => {
+      const ph = ((travel + n * 11 - d) % gap + gap) % gap, k = ph < tail ? 1 - ph / tail : 0;      // bright head, fading tail
+      const al = on * v * (0.03 + 0.07 * u + k * 1.15); if (al < 0.04) return;
+      c.fillStyle = rgba(k > 0.72 ? hot : col, al); c.fillRect(x, y, 1, 1);
+    });
+    c.restore();
   }
   let TANK = null, BODY = null, TMP = null;
   const layers = () => { if (!TANK) { TANK = mk(); BODY = mk(W, H, true); TMP = mk(); } };
@@ -202,8 +279,9 @@
   /** arcs from the glass fittings to the specimen. Which circuits fire and when is decided here, so the plates outside light up with them */
   function plan(s) {
     const T = s.T, t = T.t; s.arcs = [];
+    const share = Math.min(1, 5.5 / s.sc.S.circuits.length);      // more fittings, same amount of lightning
     s.sc.S.circuits.forEach((cc, i) => {
-      const slot = Math.floor((t + i * 5) / 11), inSlot = (t + i * 5) % 11, fire = (inSlot < 6 && hash(slot * 13 + i * 71) < T.power * (s.o.mode === 'mut' ? 0.75 : 0.55)) || T.surge > 0.45 + hash(slot * 3 + i) * 0.5;
+      const slot = Math.floor((t + i * 5) / 11), inSlot = (t + i * 5) % 11, fire = (inSlot < 6 && hash(slot * 13 + i * 71) < T.power * share * (s.o.mode === 'mut' ? 0.75 : 0.55)) || T.surge > 0.45 + hash(slot * 3 + i) * 0.5;
       if (!fire) return;
       let end = null;
       if (s.edge.length) { let best = 1e9; for (let k = 0; k < 18; k++) { const e = s.edge[Math.floor(hash(slot * 29 + i * 7 + k) * s.edge.length)], d = Math.hypot(e[0] - cc.el[0], e[1] - cc.el[1]); if (d < best) { best = d; end = e; } } }
@@ -272,7 +350,6 @@
   // ------------------------------------------------------------------ outside the glass: drawn over the laboratory
   /** the room darkens around the tank; the glass keeps most of its own light */
   FX.dim = (c, a) => { if (a <= 0.004) return; const g = TMP[1]; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.fillStyle = `rgba(6,4,10,${a.toFixed(3)})`; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = 0.65; g.drawImage(FX.state.sc.mask, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; c.drawImage(TMP[0], 0, 0); };
-  const alongPath = (pts, u) => { let total = 0; const d = []; for (let i = 1; i < pts.length; i++) { d.push(Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); total += d[i - 1]; } let w = u * total; for (let i = 0; i < d.length; i++) { if (w <= d[i]) { const k = w / d[i]; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k]; } w -= d[i]; } return pts[pts.length - 1]; };
   /** copper clamps that travel out of the frame and grip the glass */
   function clamps(c, s) {
     const T = s.T; if (T.clamp <= 0) return;
@@ -291,20 +368,21 @@
     });
   }
   FX.outside = c => {
-    const ctxBg = B.Render.img[FX.state.sc.n === 3 ? 'labbg3' : FX.state.sc.n === 2 ? 'labbg2' : 'labbg'], s = FX.state, T = s.T, t = T.t, sc = s.sc, S = sc.S, add = fn => { c.save(); c.globalCompositeOperation = 'lighter'; fn(); c.restore(); };
-    // parts under pressure shiver by a pixel; the room itself stays still
-    const press = Math.max(T.turb - 0.25, 0) + T.surge * 0.3;
-    if (press > 0.05) S.shiver.forEach(([x, y, w, h], i) => { if (hash(Math.floor(t / 3) * 7 + i * 31) > press) return; c.drawImage(ctxBg, x, y, w, h, x + (hash(t + i) < 0.5 ? -1 : 1), y, w, h); });
+    const s = FX.state, T = s.T, t = T.t, sc = s.sc, S = sc.S, add = fn => { c.save(); c.globalCompositeOperation = 'lighter'; fn(); c.restore(); };
+    // the painted tank never moves: shifting pieces of it left blocks and holes
     // reflected light on the surrounding metal, the painted lamps burning brighter, the red emergency light
     add(() => {
       c.globalAlpha = clamp(T.light * 0.55 + (T.burst >= 0 ? (1 - T.burst) * 0.45 : 0), 0, 0.8); c.drawImage(litLayer(sc, mix(s.col, [120, 255, 190], 0.4)), 0, 0);
       c.globalAlpha = clamp(T.charge * 0.35 + T.surge * 0.3 + (s.o.mode === 'evo' ? 0 : T.turb * 0.2), 0, 0.75) * (1 - 0.7 * T.settle) * (0.8 + 0.2 * Math.sin(t * 0.5)); c.drawImage(sc.lamps, 0, 0);
       if (T.alarm > 0) { c.globalAlpha = 0.26 * T.alarm; c.drawImage(litLayer(sc, [255, 40, 24]), 0, 0); }
     });
-    // the charge running down the overhead pipes into the plates
-    if (T.power > 0.05) S.circuits.forEach((cc, i) => { if (!cc.feed) return; for (let k = 0; k < 2; k++) { const u = (t * (0.012 + 0.012 * T.power) + k * 0.5 + i * 0.27) % 1; for (let j = 0; j < 5; j++) { const [x, y] = alongPath(cc.feed, clamp(u - j * 0.018, 0, 1)); dot(c, x, y, rgba(j ? s.col : [255, 255, 240], T.power * (1 - j / 5)), j < 2 ? 2 : 1); } } });
-    // plate to fitting: the visible half of every discharge
-    s.arcs.forEach(a => { bolt(c, a.c.src, a.c.el, a.seed + 3, s.col, a.a, 9, a.a > 0.8); sparks(c, a.c.src[0], a.c.src[1], a.seed, s.col, 3); sparks(c, a.c.el[0], a.c.el[1], a.seed + 9, s.col, 4); halo(c, a.c.src[0], a.c.src[1], 13, s.col, 0.55 * a.a); halo(c, a.c.el[0], a.c.el[1], 10, s.pale, 0.5 * a.a); });
+    pipeLight(c, s); lampsRed(c, s);
+    // lamp to fitting: the short jump across the frame, then a spark where each bolt enters the glass
+    s.arcs.forEach(a => {
+      const { src, el } = a.c;
+      if (src) { bolt(c, src, el, a.seed + 3, s.col, a.a, 5, false); halo(c, src[0], src[1], 9, s.col, 0.45 * a.a); }
+      sparks(c, el[0], el[1], a.seed + 9, s.col, 4); halo(c, el[0], el[1], 9, s.col, 0.6 * a.a);
+    });
     // the consoles that drive it
     S.consoles.forEach(([x, y], i) => { const slot = Math.floor((t + i * 9) / 17); if ((t + i * 9) % 17 < 6 && hash(slot * 7 + i) < T.power * 0.45) { sparks(c, x, y, Math.floor(t / 2) * 5 + i, [255, 200, 110], 5); halo(c, x, y, 8, [255, 190, 100], 0.55); } });
     // the genetics monitor works harder

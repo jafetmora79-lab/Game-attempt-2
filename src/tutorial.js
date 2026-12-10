@@ -16,7 +16,7 @@
   T.mark = (d, flag) => { const t = T.ensure(d), i = ORDER.indexOf(flag); if (i < 0) return; for (let k = 0; k <= i; k++) t.f[ORDER[k]] = 1; if (T.cur(d) === null) { t.on = false; t.done = 1; } B.Save.save(); };
   T.cur = d => { const t = T.ensure(d); return ORDER.find(k => !t.f[k]) || null; };
   /** called by the Game when the campaign starts or the lab is entered after the intro cinematic: the lab begins mostly powered down and comes up over a few seconds */
-  T.enterLab = g => { if (!T.active(L.d())) return; if (B.Cine && B.Cine.img) B.Cine.img('assets/expedition/robot.png'); L.power = 0.16; L.powerTarget = 1; L.ui.t0 = g.t; B.sound('power'); };
+  T.enterLab = g => { if (!T.active(L.d())) return; if (B.Cine && B.Cine.img) ART.forEach(art); L.power = 0.16; L.powerTarget = 1; L.ui.t0 = g.t; B.sound('power'); };
   T.prompt = (key) => '[' + In.label(key).replace(/Shift(Left|Right)/g, 'SHIFT').replace('SHIFT/SHIFT', 'SHIFT') + ']';
   T.info = d => {
     if (!T.active(d)) return null; const s = T.cur(d); if (!s) return null;
@@ -136,6 +136,33 @@
   T.briefing = (d, ui) => (T.active(d) && !d.tut.brief && !ui.naming && !ui.open && T.cur(d) === 'opened') || T.modCard(d, ui);
   T.closeBriefing = (d, ui) => { if (T.modCard(d, ui)) d.tut.modSeen = 1; else d.tut.brief = 1; ui.briefing = false; B.Save.save(); B.sound('ok'); };
   const PLAN = [['1  SALVAGE', 'Your drone brings', 'tissue. Sell it or', 'fill contracts.'], ['2  BREED', 'Feed the specimen,', 'upgrade its genes', 'and evolve it.'], ['3  FIGHT', 'Win in The Pit.', 'The prize money', 'keeps you alive.']];
+  const art = path => B.Cine && B.Cine.img(path);
+  const ART = ['assets/expedition/dronebay_room.png', 'assets/expedition/robot.png', 'assets/lab/lab_bg.png', 'assets/arena/cage/world.png', 'assets/sprites/leech/idle.png'];
+  /** a 124 x 72 window per step: a crop of that place's painting with its inhabitant alive in it */
+  function scene(ctx, t, i, x, y) {
+    ctx.save(); ctx.beginPath(); ctx.rect(x, y, 124, 72); ctx.clip();
+    const back = (path, sx, sy) => { const im = art(path); if (im) ctx.drawImage(im, sx, sy, 124, 72, x, y, 124, 72); };
+    if (i === 0) {      // the drone drives out, snips a piece of tissue and drives back with it
+      back(ART[0], 178, 150);
+      const im = art(ART[1]), S = B.EXPEDITION_ROBOT, c = t % 240, out = Math.min(1, c / 70), ret = Math.max(0, Math.min(1, (c - 130) / 70));
+      const dx = Math.round(-26 + 40 * out - 40 * ret), row = c < 70 ? 2 : c < 130 ? 4 : c < 200 ? 6 : 4, fr = c < 70 || (c >= 130 && c < 200) ? 1 + (Math.floor(c / 6) % 4) : c >= 80 && c < 120 ? 5 + (Math.floor(c / 8) % 2) : 0;
+      if (c < 100) ctx.drawImage(U.icon('muscle'), x + 72, y + 56);
+      if (im && S) ctx.drawImage(im, fr * S.w, row * S.h, S.w, S.h, x + 62 + dx - S.ax, y + 58 - S.ay, S.w, S.h);
+      if (c >= 100 && c < 200) ctx.drawImage(U.icon('muscle'), x + 57 + dx, y + 18 - (c < 112 ? (c - 100) >> 1 : 6));
+    } else if (i === 1) {      // the specimen in its tank, food sinking down to it
+      back(ART[2], 183, 108);
+      const def = B.STAGES[L.stage()], sh = def.sheets && def.sheets.idle, c = t % 110;
+      if (sh) { const a = def.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, x + 62 - def.anchor[0], y + 63 - def.anchor[1], cw, ch); }
+      const food = ['muscle', 'bone', 'neural'][Math.floor(t / 110) % 3];
+      if (c < 60) ctx.drawImage(U.icon(food), x + 57 + Math.round(Math.sin(c * 0.12) * 4), y - 8 + Math.round(c * 0.62));
+      else if (c < 84) for (let k = 0; k < 3; k++) { const px = x + 44 + k * 18, py = y + 32 - ((c - 60) >> 1) - (k % 2) * 5; rect(ctx, '#8affb0', px, py - 2, 1, 5); rect(ctx, '#8affb0', px - 2, py, 5, 1); }
+    } else {      // the first opponent waiting in the cage
+      back(ART[3], 538, 176);
+      const im = art(ART[4]), d = B.creatures.leech;
+      if (im && d) { const a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor; ctx.translate(x + 62, y + 72); ctx.scale(-1, 1); ctx.drawImage(im, fi * cw, 0, cw, ch, -ax, -ay, cw, ch); }
+    }
+    ctx.restore();
+  }
   T.drawBriefing = function (ctx, g, ui) {
     ui.modalAt = ui.btns.length; rect(ctx, 'rgba(3,2,4,0.8)', 0, 0, K.W, K.H);
     if (T.modCard(L.d(), ui)) {      // what modules are
@@ -144,14 +171,16 @@
       U.btn(ctx, 180, 180, 120, 18, 'GOT IT', () => T.closeBriefing(L.d(), ui), { kind: 'primary', id: 'brief' }); return;
     }
     R.panel(ctx, 30, 36, 420, 198);
-    R.text(ctx, 'HOW YOU STAY ALIVE', 240, 46, '#f5b53a', { align: 'center', font: 'font_big', outline: true });
-    const pic = [(x, y) => { const im = B.Cine && B.Cine.img('assets/expedition/robot.png'), S = B.EXPEDITION_ROBOT; if (im && S) ctx.drawImage(im, 0, 4 * S.h, S.w, S.h, x - S.w / 2, y - 6, S.w, S.h); },
-      (x, y) => { const def = B.STAGES[L.stage()], sh = def.sheets && def.sheets.idle; if (!sh) return; const a = def.anims.idle, fi = Math.floor(ui.t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(x - def.anchor[0]), Math.round(y + 54 - def.anchor[1]), cw, ch); },
-      (x, y) => { const im = R.face && R.face('leech', true); if (im) ctx.drawImage(im, x - 32, y - 2); }];
+    U.titleBar(ctx, 130, 41, 220); R.text(ctx, 'HOW YOU STAY ALIVE', 240, 43, '#f5b53a', { align: 'center', font: 'font_big', outline: true });
+    const step = Math.floor(ui.t / 80) % 3;      // the three steps light up in turn
     PLAN.forEach((p, i) => {
-      const x = 40 + i * 136, cx = x + 64, on = ui.t % 150 >= i * 50 && ui.t % 150 < i * 50 + 50;
-      U.inset(ctx, x, 68, 128, 130, on ? '#2a1e10' : '#181012'); pic[i](cx, 74);
-      R.text(ctx, p[0], cx, 146, '#ffe08a', { align: 'center' }); for (let k = 1; k < 4; k++) R.text(ctx, p[k], cx, 148 + k * 12, '#d8ccb4', { align: 'center', shadow: false });
+      const x = 40 + i * 136, cx = x + 64, on = step === i;
+      if (on) rect(ctx, '#f5b53a', x - 1, 67, 130, 132);
+      U.inset(ctx, x, 68, 128, 130, on ? '#2a1e10' : '#181012');
+      scene(ctx, ui.t, i, x + 2, 70);
+      if (!on) rect(ctx, 'rgba(6,3,5,0.34)', x + 2, 70, 124, 72);
+      R.text(ctx, p[0], cx, 147, on ? '#fff0b0' : '#ffe08a', { align: 'center' }); for (let k = 1; k < 4; k++) R.text(ctx, p[k], cx, 148 + k * 12, on ? '#f6ead0' : '#c8bca4', { align: 'center', shadow: false });
+      if (i < 2) { const ax = x + 130, lit = step === i + 1; for (let k = 0; k < 4; k++) { rect(ctx, '#0a0608', ax + k, 101 + k, 4, 9 - 2 * k); } for (let k = 0; k < 4; k++) rect(ctx, lit ? '#ffe08a' : '#8a5a30', ax + k, 102 + k, 2, 7 - 2 * k); }
     });
     U.btn(ctx, 180, 205, 120, 21, 'START', () => T.closeBriefing(L.d(), ui), { kind: 'primary', id: 'brief' });
   };

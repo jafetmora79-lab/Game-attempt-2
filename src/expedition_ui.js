@@ -401,16 +401,15 @@
       if (!d.cells.some(c => run.seen[c]) || !near(mx, my)) return;
       const paint = () => {
         const lx = Math.round((d.x - ox) * ZOOM) / ZOOM, ly = Math.round((d.y - oy) * ZOOM) / ZOOM;
-        // drawn in screen pixels: the opening plus 6 px of frame into the wall at each end
-        const len = d.len * ZOOM + 12, half = len / 2, gone = Math.round(half * open * open * (3 - 2 * open));
+        // drawn in art pixels (ART_SCALE per world px, whatever the camera zoom): the opening plus 6 px of frame into the wall at each end
+        const len = d.len * ART_SCALE + 12, half = len / 2, gone = Math.round(half * open * open * (3 - 2 * open));
         ctx.save(); ctx.translate(lx, ly); ctx.scale(1 / ART_SCALE, 1 / ART_SCALE);
         if (d.across) {
-          const top = T * ZOOM - 52; ctx.beginPath(); ctx.rect(-6, top, len, 52); ctx.clip();
+          const top = T * ART_SCALE - 52; ctx.beginPath(); ctx.rect(-6, top, len, 52); ctx.clip();
           ctx.drawImage(DOORS.im, 0, row, 54, 52, -6 - gone, top, half, 52); ctx.drawImage(DOORS.im, 54, row, 54, 52, -6 + half + gone, top, half, 52);
         } else {
-          const left = (T * ZOOM - 28) / 2; ctx.beginPath(); ctx.rect(left, -16, 28, len + 12); ctx.clip();
-          if (!open) { ctx.fillStyle = '#100c0d'; ctx.fillRect(left + 1, -6 + len - 10, 26, 12); }      // the face of its near end
-          ctx.drawImage(DOORS.im, 112, row, 28, 54, left, -16 - gone, 28, half); ctx.drawImage(DOORS.im, 112, row + 54, 28, 54, left, -16 + half + gone, 28, half);
+          const left = (T * ART_SCALE - 28) / 2; ctx.beginPath(); ctx.rect(left, -6, 28, len); ctx.clip();      // frame ends sit in the wall tiles, exactly like the sliding door above
+          ctx.drawImage(DOORS.im, 112, row, 28, 54, left, -6 - gone, 28, half); ctx.drawImage(DOORS.im, 112, row + 54, 28, 54, left, -6 + half + gone, 28, half);
         }
         ctx.restore();
         if (!open && (t >> 4) % 2) glow(ctx, mx - ox, (d.across ? d.y + T - 24 : my) - oy, 7, '255,70,50', 0.3);

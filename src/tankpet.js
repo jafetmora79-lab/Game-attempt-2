@@ -110,7 +110,8 @@
     }
     if (anim === 'tank_idle') x = clamp(x, span(G, M, anim, dir));
     const own = !!M.anims[anim], sh = own ? S[anim] : d.sheets[anim], [cw, ch] = own ? M.cell : d.cell, [ax, ay] = own ? M.anchor : d.anchor, px = Math.round(G.cx + x);
-    if (dir > 0) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, G.base - ay, cw, ch); ctx.restore(); } else ctx.drawImage(sh, fi * cw, 0, cw, ch, px - ax, G.base - ay, cw, ch);
+    const base = G.base - (key(d) === 'stage1' ? (anim === 'walk' ? 7 : 5) : 0);      // the hatchling stands clear of the curved glass floor (its walk frames hang 2 px lower)
+    if (dir > 0) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, base - ay, cw, ch); ctx.restore(); } else ctx.drawImage(sh, fi * cw, 0, cw, ch, px - ax, base - ay, cw, ch);
     if (P) effects(ctx, P);
     return true;
   };

@@ -42,6 +42,8 @@
     if (lay.inst === 'gtr') return gtr(c, dst, f, lay.pm ? sd * 0.9 : len, v * up, t, lay.pm);
     if (lay.inst === 'sol') return sol(c, dst, f, len * 0.97, v, t);
     if (lay.inst === 'brass') { osc(c, dst, f, f, len, 'sawtooth', v, t, 0.12, 1500); osc(c, dst, f * 1.006, f * 1.006, len, 'sawtooth', v * 0.7, t, 0.12, 1300); osc(c, dst, f * 2, f * 2, len, 'triangle', v * 0.3, t, 0.2, 1800); return; }
+    if (lay.inst === 'chip') return osc(c, dst, f, f, len * 0.85, 'square', v, t, 0.003, 6500);
+    if (lay.inst === 'tri') { osc(c, dst, f, f, len * 0.9, 'triangle', v, t, 0.004); osc(c, dst, f, f, len * 0.9, 'square', v * 0.16, t, 0.004, 900); return; }
     if (lay.inst === 'bass') osc(c, dst, f, f, len * 0.95, 'sawtooth', v, t, 0.006, 520);
     else if (lay.inst === 'lead') { osc(c, dst, f, f, len * 0.95, 'square', v, t, 0.01, 2600); osc(c, dst, f * 1.004, f * 1.004, len * 0.95, 'sawtooth', v * 0.4, t, 0.01, 1800); }
     else if (lay.inst === 'bell') { osc(c, dst, f, f, 1.6, 'sine', v, t, 0.004); osc(c, dst, f * 2.01, f * 2.01, 0.9, 'triangle', v * 0.4, t, 0.004); osc(c, dst, f * 3.2, f * 3.2, 0.4, 'sine', v * 0.15, t, 0.004); }

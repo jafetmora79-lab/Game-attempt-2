@@ -15,6 +15,8 @@
         this.out = c.createGain(); this.out.connect(this.comp);
         this.bus = {}; ['sfx', 'amb', 'music'].forEach(k => { this.bus[k] = c.createGain(); this.bus[k].connect(this.out); });
         this.noiseBuf = this.loopNoise(c, 2); this.rumbleBuf = this.loopNoise(c, 4, 0.06);
+        this.hitBus = c.createGain(); this.hitBus.gain.value = 0.6; this.hitBus.connect(this.bus.sfx);      // swings and landed blows sit lower than the other effects
+        if (B.Voices) B.Voices.load();
         this.sceneNodes = {}; this.setVol();
         document.addEventListener('visibilitychange', () => { if (!this.ctx) return; if (document.hidden) this.ctx.suspend(); else this.ctx.resume(); });
         this.scene = 'none'; if (this.want && this.want !== 'none') this.setScene(this.want);
@@ -103,6 +105,11 @@
     },
     play(n, a) {
       if (!this.ctx) return; const now = performance.now(); if (now - (this.lastPlay[n] || 0) < 28 && n !== 'step') return; this.lastPlay[n] = now;     // never stack the same sound within one frame
+      if (n.charCodeAt(1) === 47 && n[0] === 'v') { if (B.Voices) B.Voices.play(n); return; }      // 'v/...' = a monster's own sound (src/voices.js)
+      if (!this.hitBus || !/^(swing|windup|hit|hitlow|hitheavy|airhit)$/.test(n)) return this.synth(n, a);
+      const full = this.bus.sfx; this.bus.sfx = this.hitBus; try { this.synth(n, a); } finally { this.bus.sfx = full; }
+    },
+    synth(n, a) {
       const R = Math.random;
       switch (n) {
         // ---- combat (unchanged character)

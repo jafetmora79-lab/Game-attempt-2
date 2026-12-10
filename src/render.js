@@ -145,8 +145,9 @@
       const bx = m.box; for (let i = 0; i <= 40; i++) { const t = i / 40, px = x + f.facing * (bx.x + t * bx.w), py = y + bx.y + bx.h * 0.5 + Math.sin(t * Math.PI) * -10 + t * 8; ctx.fillRect(Math.round(px), Math.round(py), 2, 1); }      // the streak is exactly the lash's hitbox span
     }
   };
-  R.stains = function (ctx, m) {      // blood that landed: dark pools with a bright wet edge, fading slowly
-    (m.stains || []).forEach(t => { const a = Math.min(1, t.life / 200); ctx.globalAlpha = 0.85 * a; ctx.fillStyle = t.acid ? '#3c3a06' : '#4a0a10'; ctx.fillRect(t.x - 1, t.y, t.w + 2, 2); ctx.fillStyle = t.acid ? '#c8ac14' : '#b01c24'; ctx.fillRect(t.x, t.y, t.w, 1); });
+  R.stains = function (ctx, m) {      // droplets that landed (blood, spit, slime, acid): a small flat mark each, a bright wet top over a dark rim. They stay for the round
+    ctx.globalAlpha = 0.8;
+    (m.stains || []).forEach(t => { const [lit, dark] = t.wet || ['#b01c24', '#4a0a10']; ctx.fillStyle = dark; ctx.fillRect(t.x, t.y + 1, t.w, 1); ctx.fillStyle = lit; ctx.fillRect(t.x, t.y, t.w, 1); if (t.w > 2) { ctx.fillStyle = dark; ctx.fillRect(t.x - 1, t.y, 1, 1); ctx.fillRect(t.x + t.w, t.y, 1, 1); } });
     ctx.globalAlpha = 1;
   };
   R.fx = function (ctx, m) {

@@ -358,7 +358,6 @@
         it.forEach((s, i) => { const y = top + i * gap; this.hits.push({ x, y, w, h, i }); TA.button(ctx, x, y, w, h, s, i === this.menuSel, T); });
         R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP AN OPTION' : opt ? 'W/S SELECT   A/D CHANGE   ENTER OPEN   ESC BACK' : 'W/S SELECT    ENTER CONFIRM', 240, 236, '#a89478', { align: 'center', outline: true });
       }
-      R.text(ctx, 'V' + B.VERSION, 240, 252, '#4a3c34', { align: 'center' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
       if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
     }
@@ -385,7 +384,6 @@
         if (age > 2) { ctx.fillStyle = 'rgba(190,255,200,' + (1 - open).toFixed(2) + ')'; const w = Math.min(284, (age - 2) * 48); ctx.fillRect(240 - w / 2, 117, w, 2); }
       }
       ctx.restore();
-      R.text(ctx, 'V' + B.VERSION, 474, 12, '#6a5a4a', { align: 'right' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
       if (age < 24) { ctx.fillStyle = 'rgba(0,0,0,' + (0.8 * (1 - age / 24)).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
     }

@@ -52,7 +52,7 @@
          ST: { analyzer: { x: 17, y: 131, w: 50, h: 72 }, medical: { x: 66, y: 134, w: 40, h: 68 }, chamber: { x: 104, y: 14, w: 274, h: 200 }, lab: { x: 385, y: 135, w: 37, h: 66 }, terminal: { x: 422, y: 131, w: 50, h: 74 } } } };
   const ui = L.ui = { open: null, tab: { chamber: 'status', terminal: 'market', mkt: 'sell' }, btns: [], fx: [], bub: [], t: 0, msg: '', msgT: 0, mx: -1, my: -1, flash: 0, hover: null, heat: {}, pulse: { heal: 0, feed: 0 }, steam: [], confirm: null, openT: 2 };
   const panelRect = id => id === 'menu' ? { x: 170, y: 80, w: 140, h: 92 } : { x: 55, y: 24, w: 370, h: 240 };
-  L.enter = function (g, msg) { syncScene(); ui.open = null; ui.splice = null; ui.away = false; if (B.Splice) B.Splice.preload(); ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
+  L.enter = function (g, msg) { syncScene(); ui.open = null; ui.splice = null; ui.away = false; ui.haul = null; if (B.Splice) B.Splice.preload(); ui.confirm = null; ui.btns = []; if (msg) L.say(msg); g.state = 'lab'; g.menuSel = 0; if (!BG) BG = buildBG(); };
   L.say = (s, col) => { ui.msg = s; ui.msgT = 220; ui.msgCol = col || AMB; };
   const bubble = () => ui.bub.push({ x: tankRect.x + 8 + Math.random() * (tankRect.w - 16), y: tankRect.y + tankRect.h - 4, v: 0.25 + Math.random() * 0.4, r: Math.random() < 0.3 ? 2 : 1 });
   function btn(ctx, x, y, w, h, label, fn, on, col) {
@@ -640,6 +640,31 @@
     const ok = !!B.cleanName(txt); U.btn(ctx, x + 18, y + 86, 118, 22, 'CONFIRM', () => { L.finishNaming(false); }, { kind: 'primary', on: ok });
     U.btn(ctx, x + w - 136, y + 86, 118, 22, nm.first ? 'KEEP ' + B.DEFAULT_NAME : 'CANCEL', () => { if (nm.first) L.finishNaming(true); else { ui.naming = null; B.sound('ui'); } });
   }
+  /** what a successful expedition brought home: a card in the top right corner of the room. It leaves by itself, with OK, or when a station is opened */
+  L.showHaul = function (res, level) {
+    const have = {}; (res.rows || []).concat(res.secured || []).forEach(q => { have[q.lab] = (have[q.lab] || 0) + q.n; }); Object.keys(res.trophy || {}).forEach(k => { have[k] = (have[k] || 0) + res.trophy[k]; });
+    const notes = [], say = (s, col) => notes.push([s, col]), X = B.EXPEDITION;
+    if (res.adapt && res.adapt.length) say('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), '#7affb0');
+    if (res.first) { say('FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), '#7affb0'); say(X && X.levels[level + 1] ? 'KEYCARD FOUND: LEVEL ' + (level + 1) + ' (NEEDS ' + X.drones[level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", '#ffe08a'); }
+    if (res.contract) say('ORDER FILLED: CLAIM $' + res.contract.bonus + ' AT THE TERMINAL', AMB);
+    if (res.pkg) say('LAB CARE PACKAGE: +$60 AND SUPPLIES', AMB);
+    ui.haul = { t: 0, items: Object.keys(have).filter(k => have[k] > 0).map(k => [k, have[k]]), notes };
+  };
+  function drawHaul(ctx) {
+    const h = ui.haul; if (!h || ui.briefing || ui.naming || ui.splice || ui.confirm || ui.droneUp) return;
+    if (ui.open) { if (h.t > 30) ui.haul = null; return; }
+    h.t++; if (h.t > 600) { ui.haul = null; return; }
+    const w = 168, x = 480 - w - 4, lines = []; h.notes.forEach(([s, col]) => U.wrapLines(s, w - 20).forEach(ln => lines.push([ln, col])));
+    const rows = Math.ceil(h.items.length / 2), ih = h.items.length ? rows * 13 : 12, ph = 26 + ih + lines.length * 10 + 24, y = 24 - Math.round(Math.max(0, 1 - h.t / 12) * 10);
+    ctx.save(); ctx.globalAlpha = Math.min(1, h.t / 10, (600 - h.t) / 30);
+    R.panel(ctx, x, y, w, ph); T(ctx, 'HAUL BANKED', x + w / 2, y + 8, AMB, { align: 'center', outline: true });
+    let cy = y + 22;
+    if (!h.items.length) T(ctx, 'NOTHING WAS COLLECTED', x + w / 2, cy, DIM, { align: 'center' });
+    h.items.forEach(([k, n], i) => { const cx = x + 10 + (i % 2) * 78, yy = cy + ((i / 2) | 0) * 13; ctx.drawImage(U.icon(k), cx, yy - 2); T(ctx, '+' + n + ' ' + (k === 'scrap' ? 'SCRAP' : B.MATERIALS[k].short), cx + 15, yy + 1, TXT); });
+    cy += ih + 3; lines.forEach(([ln, col]) => { T(ctx, ln, x + w / 2, cy, col, { align: 'center' }); cy += 10; });
+    U.btn(ctx, x + w / 2 - 25, cy + 2, 50, 15, 'OK', () => { ui.haul = null; B.sound('ui'); }, { id: 'haulok' });
+    ctx.restore();
+  }
   L.draw = function (ctx, g) {
     ui.btns = []; ui.t = g.t; U.begin(ui); if (ui.open !== ui._po) { ui._po = ui.open; ui.openT = 0; } ui.openT = Math.min(2, ui.openT + 0.16);
     L.drawScene(ctx, g, null, ui.away ? false : undefined); header(ctx);
@@ -652,6 +677,7 @@
     if (B.Tutorial) { B.Tutorial.drawAnt(ctx); B.Tutorial.drawAnalysis(ctx); }
     const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
+    drawHaul(ctx);
     U.coachRect = null; ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
     U.notePos = ui.open === 'terminal' ? { x: 392, y: null, max: 168 } : null;      // beside the terminal's LOG OFF plate; otherwise every notice (mail, tutorial, purchases, claims, rewards) rides along the bottom edge, clear of the top HUD, the objective box and the open panels
     if (ui.splice && B.Splice) { ui.gate = null; B.Splice.draw(ctx, g, ui); }

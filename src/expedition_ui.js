@@ -54,7 +54,7 @@
   const mm = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
   const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
   const box = (ctx, x, y, w, h) => { const U = B.UI; if (U && U.plateBox) U.plateBox(ctx, x, y, w, h); else R.panel(ctx, x, y, w, h); };      // HUD boxes share the lab's metal plate; text keeps about 10 px from its edge
-  const bar = (ctx, x, y, w, h, f, col, back) => { rect(ctx, '#0a0608', x - 1, y - 1, w + 2, h + 2); rect(ctx, back || '#2a2224', x, y, w, h); rect(ctx, col, x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, f)))), h); };
+  const bar = (ctx, x, y, w, h, f, col, back) => { if (SIL) return; rect(ctx, '#0a0608', x - 1, y - 1, w + 2, h + 2); rect(ctx, back || '#2a2224', x, y, w, h); rect(ctx, col, x, y, Math.max(0, Math.round(w * Math.max(0, Math.min(1, f)))), h); };
 
   // ------------------------------------------------------------------ starting and finishing
   /** start an expedition from the laboratory (or from the URL / dev room with a fixed seed). Nothing is saved until it ends. */
@@ -79,7 +79,9 @@
   G.finishExpedition = function () {
     const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Lab && d.lab) B.Lab.commit(B.Lab.newTele(), { alive: true, extracted: true }); if (res.ok && B.Lab && d.lab && !res.adapt) res.adapt = B.Lab.commitHaul(res.rows.concat(res.secured || [])); if (res.ok && B.Tutorial && B.Tutorial.active(d) && !d.tut.pkg) { d.tut.pkg = 1; const inv = B.Lab.inv(); d.money = (d.money || 0) + 60; inv.biomass = (inv.biomass || 0) + 14; inv.muscle = (inv.muscle || 0) + 2; inv.bone = (inv.bone || 0) + 6; res.pkg = true; }      // jam pacing: the first practice run pays for the first upgrade and evolution, so one run closes the loop
     if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason, floors: run.chain ? run.chain.floors : 1 };
-    this.state = 'expsum'; this.menuSel = 0; this.exp = null; B.sound(res.ok ? 'extract' : 'defeat');
+    this.menuSel = 0; this.exp = null; B.sound(res.ok ? 'extract' : 'defeat');
+    if (res.ok) { this.toLab(); if (B.Lab && B.Lab.showHaul) B.Lab.showHaul(res, this.sum.level); return; }      // success: straight home, the haul pops up in the lab
+    this.state = 'expsum';
   };
   G.expInput = function (inp) {
     const d = In.down; return { left: inp.left || d.has('ArrowLeft'), right: inp.right || d.has('ArrowRight'), up: inp.jump || d.has('ArrowUp'), down: inp.crouch || d.has('ArrowDown'), harvest: inp.evolve && !this.expHold, pulse: inp.pressed.block, lure: inp.pressed.feed, extract: inp.evolve && !this.expHold };      // one key: inspect, harvest, extract
@@ -234,9 +236,10 @@
     }
   }
   /** soft light pool: a few stacked translucent discs (cheap, works on any canvas; no gradients, no full-screen overlay) */
-  function glow(ctx, x, y, r, rgb, a) { if (x < -r || y < -r || x > VW + r || y > VH + r) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(' + rgb + ',' + (a / 4) + ')'; ctx.beginPath(); ctx.arc(x, y, r * (1 - i * 0.22), 0, 6.2832); ctx.fill(); } ctx.restore(); }
+  let SIL = false;      // true while one thing is being painted alone, to find its outline
+  function glow(ctx, x, y, r, rgb, a) { if (SIL) return; if (x < -r || y < -r || x > VW + r || y > VH + r) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 4; i++) { ctx.fillStyle = 'rgba(' + rgb + ',' + (a / 4) + ')'; ctx.beginPath(); ctx.arc(x, y, r * (1 - i * 0.22), 0, 6.2832); ctx.fill(); } ctx.restore(); }
   /** contact shadow: two flat ellipses under an object's feet (never baked into sprites) */
-  function shadow(ctx, x, y, rx, ry) { ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, rx * 0.65, ry * 0.6, 0, 0, 6.2832); ctx.fill(); }
+  function shadow(ctx, x, y, rx, ry) { if (SIL) return; ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.beginPath(); ctx.ellipse(x, y, rx * 0.65, ry * 0.6, 0, 0, 6.2832); ctx.fill(); }
   const NODEART = { genetic: [['nGenS', 'nGenS'], ['nGenDep', 'nGenDep2']], scrap: [['nScrapS', 'nScrapS2'], ['nScrapDep', 'nScrapDep2']] };
   /* muscle and bone nodes are drawn from small pixel maps (no atlas art needed): [full, depleted] */
   const PIX = { muscle: [['....kkkk....', '..kkPPPPkk..', '.kPPpPPPpPk.', 'kPPpPPPpPPPk', 'kPpPPPpPPpPk', 'kdPPPpPPpPdk', '.kddPPPPddk.', '..kkddddkk..', '....kkkk....'], ['............', '............', '............', '...kk..kk...', '..kddkkddk..', '.kdddddddk..', '..kddddddk..', '...kkkkkk...', '............']],
@@ -246,18 +249,16 @@
   function pix(ctx, rows, cx, by) { const x = Math.round((cx - rows[0].length / 2) * ZOOM) / ZOOM, y = Math.round((by - rows.length) * ZOOM) / ZOOM; rows.forEach((s, j) => { for (let i = 0; i < s.length; i++) if (s[i] !== '.') { ctx.fillStyle = PCOL[s[i]]; ctx.fillRect(x + i, y + j, 1, 1); } }); }
   function drawNode(ctx, n, ox, oy, t, near) {
     const x = Math.round(n.x - ox), y = Math.round(n.y - oy), col = X.resources[n.kind].col; if (!ART.ok) return;
-    const ring = (hw, up) => { if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - hw - 0.5, y - up - 0.5, hw * 2 + 1, up + 9); } };
-    if (n.dropped) { if (n.depleted) return; shadow(ctx, n.x - ox, n.y - oy + 5, 6, 2); ctx.save(); ctx.translate(n.x - ox - 5, n.y - oy - 4); ctx.scale(1 / ART_SCALE, 1 / ART_SCALE); item(ctx, 'world', n.kind, 0, 0, 20); ctx.restore(); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 6, y - 12, col, { shadow: true }); ring(8, 7); return; }
+    if (n.dropped) { if (n.depleted) return; shadow(ctx, n.x - ox, n.y - oy + 5, 6, 2); ctx.save(); ctx.translate(n.x - ox - 5, n.y - oy - 4); ctx.scale(1 / ART_SCALE, 1 / ART_SCALE); item(ctx, 'world', n.kind, 0, 0, 20); ctx.restore(); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 6, y - 12, col, { shadow: true }); return; }
     const body = n.kind === 'muscle' ? 0 : n.kind === 'bone' ? 2 : -1, bodies = body >= 0 && uiArt('harvest_bodies');      // muscle is cut from a specimen in a cracked pod, bone from a carcass in a disposal cradle
-    if (bodies) { const w = 40 / ART_SCALE, h = 30 / ART_SCALE; shadow(ctx, n.x - ox, n.y - oy + 5, 11, 3.5); ctx.drawImage(bodies, (body + (n.depleted ? 1 : 0)) * 40, 0, 40, 30, Math.round((n.x - ox - w / 2) * ZOOM) / ZOOM, Math.round((n.y - oy + 7 - h) * ZOOM) / ZOOM, w, h); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 9, y - 15, col, { shadow: true }); ring(11, 10); } return; }
+    if (bodies) { const w = 40 / ART_SCALE, h = 30 / ART_SCALE; shadow(ctx, n.x - ox, n.y - oy + 5, 11, 3.5); ctx.drawImage(bodies, (body + (n.depleted ? 1 : 0)) * 40, 0, 40, 30, Math.round((n.x - ox - w / 2) * ZOOM) / ZOOM, Math.round((n.y - oy + 7 - h) * ZOOM) / ZOOM, w, h); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 9, y - 15, col, { shadow: true }); } return; }
     const own = n.kind === 'genetic' ? ['nNeural', '120,200,255'] : n.kind === 'sample' ? ['nRare', '255,200,70'] : null;     // the level's own painted node
-    if (own && ART.r[own[0]]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); if (n.depleted) { spr(ctx, own[0] + 'Dep', n.x - ox, n.y - oy + 7); return; } spr(ctx, own[0], n.x - ox, n.y - oy + 6 + Math.round(Math.sin(t / 20 + n.id)) * 0.5); glow(ctx, n.x - ox, n.y - oy - 2, 10, own[1], 0.1 + 0.04 * Math.sin(t / 15 + n.id)); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - 12.5, y - 17.5, 25, 26); } return; }
-    if (PIX[n.kind]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); pix(ctx, PIX[n.kind][n.depleted ? 1 : 0], n.x - ox, n.y - oy + 6 + (n.depleted ? 0 : Math.round(Math.sin(t / 20 + n.id)) * 0.5)); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); if (near) { ctx.strokeStyle = 'rgba(255,224,138,' + (0.7 + 0.2 * Math.sin(t / 6)) + ')'; ctx.strokeRect(x - 10.5, y - 12.5, 21, 21); } } return; }
+    if (own && ART.r[own[0]]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); if (n.depleted) { spr(ctx, own[0] + 'Dep', n.x - ox, n.y - oy + 7); return; } spr(ctx, own[0], n.x - ox, n.y - oy + 6 + Math.round(Math.sin(t / 20 + n.id)) * 0.5); glow(ctx, n.x - ox, n.y - oy - 2, 10, own[1], 0.1 + 0.04 * Math.sin(t / 15 + n.id)); if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); return; }
+    if (PIX[n.kind]) { shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5); pix(ctx, PIX[n.kind][n.depleted ? 1 : 0], n.x - ox, n.y - oy + 6 + (n.depleted ? 0 : Math.round(Math.sin(t / 20 + n.id)) * 0.5)); if (!n.depleted) { if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true }); } return; }
     if (n.depleted) { shadow(ctx, n.x - ox, n.y - oy + 6, 6, 2.5); if (n.kind === 'biomass') spr(ctx, 'biomass_dep', n.x - ox, n.y - oy + 7); else spr(ctx, NODEART[n.kind][1][n.id & 1], n.x - ox, n.y - oy + 7); return; }
     const bob = Math.round(Math.sin(t / 20 + n.id) * 1) * 0.5; shadow(ctx, n.x - ox, n.y - oy + 5, 7, 2.5);
     if (n.kind === 'biomass') spr(ctx, 'biomassS', n.x - ox, n.y - oy + 5 + bob); else { spr(ctx, NODEART[n.kind][0][n.id & 1], n.x - ox, n.y - oy + 5 + bob); if (n.kind === 'genetic') glow(ctx, n.x - ox, n.y - oy - 6, 9, '190,110,255', 0.08 + 0.03 * Math.sin(t / 15 + n.id)); }
     if (n.amount > 1) R.text(ctx, 'x' + n.amount, x + 8, y - 15, col, { shadow: true });
-    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 12.5, 21, 21); }
   }
   /* monster sprites per floor (assets/expedition/monsters_l<N>.png, rectangles in data/expedition_monsters.js, built by tools/build_monsters.py). A floor without a sheet keeps the code-drawn shapes. */
   const MON = {};
@@ -282,8 +283,8 @@
     if (e.state === 'attack') { m.dx = robot.x - e.x; m.dy = robot.y - e.y; m.still = 99; } else if (l > 0.08 && e.stun <= 0) { m.dx = mx; m.dy = my; m.dist += l; m.still = 0; } else m.still++;
     if (Math.abs(m.dx) > 0.05) m.side = m.dx > 0 ? 1 : -1; m.x = e.x; m.y = e.y; return m; }
   /** blood under and out of something that is down: a pool that has spread on the floor, and (while it still lives) spurts */
-  function pool(ctx, x, y, r) { disc(ctx, x, y, r, r * 0.38, 'rgba(70,0,8,0.75)'); disc(ctx, x - r * 0.45, y + r * 0.16, r * 0.5, r * 0.2, 'rgba(70,0,8,0.75)'); disc(ctx, x + r * 0.1, y - r * 0.04, r * 0.55, r * 0.18, 'rgba(120,8,18,0.7)'); }
-  function spurt(ctx, x, y, t, n, reach) { for (let i = 0; i < n; i++) { const c = (t + i * 37 / n * 3) / 26, k = c - Math.floor(c), s = Math.floor(c), vx = (hash(s, i, 21) - 0.5) * reach * 2, up = reach * (0.5 + hash(s, i, 22)); rect(ctx, i % 3 ? '#9c0c18' : '#5a040c', x + vx * k, y - up * 4 * k * (1 - k) + k * 5, k < 0.5 ? 2 : 1, 1); } }
+  function pool(ctx, x, y, r) { if (SIL) return; disc(ctx, x, y, r, r * 0.38, 'rgba(70,0,8,0.75)'); disc(ctx, x - r * 0.45, y + r * 0.16, r * 0.5, r * 0.2, 'rgba(70,0,8,0.75)'); disc(ctx, x + r * 0.1, y - r * 0.04, r * 0.55, r * 0.18, 'rgba(120,8,18,0.7)'); }
+  function spurt(ctx, x, y, t, n, reach) { if (SIL) return; for (let i = 0; i < n; i++) { const c = (t + i * 37 / n * 3) / 26, k = c - Math.floor(c), s = Math.floor(c), vx = (hash(s, i, 21) - 0.5) * reach * 2, up = reach * (0.5 + hash(s, i, 22)); rect(ctx, i % 3 ? '#9c0c18' : '#5a040c', x + vx * k, y - up * 4 * k * (1 - k) + k * 5, k < 0.5 ? 2 : 1, 1); } }
   /** convulsions: still for a moment, then a short violent twitch */
   const twitch = (t, id) => ((t + id * 17) % 34 < 10 ? ((t >> 1) % 2 ? 1 : -1) : 0);
   function drawCreature(ctx, e, robot, x, y, t, near) {
@@ -295,7 +296,6 @@
     if (wind) glow(ctx, x, y - 4, 16, '255,80,50', 0.18);
     if (e.state === 'chase' && !e.lured) R.text(ctx, '!', x, y + 10 - h - 9, '#ffe040', { align: 'center', outline: true });
     if (st) spurt(ctx, x, y + 9 - h * 0.5, t + (e.id | 0) * 11, hunter ? 7 : 5, hunter ? 9 : 7);
-    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 11.5, 21, 21); }
   }
   function drawBossSprite(ctx, run, x, y, t) {
     const b = run.boss, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', last = b.state === 'lastwind' || b.state === 'lastcharge', wind = b.state === 'windup' || b.state === 'lastwind', rush = b.state === 'charge' || b.state === 'lastcharge', walk = !b.roar && (rush || b.state === 'stalk');
@@ -327,7 +327,6 @@
       if (e.state === 'chase' && !e.lured) R.text(ctx, '!', x, y - 21, '#ffe040', { align: 'center', outline: true });
     }
     if (st) for (let i = 0; i < 3; i++) { const a = t / 8 + i * 2.1; rect(ctx, '#ffe08a', x + Math.round(Math.cos(a) * 7) - 1, y - 12 + Math.round(Math.sin(a) * 2), 2, 2); }
-    if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 11.5, 21, 21); }
   }
   /* temporary code-drawn bosses: one body, two skins */
   const SKIN = { frostback: { leg: '#142028', claw: '#8fb0c4', line: '#101a22', body: '#496c84', lit: '#5f89a4', dead: '#3a4650', dead2: '#46525c', plateLine: '#16242e', plate: '#b8d4e0', shine: '#eef8ff', head: '#54788e', fang: '#e8e0c8', pw: 6, ph: 5 },
@@ -376,14 +375,55 @@
     const lx = Math.round(Math.cos(r.face) * 2), ly = Math.round(Math.sin(r.face) * 2); rect(ctx, '#0a1418', x - 2 + lx, y - 2 + ly, 4, 4); rect(ctx, r.battery < 25 && (t >> 3) % 2 ? '#ff6a4a' : '#5ae0f0', x - 1 + lx, y - 1 + ly, 2, 2);
     rect(ctx, '#1a1a1c', x - 1, y - 8, 1, 3); rect(ctx, (t >> 5) % 2 ? '#ff4a3a' : '#6a2a22', x - 2, y - 9, 3, 2);
   }
-  /** the beam from the drone's eye to what it is working on, drawn over the whole scene (it is light) */
-  function drawWork(ctx, run, ox, oy, t) {
-    const a = G.expToolNow; if (!a || !a.kind || G.expOutNow) return;
-    const r = run.robot, q = a.target.ref, type = a.target.type, b = G.expBotNow, m = RB.m, v = RB.ok && m && b ? m.tiers[RB.tier - 1].views[b.dir] : null;
-    const d = Math.hypot(q.x - r.x, q.y - r.y) || 1, ux = (q.x - r.x) / d, uy = (q.y - r.y) / d;
+  /* one thing painted alone on a small canvas gives its exact shape: the rim to light and the pixels for the beam to land on */
+  const SW = 100, SN = SW * ZOOM, DIM = new Uint8Array(SN * SN); let silA = null, silB = null;
+  function silhouette(run, tg, ox, oy, t) {
+    if (typeof document === 'undefined') return null;
+    if (!silA) { silA = document.createElement('canvas'); silB = document.createElement('canvas'); silA.width = silA.height = silB.width = silB.height = SN; }
+    const g = silA.getContext('2d', { willReadFrequently: true }); if (!g || !g.getImageData) return null;
+    const q = tg.ref, x0 = 2 * Math.floor((q.x - ox - SW / 2) / 2), y0 = 2 * Math.floor((q.y - oy - SW * 0.7) / 2), x = Math.round(q.x - ox), y = Math.round(q.y - oy);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, SN, SN); g.setTransform(ZOOM, 0, 0, ZOOM, -x0 * ZOOM, -y0 * ZOOM); g.imageSmoothingEnabled = false;
+    const text = R.text; SIL = true; R.text = () => {};
+    try {
+      if (tg.type === 'node') drawNode(g, q, ox, oy, t);
+      else if (tg.type === 'creature' || tg.type === 'code') { const look = q.look && Object.assign({}, q.look); drawEnemy(g, q, ox, oy, t, false, run.robot); if (look) q.look = look; }
+      else if (tg.type === 'boss') drawBoss(g, run, ox, oy, t);
+      else if (tg.type === 'egg') spr(g, 'orgEggs', q.x - ox, q.y - oy + 6);
+      else if (tg.type === 'relay' && PROPS.ok) prop(g, 0, 0, 50, x, y);
+      else if (tg.type === 'cell' && PROPS.ok) prop(g, (Math.floor(t / 7) % 8) * 36, 50, 36, x, y);
+    } finally { SIL = false; R.text = text; }
+    const d = g.getImageData(0, 0, SN, SN).data; if (!d || d.length < SN * SN * 4) return null;
+    const on = i => d[i * 4 + 3] > 110, edge = [], rim = [], soft = [], body = []; let top = SN, bottom = 0;
+    DIM.fill(0);
+    for (let j = 2; j < SN - 2; j++) for (let i = 2; i < SN - 2; i++) {
+      const k = j * SN + i;
+      if (on(k)) { body.push([x0 + i / ZOOM, y0 + j / ZOOM]); if (j < top) top = j; if (j > bottom) bottom = j; }
+      else if (on(k - 1) || on(k + 1) || on(k - SN) || on(k + SN)) { DIM[k] = 1; rim.push(k); edge.push([x0 + i / ZOOM, y0 + j / ZOOM]); }
+    }
+    rim.forEach(k => [k - 1, k + 1, k - SN, k + SN].forEach(m => { if (!DIM[m] && !on(m)) { DIM[m] = 2; soft.push(m); } }));
+    return { x0, y0, edge, body, rim, soft, top, bottom };
+  }
+  /** light the rim of the thing; `p` (0..1) fills it from the bottom up in the colour of what is being taken */
+  function outline(ctx, sil, base, fill, p, a) {
+    const g = silB.getContext('2d'); if (!g.createImageData) return;
+    const img = g.createImageData(SN, SN), d = img.data, line = sil.bottom + 2 - p * (sil.bottom - sil.top + 4);
+    const put = (k, k2) => { const c = p > 0 && ((k / SN) | 0) >= line ? fill : base, i = k * 4; d[i] = c[0]; d[i + 1] = c[1]; d[i + 2] = c[2]; d[i + 3] = Math.round(255 * a * k2 * (c === fill ? 1 : 0.8)); };
+    sil.rim.forEach(k => put(k, 1)); sil.soft.forEach(k => put(k, 0.35));
+    g.putImageData(img, 0, 0); ctx.drawImage(silB, sil.x0, sil.y0, SW, SW);
+  }
+  const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  /** the thing in reach has its outline lit; while the drone works on it, a cone of particles from its eye covers that shape. Drawn over the whole scene (it is light) */
+  function drawWork(ctx, run, ox, oy, t, near) {
+    if (G.expOutNow || G.expInNow || G.expEnterNow) return;
+    const a = G.expToolNow, working = !!(a && a.kind), tg = working ? a.target : near; if (!tg) return;
+    const sil = silhouette(run, tg, ox, oy, t); if (!sil) return;
+    const q = tg.ref, type = tg.type, col = type === 'node' ? X.resources[q.kind].col : type === 'creature' || type === 'boss' ? '#e0404a' : type === 'cell' ? '#60d8ff' : type === 'relay' || type === 'code' ? '#ffd060' : '#d8f0a0';
+    const base = working && a.kind === 'cut' ? [255, 110, 80] : [170, 245, 255];
+    outline(ctx, sil, base, hexRGB(col), working ? a.p : 0, working ? 1 : 0.55 + 0.25 * Math.sin(t / 8));
+    if (!working) return;
+    const r = run.robot, b = G.expBotNow, m = RB.m, v = RB.ok && m && b ? m.tiers[RB.tier - 1].views[b.dir] : null, d = Math.hypot(q.x - r.x, q.y - r.y) || 1, ux = (q.x - r.x) / d, uy = (q.y - r.y) / d;
     const eye = v && v.lens ? { x: r.x - ox + (v.lens[0] - m.ax) / ART_SCALE, y: r.y - oy + (v.lens[1] - m.ay) / ART_SCALE } : { x: r.x - ox + ux * 7, y: r.y - oy - 14 + uy * 5 };
-    const col = type === 'node' ? X.resources[q.kind].col : type === 'scavenger' ? '#d0303a' : type === 'cell' ? '#60d8ff' : type === 'relay' ? '#ffd060' : null;
-    F.scan(ctx, a.kind, eye, { x: q.x - ox, y: q.y - oy }, F.BOX[type] || F.BOX.node, t, Math.min(1, a.t / 10), a.p, col);
+    F.scan(ctx, a.kind, eye, sil, t, Math.min(1, a.t / 10), a.p, col);
   }
   function drawPulse(ctx, run, ox, oy) {
     if (run.pulseFx <= 0) return; const f = 1 - run.pulseFx / 22, rad = run.S.pulseRadius * f, x = run.robot.x - ox, y = run.robot.y - oy; ctx.strokeStyle = 'rgba(111,224,224,' + (0.9 * (1 - f)) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, rad, 0, 6.2832); ctx.stroke();
@@ -415,13 +455,11 @@
     lockProps(ctx, run, ox, oy, t, tg, list);
     entryDoor(ctx, run, ox, oy, this, list);
     { const gap = enterGap(this), feet = run.robot.y + gap; list.push({ y: gap && feet > w.entrance.y - 12 ? w.entrance.y + 0.2 : feet, f: () => drawRobot(ctx, run, ox, oy - gap, t) }); } list.sort((a, b) => a.y - b.y).forEach(o => o.f());
-    drawWork(ctx, run, ox, oy, t);
+    drawWork(ctx, run, ox, oy, t, this.expBoss ? null : tg);
     drawPulse(ctx, run, ox, oy);
     // lighting: warm amber wall lamps, cyan monitors, purple glow from infestation, a little cyan around the robot's scanner; additive and local, the rest of the room is untouched
     L.lamps.forEach(l => { if (!run.seen[Math.floor(l.y / T) * w.cols + Math.floor(l.x / T)] || l.x < ox - 40 || l.x > ox + VW + 40 || l.y < oy - 40 || l.y > oy + VH + 40) return; if (l.kind === 'amber') glow(ctx, l.x - ox, l.y - oy, 30, '255,170,70', 0.16 * (0.88 + 0.12 * Math.sin(t / 21 + l.x))); else glow(ctx, l.x - ox, l.y - oy, 14, '90,220,235', 0.1); });
     dc.lights.forEach(l => { if (run.seen[Math.floor(l.y / T) * w.cols + Math.floor(l.x / T)] && l.x > ox - 30 && l.x < ox + VW + 30 && l.y > oy - 30 && l.y < oy + VH + 30) glow(ctx, l.x - ox, l.y - oy, l.r, '170,80,220', 0.08); }); glow(ctx, run.robot.x - ox, run.robot.y - oy - 8, 26, '70,220,235', 0.06);
-    // the harvest ring above the target
-    const h = run.harvest; if (h.target && h.p > 0.01) { const o = h.target.ref, x = Math.round(o.x - ox), y = Math.round(o.y - oy) - (h.target.type === 'boss' ? 40 : 22); bar(ctx, x - 10, y, 20, 3, h.p, '#ffe08a'); }
     ctx.fillStyle = 'rgba(70,120,190,0.09)'; ctx.fillRect(0, 0, VW, VH);      // cold storage: a faint blue cast
     if (!meet) { drawFog(ctx, run, ox, oy); doorsOverFog(ctx, run, ox, oy, t); }
     else {      // a spotlight on its lair instead of the fog: the room around it falls away into the dark

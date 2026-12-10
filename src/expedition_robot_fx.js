@@ -35,47 +35,38 @@
 
   /** which beam a target calls for: the boss is cut (needs the saw), everything else is scanned */
   F.toolFor = (target, saw) => !target ? null : target.type === 'boss' ? (saw ? 'cut' : null) : 'scan';
-  /** the scanned box per target type: width, height above the ground point */
-  F.BOX = { node: [20, 20], scavenger: [20, 18], boss: [46, 38], relay: [20, 24], cell: [12, 18], code: [22, 20] };
-
-  /** the work beam: a dithered cone of square pixels from the eye, a scan line sweeping the thing, corner brackets, and what it takes flying back as pixels.
-      eye and foot are logical px; box = [w, h]; ext 0..1 = how far the beam has reached; prog = the job's progress; col = colour of what is extracted */
-  F.scan = function (ctx, kind, eye, foot, box, t, ext, prog, col) {
-    const cut = kind === 'cut', rgb = cut ? '255,70,50' : '80,235,255', w = box[0], h = box[1], tx = foot.x, ty = foot.y - h / 2;
-    const dx = tx - eye.x, dy = ty - eye.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, reach = Math.max(0, d - Math.min(w, h) * 0.2), wide = Math.min(w, h) * 0.45;
-    const px = (c, x, y, sw, sh) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), sw || 1, sh || 1); };
+  /** the work beam: a cone of pixel particles that lifts off the thing's own shape (never a box around it) and narrows into the drone's eye.
+      eye is logical px; sil = { edge: [[x, y]], body: [[x, y]] } = the thing's outline and inside, logical px; ext 0..1 = how far the beam has reached; prog = the job's progress; col = colour of what is extracted */
+  F.scan = function (ctx, kind, eye, sil, t, ext, prog, col) {
+    if (!sil || !sil.edge.length) return;
+    const cut = kind === 'cut', rgb = cut ? '255,80,55' : '90,235,255', edge = sil.edge, body = sil.body.length ? sil.body : sil.edge, big = body.length > 2400;
+    const pick = (list, a, b) => list[Math.min(list.length - 1, (rnd(a, b) * list.length) | 0)];
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
-    for (let s = 2; s <= reach * ext; s++) {                    // the cone, one pixel column at a time
-      const half = 0.6 + wide * s / (reach || 1), cx = eye.x + ux * s, cy = eye.y + uy * s, band = ((s - t * 0.8) % 7 + 7) % 7 < 1.5;
-      for (let k = -Math.round(half); k <= Math.round(half); k++) {
-        const x = Math.round(cx - uy * k), y = Math.round(cy + ux * k), edge = Math.abs(k) >= Math.round(half);
-        if (!edge && !band && ((x + y + (t >> 2)) & 1)) continue;
-        px('rgba(' + rgb + ',' + (edge ? 0.55 : band ? 0.34 : 0.16) + ')', x, y);
-      }
-    }
-    if (ext >= 1) {
-      const x0 = Math.round(foot.x - w / 2), y0 = Math.round(foot.y - h), sweep = Math.round((0.5 - 0.5 * Math.cos(t / 8)) * (h - 1)), up = Math.sin(t / 8) > 0 ? -1 : 1;
-      px('rgba(' + rgb + ',0.95)', x0, y0 + sweep, w, 1); px('rgba(255,255,255,0.9)', x0 + ((t * 2) % w), y0 + sweep, 2, 1);
-      for (let i = 1; i <= 3; i++) { const yy = y0 + sweep + up * i; if (yy >= y0 && yy < y0 + h) for (let x = x0 + (i & 1); x < x0 + w; x += 1 + i) px('rgba(' + rgb + ',' + (0.4 - i * 0.1) + ')', x, yy); }
-      const in_ = (t >> 3) % 2;                                    // brackets that breathe in and out by one pixel
-      [[x0 - 2 + in_, y0 - 2 + in_, 1, 1], [x0 + w + 1 - in_, y0 - 2 + in_, -1, 1], [x0 - 2 + in_, y0 + h + 1 - in_, 1, -1], [x0 + w + 1 - in_, y0 + h + 1 - in_, -1, -1]].forEach(([x, y, a, b]) => { px('rgba(' + rgb + ',0.95)', a > 0 ? x : x - 3, y, 4, 1); px('rgba(' + rgb + ',0.95)', x, b > 0 ? y : y - 3, 1, 4); });
+    for (let i = 0, n = big ? 190 : 110; i < n; i++) {           // light drawn out of the thing: it lifts off the rim and narrows into the eye, so the cone keeps the thing's shape
+      const clock = t * (0.022 + rnd(i, 1) * 0.018) + rnd(i, 2), p = clock % 1, lap = clock | 0;
+      if (p > ext) continue;
+      const q = pick(i % 4 ? edge : body, i + 11, lap), x = q[0] + (eye.x - q[0]) * p, y = q[1] + (eye.y - q[1]) * p, s = p < 0.3 ? 1 : 0.5;
+      rect(ctx, 'rgba(' + rgb + ',' + (0.92 - 0.55 * p).toFixed(2) + ')', x, y, s, s);
+      if (p < 0.07 && i % 4) rect(ctx, 'rgba(255,255,255,0.85)', q[0], q[1], 0.5, 0.5);
     }
     ctx.restore();
-    if (ext < 1) return;
-    const n = 5 + Math.round(11 * Math.min(1, prog)), c = col || (cut ? '#c01c20' : '#bff8ff');
-    for (let i = 0; i < n; i++) {                               // extracted pixels: they lift off the thing and stream back into the eye
-      const clock = t * (0.018 + rnd(i, 4) * 0.012) + rnd(i, 7), p = clock % 1, lap = clock | 0, e = p * p;
-      const sx = foot.x + (rnd(i, lap) - 0.5) * w * 0.8, sy = foot.y - rnd(i + 31, lap) * h * 0.9, arc = Math.sin(p * 3.1416) * (rnd(i, 11) - 0.5) * 12;
-      const x = sx + (eye.x - sx) * e - uy * arc, y = sy + (eye.y - sy) * e + ux * arc, big = p < 0.6 ? 2 : 1;
-      px('rgba(5,3,5,0.6)', x + 1, y + 1, big, big); px(c, x, y, big, big);
+    if (ext >= 1) {
+      const n = 6 + Math.round(16 * Math.min(1, prog)), c = col || (cut ? '#c01c20' : '#bff8ff');
+      for (let i = 0; i < n; i++) {                             // extracted pixels: they lift off the thing and stream back into the eye
+        const clock = t * (0.018 + rnd(i, 4) * 0.012) + rnd(i, 7), p = clock % 1, e = p * p, q = pick(body, i + 31, clock | 0);
+        const d = Math.hypot(eye.x - q[0], eye.y - q[1]) || 1, arc = Math.sin(p * 3.1416) * (rnd(i, 11) - 0.5) * 9;
+        const x = q[0] + (eye.x - q[0]) * e - (eye.y - q[1]) / d * arc, y = q[1] + (eye.y - q[1]) * e + (eye.x - q[0]) / d * arc, s = p < 0.6 ? 1 : 0.5;
+        rect(ctx, 'rgba(5,3,5,0.6)', x + 0.5, y + 0.5, s, s); rect(ctx, c, x, y, s, s);
+      }
     }
-    if (cut) {                                                  // the cutting point: sparks and blood
-      const hx = foot.x - ux * w * 0.28, hy = foot.y - h / 2 - uy * h * 0.28 + Math.sin(t / 5) * h * 0.2;
-      for (let i = 0; i < 12; i++) { const p = ((t + i * 3) % 12) / 12, a = Math.atan2(uy, ux) + 3.1416 + (rnd(i, (t + i * 3) / 12) - 0.5) * 2.6, s = 6 + rnd(i, 9) * 13; px(p < 0.35 ? '#fff3c0' : p < 0.7 ? '#ffb030' : '#c04010', hx + Math.cos(a) * s * p, hy + Math.sin(a) * s * p + 7 * p * p, 1, 1); }
-      for (let i = 0; i < 10; i++) { const p = ((t + i * 5) % 22) / 22, a = rnd(i, 21) * 6.2832, s = 5 + rnd(i, 22) * 12; px(i % 3 ? '#8a0e14' : '#c01c20', hx + Math.cos(a) * s * p, hy + Math.sin(a) * s * p * 0.6 - 9 * p + 16 * p * p, 1, 1); }
-      glow(ctx, hx, hy, 9, '255,150,60', 0.3 + 0.2 * rnd(t, 2));
+    if (cut && ext >= 1) {                                      // the cutting point on the rim: sparks and blood
+      let h = edge[0], best = 1e9; for (let i = 0; i < edge.length; i += 5) { const d = Math.hypot(edge[i][0] - eye.x, edge[i][1] - eye.y); if (d < best) { best = d; h = edge[i]; } }
+      const back = Math.atan2(eye.y - h[1], eye.x - h[0]);
+      for (let i = 0; i < 12; i++) { const p = ((t + i * 3) % 12) / 12, a = back + (rnd(i, (t + i * 3) / 12) - 0.5) * 2.6, s = 6 + rnd(i, 9) * 13; rect(ctx, p < 0.35 ? '#fff3c0' : p < 0.7 ? '#ffb030' : '#c04010', h[0] + Math.cos(a) * s * p, h[1] + Math.sin(a) * s * p + 7 * p * p, 1, 1); }
+      for (let i = 0; i < 10; i++) { const p = ((t + i * 5) % 22) / 22, a = rnd(i, 21) * 6.2832, s = 5 + rnd(i, 22) * 12; rect(ctx, i % 3 ? '#8a0e14' : '#c01c20', h[0] + Math.cos(a) * s * p, h[1] + Math.sin(a) * s * p * 0.6 - 9 * p + 16 * p * p, 1, 1); }
+      glow(ctx, h[0], h[1], 9, '255,150,60', 0.3 + 0.2 * rnd(t, 2));
     }
-    glow(ctx, eye.x, eye.y, 6 + Math.sin(t / 3), rgb, 0.45); px('#ffffff', eye.x - 1, eye.y - 1, 2, 2);
+    glow(ctx, eye.x, eye.y, 6 + Math.sin(t / 3), rgb, 0.45); rect(ctx, '#ffffff', eye.x - 1, eye.y - 1, 1.5, 1.5);
   };
 
   /** the extraction beam around the drone. k = how charged it is (0..1) */

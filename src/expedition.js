@@ -171,8 +171,8 @@
       this.cargo = {}; Object.keys(X.resources).forEach(k => { this.cargo[k] = 0; }); this.trophy = {}; this.eggs = []; this.bossDown = false; this.lures = this.S.lures || 0; this.decoy = null; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0 };
       this.seen = new Uint8Array(w.cols * w.rows); this.vis = new Uint8Array(w.cols * w.rows); this.seenVer = 0; this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
       this.boss = o.noEnemies || o.noBoss ? null : this.spawnBoss();
-      this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false;
-      if (o.cells) this.placeCells(); if (o.locks && this.boss) this.placeLock();
+      this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false; this.carryRelays = o.chain ? (o.chain.relays || 0) : 0;      // relays already started on the floors above
+      if (o.cells) this.placeCells(); if (o.locks && this.boss) this.placeLock(); else if (o.locks && o.relayHere && !o.noEnemies) this.placeRelay(o.floor || 1);
       this.tutorial = !!o.tutorial; if (this.tutorial) this.setupTutorial();
       this.floor = o.floor || 1; this.chain = o.chain || null; this.fdrain = 1; if (o.carry) this.carryIn(o.carry); if (this.floor > 1) this.applyFloor();
       this.updateVision();
@@ -219,8 +219,9 @@
       const r = this.reachable(), list = this.sideRooms(r.rooms);
       if (!list.length) { this.sealed.clear(); return; }                    // a layout with nowhere to put the key stays open
       this.lock = { doors, relays: need.relays || 0, elite: !!need.elite, open: false };
-      for (let i = 0; i < this.lock.relays; i++) this.relays.push(Object.assign({ id: i, on: false }, this.spotIn(r.rooms[list[i % list.length].id])));
+      for (let i = 0; i < Math.max(0, this.lock.relays - this.carryRelays); i++) this.relays.push(Object.assign({ id: i, on: false }, this.spotIn(r.rooms[list[i % list.length].id])));
       if (this.lock.elite) { const room = list[this.lock.relays % list.length], p = this.spotIn(r.rooms[room.id]), e = this.spawn({ id: this.enemies.length, room: room.id, kind: 'predator', x: p.x, y: p.y }); e.elite = true; this.enemies.push(e); this.elite = e; }
+      this.tryOpen();      // relays already started on the floors above may be all it asks for
     }
     /** the first expedition: the entrance room is shut off, with a few pods, the pad, and (once something has been harvested) one weak hunter to stun. Nothing in it can end the run. */
     setupTutorial() {
@@ -250,8 +251,12 @@
       else if (a.st === 'slow' && this.stat.pulses > a.p0) { a.st = 'done'; this.slow = false; this.emit('sfx', 'ok'); }
     }
     relaysOn() { return this.relays.filter(r => r.on).length; }
+    /** every relay started so far on this trip: the floors above plus this one */
+    relaysAll() { return this.relaysOn() + this.carryRelays; }
+    /** a floor above the lair holds one of the lair's relays (and the lift down stays shut until it runs) */
+    placeRelay(fl) { const r = this.reachable(), list = this.sideRooms(r.rooms); if (!list.length) return; this.relays.push(Object.assign({ id: 0, on: false }, this.spotIn(r.rooms[list[fl % list.length].id]))); }
     tryOpen() {
-      const k = this.lock; if (!k || k.open || this.relaysOn() < k.relays || (k.elite && !this.code)) return;
+      const k = this.lock; if (!k || k.open || this.relaysAll() < k.relays || (k.elite && !this.code)) return;
       k.open = true; this.sealed.clear(); this.emit('lock', 'open'); this.emit('sfx', 'clank');
     }
     spawnBoss() {
@@ -426,7 +431,7 @@
     /** a finished harvest: units are removed from the source and added to the cargo in one step, so nothing can be taken twice */
     complete(t) {
       if (t.type === 'boss') { this.cutPlate(); return; }
-      if (t.type === 'relay') { t.ref.on = true; this.enemies.forEach(e => { if (!e.dead && e.kind === 'predator' && e.stun <= 0 && dist(e, t.ref) < X.relayNoise) { e.state = 'chase'; e.stuck = 0; e.hx = t.ref.x; e.hy = t.ref.y; e.calm = 0; } }); this.emit('lock', 'relay'); this.emit('sfx', 'growl'); this.tryOpen(); return; }
+      if (t.type === 'relay') { t.ref.on = true; if (this.chain) this.chain.relays = (this.chain.relays || 0) + 1; this.enemies.forEach(e => { if (!e.dead && e.kind === 'predator' && e.stun <= 0 && dist(e, t.ref) < X.relayNoise) { e.state = 'chase'; e.stuck = 0; e.hx = t.ref.x; e.hy = t.ref.y; e.calm = 0; } }); this.emit('lock', 'relay'); this.emit('sfx', 'growl'); this.tryOpen(); return; }
       if (t.type === 'egg') { this.eggs = this.eggs.filter(g => g !== t.ref); this.robot.battery = Math.min(this.S.battery, this.robot.battery + this.boss.def.eggs.yolk); this.emit('lock', 'egg'); this.emit('sfx', 'loot'); return; }
       if (t.type === 'cell') { t.ref.taken = true; this.robot.battery = Math.min(this.S.battery, this.robot.battery + X.cells.charge); this.emit('lock', 'cell'); this.emit('sfx', 'loot'); return; }
       if (t.type === 'code') { this.code = true; this.emit('lock', 'code'); this.emit('sfx', 'loot'); this.tryOpen(); return; }
@@ -489,7 +494,7 @@
   const DS = () => X.descent;
   Expedition.newChain = function (level, seed, tier) { return { id: ((seed >>> 0) + '-' + Date.now().toString(36)), level, seed: seed | 0, floors: DS().floors, floor: 1, tier: tier || 1, secured: {}, xfer: {}, busy: false, done: false }; };
   Expedition.floorSeed = (chain, floor) => floor <= 1 ? chain.seed : (chain.seed + (floor - 1) * 7919) | 0;
-  Expedition.canDescend = function (run) { const c = run.chain; return !!(DS().enabled && c && !run.tutorial && run.status === 'success' && !run.bossDown && !c.done && !c.busy && c.floor < c.floors); };
+  Expedition.canDescend = function (run) { const c = run.chain; return !!(DS().enabled && c && !run.tutorial && run.status === 'success' && !run.bossDown && !run.relays.some(q => !q.on) && !c.done && !c.busy && c.floor < c.floors); };
   Expedition.transferCap = run => DS().transfer[(run.chain && run.chain.tier) || run.tier || 1] || 0;
   const weightOf = sel => Object.keys(sel).reduce((a, k) => a + (sel[k] || 0) * X.resources[k].weight, 0);
   /** what to send up: the materials the next evolution is short of first, then the heaviest-value ones, up to the transfer capacity. `need` = {labMaterial: count still missing} (may be empty) */

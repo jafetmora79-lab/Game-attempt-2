@@ -655,7 +655,7 @@
     if (B.Tutorial) { B.Tutorial.drawAnt(ctx); B.Tutorial.drawAnalysis(ctx); }
     const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
-    ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
+    U.coachRect = null; ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
     U.notePos = null;      // every notice (mail, tutorial, purchases, claims, rewards) rides along the bottom edge, clear of the top HUD, the objective box and the open panels
     if (ui.splice && B.Splice) { ui.gate = null; B.Splice.draw(ctx, g, ui); }
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);

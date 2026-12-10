@@ -210,10 +210,17 @@
   // ---------------------------------------------------------------- notification banner (queued, slides in, fades)
   const notes = [];
   U.notify = (text, col, icon) => { notes.push({ text, col: col || C.amb, icon, t: 0 }); if (notes.length > 3) notes.shift(); };
+  U.hasNote = () => notes.length > 0;
   U.drawNotes = function (ctx) {
     const n = notes[0]; if (!n) return; n.t++; const life = 190, a = n.t < 10 ? n.t / 10 : n.t > life - 25 ? Math.max(0, (life - n.t) / 25) : 1; if (n.t > life) { notes.shift(); return; }
-    const at = U.notePos || { x: K.W / 2, y: 255, max: 330 }, w = Math.min(at.max, R.textW(n.text) + 34), x = Math.round(at.x - w / 2), y = at.y + (at.y > 250 ? Math.round((1 - Math.min(1, n.t / 8)) * 12) : 0);
-    ctx.globalAlpha = a; R.panel(ctx, x, y, w, 15); if (n.icon) ctx.drawImage(U.icon(n.icon), x + 7, y + 3); T(ctx, n.text, x + (n.icon ? 21 : 10), y + 4, n.col); ctx.globalAlpha = 1;
+    // a metal plate sized to its text (wrapped when it is long); it rides the bottom edge, or sits just above (below) the tutorial plate so the two never overlap
+    let at = U.notePos || { x: K.W / 2, y: null, max: K.W - 16 }; const cr = U.coachRect, beside = !U.notePos && cr && cr.y >= 200 ? K.W - 6 - (cr.x + cr.w + 6) : 0;
+    if (beside >= 150) at = { x: K.W - 6 - beside / 2, y: null, max: beside };      // the tutorial plate is on the bottom row: the notice takes the free space beside it
+    const maxw = Math.min(at.max || 330, K.W - 16), ix = n.icon ? 14 : 0, tw = R.textW(n.text) + 32 + ix, lines = tw > maxw ? U.wrapLines(n.text, maxw - 32 - ix) : [n.text];
+    const w = Math.min(maxw, Math.max(...lines.map(l => R.textW(l))) + 32 + ix), h = 22 + (lines.length - 1) * 10, x = Math.round(at.x - w / 2);
+    let y = at.y != null ? at.y : K.H - 3 - h; if (at.y == null && cr && beside < 150) { if (cr.y - h - 2 >= 24) y = cr.y - h - 2; else if (cr.y + cr.h + 2 + h <= K.H) y = cr.y + cr.h + 2; }
+    if (y > K.H - 6 - h) y += Math.round((1 - Math.min(1, n.t / 8)) * 12);
+    ctx.globalAlpha = a; U.plateBox(ctx, x, y, w, h); if (n.icon) ctx.drawImage(U.icon(n.icon), x + 10, y + 7); lines.forEach((l, i) => T(ctx, l, x + 12 + ix, y + 8 + i * 10, n.col)); ctx.globalAlpha = 1;
   };
   // ---------------------------------------------------------------- confirmation dialog: owner keeps ui.confirm = { text, ok, fn }
   U.confirm = function (ctx, ui) {

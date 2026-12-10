@@ -27,7 +27,9 @@ BTK.LAB = {
     3: { growth: 40, mats: { bone: 6, neural: 4 }, beat: 'butcher', invest: 3 },
     4: { growth: 60, mats: { muscle: 5, neural: 7 }, beat: 'vesper', invest: 3 },
     5: { growth: 80, mats: { neural: 5, rare: 4 }, beat: 'ravager', invest: 4 } },
-  splice: { unstableMul: 0.7, fixPerLevel: 20, refund: 0.5, baseZone: 0.3, zoneLoss: 0.03, minZone: 0.15, perfect: 0.3, speed: 0.014, speedPerLevel: 0.0015, tries: 3, fixZoneMul: 1.5 },      // the gene splice minigame (src/splice.js)
+  splice: { unstableMul: 0.7, fixPerLevel: 20, refund: 0.5, perfect: 0.3, tries: 3, fixZoneMul: 1.5, tighten: 0.93, quicken: 1.06,
+    // one row per level of a stat: how many hits in a row it takes, the width of the green zone and the needle speed. Each further hit is tighter and faster (above)
+    ladder: [{ hits: 1, zone: 0.3, speed: 0.014 }, { hits: 2, zone: 0.23, speed: 0.017 }, { hits: 3, zone: 0.17, speed: 0.02 }] },      // the gene splice minigame (src/splice.js)
   adaptCap: [0, 1, 3, 6, 9, 13, 18],                                      // the most upgrade levels (all attributes together) a body of each stage can carry
   evolveTicks: 20,                                                           // per frame of the 13-frame transformation (13 x 20 = ~4.3 s)
   medical: { basicFloor: 0.6, completeCostPerStage: 12 },                    // basic recovery is free and raises health to this share; complete recovery costs this x stage

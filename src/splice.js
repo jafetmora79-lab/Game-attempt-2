@@ -1,5 +1,5 @@
-/* THE MUTATION CHAMBER: buying a genetic upgrade is a gene splice. A full-screen chamber, a timing bar, one click.
-   perfect: half the money comes back. good: installed. miss: installed but UNSTABLE (-30% effect) until it is fixed at the analyzer.
+/* THE MUTATION CHAMBER: buying a genetic upgrade is a gene splice. A full-screen chamber and a timing bar. Level 1 of a stat takes one hit, level 2 two, level 3 three in a row, each zone narrower and quicker.
+   perfect (every hit in the gold): half the money comes back. good: installed. any miss: installed but UNSTABLE (-30% effect) until it is fixed at the analyzer.
    Rules live in lab.js (spliceCommit / stabilize), numbers in data/lab.js (C.splice). Art: assets/mutation/ (sliced from the generated sheet). */
 (function () {
   const B = window.BTK, K = B.K, R = B.Render, U = B.UI, L = B.Lab, C = B.LAB, S = {};
@@ -19,13 +19,16 @@
   /** start a splice for adaptation id. cost is only paid when the needle is fired (cancelling is free) */
   S.begin = function (id, fix) {
     const a = C.adapt.find(x => x.id === id), l = L.lvl(id), cfg = C.splice, easy = tutorial() && !fix;
-    const zone = easy ? 0.42 : Math.min(0.55, Math.max(cfg.minZone, cfg.baseZone - cfg.zoneLoss * (fix ? l - 1 : l)) * (fix ? cfg.fixZoneMul : 1)), c = 0.28 + Math.random() * 0.44;
-    L.ui.splice = { fix: !!fix, id, a, l, ph: 'go', t: 0, pt: 0, pos: 0, dir: 1, speed: cfg.speed + cfg.speedPerLevel * l, zone, c, perf: zone * cfg.perfect, laps: 0, grade: null, back: 0, easy, shake: 0, flash: 0, parts: [], hist: [] };
+    const step = cfg.ladder[Math.max(0, Math.min(cfg.ladder.length - 1, fix ? l - 1 : l))], need = easy ? 1 : step.hits, zone = easy ? 0.42 : Math.min(0.55, step.zone * (fix ? cfg.fixZoneMul : 1)), c = 0.28 + Math.random() * 0.44;
+    L.ui.splice = { fix: !!fix, id, a, l, ph: 'go', t: 0, pt: 0, pos: 0, dir: 1, speed: step.speed, need, hits: [], zone, c, perf: zone * cfg.perfect, laps: 0, grade: null, back: 0, easy, shake: 0, flash: 0, parts: [], hist: [] };
     B.sound('door'); S.preload();
   };
   const leave = sp => { if (sp.ph === 'back' || sp.ph === 'go') return; sp.ph = 'back'; sp.pt = 0; B.sound('door'); };
   const inject = sp => {      // the needle fires: grade the position
-    const d = Math.abs(sp.pos - sp.c); sp.grade = d <= sp.perf / 2 ? 'perfect' : d <= sp.zone / 2 ? 'good' : 'miss'; sp.ph = 'fire'; sp.pt = 0; B.sound('evoCrackle');
+    const d = Math.abs(sp.pos - sp.c), g = d <= sp.perf / 2 ? 'perfect' : d <= sp.zone / 2 ? 'good' : 'miss'; sp.pt = 0;
+    if (g !== 'miss') sp.hits.push(g);
+    if (g !== 'miss' && sp.hits.length < sp.need) { sp.ph = 'lock'; sp.shake = 3; B.sound(g === 'perfect' ? 'evoSparkle' : 'ok'); return; }      // this hit is locked in, the next one follows
+    sp.grade = g === 'miss' ? 'miss' : sp.hits.every(h => h === 'perfect') ? 'perfect' : 'good'; sp.ph = 'fire'; B.sound('evoCrackle');
   };
   const finish = (sp, grade) => {
     const g = grade === 'miss' && sp.easy ? 'good' : grade, r = sp.fix ? L.spliceFix(sp.id, g) : L.spliceCommit(sp.id, g);
@@ -48,12 +51,13 @@
   };
   const price = sp => sp.fix ? L.stabilizeCost(sp.id) : sp.a.cost[sp.l], can = sp => sp.fix ? L.d().money >= price(sp).money : L.afford(price(sp));
   const start = sp => { if (!can(sp)) { B.sound('ui'); return; } sp.ph = 'arm'; sp.pt = 0; B.sound('buy'); };
-  const quick = sp => { if (!can(sp)) { B.sound('ui'); return; } finish(sp, 'good'); };
+  const quick = sp => { if (sp.need > 1 || !can(sp)) { B.sound('ui'); return; } finish(sp, 'good'); };
   const step = sp => {
     sp.t++; sp.pt++;
     if (sp.ph === 'go') { if (sp.pt === 18) L.ui.away = true; if (sp.pt >= 52) { sp.ph = 'ready'; sp.pt = 0; } return; }
     if (sp.ph === 'back') { if (sp.pt === 18) L.ui.away = false; if (sp.pt >= 46) { L.ui.splice = null; L.ui.away = false; } return; }
     if (sp.ph === 'arm' && sp.pt >= 34) { sp.ph = 'sweep'; sp.pt = 0; sp.pos = 0; sp.dir = 1; B.sound('heartbeat'); }
+    else if (sp.ph === 'lock') { if (sp.pt >= 30) { const cfg = C.splice; sp.zone *= cfg.tighten; sp.perf = sp.zone * cfg.perfect; sp.speed *= cfg.quicken; sp.c = 0.28 + Math.random() * 0.44; sp.ph = 'sweep'; sp.pt = 0; sp.pos = 0; sp.dir = 1; sp.laps = 0; sp.hist = []; B.sound('heartbeat'); } }
     else if (sp.ph === 'sweep') {
       sp.pos += sp.dir * sp.speed; if (sp.pos >= 1) { sp.pos = 1; sp.dir = -1; sp.laps++; } else if (sp.pos <= 0) { sp.pos = 0; sp.dir = 1; sp.laps++; }
       sp.hist.push(sp.pos); if (sp.hist.length > 9) sp.hist.shift(); if (Math.abs(sp.pos - sp.c) <= sp.zone / 2 ? sp.pt % 8 === 0 : sp.pt % 24 === 0) B.sound('ui'); if (sp.laps >= C.splice.tries * 2) inject(sp);
@@ -90,7 +94,7 @@
     ctx.restore();
     // the two injectors are the ones painted on the wall: their needles glow, charge, then a bright thread runs through the glass to the specimen
     [[149, 123], [331, 123]].forEach(([tx, ty], n) => {
-      const charge = sp.ph === 'arm' ? sp.pt / 34 : sp.ph === 'sweep' ? 1 : sp.ph === 'ready' ? 0.25 : 0;
+      const charge = sp.ph === 'arm' ? sp.pt / 34 : sp.ph === 'sweep' || sp.ph === 'lock' ? 1 : sp.ph === 'ready' ? 0.25 : 0;
       if (charge > 0) soft(ctx, tx, ty, 9, hot ? gcol : '150,255,210', 0.5 * charge * (0.8 + 0.2 * Math.sin(t * 0.3 + n)));
       if (sp.ph === 'fire' || (sp.ph === 'result' && sp.pt < 20)) { const k = sp.ph === 'fire' ? Math.min(1, sp.pt / 8) : 1 - sp.pt / 20; soft(ctx, tx, ty, 14, gcol, 0.8 * k); ctx.fillStyle = 'rgba(' + (hot ? gcol : '190,255,225') + ',' + k.toFixed(2) + ')'; const x1 = 242, y1 = 142, len = Math.round(Math.hypot(x1 - tx, y1 - ty)); for (let i = 0; i < len; i += 1) { const u = i / len; ctx.fillRect(Math.round(tx + (x1 - tx) * u), Math.round(ty + (y1 - ty) * u + Math.sin(i * 0.6 + t * 0.7) * 1.5 * u), 1, 1); } }
     });
@@ -108,7 +112,7 @@
       Object.keys(cost.mats || {}).forEach(m => { ctx.drawImage(U.icon(m), tx, cy - 2); tx += 12; T(ctx, String(cost.mats[m]), tx, cy, (L.inv()[m] || 0) >= cost.mats[m] ? U.C.txt : U.C.red); tx += R.textW(String(cost.mats[m])) + 5; }); }
     // right: helix pod and the three outcomes
     const rx = 344, rw = 128; R.panel(ctx, rx, ly, rw, lh);
-    const pod = sp.ph === 'result' ? (sp.grade === 'perfect' ? 'pod3' : sp.grade === 'miss' ? 'pod2' : 'pod1') : sp.ph === 'sweep' || sp.ph === 'arm' || sp.ph === 'fire' ? 'pod1' : 'pod0'; spr(ctx, pod, rx + 8, ly + 12);
+    const pod = sp.ph === 'result' ? (sp.grade === 'perfect' ? 'pod3' : sp.grade === 'miss' ? 'pod2' : 'pod1') : sp.ph === 'sweep' || sp.ph === 'lock' || sp.ph === 'arm' || sp.ph === 'fire' ? 'pod1' : 'pod0'; spr(ctx, pod, rx + 8, ly + 12);
     (sp.fix ? [['PERFECT', '#ffe08a', 'HALF BACK'], ['GOOD', '#7affb0', 'STABLE'], ['MISS', '#ff6a40', 'TRY AGAIN']] : [['PERFECT', '#ffe08a', 'HALF BACK'], ['GOOD', '#7affb0', 'INSTALLED'], ['MISS', '#ff6a40', 'UNSTABLE']]).forEach((o, i) => { T(ctx, o[0], rx + 60, ly + 18 + i * 28, o[1]); T(ctx, o[2], rx + 60, ly + 28 + i * 28, U.C.dim); });
     // the timing bar
     spr(ctx, 'bar', BX, BY);
@@ -126,7 +130,8 @@
     }
     // one clear line in a dark strip above the bar: what to do now
     const passN = Math.min(C.splice.tries, Math.floor(sp.laps / 2) + 1), where = sp.pos < sp.c ? 'LEFT OF THE ZONE' : 'RIGHT OF THE ZONE';
-    const say = sp.ph === 'ready' ? (sp.fix ? 'RE-SPLICE TO STABILIZE. ' : '') + 'PRESS BEGIN, THEN PRESS INJECT WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.' : sp.ph === 'arm' ? 'ARMING THE INJECTORS...' : sp.ph === 'sweep' ? 'PRESS INJECT WHEN THE NEEDLE IS IN THE GREEN  (SWEEP ' + passN + ' OF ' + C.splice.tries + ')' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.fix ? (sp.grade === 'perfect' ? 'Perfect: $' + sp.back + ' of the fee returned. Full effect restored.' : sp.grade === 'miss' ? 'Missed (' + where + '). Fee spent, still unstable: try again at the analyzer.' : 'Full effect restored.') : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Missed (' + where + '). Installed but UNSTABLE: bonus -30%. Fix it at the analyzer.' : 'Permanent. It will shape the next evolution.';
+    const hitN = 'HIT ' + Math.min(sp.need, sp.hits.length + 1) + ' OF ' + sp.need;
+    const say = sp.ph === 'ready' ? (sp.need > 1 ? 'LAND ' + sp.need + ' HITS IN A ROW, EACH TIGHTER AND FASTER. ONE MISS FAILS. ALL GOLD IS PERFECT.' : (sp.fix ? 'RE-SPLICE TO STABILIZE. ' : '') + 'PRESS BEGIN, THEN PRESS INJECT WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.') : sp.ph === 'lock' ? 'LOCKED IN. ' + hitN + ' IS NEXT...' : sp.ph === 'arm' ? 'ARMING THE INJECTORS...' : sp.ph === 'sweep' ? (sp.need > 1 ? hitN + ': INJECT IN THE GREEN  (SWEEP ' : 'PRESS INJECT WHEN THE NEEDLE IS IN THE GREEN  (SWEEP ') + passN + ' OF ' + C.splice.tries + ')' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.fix ? (sp.grade === 'perfect' ? 'Perfect: $' + sp.back + ' of the fee returned. Full effect restored.' : sp.grade === 'miss' ? 'Missed (' + where + '). Fee spent, still unstable: try again at the analyzer.' : 'Full effect restored.') : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Missed (' + where + '). Installed but UNSTABLE: bonus -30%. Fix it at the analyzer.' : 'Permanent. It will shape the next evolution.';
     const gr = (sp.fix ? GRADE_FIX : GRADE)[sp.grade];
     if (say || (gr && (sp.ph === 'result'))) {      // one dark label above the bar (never loose text on the artwork); after the shot it carries the result title too
       const res = sp.ph === 'result' && gr, w = Math.min(448, Math.max(res ? R.textW(gr[0]) * 1.6 : 0, R.textW(say)) + 26), h = res ? 31 : 13, x0 = Math.round(240 - w / 2), y0 = 203 - h;
@@ -134,15 +139,18 @@
       if (res) { ctx.globalAlpha = Math.min(1, sp.pt / 12); T(ctx, gr[0], 240, y0 + 4, gr[1], { font: 'font_big', align: 'center', outline: true }); ctx.globalAlpha = 1; T(ctx, say, 240, y0 + 20, '#e8dcc0', { align: 'center', outline: true }); }
       else T(ctx, say, 240, y0 + 3, sp.ph === 'sweep' ? '#ffe08a' : '#e8dcc0', { align: 'center', outline: true });
     }
+    if (sp.need > 1 && (sp.ph === 'sweep' || sp.ph === 'lock' || sp.ph === 'fire')) for (let i = 0, x = 240 - (sp.need * 22 - 4) / 2; i < sp.need; i++, x += 22) {      // one lamp per hit under the bar: green = good, gold = perfect
+      const h = sp.hits[i], y = 249; ctx.fillStyle = '#0a0506'; ctx.fillRect(x - 1, y - 1, 20, 8); ctx.fillStyle = h === 'perfect' ? '#ffe08a' : h === 'good' ? '#7affb0' : sp.ph === 'sweep' && i === sp.hits.length && (sp.t >> 3) % 2 ? '#8a6a2a' : '#3a2822'; ctx.fillRect(x, y, 18, 6);
+    }
     // prompts and buttons
     ui.modalAt = ui.btns.length;
     if (sp.ph === 'ready') {
       const can = L.afford(cost), why = 'Not enough materials or money.';
       U.btn(ctx, 114, 246, 108, 18, 'BEGIN SPLICE', () => start(sp), { kind: 'primary', on: can, why, id: 'splice' });
-      U.btn(ctx, 228, 246, 74, 18, 'QUICK', () => quick(sp), { on: can, why, tip: 'Skips the timing: always a plain GOOD splice, no bonus and no risk.', id: 'quick' });
+      U.btn(ctx, 228, 246, 74, 18, 'QUICK', () => quick(sp), { on: can && sp.need === 1, why: sp.need > 1 ? 'A deeper splice has to be done by hand.' : why, tip: 'Skips the timing: always a plain GOOD splice, no bonus and no risk.', id: 'quick' });
       U.btn(ctx, 308, 246, 58, 18, 'CANCEL', () => { B.sound('ui'); close(); }, { id: 'cancel' });
       if (sp.easy) T(ctx, 'FIRST SPLICE: WIDE ZONE. A MISS IS FORGIVEN.', 240, 232, '#9a8a6a', { align: 'center', shadow: false });
-    } else if (sp.ph === 'sweep') {      // the injector: its own button beside the bar, so nothing has to be clicked over the gauge
+    } else if (sp.ph === 'sweep' || sp.ph === 'lock') {      // the injector: its own button beside the bar, so nothing has to be clicked over the gauge
       U.btn(ctx, 374, 212, 98, 26, 'INJECT', () => S.hit(), { kind: 'primary', id: 'inject' });
     } else if (sp.ph === 'result' || sp.ph === 'done') {
       U.btn(ctx, 190, 246, 100, 18, 'CONTINUE', () => close(), { kind: 'primary', id: 'splice' });

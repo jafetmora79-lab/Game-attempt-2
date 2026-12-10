@@ -57,6 +57,14 @@
       if (!this.voice(s)) return; s.buffer = this.noiseBuf; s.loop = true; fl.type = 'bandpass'; fl.Q.value = 0.7; fl.frequency.setValueAtTime(f0, t); fl.frequency.linearRampToValueAtTime(f1, t + dur);
       g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + dur * (peak || 0.35)); g.gain.linearRampToValueAtTime(0.0001, t + dur); s.connect(fl); fl.connect(g); g.connect(this.bus[bus || 'sfx']); s.start(t); s.stop(t + dur + 0.05);
     },
+    // ---- the pit's own instruments: everything a fight announces is struck skin and iron, low and heavy (no chip beeps)
+    drum(vol, delay) { const d = delay || 0; this.tone(115, 44, 0.42, 'sine', vol, d); this.tone(72, 36, 0.5, 'triangle', vol * 0.4, d); this.noise(0.2, vol * 0.85, 240, d, 0.7, 'sfx', 'lowpass'); this.noise(0.03, vol * 0.3, 800, d, 1.2); },
+    gong(f, dur, vol, delay) { const d = delay || 0; [[1, 1], [1.48, 0.6], [2.09, 0.38], [2.74, 0.2]].forEach(([m, k]) => this.tone(f * m, f * m * 0.985, dur * (1.1 - 0.18 * m), 'sine', vol * k, d)); this.noise(0.09, vol * 0.7, f * 6, d, 1.5); },
+    horn(f, dur, vol, delay) {
+      if (!this.ctx || this.mute) return; const c = this.ctx, t = c.currentTime + (delay || 0), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(260, t); lp.frequency.linearRampToValueAtTime(900, t + 0.12); lp.frequency.linearRampToValueAtTime(320, t + dur);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.04); g.gain.setValueAtTime(vol, t + dur * 0.55); g.gain.exponentialRampToValueAtTime(0.001, t + dur); lp.connect(g); g.connect(this.bus.sfx);
+      [f, f * 1.007, f * 0.5].forEach(x => { const o = c.createOscillator(); if (!this.voice(o)) return; o.type = 'sawtooth'; o.frequency.value = x; o.connect(lp); o.start(t); o.stop(t + dur + 0.05); });
+    },
     beat(vol, bus) { this.tone(62, 38, 0.16, 'sine', vol, 0, bus); this.tone(52, 34, 0.2, 'sine', vol * 0.8, 0.18, bus); },     // lub-dub
     // ---- ambience scenes: continuous layers faded in and out together
     makeScene(name) {
@@ -118,26 +126,26 @@
         case 'hitheavy': this.noise(0.17, 0.7, 580); this.tone(115, 42, 0.19, 'sawtooth', 0.28); break;
         case 'hitheavy': this.noise(0.22, 0.9, 500); this.tone(120, 38, 0.25, 'sawtooth', 0.35); this.tone(260, 90, 0.1, 'square', 0.2); if (R() < 0.7) this.crowd('gasp'); break;
         case 'brace': this.noise(0.1, 0.42, 430); this.tone(80, 45, 0.17, 'triangle', 0.22); break;
-        case 'bioCancel': this.tone(190, 420, 0.1, 'triangle', 0.13); this.noise(0.06, 0.13, 1600); break;
-        case 'precisionCancel': this.tone(320, 740, 0.09, 'triangle', 0.18); this.noise(0.04, 0.1, 2400); break;
+        case 'bioCancel': this.tone(100, 170, 0.1, 'triangle', 0.2); this.noise(0.07, 0.16, 520); break;
+        case 'precisionCancel': this.tone(130, 230, 0.11, 'triangle', 0.24); this.noise(0.06, 0.18, 800); this.gong(150, 0.3, 0.1); break;
         case 'comboFinish': this.tone(200, 70, 0.2, 'sawtooth', 0.2); break;
-        case 'block': this.noise(0.08, 0.5, 2600, 0, 3); this.tone(520, 300, 0.07, 'triangle', 0.25); break;
+        case 'block': this.noise(0.1, 0.85, 430, 0, 0.9, 'sfx', 'lowpass'); this.tone(132, 58, 0.14, 'sine', 0.6); this.noise(0.045, 0.34, 900, 0, 2); this.tone(88, 66, 0.1, 'triangle', 0.22); break;
         case 'swing': this.noise(0.12, 0.25, 1800, 0, 1.4); break;
         case 'spit': this.noise(0.2, 0.45, 1400, 0, 2.2); this.tone(380, 140, 0.18, 'sawtooth', 0.14); this.tone(90, 60, 0.2, 'square', 0.1); break;
         case 'sacs': this.noise(0.3, 0.2, 500, 0, 1.2); this.tone(70, 110, 0.35, 'sine', 0.2); break;
         case 'screech': this.tone(520, 180, 0.5, 'sawtooth', 0.16); this.tone(260, 90, 0.55, 'square', 0.1); this.noise(0.4, 0.2, 2400, 0, 2); break;
         case 'windup': this.tone(90, 160, 0.18, 'sawtooth', 0.12); this.noise(0.16, 0.18, 700); break;
         case 'bite': case 'chomp': break;
-        case 'jump': this.tone(160, 420, 0.12, 'triangle', 0.2); break;
+        case 'jump': this.swell(0.18, 0.2, 220, 560, 0, 'sfx', 0.4); this.tone(80, 120, 0.1, 'sine', 0.18); break;
         case 'land': this.noise(0.07, 0.3, 300); break;
         case 'landheavy': this.noise(0.12, 0.45, 220); this.tone(95, 48, 0.14, 'sine', 0.25); break;
-        case 'airswing': this.noise(0.1, 0.22, 2600, 0, 1.8); this.tone(420, 720, 0.08, 'triangle', 0.1); break;
-        case 'airhit': this.noise(0.12, 0.7, 1200); this.tone(320, 110, 0.12, 'square', 0.25); break;
-        case 'guardbreak': this.noise(0.3, 0.8, 1200, 0, 0.5); this.tone(300, 60, 0.35, 'sawtooth', 0.3); break;
-        case 'ko': this.tone(220, 40, 0.8, 'sawtooth', 0.4); this.noise(0.5, 0.7, 400); this.crowd('roar'); break;
-        case 'beep': this.tone(440, 440, 0.12, 'square', 0.2); break;
-        case 'go': this.tone(660, 880, 0.3, 'square', 0.28); this.noise(0.15, 0.3, 1500); this.crowd('cheer'); break;
-        case 'bell': this.tone(880, 860, 0.7, 'sine', 0.3); this.tone(1320, 1300, 0.5, 'sine', 0.15); break;
+        case 'airswing': this.swell(0.15, 0.24, 420, 950, 0, 'sfx', 0.45); break;
+        case 'airhit': this.noise(0.12, 0.7, 800); this.tone(180, 55, 0.15, 'sine', 0.5); break;
+        case 'guardbreak': this.noise(0.35, 0.9, 620, 0, 0.7, 'sfx', 'lowpass'); this.tone(160, 32, 0.55, 'sine', 0.65); this.noise(0.05, 0.5, 1500, 0, 2); this.noise(0.04, 0.35, 1100, 0.07, 2); this.horn(55, 0.5, 0.14); break;
+        case 'ko': this.tone(130, 26, 1.3, 'sine', 0.8); this.noise(0.55, 0.9, 340, 0, 0.6, 'sfx', 'lowpass'); this.noise(0.06, 0.5, 1200, 0, 2); this.noise(0.05, 0.3, 850, 0.06, 2); this.drum(0.7, 0.42); this.gong(65, 2.6, 0.3, 0.05); this.horn(49, 1.6, 0.16, 0.12); this.crowd('roar'); break;
+        case 'beep': this.drum(0.75); break;
+        case 'go': this.drum(0.9); this.drum(0.7, 0.09); this.horn(73, 1.1, 0.2, 0.08); this.horn(110, 1.0, 0.1, 0.08); this.gong(98, 1.4, 0.16, 0.08); this.crowd('cheer'); break;
+        case 'bell': this.gong(104, 1.8, 0.34); this.tone(52, 50, 1.2, 'sine', 0.18); break;
         case 'ui': this.tone(520, 620, 0.05, 'square', 0.12); break;
         case 'chain': for (let i = 0; i < 4; i++) { const d = i * (0.05 + R() * 0.06); this.tone(1700 + R() * 900, 900, 0.05, 'triangle', 0.035, d, 'amb'); this.noise(0.03, 0.05, 3400, d, 4, 'amb'); } break;
         case 'pressure': this.swell(1.1, 0.05, 900, 400, 0, 'amb', 0.15); this.tone(70, 55, 0.5, 'sine', 0.04, 0, 'amb'); break;
@@ -177,11 +185,11 @@
         case 'evoSparkle': this.tone(150 + R() * 130, 55, 0.13, 'square', 0.028); break;
         case 'evoStart': this.beat(0.35); this.swell(2.4, 0.3, 90, 600, 0, 'sfx', 0.9); this.tone(60, 160, 2.2, 'sawtooth', 0.12); break;
         case 'evolve': this.noise(0.5, 0.8, 600, 0, 0.5); this.tone(50, 30, 1.4, 'sine', 0.5); this.tone(110, 110, 2.4, 'sawtooth', 0.08, 0.1); this.tone(165, 165, 2.4, 'triangle', 0.1, 0.1); this.tone(220, 220, 2.6, 'triangle', 0.11, 0.1); this.tone(330, 330, 2.8, 'sine', 0.1, 0.35); this.tone(495, 495, 3, 'sine', 0.08, 0.6); this.swell(1.6, 0.25, 4000, 600, 0.05, 'sfx', 0.15); break;
-        case 'combo2': this.tone(330, 440, 0.07, 'triangle', 0.16); break;
-        case 'combo3': this.tone(330, 440, 0.06, 'triangle', 0.16); this.tone(440, 560, 0.08, 'triangle', 0.16, 0.06); break;
-        case 'combo4': this.tone(330, 440, 0.06, 'triangle', 0.16); this.tone(440, 560, 0.06, 'triangle', 0.16, 0.06); this.tone(560, 740, 0.12, 'sawtooth', 0.12, 0.12); this.noise(0.1, 0.4, 900, 0.12); break;
-        case 'counter': this.noise(0.06, 0.6, 3000, 0, 4); this.tone(700, 240, 0.12, 'square', 0.14); break;
-        case 'ready': this.tone(620, 620, 0.06, 'sine', 0.12); this.tone(930, 930, 0.1, 'sine', 0.1, 0.07); break;
+        case 'combo2': this.tone(140, 70, 0.1, 'sine', 0.26); this.noise(0.05, 0.2, 500, 0, 1, 'sfx', 'lowpass'); break;
+        case 'combo3': this.tone(150, 62, 0.14, 'sine', 0.34); this.noise(0.07, 0.3, 450, 0, 1, 'sfx', 'lowpass'); break;
+        case 'combo4': this.drum(0.55); this.gong(87, 0.6, 0.14); break;
+        case 'counter': this.noise(0.08, 0.7, 520, 0, 0.9, 'sfx', 'lowpass'); this.tone(150, 60, 0.18, 'sine', 0.55); this.gong(165, 0.55, 0.2); this.noise(0.04, 0.35, 1300, 0, 2.5); break;
+        case 'ready': this.tone(62, 93, 0.3, 'sine', 0.3); this.tone(93, 124, 0.3, 'triangle', 0.1); this.swell(0.45, 0.1, 180, 520, 0, 'sfx', 0.7); break;
         case 'record': this.tone(520, 520, 0.1, 'triangle', 0.14); this.tone(660, 660, 0.1, 'triangle', 0.14, 0.1); this.tone(880, 880, 0.3, 'triangle', 0.14, 0.2); break;
         case 'msg': this.tone(1040, 1040, 0.05, 'square', 0.1); this.tone(1560, 1560, 0.07, 'square', 0.08, 0.07); break;
         case 'invite': for (let i = 0; i < 3; i++) this.tone(900 + i * 220, 900 + i * 220, 0.1, 'square', 0.1, i * 0.12); this.tone(1320, 1320, 0.5, 'triangle', 0.1, 0.4); break;

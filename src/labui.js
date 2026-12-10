@@ -418,7 +418,7 @@
       else if (a.combatTip) { T(ctx, U.fitText('+' + Math.round(a.val[l] * 100) + '% ' + (a.combatStat || a.fx), bw), x + COL.ben, y + 4, locked ? UC.mute : UC.grn); T(ctx, U.fitText(a.combatTip, bw), x + COL.ben, y + 12, l >= 2 ? UC.grn : UC.dim); U.tipAt(x + COL.ben, y, 100, rh, a.combatDetail); }
       else U.wrapLines('+' + Math.round(a.val[l] * 100) + '% ' + a.fx.toLowerCase(), bw).slice(0, 2).forEach((line, j) => T(ctx, line, x + COL.ben, y + (j ? 12 : 4), j ? UC.dim : locked ? UC.mute : UC.grn));
       const cx = x + COL.req, bx = x + w - 54, fix = () => { if (B.Splice) B.Splice.begin(a.id, true); else if (L.stabilize(a.id)) { B.sound('ok'); ui.flash = 10; } };
-      if (unst) U.btn(ctx, x + w - 82, y + 1, 76, 21, 'RE-SPLICE $' + L.stabilizeCost(a.id).money, fix, { on: L.d().money >= L.stabilizeCost(a.id).money, kind: 'primary', why: 'Not enough money.', id: 'fix', art: true });
+      if (unst) U.btn(ctx, x + w - 94, y + 1, 88, 21, 'RE-SPLICE $' + L.stabilizeCost(a.id).money, fix, { on: L.d().money >= L.stabilizeCost(a.id).money, kind: 'primary', why: 'Not enough money.', id: 'fix', art: true });
       else if (max) { ctx.drawImage(U.icon('check'), cx, y + 5); T(ctx, 'MAX', cx + 15, y + 8, UC.amb); }
       else if (locked) { ctx.drawImage(U.icon('lock'), cx, y + 5); T(ctx, U.fitText(SHORT_LOCK(state), x + w - 10 - cx - 14), cx + 14, y + 8, UC.mute); }
       else { const mats = Object.keys(cost.mats); let tx = cx; ctx.drawImage(U.icon('money'), tx, y + 5); tx += 12; T(ctx, String(cost.money), tx, y + 8, d_(cost.money, L.d().money)); tx += R.textW(String(cost.money)) + 6; mats.forEach(k => { ctx.drawImage(U.icon(k), tx, y + 5); tx += 12; T(ctx, String(cost.mats[k]), tx, y + 8, d_(cost.mats[k], L.inv()[k] || 0)); tx += R.textW(String(cost.mats[k])) + 6; });
@@ -513,7 +513,7 @@
     const TB = R.img.term_lab, tl = [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], setTab = id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; };
     let p; if (TB) {      // the generated terminal: tabs in its slots, content on its screen (x 66..411, y 69..236)
       ctx.drawImage(TB, 0, 23); labLife(ctx); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id, TERM_FACES[i]); });
-      U.btn(ctx, 207, 249, 66, 16, 'LOG OFF', closePanel, { art: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
+      U.btn(ctx, 196, 247, 88, 20, 'LOG OFF', closePanel, { art: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
     } else { p = frame(ctx, 'terminal'); tabs(ctx, tl, ui.tab.terminal, setTab); }
     const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 9 : 0);
     if (tab === 'market') {
@@ -524,8 +524,8 @@
       B.MAT_ORDER.forEach(m => {
         const n = L.inv()[m] || 0, price = B.MATERIALS[m].price; U.inset(ctx, x0, y - 2, w, 22, '#201614'); U.socket(ctx, m, x0 + 3, y, 17, !n); T(ctx, NAMES[m], x0 + 25, y + 2, UC.txt); T(ctx, PURPOSE[m], x0 + 25, y + 11, UC.mute, { shadow: false }); U.tipAt(x0, y - 2, 200, 24, matTip(m));
         T(ctx, 'Owned ' + n, x0 + 172, y + 2, n ? UC.hi : UC.mute); T(ctx, '$' + price, x0 + 172, y + 11, UC.amb, { shadow: false });
-        U.btn(ctx, x0 + w - 98, y, 44, 18, 'SELL 1', () => { const v = L.sell(m, 1); if (v) { B.sound('loot'); U.notify('Sold 1 ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } }, { on: n > 0, why: 'You have none to sell.', id: 'sell:' + m });
-        U.btn(ctx, x0 + w - 50, y, 50, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' });
+        U.btn(ctx, x0 + w - 104, y, 44, 18, 'SELL 1', () => { const v = L.sell(m, 1); if (v) { B.sound('loot'); U.notify('Sold 1 ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } }, { on: n > 0, why: 'You have none to sell.', id: 'sell:' + m });
+        U.btn(ctx, x0 + w - 56, y, 56, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' });
         y += 24; });
     } else if (tab === 'contracts') {
       T(ctx, 'Contracts pay cash. One at a time, filled in a single run.', x0 + 5, y, UC.dim, { shadow: false }); y += 13; const list = L.contractList();
@@ -588,7 +588,7 @@
         Object.keys(LV.mix).map(k => X.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 17); U.tipAt(rx + i * 14, y + 17, 10, 10, m === 'scrap' ? 'Scrap: builds drone upgrades' : B.MATERIALS[m].name); });
         T(ctx, 'Danger', rx + 70, y + 19, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 20, LV.danger, 5, UC.red);
         T(ctx, home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 32, home ? UC.dim : UC.mute, { shadow: false });
-        U.btn(ctx, x0 + w - 114, y + 20, 106, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id, intro: true }), { kind: 'primary', id: 'send' + LV.id }); y += 47;
+        U.btn(ctx, x0 + w - 136, y + 20, 128, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id, intro: true }), { kind: 'primary', id: 'send' + LV.id }); y += 47;
       });
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only

@@ -54,7 +54,7 @@ g.state = 'exped'; ok(g.musicFor('exped') === 'hunt' && g.musicFor('expsum') ===
   const L = B.Lab, ui = L.ui, c2 = gc(); let started = 0, fake = { t: 0, state: 'lab', startHunt() {}, startFight() {}, startExpedition() { started++; }, toTitle() {} };
   B.Save.reset(); [0.2, 1].forEach(hp => { L.lab().hp = hp; ui.open = 'terminal'; ui.tab.terminal = 'hunt'; let e = null; try { for (let i = 0; i < 12; i++) { fake.t++; L.draw(c2, fake); } } catch (x) { e = x; } ok(!e, 'the terminal Feeding Grounds tab draws (hp ' + hp + ')' + (e ? e.stack : ''));
     const b = ui.btns.filter(r => r.w > 0); let bad = 0; b.forEach(r => { if (r.x < 0 || r.y < 0 || r.x + r.w > 480 || r.y + r.h > 270) bad++; }); for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) { const p = b[i], q = b[j]; if (p.x < q.x + q.w && p.x + p.w > q.x && p.y < q.y + q.h && p.y + p.h > q.y) { bad++; console.log('  overlap', JSON.stringify([p.x, p.y, p.w, p.h]), JSON.stringify([q.x, q.y, q.w, q.h])); } }
-    ok(bad === 0, 'no button is off-screen or overlapping on that tab (hp ' + hp + ')'); const btn = b.find(r => r.h === 20 && r.w === 106); ok(!!btn && btn.y + btn.h <= 240, 'the SEND THE DRONE button is inside the panel'); if (btn) { btn.fn(); } });
+    ok(bad === 0, 'no button is off-screen or overlapping on that tab (hp ' + hp + ')'); const btn = b.find(r => r.h === 20 && r.w === 128); ok(!!btn && btn.y + btn.h <= 240, 'the SEND THE DRONE button is inside the panel'); if (btn) { btn.fn(); } });
   ok(started === 2, 'clicking the button calls startExpedition');
 }
 // ---- the arrival intro: the world holds still while it plays, every part draws, and it can be skipped

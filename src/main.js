@@ -31,6 +31,7 @@
       this.title = new B.Match(B.creatures.stage2, B.creatures.leechFirst); this.cam.snap(this.title.fighters); this.state = this.opts.startState || 'title'; this.tsub = 'splash';
       if (later.length) (window.requestIdleCallback || (f => setTimeout(f, 200)))(() => R.loadLate(later));
       if (this.preloadExpeditionAssets) (window.requestIdleCallback || (f => setTimeout(f, 0)))(() => this.preloadExpeditionAssets());
+      if (B.Voices) B.Voices.enable();      // creature recordings: small, fetched behind the title, decoded as soon as audio starts
       if (B.Cine && B.Cine.defs.intro) B.Cine.preload(B.Cine.defs.intro);      // fetched while the player is on the title screen, so NEW GAME starts at once
       if (this.opts.onReady) this.opts.onReady(this);
     }

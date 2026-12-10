@@ -121,6 +121,7 @@
       Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
       this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) { this.m.tele(this.side, 'specials'); if (this.m.burst) this.m.burst(this.x + this.facing * 18, this.y - 44, 0, 5, '#f5e07a', 1); }       // a special announces itself
       this.m.sfx(mv.sfx === 'chomp' ? 'windup' : 'swing');
+      const lead = mv.active ? mv.ticks.slice(0, mv.active[0]).reduce((a, n) => a + n, 0) : 12; this.m.sfx('v/move/' + this.def.id + '/' + (mv.name || '') + '/' + Math.round(lead * 1000 / 60));      // creature voice (src/voices.js)
     }
     update(inp, opp) {
       const m = this.m, cfg = m.cfg;
@@ -443,7 +444,7 @@
       if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); this.num(att, h, '#7fbf8a'); }
       S[att.side].hits[kind]++; S[att.side].dealt += dmg; S[def.side].taken += dmg;
       this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
-      this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : K.POLISH.enabled && kind === 'high' ? 'hitheavy' : K.POLISH.enabled && kind === 'low' ? 'hitlow' : 'hit'); this.burst(cx, cy, dir, K.POLISH.enabled ? (kind === 'special' ? 14 : kind === 'high' ? 11 : 8) : (kind === 'special' ? 16 : 9), K.POLISH.enabled && kind === 'special' ? '#a2cc6e' : '#9c1c1c', 2);
+      this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : K.POLISH.enabled && kind === 'high' ? 'hitheavy' : K.POLISH.enabled && kind === 'low' ? 'hitlow' : 'hit'); this.sfx('v/hit/' + att.def.id + '/' + def.def.id + '/' + (kind === 'special' || kind === 'high' ? 1 : 0)); this.spill(att, def, cx, cy, dir, kind, !!proj); this.burst(cx, cy, dir, K.POLISH.enabled ? (kind === 'special' ? 14 : kind === 'high' ? 11 : 8) : (kind === 'special' ? 16 : 9), K.POLISH.enabled && kind === 'special' ? '#a2cc6e' : '#9c1c1c', 2);
       if (K.POLISH.enabled && kind === 'low') this.burst(cx, def.ground - 3, dir, 5, '#8a7a6a', 1);
       if (def.hp <= 0) this.ko(def, att);
     }
@@ -470,10 +471,10 @@
       }
       this.projectiles = keep;
     }
-    splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 4, y: K.GROUND + 3, w: 8, life: 600, acid: 1 }); if (this.stains.length > 70) this.stains.shift(); } }
+    splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 5, y: K.GROUND - 1, w: 6, life: Infinity, wet: Match.FLUID.spitter }); if (this.stains.length > 60) this.stains.shift(); } }
     ko(def, att) {
       def.state = 'ko'; def.setAnim('hit'); def.animT = 6; def.vx = att.facing * 3.3; def.vy = -4.4; def.koFly = true; def.koBounce = 0; def.lift = 0; def.moveId = null; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
-      this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.shake(4); if (K.POLISH.enabled) this.burst(def.x, def.y - 42, att.facing, 10, '#b53029', 2); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
+      this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.sfx('v/death/' + def.def.id); this.sfx('v/win/' + att.def.id + '/-/1200'); this.shake(4); if (K.POLISH.enabled) this.burst(def.x, def.y - 42, att.facing, 10, '#b53029', 2); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
     }
     /** best-of-N: after each knockout (or time-out) either the next round starts or the match is decided. cfg.rounds = 1 keeps the old single-round behaviour. */
     afterKo() {
@@ -488,7 +489,7 @@
       const [a, b] = this.fighters, pa = a.hp / a.stats.hp, pb = b.hp / b.stats.hp;
       const w = Math.abs(pa - pb) < 1e-6 ? -1 : (pa > pb ? 0 : 1);
       this.result = { winner: w, timeout: true }; this.phase = 'ko'; this.koT = 60;
-      if (w >= 0) { this.fighters[w].state = 'win'; this.fighters[w].vx = 0; this.fighters[w].lift = 0; this.fighters[w].moveId = null; }
+      if (w >= 0) { this.fighters[w].state = 'win'; this.fighters[w].vx = 0; this.fighters[w].lift = 0; this.fighters[w].moveId = null; this.sfx('v/win/' + this.fighters[w].def.id + '/-/500'); }
       this.sfx('bell');
     }
     /** blood thrown off the cleavers (creatures with `drips` + `tips` data): a spray along the swing on the listed frames, a splash where a blade lands, a slow drip at rest */
@@ -505,15 +506,31 @@
         const side = d.tips.idle[R() < 0.5 ? 'R' : 'L'], t = side[(R() * side.length) | 0]; m.particles.push({ x: f.x + face * t[0], y: f.y + t[1] - 2, vx: 0, vy: 0.3, life: 18 + R() * 8, col: cols[(R() * 3) | 0], s: 2, blood: 1 });
       }
     }
+    /** a landed blow spills: a few drops of the struck creature's own fluid, and spit from a mouth that bit. Each drop that reaches the floor leaves one small droplet until the round ends */
+    spill(att, def, x, y, dir, kind, shot) {
+      const R = Math.random, drop = (n, fluid, sx, sy, spread, d) => { for (let i = 0; i < n; i++) this.particles.push({ x: sx, y: sy, vx: d * (0.2 + R() * spread) + (R() - 0.5) * 1.4, vy: -(R() * 2.4 + 0.2), life: 70 + R() * 30, col: fluid[0], s: R() < 0.3 ? 2 : 1, wet: fluid }); };
+      const F = Match.FLUID, id = String(def.def.sheetsFrom || def.def.id), heavy = kind === 'special' || kind === 'high';
+      drop(def.hp <= 0 ? 8 : heavy ? 4 : 3, F[id] || F.blood, x, y, 2.4, dir);
+      const mv = !shot && att.moveDef; if (mv && (mv.sfx === 'bite' || mv.sfx === 'chomp' || /BITE|LUNGE/.test(mv.name || '') || kind === 'atk')) drop(2, F.spit, x - dir * 6, y - 2, 1.8, dir * 0.7);
+    }
     burst(x, y, dir, n, col, size) {
       for (let i = 0; i < n; i++) this.particles.push({ x, y, vx: dir * (0.6 + Math.random() * 2.4) + (Math.random() - 0.5) * 1.2, vy: -(Math.random() * 2.6 + 0.4), life: 22 + Math.random() * 18, col, s: Math.random() < 0.3 ? size + 1 : size });
     }
+    stain(p) {      // a drop that reached the floor: one tiny mark. A drop landing on a mark adds nothing, and the oldest go first, so the floor never fills up
+      const x = Math.round(p.x), y = p.floor, w = p.s + 1;
+      if (this.stains.some(t => Math.abs(t.y - y) < 2 && x + w >= t.x - 1 && x <= t.x + t.w + 1)) return;
+      this.stains.push({ x, y, w, life: Infinity, wet: p.wet || Match.FLUID.blood }); if (this.stains.length > 60) this.stains.shift();
+    }
     updateFx() {
-      this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.97; if (p.y > K.GROUND + 8) { if (p.blood && !p.landed) { p.landed = 1; this.stains.push({ x: Math.round(p.x), y: K.GROUND + 3 + ((Math.random() * 9) | 0), w: p.s + 1 + ((Math.random() * 3) | 0), life: 900 }); if (this.stains.length > 70) this.stains.shift(); } p.y = K.GROUND + 8; p.vy = 0; p.vx *= 0.5; } return --p.life > 0; });
+      this.particles = this.particles.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.97; if ((p.blood || p.wet) && !p.landed) { if (p.floor === undefined) p.floor = K.GROUND - 8 + ((Math.random() * 13) | 0); if (p.vy > 0 && p.y >= p.floor) { p.landed = 1; p.life = 0; this.stain(p); } } if (p.y > K.GROUND + 8) { p.y = K.GROUND + 8; p.vy = 0; p.vx *= 0.5; } return --p.life > 0; });
       this.stains = this.stains.filter(s => --s.life > 0);
       this.pops = this.pops.filter(p => { p.y -= p.num ? 0.45 : 0.25; return --p.life > 0; });
       if (this.shakeT > 0 && --this.shakeT === 0) this.shakeAmp = 0;
     }
   }
+  // [bright, dark] for each kind of fluid. Anything not listed bleeds red
+  const BLOOD = ['#b01c24', '#4a0a10'], ACID = ['#c8ac14', '#3c3a06'];
+  Match.FLUID = { blood: BLOOD, spit: ['#c3d8c4', '#54695c'], leech: ['#7d9a3a', '#2c3a12'], leechFirst: ['#7d9a3a', '#2c3a12'], worm: ['#7d9a3a', '#2c3a12'], spitter: ACID,
+    vesper: ['#3fae9a', '#0e3a36'], bastion: ['#c07a1c', '#47270a'], myceliarch: ['#8c9c34', '#33250f'], sovereign: ['#a845d8', '#2c0c46'] };
   B.Fighter = Fighter; B.Match = Match; B.ACTIONS = ACTIONS;
 })();

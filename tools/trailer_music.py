@@ -5,14 +5,22 @@ import numpy as np
 
 SR = 44100
 BEAT = 0.4                      # 150 BPM
-END = 35.4
+INS_AT, INS = 11.2, 4.8         # the drone refit insert: everything from INS_AT on moves INS seconds later
+END = 35.4 + INS
 N = int(SR * END)
 rng = np.random.default_rng(7)
 drums, music = np.zeros((N, 2)), np.zeros((N, 2))
 
 
+shift = True
+
+
+def later(t):
+    return t + INS if shift and t >= INS_AT - 1e-6 else t
+
+
 def put(bus, t, x, vol=1.0, pan=0.0):
-    i = int(round(t * SR))
+    i = int(round(later(t) * SR))
     if i >= N:
         return
     x = x[:N - i]
@@ -116,7 +124,7 @@ kicks = []
 
 def k(t, v=1.0):
     put(drums, t, KICK, v * 0.9)
-    kicks.append(t)
+    kicks.append(later(t))
 
 
 def hit(t, big=1.0):
@@ -223,6 +231,20 @@ hit(30.57, 0.5)                                 # PLAY FREE NOW comes up
 
 for c in (2.8, 6.8, 11.2, 15.2, 21.2, 24.8):   # every cut gets a hit
     hit(c, 0.85)
+
+# the insert, in real time: the drone refit. Full band, a clank as each part bolts on, a crackle of welds, a big hit when it powers up
+shift = False
+hit(11.2, 0.85)
+groove(11.2, 16.0, 2)
+for c in (12.27, 12.42, 12.58, 12.73, 12.9, 13.32):
+    put(drums, c, boom()[:SR // 5], 0.45)
+    put(drums, c, band(noise(0.09), 1800, 6500) * np.exp(-tt(0.09) * 40), 0.5, 0.2)
+for i in range(14):
+    put(drums, 13.5 + i * 0.03, band(noise(0.03), 3500, 9000) * np.exp(-tt(0.03) * 90), 0.3, 0.5 if i % 2 else -0.5)
+for i, m in enumerate((64, 67, 71, 76)):
+    put(music, 14.4 + i * 0.2, lead(m, 0.3), 0.13)
+hit(15.27, 0.9)
+fill(16.0)
 
 # pump the band under each kick, then glue and limit
 duck = np.ones(N)

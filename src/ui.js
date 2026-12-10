@@ -176,11 +176,20 @@
     if (!on && o.why) U.tipAt(x, y, w, h, o.why); else if (o.tip) U.tipAt(x, y, w, h, o.tip);
     return hov;
   };
-  /** Text-only tab sitting in a slot of a generated bezel: selected = amber label with a glow and underline, hover = brighter. */
-  U.slotTab = function (ctx, x, y, w, h, label, cur, fn, id) {
+  /** Text-only tab sitting in a slot of a generated bezel. face = [top y, left, right, inset per row]: the plate's own cut-corner shape, so the light follows its curves. Selected = warm lit plate with an amber label, hover = a fainter light. */
+  U.slotTab = function (ctx, x, y, w, h, label, cur, fn, id, face) {
     const hov = U.hover(x, y, w, h);
-    if (cur) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = C.amb; ctx.fillRect(x + 2, y + h - 2, w - 4, 1); } else if (hov) { ctx.fillStyle = 'rgba(255,220,160,0.12)'; ctx.fillRect(x, y, w, h); }
-    U.small(ctx, label, x + Math.round((w - U.smallW(label)) / 2), y + Math.round((h - 5) / 2), cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
+    if (cur || hov) {
+      const [top, x0, x1, ins] = face || [y, x, x + w - 1, new Array(h).fill(0)], n = ins.length;
+      ins.forEach((d, i) => {      // row by row: brighter low in the plate, like a lamp behind it, with a lit rim following the outline
+        const rx = x0 + d, rw = x1 - x0 + 1 - d * 2, k = i / (n - 1);
+        ctx.fillStyle = cur ? 'rgba(214,120,36,' + (0.20 + 0.34 * k).toFixed(3) + ')' : 'rgba(255,180,90,' + (0.06 + 0.10 * k).toFixed(3) + ')'; ctx.fillRect(rx, top + i, rw, 1);
+        if (!cur) return; ctx.fillStyle = 'rgba(255,196,96,0.55)';
+        if (i === 0 || i === n - 1) ctx.fillRect(rx, top + i, rw, 1);
+        else { const e = Math.max(1, Math.abs((ins[i - 1] || 0) - d), Math.abs((ins[i + 1] || 0) - d)); ctx.fillRect(rx, top + i, e, 1); ctx.fillRect(rx + rw - e, top + i, e, 1); }
+      });
+    }
+    U.small(ctx, label, x + Math.round((w - U.smallW(label)) / 2), y + Math.round((h - 5) / 2), cur ? '#fff4cc' : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
   };
   U.tab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);

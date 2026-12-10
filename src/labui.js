@@ -496,6 +496,14 @@
     ctx.fillStyle = '#6af7a8'; let py = 0; for (let i = 0; i < sw; i++) { const v = Math.sin((i + t * 14) * 0.55) * 3 + Math.sin((i + t * 9) * 1.7) * 1.5 + (((i + Math.floor(t * 14)) % 17) === 0 ? -5 : 0), y = Math.round(sy + sh / 2 + v); ctx.fillRect(sx + i, y + oy, 1, 1); if (i && Math.abs(y - py) > 1) ctx.fillRect(sx + i, Math.min(y, py) + oy, 1, Math.abs(y - py)); py = y; }
   }
   const TERM_SLOTS = [[60, 111], [118, 177], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)
+  // the dark face inside each slot's gold rim, measured from assets/ui/term_lab.png: [top y, left, right, how far each pixel row is pulled in at the cut corners]. The highlight fills exactly this shape
+  const TERM_FACES = [
+    [35, 59, 109, [3,2,1,0,0,0,0,0,0,0,0,0,0,1,3,4]],
+    [35, 123, 172, [4,3,2,0,0,0,0,0,0,0,0,0,1,2,3,4]],
+    [35, 185, 233, [3,2,1,0,0,0,0,0,0,0,0,0,1,1,3,3]],
+    [35, 246, 295, [4,3,2,1,1,1,0,0,0,0,1,1,1,2,4,4]],
+    [35, 308, 357, [4,2,2,1,1,1,1,0,0,0,0,0,1,2,3,4]],
+    [35, 371, 420, [4,2,1,0,0,0,0,0,0,0,0,0,1,1,3,4]]];
   function pTerminal(ctx, g) {      // on the bezel the content area is inset 7 px from the screen edge
     const inset = R.img.term_lab ? 12 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
     try { termBody(ctx, g); } finally { IN.x = sx; IN.w = sw; }
@@ -503,8 +511,8 @@
   function termBody(ctx, g) {
     const TB = R.img.term_lab, tl = [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], setTab = id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; };
     let p; if (TB) {      // the generated terminal: tabs in its slots, content on its screen (x 66..411, y 69..236)
-      ctx.drawImage(TB, 0, 23); labLife(ctx); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); });
-      U.btn(ctx, 206, 248, 68, 18, 'LOG OFF', closePanel, { art: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
+      ctx.drawImage(TB, 0, 23); labLife(ctx); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id, TERM_FACES[i]); });
+      U.btn(ctx, 207, 249, 66, 16, 'LOG OFF', closePanel, { art: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
     } else { p = frame(ctx, 'terminal'); tabs(ctx, tl, ui.tab.terminal, setTab); }
     const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 9 : 0);
     if (tab === 'market') {

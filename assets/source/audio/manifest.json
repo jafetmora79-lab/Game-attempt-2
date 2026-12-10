@@ -1,0 +1,272 @@
+{
+ "bone1": {
+  "file": "bone1.ogg",
+  "source": "https://bigsoundbank.com/bones-cracking-s0596.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/0596.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 973895
+ },
+ "bone2": {
+  "file": "bone2.ogg",
+  "source": "https://bigsoundbank.com/bones-cracking-2-s1408.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1408.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 32840
+ },
+ "bone3": {
+  "file": "bone3.ogg",
+  "source": "https://bigsoundbank.com/bones-cracking-3-s1409.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1409.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 38359
+ },
+ "gore_pep1": {
+  "file": "gore_pep1.ogg",
+  "source": "https://bigsoundbank.com/gore-pepper-1-s2589.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2589.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 21415
+ },
+ "gore_pep2": {
+  "file": "gore_pep2.ogg",
+  "source": "https://bigsoundbank.com/gore-pepper-2-s2590.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2590.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 20685
+ },
+ "gore_zuc1": {
+  "file": "gore_zuc1.ogg",
+  "source": "https://bigsoundbank.com/gore-zucchini-1-s2582.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2582.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 26619
+ },
+ "gore_zuc2": {
+  "file": "gore_zuc2.ogg",
+  "source": "https://bigsoundbank.com/gore-zucchini-2-s2583.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2583.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 35405
+ },
+ "gore_gra1": {
+  "file": "gore_gra1.ogg",
+  "source": "https://bigsoundbank.com/gore-grapefruit-1-s2587.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2587.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 41541
+ },
+ "gore_gra2": {
+  "file": "gore_gra2.ogg",
+  "source": "https://bigsoundbank.com/gore-grapefruit-3-s2597.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2597.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 48886
+ },
+ "punch1": {
+  "file": "punch1.ogg",
+  "source": "https://bigsoundbank.com/punch-4-s2459.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2459.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 10156
+ },
+ "punch2": {
+  "file": "punch2.ogg",
+  "source": "https://bigsoundbank.com/punch-5-s2460.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2460.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 10203
+ },
+ "punch3": {
+  "file": "punch3.ogg",
+  "source": "https://bigsoundbank.com/punch-6-s2461.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2461.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 10535
+ },
+ "catroar1": {
+  "file": "catroar1.ogg",
+  "source": "https://bigsoundbank.com/cat-roar-1-s1881.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1881.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 43590
+ },
+ "catroar2": {
+  "file": "catroar2.ogg",
+  "source": "https://bigsoundbank.com/cat-roar-2-s1882.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1882.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 35803
+ },
+ "catroar3": {
+  "file": "catroar3.ogg",
+  "source": "https://bigsoundbank.com/cat-roar-3-s1883.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1883.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 35661
+ },
+ "pig1": {
+  "file": "pig1.ogg",
+  "source": "https://bigsoundbank.com/grumpy-pig-1-s1658.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1658.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 110709
+ },
+ "pig2": {
+  "file": "pig2.ogg",
+  "source": "https://bigsoundbank.com/grumpy-pig-2-s1659.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1659.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 186517
+ },
+ "owl1": {
+  "file": "owl1.ogg",
+  "source": "https://bigsoundbank.com/barn-owl-s1400.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1400.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 271923
+ },
+ "owl2": {
+  "file": "owl2.ogg",
+  "source": "https://bigsoundbank.com/barn-owl-2-s1403.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1403.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 1417468
+ },
+ "dogbreath": {
+  "file": "dogbreath.ogg",
+  "source": "https://bigsoundbank.com/dogs-breathing-s1547.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1547.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 513915
+ },
+ "gurgle1": {
+  "file": "gurgle1.ogg",
+  "source": "https://bigsoundbank.com/stomach-gurgling-1-s1280.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1280.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 87668
+ },
+ "cicada": {
+  "file": "cicada.ogg",
+  "source": "https://bigsoundbank.com/cicada-1-short-s2396.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/2396.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 121099
+ },
+ "bumblebee": {
+  "file": "bumblebee.ogg",
+  "source": "https://bigsoundbank.com/bumblebee-1-s1000.html",
+  "download": "https://bigsoundbank.com/UPLOAD/ogg/1000.ogg",
+  "author": "Joseph SARDIN",
+  "license": "CC0 1.0",
+  "attribution_required": false,
+  "bytes": 353130
+ },
+ "bear_roar": {
+  "file": "bear_roar.mp3",
+  "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Yellowstone_sound_library_-_Grizzly_Bears_Roar_-_001.mp3?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "NPS &amp; MSU Acoustic Atlas / Jennifer Jerrett",
+  "license": "Public domain",
+  "attribution_required": false,
+  "bytes": 260816
+ },
+ "bear_eat": {
+  "file": "bear_eat.mp3",
+  "source": "https://commons.wikimedia.org/wiki/File:Yellowstone_sound_library_-_Grizzly_Bear_Eating_-_001.mp3",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/0/08/Yellowstone_sound_library_-_Grizzly_Bear_Eating_-_001.mp3?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "NPS &amp; MSU Acoustic Atlas / Jennifer Jerrett",
+  "license": "Public domain",
+  "attribution_required": false,
+  "bytes": 338000
+ },
+ "gator": {
+  "file": "gator.ogg",
+  "source": "https://commons.wikimedia.org/wiki/File:Alligatorbellow1.ogg",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/1/1a/Alligatorbellow1.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "unknown (Wikimedia Commons upload)",
+  "license": "Public domain",
+  "attribution_required": false,
+  "bytes": 300273
+ },
+ "lion": {
+  "file": "lion.ogg",
+  "source": "https://commons.wikimedia.org/wiki/File:Lion_raring-sound1TamilNadu178.ogg",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/7/7d/Lion_raring-sound1TamilNadu178.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "த*உழவன்",
+  "license": "Public domain",
+  "attribution_required": false,
+  "bytes": 77611
+ },
+ "tiger": {
+  "file": "tiger.wav",
+  "source": "https://commons.wikimedia.org/wiki/File:439280_schots_angry-tiger.wav",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/2/29/439280_schots_angry-tiger.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "schots",
+  "license": "CC0",
+  "attribution_required": false,
+  "bytes": 6301484
+ },
+ "elephant": {
+  "file": "elephant.ogg",
+  "source": "https://commons.wikimedia.org/wiki/File:Elephant_voice_-_trumpeting.ogg",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/4/40/Elephant_voice_-_trumpeting.ogg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "தகவலுழவன்",
+  "license": "CC0",
+  "attribution_required": false,
+  "bytes": 18502
+ },
+ "cathiss": {
+  "file": "cathiss.wav",
+  "source": "https://commons.wikimedia.org/wiki/File:Cat_hissing_-_Zabuhailo.wav",
+  "download": "https://upload.wikimedia.org/wikipedia/commons/5/56/Cat_hissing_-_Zabuhailo.wav?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+  "author": "Zabuhailo",
+  "license": "CC0",
+  "attribution_required": false,
+  "bytes": 665906
+ }
+}

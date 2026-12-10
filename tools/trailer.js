@@ -176,7 +176,8 @@
     if (TR.whip > 0) { const n = 5, span = TR.whip * 5; O.globalAlpha = 1 / n + 0.15; for (let i = 0; i < n; i++) { const o = (i / (n - 1) - 0.5) * span; O.drawImage(src, sx, sy, sw, sh, o * S, 0, W, H); } O.globalAlpha = 1; } else O.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
     const vg = O.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, H * 0.95); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.5)'); O.fillStyle = vg; O.fillRect(0, 0, W, H);
     O.imageSmoothingEnabled = true; TR.banners.forEach(b => banner(b, f)); O.imageSmoothingEnabled = false;
-    const bar = Math.round(H * 0.07 * ease(f / 30) * (1 - ease((f - sec(34.4)) / 30)));      // the bars open for the title screen O.fillStyle = '#000'; O.fillRect(0, 0, W, bar); O.fillRect(0, H - bar, W, bar);
+    const bar = Math.round(H * 0.07 * ease(f / 30) * (1 - ease((f - sec(34.4)) / 30)));      // the bars open for the title screen
+    O.fillStyle = '#000'; O.fillRect(0, 0, W, bar); O.fillRect(0, H - bar, W, bar);
     if (TR.flash > 0.02) { O.fillStyle = 'rgba(255,244,220,' + TR.flash + ')'; O.fillRect(0, 0, W, H); }
     const total = sec(41.4), fa = f < 20 ? 1 - f / 20 : f > total - 26 ? (f - (total - 26)) / 26 : 0; if (fa > 0) { O.fillStyle = 'rgba(0,0,0,' + fa + ')'; O.fillRect(0, 0, W, H); }
     return true;
@@ -193,5 +194,23 @@
   TR.post = async function () { const id = O.getImageData(0, 0, W, H); await fetch('http://localhost:8199/f', { method: 'POST', body: id.data.buffer }); };
   TR.init = function () { g.frame = function () { }; g.speed = 1; plan(); cur = -1; };
   TR.run = async function (a, b, save) { for (let f = a; f < b; f++) { if (!(await TR.frame(f))) break; if (save) await TR.post(); } return TR.f; };
+  /** the insert that closes the explore section: the drone refit (MK II to MK III) in 4.8 s, spliced into the finished trailer at 11.2 s.
+      TR.droneClip(true) posts its frames; TR.droneClip(false, n) just draws frame n for a look. */
+  TR.droneClip = async function (save, only) {
+    const T0 = 11.2, T1 = 16.0, done = B.DroneUp.T.done;
+    TR.init(); sceneList.length = 0; TR.banners = [];
+    scene(T0, T1, {
+      async enter() { release(); g.exp = null; g.hooks.input = null; await freshLab(2); const ui = B.Lab.ui; ui.open = null; ui.droneUp = B.DroneUp.start(2, 3); await sleep(2000); tick(2); },
+      step(f) {
+        const ui = B.Lab.ui, u = ui.droneUp, t = f < 244 ? 20 + (done - 20) * f / 244 : done + (f - 244);      // the whole refit, then a beat on the finished drone
+        g.tick(); u.t0 = ui.t - t / B.DroneUp.SPEED; g.draw(); grab();
+        TR.cam = { x: 240, y: 135, z: 1.12 - 0.12 * ease(f / 70) };
+        if (f === 244) { TR.flash = 0.6; TR.shake = 5; }
+      }
+    });
+    add('UPGRADE YOUR DRONE.', T0 + 0.25, T0 + 3.9, { cy: 930, h: 112, ang: -3, sc: 0.8, ticker: 'ARMOR + BATTERY + CARGO + ', back: ['#3f8fa6', '#245a6b', '#0e2a33'] });
+    for (let f = sec(T0); f < sec(T1); f++) { await TR.frame(f); if (only != null && f - sec(T0) >= only) break; if (save) await TR.post(); }
+    return TR.f - sec(T0);
+  };
   TR.out = out; TR.total = sec(41.4);
 })();

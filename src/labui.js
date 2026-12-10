@@ -401,7 +401,7 @@
       B.MAT_ORDER.forEach(m => { const n = L.inv()[m] || 0, gv = Math.round(C.growth[m] * L.growthMul() * 10) / 10;
         U.inset(ctx, x, y, w, 21, n ? '#241a16' : '#1a1210'); U.socket(ctx, m, x + 4, y + 2, 18, !n); T(ctx, U.fitText(NAMES[m], 148), x + 27, y + 7, n ? UC.txt : UC.mute); T(ctx, 'x' + n, x + 218, y + 7, n ? UC.hi : UC.mute, { align: 'right' }); T(ctx, '+' + gv, x + 280, y + 7, n ? UC.grn : UC.mute, { align: 'right' }); U.tipAt(x, y, 172, 24, matTip(m));
         const b1 = x + w - 120, b2 = x + w - 60; if (n && U.hover(b1, y + 2, 56, 18)) preview = gv; if (n && U.hover(b2, y + 2, 56, 18)) preview = gv * n;
-        U.btn(ctx, b1, y + 2, 56, 18, 'FEED 1', () => feed(g, m, 1), { on: n > 0, kind: 'primary', why: 'No material available.', id: 'feed' }); U.btn(ctx, b2, y + 2, 56, 18, 'FEED ALL', () => feed(g, m, 999), { on: n > 0, why: 'No material available.', id: 'feed' }); y += 22; });
+        U.btn(ctx, b1, y + 2, 56, 18, 'FEED 1', () => feed(g, m, 1), { on: n > 0, kind: 'primary', why: 'No material available.', id: 'feed' }); U.btn(ctx, b2, y + 2, 56, 18, 'FEED ALL', () => feed(g, m, 999), { on: n > 0, why: 'No material available.', id: 'fall:' + m }); y += 22; });
       y += 6; U.heading(ctx, 'GROWTH PROGRESS', x, y, w); y += 17; const val = ev.final ? 'MAX' : Math.floor(lab.growth) + ' / ' + goal, valueW = Math.max(55, R.textW(val) + 6);
       U.bar(ctx, x + 2, y + 2, w - valueW - 10, 9, ev.final ? 1 : lab.growth / goal, U.BLUE, { key: 'fdgrow', ghost: preview && !ev.final ? Math.min(1, (lab.growth + preview) / goal) : undefined }); T(ctx, val, x + w, y + 2, UC.txt, { align: 'right' });
       T(ctx, preview ? 'Preview +' + Math.min(preview, Math.max(0, goal - lab.growth)).toFixed(1) + ' growth' : 'Hover a button to preview.', x + w, y - 17, preview ? UC.grn : UC.dim, { align: 'right' });
@@ -507,7 +507,22 @@
     y += 6; if (L.d().stage < 5) { T(ctx, 'Evolution adds more moves.', x0, y, UC.mute, { shadow: false }); y += 12; }
     U.btn(ctx, x0 + (w - 130) / 2, y, 130, 20, 'START TRAINING', () => g.beginPractice(), { kind: 'primary', id: 'train' });
   }
-  const TERM_SLOTS = [[60, 111], [122, 173], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)
+  /* THE BEZEL LIVES: only the painted frame around the terminal moves (never the screen you touch). Positions are in the art's own pixels; the art is drawn 23 px down. */
+  function labLife(ctx) {
+    const t = Date.now() / 1000, oy = 23, tn = (x, y) => ctx.fillRect(x, y + oy, 1, 1);
+    const glow = (x, y, r, rgb, a) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y + oy, 0, x, y + oy, r); g.addColorStop(0, 'rgba(' + rgb + ',' + a.toFixed(3) + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y + oy - r, r * 2, r * 2); ctx.restore(); };
+    [[10, 172, '90,255,110', 0], [23, 172, '90,255,110', 1.9], [36, 172, '255,190,60', 3.3]].forEach(([x, y, c, ph]) => glow(x, y, 8, c, 0.12 + 0.3 * (0.5 + 0.5 * Math.sin(t * 2.4 + ph))));      // the three status lamps
+    const chase = Math.floor(t * 2.2) % 3; [0, 1, 2].forEach(i => { glow(45, 127 + i * 9.5, 7, '255,170,40', i === chase ? 0.4 : 0.1); glow(434, 120 + i * 12.5, 7, '255,170,40', i === (chase + 1) % 3 ? 0.4 : 0.1); });      // the amber lamp stacks chase each other
+    [[9, 67, '60,255,140', 0], [35, 67, '255,120,40', 1.1], [453, 67, '70,230,255', 2.2]].forEach(([x, y, c, ph]) => {      // the DNA tubes breathe and bubble
+      glow(x, y, 26, c, 0.07 + 0.07 * (0.5 + 0.5 * Math.sin(t * 1.3 + ph))); ctx.fillStyle = 'rgba(230,255,240,0.55)';
+      for (let i = 0; i < 4; i++) { const k = ((t * 9 + i * 13 + ph * 7) % 46); tn(Math.round(x - 4 + ((i * 5 + Math.floor(t * 2 + i)) % 9)), Math.round(y + 24 - k)); } });
+    glow(472, 198, 7, '90,255,110', 0.15 + 0.3 * (Math.sin(t * 3.1) > 0.2 ? 1 : 0.2));      // the green lamp lower right
+    [[27, 5, 0], [450, 5, 1.4]].forEach(([x, y, ph]) => glow(x, y, 16, '255,150,40', 0.14 + 0.1 * Math.sin(t * 1.7 + ph))); glow(237, 242, 28, '255,170,50', 0.12 + 0.08 * Math.sin(t * 2.1));      // the top and bottom glow
+    // the little scope on the right: a live trace on its own dark glass
+    const sx = 451, sy = 130, sw = 29, sh = 20; ctx.fillStyle = '#07241a'; ctx.fillRect(sx - 1, sy + oy + 1, sw + 1, sh - 2); ctx.fillRect(sx, sy + oy - 1, sw, sh); ctx.fillStyle = 'rgba(60,200,120,0.18)'; for (let i = 1; i < 5; i++) ctx.fillRect(sx, sy + oy + i * 4, sw, 1); for (let i = 1; i < 7; i++) ctx.fillRect(sx + i * 4, sy + oy, 1, sh);
+    ctx.fillStyle = '#6af7a8'; let py = 0; for (let i = 0; i < sw; i++) { const v = Math.sin((i + t * 14) * 0.55) * 3 + Math.sin((i + t * 9) * 1.7) * 1.5 + (((i + Math.floor(t * 14)) % 17) === 0 ? -5 : 0), y = Math.round(sy + sh / 2 + v); ctx.fillRect(sx + i, y + oy, 1, 1); if (i && Math.abs(y - py) > 1) ctx.fillRect(sx + i, Math.min(y, py) + oy, 1, Math.abs(y - py)); py = y; }
+  }
+  const TERM_SLOTS = [[60, 111], [118, 177], [185, 235], [245, 296], [308, 360], [371, 425]];      // tab slots of the terminal bezel (x ranges; y 33..51)
   function pTerminal(ctx, g) {      // on the bezel the content area is inset 7 px from the screen edge
     const inset = R.img.term_lab ? 12 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
     try { termBody(ctx, g); } finally { IN.x = sx; IN.w = sw; }
@@ -515,7 +530,7 @@
   function termBody(ctx, g) {
     const TB = R.img.term_lab, tl = [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], setTab = id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; };
     let p; if (TB) {      // the generated terminal: tabs in its slots, content on its screen (x 66..411, y 69..236)
-      ctx.drawImage(TB, 0, 23); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); });
+      ctx.drawImage(TB, 0, 23); labLife(ctx); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); });
       U.btn(ctx, 430, 33, 15, 19, 'X', closePanel, { kind: 'danger', clip: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
     } else { p = frame(ctx, 'terminal'); tabs(ctx, tl, ui.tab.terminal, setTab); }
     const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 9 : 0);
@@ -640,7 +655,7 @@
     if (B.Tutorial) { B.Tutorial.drawAnt(ctx); B.Tutorial.drawAnalysis(ctx); }
     const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
-    ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
+    U.coachRect = null; ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
     U.notePos = null;      // every notice (mail, tutorial, purchases, claims, rewards) rides along the bottom edge, clear of the top HUD, the objective box and the open panels
     if (ui.splice && B.Splice) { ui.gate = null; B.Splice.draw(ctx, g, ui); }
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);
@@ -657,7 +672,7 @@
     if (m >= 0 && m < e.morph && m % TK === 0) B.sound('evoCrunch', m / e.morph);
     if (m === 7 * TK) B.sound('evoClimax');
     if (m === e.morph) B.sound('evoReveal');
-    if (m > e.morph && t % 9 === 0 && R() < 0.6) B.sound('evoSparkle');
+    if (m > e.morph && t < e.dur && t % 9 === 0 && R() < 0.6) B.sound('evoSparkle');
   };
   L.drawEvolve = function (ctx, g) {
     const e = g.ev, t = e.t, m = t - e.pre, TK = C.evolveTicks, charge = Math.min(1, t / e.pre), mph = Math.max(0, Math.min(1, m / e.morph)), after = Math.max(0, m - e.morph), climaxAt = 7 * TK;
@@ -677,13 +692,17 @@
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, 18); ctx.fillRect(0, 252, K.W, 18);
     T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true });
     const line = t < e.pre ? 'THE BODY CHARGES. THE LAB STRAINS TO HOLD IT...' : m < e.morph * 0.4 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : m < e.morph ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.';
-    if (m >= e.morph) { const u = Math.min(1, after / 24); ctx.globalAlpha = u; const sc = C.stageCombat && C.stageCombat[e.to]; T(ctx, B.STAGES[e.to].title, 240, (sc ? 212 : 222) - Math.round((1 - u) * 6), TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, sc ? 230 : 238, AMB, { align: 'center' }); if (sc) T(ctx, U.fitText('NEW: ' + sc.tag + '. ' + sc.text, 440), 240, 241, '#9cd0ff', { align: 'center' }); ctx.globalAlpha = 1; }
+    if (m >= e.morph) {      // the result: a plain panel under the tank (never loose text on the artwork), held until the player dismisses it
+      const u = Math.min(1, after / 24), sc = C.stageCombat && C.stageCombat[e.to], note = sc ? U.wrapLines('NEW: ' + sc.tag + '. ' + sc.text, 252).slice(0, 2) : [], h = 38 + note.length * 10, py = 248 - h - Math.round((1 - u) * 6);
+      ctx.globalAlpha = u; R.panel(ctx, 100, py, 280, h); T(ctx, B.STAGES[e.to].title, 240, py + 7, TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, py + 22, AMB, { align: 'center' });
+      note.forEach((ln, i) => T(ctx, ln, 240, py + 34 + i * 10, '#9cd0ff', { align: 'center' })); ctx.globalAlpha = 1;
+    }
     else { T(ctx, line, 240, 238, DIM, { align: 'center' }); }
-    if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
+    if (m >= e.morph + 30) { if ((t >> 5) % 2) T(ctx, '[CLICK / ENTER] CONTINUE', 470, 258, AMB, { align: 'right' }); } else if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
   };
   L.click = function (g, x, y) {
     ui.mx = x; ui.my = y; const inside = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
-    if (ui.splice) { const sp = ui.splice; if (sp.ph === 'sweep') { B.Splice.hit(); return; } for (let i = ui.btns.length - 1; i >= (ui.modalAt || 0); i--) { const b = ui.btns[i]; if (inside(b)) { if (b.on) b.fn(); else B.sound('ui'); return; } } if (sp.ph === 'result') B.Splice.hit(); return; }
+    if (ui.splice) { const sp = ui.splice; for (let i = ui.btns.length - 1; i >= (ui.modalAt || 0); i--) { const b = ui.btns[i]; if (inside(b)) { if (b.on) b.fn(); else B.sound('ui'); return; } } if (sp.ph === 'result') B.Splice.hit(); return; }
     if (ui.gate && !ui.confirm && !ui.naming && ui.open !== 'menu') {      // the tutorial is pointing at something: only that, the exits and SKIP answer
       const hit = ui.btns.slice().reverse().find(inside), exit = hit && (hit.id === 'skip' || hit.id === 'menu' || hit.id === 'close');
       if (!exit && !ui.gate.some(inside)) { ui.nope = 24; B.sound('ui'); return; }

@@ -171,10 +171,22 @@
       this.cargo = {}; Object.keys(X.resources).forEach(k => { this.cargo[k] = 0; }); this.trophy = {}; this.eggs = []; this.bossDown = false; this.lures = this.S.lures || 0; this.decoy = null; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0 };
       this.seen = new Uint8Array(w.cols * w.rows); this.vis = new Uint8Array(w.cols * w.rows); this.seenVer = 0; this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
       this.boss = o.noEnemies || o.noBoss ? null : this.spawnBoss();
-      this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false;
-      if (o.cells) this.placeCells(); if (o.locks && this.boss) this.placeLock();
+      this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false; this.carryRelays = o.chain ? (o.chain.relays || 0) : 0;      // relays already started on the floors above
+      if (o.cells) this.placeCells(); if (o.locks && this.boss) this.placeLock(); else if (o.locks && o.relayHere && !o.noEnemies) this.placeRelay(o.floor || 1);
       this.tutorial = !!o.tutorial; if (this.tutorial) this.setupTutorial();
+      this.floor = o.floor || 1; this.chain = o.chain || null; this.fdrain = 1; if (o.carry) this.carryIn(o.carry); if (this.floor > 1) this.applyFloor();
       this.updateVision();
+    }
+    /** a deeper floor: the robot arrives with what the last floor left it (hull, battery, cargo, decoys, the tally of hits) */
+    carryIn(c) { const r = this.robot; r.hull = Math.min(this.S.hull, c.hull); r.battery = Math.min(this.S.battery, c.battery); Object.keys(c.cargo).forEach(k => { this.cargo[k] = c.cargo[k]; }); this.lures = c.lures; Object.keys(c.stat).forEach(k => { this.stat[k] = c.stat[k]; }); }
+    /** the floor modifiers of data/expedition.js: richer nodes, some ordinary nodes turned into the level's best material, more hunters (never tougher ones), a faster battery drain */
+    applyFloor() {
+      const F = X.descent.floor[this.floor]; if (!F) return; const best = X.descent.best[this.world.level], rs = X.resources[best];
+      this.fdrain = F.drain || 1;
+      this.nodes.forEach(n => { if (n.cache) { n.amount = Math.round(n.amount * F.mat); return; } if (n.kind === 'biomass' && rs && this.rng() < F.rare) { n.kind = best; n.amount = rint(this.rng, rs.amount[0], rs.amount[1]); } n.amount = Math.max(1, Math.round(n.amount * F.mat)); });
+      const np = this.enemies.filter(e => e.kind === 'predator').length, extra = Math.min(3, Math.ceil(np * (F.threat - 1) - 0.01)), reach = this.reachable(), w = this.world;
+      const rooms = w.rooms.filter(a => (a.type === 'hostile' || a.type === 'standard' || a.type === 'resource') && reach.rooms[a.id]);
+      for (let i = 0; i < extra && rooms.length; i++) { const a = rooms[(i * 2 + Math.floor(this.rng() * rooms.length)) % rooms.length], p = this.spotIn(reach.rooms[a.id]); if (Math.hypot(p.x - w.spawn.x, p.y - w.spawn.y) < 110) continue; this.enemies.push(this.spawn({ id: this.enemies.length, room: a.id, kind: 'predator', x: p.x, y: p.y })); }
     }
     /** open floor tiles that can be driven to from the entrance (with the lair sealed, if it is), grouped by room */
     reachable() {
@@ -207,8 +219,9 @@
       const r = this.reachable(), list = this.sideRooms(r.rooms);
       if (!list.length) { this.sealed.clear(); return; }                    // a layout with nowhere to put the key stays open
       this.lock = { doors, relays: need.relays || 0, elite: !!need.elite, open: false };
-      for (let i = 0; i < this.lock.relays; i++) this.relays.push(Object.assign({ id: i, on: false }, this.spotIn(r.rooms[list[i % list.length].id])));
+      for (let i = 0; i < Math.max(0, this.lock.relays - this.carryRelays); i++) this.relays.push(Object.assign({ id: i, on: false }, this.spotIn(r.rooms[list[i % list.length].id])));
       if (this.lock.elite) { const room = list[this.lock.relays % list.length], p = this.spotIn(r.rooms[room.id]), e = this.spawn({ id: this.enemies.length, room: room.id, kind: 'predator', x: p.x, y: p.y }); e.elite = true; this.enemies.push(e); this.elite = e; }
+      this.tryOpen();      // relays already started on the floors above may be all it asks for
     }
     /** the first expedition: the entrance room is shut off, with a few pods, the pad, and (once something has been harvested) one weak hunter to stun. Nothing in it can end the run. */
     setupTutorial() {
@@ -221,13 +234,29 @@
       const pad = take(0.97);
       for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) w.tile[(Math.floor(pad.y / T) + j) * C + Math.floor(pad.x / T) + i] = PAD;
       w.pad = { x: pad.x, y: pad.y, r: T * 1.5 };
-      this.nodes = [['biomass', 3, 0.3], ['biomass', 3, 0.6], ['bone', 1, 0.45]].map(([kind, amount, from], id) => Object.assign({ id, room: a.id, kind, amount, progress: 0, depleted: false }, take(from)));
-      this.hunterAt = take(0.75); this.hunterOut = false;
+      this.S = Object.assign({}, this.S, { cargo: Math.max(this.S.cargo, 18) });      // the practice drone can carry the whole first evolution: 4 muscle (12 growth) and 3 bone
+      this.nodes = [['muscle', 2, 0.3], ['muscle', 2, 0.6], ['bone', 3, 0.45]].map(([kind, amount, from], id) => Object.assign({ id, room: a.id, kind, amount, progress: 0, depleted: false }, take(from)));
+      this.hunterAt = take(0.75); this.hunterOut = false; this.amb = null;
+      const sp = take(0.52); this.scav = this.spawn({ id: 0, room: a.id, kind: 'scavenger', x: sp.x, y: sp.y }); this.scav.tut = true; this.enemies.push(this.scav);
       this.P = Object.assign({}, this.P, { damage: 4, detect: 400, giveUp: 600, leash: 900 });
     }
+    /** the practice run's second lesson: the moment the drone starts to extract, a hunter comes out of the dark. Close enough, time crawls and the game says press SPACE (the pulse pushes it back and stuns it). */
+    stepAmbush() {
+      const r = this.robot, a = this.amb;
+      if (!a) { if (this.extract > 0.1 && this.onPad() && this.cargoUsed() > 0) {
+        let p = null; for (let k = 0; k < 40 && !p; k++) { const q = this.freeNear(r.x, r.y, 120); if (q && dist(q, r) > 60) p = q; } p = p || this.hunterAt;
+        const h = this.spawn({ id: 1, room: this.world.rooms[0].id, kind: 'predator', x: p.x, y: p.y }); h.state = 'chase'; h.tut = true; this.enemies.push(h); this.amb = { st: 'come', h, p0: this.stat.pulses }; this.hunterOut = true; this.emit('scare', h); this.emit('sfx', 'growl'); }
+        return; }
+      if (a.st === 'come' && dist(a.h, r) < 52) { a.st = 'slow'; this.slow = true; r.pulseCd = 0; r.battery = Math.max(r.battery, 40); this.emit('sfx', 'alarm'); }
+      else if (a.st === 'slow' && this.stat.pulses > a.p0) { a.st = 'done'; this.slow = false; this.emit('sfx', 'ok'); }
+    }
     relaysOn() { return this.relays.filter(r => r.on).length; }
+    /** every relay started so far on this trip: the floors above plus this one */
+    relaysAll() { return this.relaysOn() + this.carryRelays; }
+    /** a floor above the lair holds one of the lair's relays (and the lift down stays shut until it runs) */
+    placeRelay(fl) { const r = this.reachable(), list = this.sideRooms(r.rooms); if (!list.length) return; this.relays.push(Object.assign({ id: 0, on: false }, this.spotIn(r.rooms[list[fl % list.length].id]))); }
     tryOpen() {
-      const k = this.lock; if (!k || k.open || this.relaysOn() < k.relays || (k.elite && !this.code)) return;
+      const k = this.lock; if (!k || k.open || this.relaysAll() < k.relays || (k.elite && !this.code)) return;
       k.open = true; this.sealed.clear(); this.emit('lock', 'open'); this.emit('sfx', 'clank');
     }
     spawnBoss() {
@@ -366,12 +395,12 @@
       // battery
       const D = X.drain; const bq = this.boss, cold = bq && bq.def.chill && !bq.dead && bq.state !== 'sleep' && r.x > bq.box.x0 && r.x < bq.box.x1 && r.y > bq.box.y0 && r.y < bq.box.y1 ? bq.def.chill : 1;
       if (cold > 1 && !this.chilled) { this.chilled = true; this.emit('boss', 'chill'); }
-      r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) * (X.levels[this.world.level].drain || 1) * cold / 60);
+      r.battery = Math.max(0, r.battery - (D.idle + (r.moving ? D.move : 0) + (this.harvest.p > 0 && inp.harvest ? D.harvest : 0)) * (X.levels[this.world.level].drain || 1) * this.fdrain * cold / 60);
       if (this.decoy && --this.decoy.t <= 0) { this.decoy = null; this.emit('lure', 'end'); }
       if (inp.lure) this.dropLure();
       if (inp.pulse) this.firePulse();
       this.stepHarvest(inp); this.stepExtract(inp);
-      if (this.tutorial) { r.battery = Math.max(r.battery, 40); r.hull = Math.max(r.hull, 20); if (!this.hunterOut && this.cargoUsed() > 0) { this.hunterOut = true; const h = this.spawn({ id: 0, room: this.world.rooms[0].id, kind: 'predator', x: this.hunterAt.x, y: this.hunterAt.y }); h.state = 'chase'; this.enemies.push(h); this.emit('alert', h); this.emit('sfx', 'growl'); } }
+      if (this.tutorial) { r.battery = Math.max(r.battery, 40); r.hull = Math.max(r.hull, 20); this.stepAmbush(); }
       this.enemies.forEach(e => { if (!e.dead) this.stepEnemy(e); }); this.stepBoss(); this.stepEggs();
       if (this.tileAt(r.x, r.y) === TOXIC) { r.hull = Math.max(0, r.hull - X.hazard.dps / 60); this.hazardT = (this.hazardT || 0) + 1; if (this.hazardT % 40 === 1) this.emit('sfx', 'hit'); }
       if (this.status !== 'run') return;
@@ -402,7 +431,7 @@
     /** a finished harvest: units are removed from the source and added to the cargo in one step, so nothing can be taken twice */
     complete(t) {
       if (t.type === 'boss') { this.cutPlate(); return; }
-      if (t.type === 'relay') { t.ref.on = true; this.enemies.forEach(e => { if (!e.dead && e.kind === 'predator' && e.stun <= 0 && dist(e, t.ref) < X.relayNoise) { e.state = 'chase'; e.stuck = 0; e.hx = t.ref.x; e.hy = t.ref.y; e.calm = 0; } }); this.emit('lock', 'relay'); this.emit('sfx', 'growl'); this.tryOpen(); return; }
+      if (t.type === 'relay') { t.ref.on = true; if (this.chain) this.chain.relays = (this.chain.relays || 0) + 1; this.enemies.forEach(e => { if (!e.dead && e.kind === 'predator' && e.stun <= 0 && dist(e, t.ref) < X.relayNoise) { e.state = 'chase'; e.stuck = 0; e.hx = t.ref.x; e.hy = t.ref.y; e.calm = 0; } }); this.emit('lock', 'relay'); this.emit('sfx', 'growl'); this.tryOpen(); return; }
       if (t.type === 'egg') { this.eggs = this.eggs.filter(g => g !== t.ref); this.robot.battery = Math.min(this.S.battery, this.robot.battery + this.boss.def.eggs.yolk); this.emit('lock', 'egg'); this.emit('sfx', 'loot'); return; }
       if (t.type === 'cell') { t.ref.taken = true; this.robot.battery = Math.min(this.S.battery, this.robot.battery + X.cells.charge); this.emit('lock', 'cell'); this.emit('sfx', 'loot'); return; }
       if (t.type === 'code') { this.code = true; this.emit('lock', 'code'); this.emit('sfx', 'loot'); this.tryOpen(); return; }
@@ -414,7 +443,7 @@
       this.cargo[kind] += units; this.stat.harvested += units; this.emit('harvest', { kind, units, from: t.type }); this.emit('sfx', 'loot');
     }
     stepExtract(inp) {
-      const S = this.S; if (inp.extract && this.onPad()) { this.extract += 1 / S.extractTime; if (this.extract >= 1) { this.extract = 1; this.end('success', 'extracted'); } } else this.extract = Math.max(0, this.extract - 0.05);
+      const S = this.S; if (inp.extract && this.onPad()) { const cap = this.tutorial && this.cargoUsed() > 0 && !(this.amb && this.amb.st === 'done') ? 0.35 : 1; this.extract = Math.min(cap, this.extract + 1 / S.extractTime); if (this.extract >= 1) { this.extract = 1; this.end('success', 'extracted'); } } else this.extract = Math.max(0, this.extract - 0.05);
     }
     hurt(dmg, from) {
       const r = this.robot; if (r.hurt > 0) return false; r.hull = Math.max(0, r.hull - dmg); r.hurt = this.S.hurtGrace; this.stat.hits++;
@@ -422,7 +451,7 @@
     }
     // ---- hostile organisms
     stepEnemy(e) {
-      const r = this.robot, P = this.P, Sc = X.scavenger, size = (e.kind === 'predator' ? P.size : Sc.size) / 2; e.t++;
+      const r = this.robot, P = this.P, Sc = e.tut ? Object.assign({}, X.scavenger, { flee: 0.5, fleeRange: 46 }) : X.scavenger, size = (e.kind === 'predator' ? P.size : Sc.size) / 2; e.t++;
       if (e.cd > 0) e.cd--; if (e.calm > 0) e.calm--;
       if (Math.abs(e.kx) + Math.abs(e.ky) > 0.05) { this.slide(e, e.kx, e.ky, size); e.kx *= 0.84; e.ky *= 0.84; }
       if (e.stun > 0) { e.stun--; e.state = 'stunned'; if (e.stun === 0) e.state = e.kind === 'predator' ? (dist(e, r) < P.detect ? 'chase' : 'return') : 'wander'; return; }
@@ -461,10 +490,39 @@
       }
     }
   }
+  // ---- THE DESCENT: one chain object follows an expedition from floor to floor
+  const DS = () => X.descent;
+  Expedition.newChain = function (level, seed, tier) { return { id: ((seed >>> 0) + '-' + Date.now().toString(36)), level, seed: seed | 0, floors: DS().floors, floor: 1, tier: tier || 1, secured: {}, xfer: {}, busy: false, done: false }; };
+  Expedition.floorSeed = (chain, floor) => floor <= 1 ? chain.seed : (chain.seed + (floor - 1) * 7919) | 0;
+  Expedition.canDescend = function (run) { const c = run.chain; return !!(DS().enabled && c && !run.tutorial && run.status === 'success' && !run.bossDown && !run.relays.some(q => !q.on) && !c.done && !c.busy && c.floor < c.floors); };
+  Expedition.transferCap = run => DS().transfer[(run.chain && run.chain.tier) || run.tier || 1] || 0;
+  const weightOf = sel => Object.keys(sel).reduce((a, k) => a + (sel[k] || 0) * X.resources[k].weight, 0);
+  /** what to send up: the materials the next evolution is short of first, then the heaviest-value ones, up to the transfer capacity. `need` = {labMaterial: count still missing} (may be empty) */
+  Expedition.autoSelect = function (run, need) {
+    const cap = Expedition.transferCap(run), sel = {}; let left = cap; need = need || {};
+    const kinds = Object.keys(run.cargo).filter(k => run.cargo[k] > 0 && X.resources[k].lab !== 'scrap').sort((a, b) => (need[X.resources[b].lab] ? 1 : 0) - (need[X.resources[a].lab] ? 1 : 0) || X.resources[b].weight - X.resources[a].weight);
+    const pass = onlyNeeded => kinds.forEach(k => { const rs = X.resources[k], want = need[rs.lab] || 0; if (onlyNeeded && !want) return; for (let n = (sel[k] || 0); n < run.cargo[k] && rs.weight <= left && (!onlyNeeded || n < want); n++) { sel[k] = (sel[k] || 0) + 1; left -= rs.weight; } });
+    pass(true); pass(false); return sel;
+  };
+  /** the lift: sends the chosen cargo up (banked into the lab at once, so it can never be lost) and removes it from the robot. Once per floor, never more than the transfer capacity. Returns the rows sent, or null when refused. */
+  Expedition.transfer = function (d, run, sel) {
+    const c = run.chain; if (!c || c.xfer[c.floor]) return null; sel = sel || {};
+    const clean = {}; Object.keys(sel).forEach(k => { const n = Math.min(Math.floor(sel[k] || 0), run.cargo[k] || 0); if (n > 0 && X.resources[k]) clean[k] = n; });
+    if (weightOf(clean) > Expedition.transferCap(run)) return null;
+    c.xfer[c.floor] = 1; d.inv = d.inv || {}; const rows = [];
+    Object.keys(clean).forEach(k => { const n = clean[k], rs = X.resources[k]; run.cargo[k] -= n; c.secured[k] = (c.secured[k] || 0) + n; if (rs.lab === 'scrap') d.scrap = (d.scrap || 0) + n; else d.inv[rs.lab] = (d.inv[rs.lab] || 0) + n; rows.push({ kind: k, n, lab: rs.lab, name: rs.name, col: rs.col }); });
+    return rows;
+  };
+  /** the options for the next floor: the same robot, the same cargo, a little battery back, no hull. Marks the chain busy so the lift cannot fire twice. */
+  Expedition.descend = function (run) {
+    const c = run.chain; if (!Expedition.canDescend(run)) return null; c.busy = true; c.floor++; const r = run.robot;
+    return { seed: Expedition.floorSeed(c, c.floor), floor: c.floor, chain: c, carry: { hull: r.hull, battery: Math.min(run.S.battery, r.battery + run.S.battery * DS().battery), cargo: Object.assign({}, run.cargo), lures: run.lures, stat: Object.assign({}, run.stat) } };
+  };
   /** move the contents of a finished run into the persistent lab. Success only, once only. Returns what was banked (the rows the summary shows). */
   Expedition.settle = function (d, run) {
     if (run.settled) return run.result; run.settled = true; const ex = d.expedition = Object.assign({ runs: 0, ok: 0, failed: 0 }, d.expedition || {}); ex.runs++;
-    const res = { ok: run.status === 'success', reason: run.reason, rows: [], money: 0, units: 0, time: Math.round(run.frame / 60), hull: Math.round(run.robot.hull), battery: Math.round(run.robot.battery), lost: Object.assign({}, run.cargo), seed: run.seed };
+    const res = { ok: run.status === 'success', reason: run.reason, rows: [], money: 0, units: 0, time: Math.round(run.frame / 60), hull: Math.round(run.robot.hull), battery: Math.round(run.robot.battery), lost: Object.assign({}, run.cargo), seed: run.seed, floors: run.floor || 1, secured: [] };
+    if (run.chain) { run.chain.done = true; Object.keys(run.chain.secured).forEach(k => { const rs = X.resources[k]; res.secured.push({ kind: k, n: run.chain.secured[k], lab: rs.lab, name: rs.name, col: rs.col }); }); }
     if (res.ok) {
       ex.ok++; d.inv = d.inv || {}; d.money = d.money || 0;
       Object.keys(run.cargo).forEach(k => { const n = run.cargo[k]; if (!n) return; const rs = X.resources[k]; res.units += n; res.rows.push({ kind: k, n, lab: rs.lab, name: rs.name, col: rs.col }); if (rs.lab === 'scrap') d.scrap = (d.scrap || 0) + n; else d.inv[rs.lab] = (d.inv[rs.lab] || 0) + n; });

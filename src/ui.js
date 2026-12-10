@@ -59,6 +59,16 @@
   let S = { btns: [], mx: -1, my: -1 }, tips = [], press = null;
   U.begin = function (ui) { S = ui; tips = []; if (press) press.t++; };
   U.hover = (x, y, w, h) => S.mx >= x && S.mx < x + w && S.my >= y && S.my < y + h;
+  /** a tip for screens without the lab's tooltip layer: shown above the pointer once it has rested on the rectangle for `wait` ms, and only while it stays there */
+  const DT = { key: null, n: 0 };
+  U.delayTip = function (ctx, key, x, y, w, h, text, mx, my, wait) {
+    const on = mx >= x && mx < x + w && my >= y && my < y + h; if (!on) { if (DT.key === key) DT.key = null; return; }
+    const now = Date.now(); if (DT.key !== key) { DT.key = key; DT.t0 = now; } if (now - DT.t0 < (wait || 1000)) return;
+    const maxw = 200, lines = U.wrapLines(text, maxw - 10), tw = Math.min(maxw, Math.max(...lines.map(l => R.textW(l))) + 10), th = lines.length * 10 + 6, tx = Math.min(K.W - tw - 2, Math.max(2, mx - (tw >> 1))), ty = Math.max(2, my - th - 10);
+    ctx.fillStyle = C.ink; ctx.fillRect(tx - 1, ty - 1, tw + 2, th + 2); ctx.fillStyle = '#2a1816'; ctx.fillRect(tx, ty, tw, th); ctx.fillStyle = '#6a4a30'; ctx.fillRect(tx, ty, tw, 1);
+    lines.forEach((l, j) => R.text(ctx, l, tx + 5, ty + 4 + j * 10, C.txt, { shadow: false }));
+  };
+  U.clearTips = function () { tips = []; };
   U.tipAt = function (x, y, w, h, text) { if (text) tips.push({ x, y, w, h, text }); };
   U.pressed = (x, y) => press && press.x === x && press.y === y && press.t < 7;
   U.markPress = (x, y) => { press = { x, y, t: 0 }; };
@@ -108,6 +118,26 @@
     if (close) U.btn(ctx, x + w - 33, y + 7, 15, 19, 'X', close, { kind: 'danger', clip: true, id: 'close' });
     return { x: x + 10, y: y + 28, w: w - 20, h: h - 36, clip: open >= 1 ? null : true, restore: () => ctx.restore(), done: () => ctx.restore() };
   };
+  // ---------------------------------------------------------------- compact 3x5 label font: used where the normal font would crowd a button plate or a tab
+  const TINY = {'A':'010101111101101','B':'110101110101110','C':'011100100100011','D':'110101101101110','E':'111100110100111','F':'111100110100100','G':'011100101101011','H':'101101111101101','I':'111010010010111','J':'001001001101010','K':'101101110101101','L':'100100100100111','M':'101111111101101','N':'110101101101101','O':'010101101101010','P':'110101110100100','Q':'010101101111011','R':'110101110101101','S':'011100010001110','T':'111010010010010','U':'101101101101111','V':'101101101101010','W':'101101111111101','X':'101101010101101','Y':'101101010010010','Z':'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','-':'000000111000000','.':'000000000000010',':':'000010000010000','/':'001001010100100','+':'000010111010000','!':'010010010000010','?':'110001010000010',"'":'010010000000000',',':'000000000010100','(':'001010010010001',')':'100010010010100','*':'101010111010101','%':'101001010100101','#':'101111101111101','<':'001010100010001','>':'100010001010100','=':'000111000111000','$':'011110010011110','&':'010101010101011'};
+  U.tinyW = s => { s = String(s).toUpperCase(); return Math.max(0, s.length * 4 - 1); };
+  U.tiny = function (ctx, s, x, y, col, shadow) { s = String(s).toUpperCase(); const put = (ox, oy, c) => { ctx.fillStyle = c; for (let i = 0; i < s.length; i++) { const g = TINY[s[i]]; if (!g) continue; for (let k = 0; k < 15; k++) if (g[k] === '1') ctx.fillRect(x + i * 4 + (k % 3) + ox, y + ((k / 3) | 0) + oy, 1, 1); } }; if (shadow !== false) put(1, 1, 'rgba(10,4,6,0.85)'); put(0, 0, col); };
+  /** a button / tab label: the normal font when it sits comfortably, the compact one when it would nearly touch the plate edges (room = the margin wanted each side) */
+  U.label = function (ctx, label, x, y, w, h, col, shadow, room, iw) {
+    iw = iw || 0; room = room == null ? 18 : room; const tw = R.textW(label);
+    if (tw + iw > w - room * 2 + 6 && label !== 'X') { const tx = x + Math.round((w - U.tinyW(label) - iw) / 2) + iw; U.tiny(ctx, label, tx, y + Math.round((h - 5) / 2), col, shadow); return tx; }
+    const tx = x + Math.round((w - tw - iw) / 2) + iw; T(ctx, label, tx, y + Math.round((h - 7) / 2), col, { shadow }); return tx;
+  };
+  /** a lab button comes alive: primary buttons breathe a warm edge, a hovered one lights up and a pressed one dims */
+  U.fx = function (ctx, x, y, w, h, pri, hov, dn, on) {
+    if (!on) return; const t = Date.now() / 1000, r = Math.min(5, (h - 4) / 2), ix = x + 2, iy = y + 2, iw = w - 4, ih = h - 4;
+    const path = () => { ctx.beginPath(); ctx.moveTo(ix + r, iy); ctx.arcTo(ix + iw, iy, ix + iw, iy + ih, r); ctx.arcTo(ix + iw, iy + ih, ix, iy + ih, r); ctx.arcTo(ix, iy + ih, ix, iy, r); ctx.arcTo(ix, iy, ix + iw, iy, r); ctx.closePath(); };
+    ctx.save(); path(); ctx.clip();      // everything below stays inside the plate's rounded outline
+    if (pri && !dn) { ctx.globalAlpha = 0.14 + 0.14 * (0.5 + 0.5 * Math.sin(t * 2.6)); ctx.strokeStyle = '#ffb848'; ctx.lineWidth = 2; path(); ctx.stroke(); }
+    if (hov && !dn) { ctx.globalAlpha = 0.10 + 0.04 * Math.sin(t * 9); ctx.fillStyle = '#ffd890'; ctx.fillRect(ix, iy, iw, ih); const sx = ix + ((t * 40) % (iw + 20)) - 10; ctx.globalAlpha = 0.14; ctx.fillStyle = '#fff0c0'; ctx.fillRect(sx, iy, 2, ih); }
+    else if (dn) { ctx.globalAlpha = 0.18; ctx.fillStyle = '#000'; ctx.fillRect(ix, iy, iw, ih); }
+    ctx.restore();
+  };
   // ---------------------------------------------------------------- buttons
   /** kind: primary (amber on burgundy), secondary, danger. o.on false = disabled; o.why = reason shown on hover; o.icon = icon name */
   U.btn = function (ctx, x, y, w, h, label, fn, o) {
@@ -117,20 +147,20 @@
     if (o.flat) {      // simplified copper-bordered button: ink outline, 1 px lit/shaded copper edge, flat fill. normal / hover / pressed / disabled
       const pr = kind === 'primary', fill = !on ? '#1c1413' : dn ? '#2a1210' : hov ? (pr ? '#6e3322' : '#4a2c22') : (pr ? '#4e2218' : '#33201c'), lit = !on ? '#3a2a26' : dn ? '#5a3220' : hov ? '#f0b46a' : '#c8844a', sh = !on ? '#2a1e1c' : dn ? '#c8844a' : '#6a3a20';
       ctx.fillStyle = '#0e0708'; ctx.fillRect(x, y, w, h); ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = lit; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillRect(x + 1, y + 1, 1, h - 2); ctx.fillStyle = sh; ctx.fillRect(x + 1, y + h - 2, w - 2, 1); ctx.fillRect(x + w - 2, y + 1, 1, h - 2);
-      const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : hov ? '#fff0c0' : C.hi, { shadow: on });
+      U.label(ctx, label, x, y + oy, w, h, !on ? C.mute : hov ? '#fff0c0' : C.hi, on, h <= 15 ? 99 : 8); U.fx(ctx, x, y, w, h, pr, hov, dn, on);
       S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
     }
     if ((o.art !== undefined ? o.art : h >= 20 && w >= 32 && kind !== 'danger') && R.img.btn_buy) {      // the generated BUY plate: 4 states, 9 px corners kept whole, live text on top
       R.slice(ctx, R.img[!on ? 'btn_buy_dis' : dn ? 'btn_buy_dn' : hov ? 'btn_buy_hov' : 'btn_buy'], x, y, w, h, 9);
-      const tw = R.textW(label); T(ctx, label, x + Math.round((w - tw) / 2), y + oy + Math.round((h - 7) / 2), !on ? C.mute : kind === 'primary' || o.art ? '#fff0c0' : hov ? C.hi : C.txt, { shadow: on });
+      U.label(ctx, label, x, y + oy, w, h, !on ? C.mute : kind === 'primary' || o.art ? '#fff0c0' : hov ? C.hi : C.txt, on, h <= 15 ? 99 : 8); U.fx(ctx, x, y, w, h, kind === 'primary', hov, dn, on);
       S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
     }
     const pri = kind === 'primary', skin = !on ? (pri ? 'button_pridis' : 'button_dis') : dn ? (pri ? 'button_pridn' : 'button_dn') : pri ? (hov ? 'button_prihov' : 'button_pri') : hov ? 'button_sel' : 'button';      // the generated button kit: normal, hover, pressed, disabled, in both flavours
     R.panel(ctx, x, y, w, h, skin);
     const col = !on ? C.mute : kind === 'danger' ? (hov ? '#ffb0a0' : C.red) : kind === 'primary' ? C.hi : hov ? C.hi : C.txt;
-    const iw = o.icon ? 12 : 0, tw = R.textW(label), tx = x + Math.round((w - tw - iw) / 2) + iw, ty = y + oy + Math.round((h - 7) / 2);
+    const iw = o.icon ? 12 : 0, tx = U.label(ctx, label, x, y + oy, w, h, col, on, h <= 15 ? 99 : 8, iw);
     if (o.icon) ctx.drawImage(U.icon(o.icon, !on), tx - 12, y + oy + Math.round((h - 10) / 2));
-    T(ctx, label, tx, ty, col, { shadow: on });
+    U.fx(ctx, x, y, w, h, pri, hov, dn, on);
     S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id });
     if (!on && o.why) U.tipAt(x, y, w, h, o.why); else if (o.tip) U.tipAt(x, y, w, h, o.tip);
     return hov;
@@ -139,7 +169,7 @@
   U.slotTab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);
     if (cur) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = C.amb; ctx.fillRect(x + 2, y + h - 2, w - 4, 1); } else if (hov) { ctx.fillStyle = 'rgba(255,220,160,0.12)'; ctx.fillRect(x, y, w, h); }
-    T(ctx, label, x + Math.round((w - R.textW(label)) / 2), y + Math.round((h - 7) / 2), cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
+    U.label(ctx, label, x, y, w, h, cur ? C.hi : hov ? C.txt : C.dim, true, 4); S.btns.push({ x, y, w, h, fn, on: true, id });
   };
   U.tab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);
@@ -180,10 +210,17 @@
   // ---------------------------------------------------------------- notification banner (queued, slides in, fades)
   const notes = [];
   U.notify = (text, col, icon) => { notes.push({ text, col: col || C.amb, icon, t: 0 }); if (notes.length > 3) notes.shift(); };
+  U.hasNote = () => notes.length > 0;
   U.drawNotes = function (ctx) {
     const n = notes[0]; if (!n) return; n.t++; const life = 190, a = n.t < 10 ? n.t / 10 : n.t > life - 25 ? Math.max(0, (life - n.t) / 25) : 1; if (n.t > life) { notes.shift(); return; }
-    const at = U.notePos || { x: K.W / 2, y: 255, max: 330 }, w = Math.min(at.max, R.textW(n.text) + 34), x = Math.round(at.x - w / 2), y = at.y + (at.y > 250 ? Math.round((1 - Math.min(1, n.t / 8)) * 12) : 0);
-    ctx.globalAlpha = a; R.panel(ctx, x, y, w, 15); if (n.icon) ctx.drawImage(U.icon(n.icon), x + 7, y + 3); T(ctx, n.text, x + (n.icon ? 21 : 10), y + 4, n.col); ctx.globalAlpha = 1;
+    // a metal plate sized to its text (wrapped when it is long); it rides the bottom edge, or sits just above (below) the tutorial plate so the two never overlap
+    let at = U.notePos || { x: K.W / 2, y: null, max: K.W - 16 }; const cr = U.coachRect, beside = !U.notePos && cr && cr.y >= 200 ? K.W - 6 - (cr.x + cr.w + 6) : 0;
+    if (beside >= 150) at = { x: K.W - 6 - beside / 2, y: null, max: beside };      // the tutorial plate is on the bottom row: the notice takes the free space beside it
+    const maxw = Math.min(at.max || 330, K.W - 16), ix = n.icon ? 14 : 0, tw = R.textW(n.text) + 32 + ix, lines = tw > maxw ? U.wrapLines(n.text, maxw - 32 - ix) : [n.text];
+    const w = Math.min(maxw, Math.max(...lines.map(l => R.textW(l))) + 32 + ix), h = 22 + (lines.length - 1) * 10, x = Math.round(at.x - w / 2);
+    let y = at.y != null ? at.y : K.H - 3 - h; if (at.y == null && cr && beside < 150) { if (cr.y - h - 2 >= 24) y = cr.y - h - 2; else if (cr.y + cr.h + 2 + h <= K.H) y = cr.y + cr.h + 2; }
+    if (y > K.H - 6 - h) y += Math.round((1 - Math.min(1, n.t / 8)) * 12);
+    ctx.globalAlpha = a; U.plateBox(ctx, x, y, w, h); if (n.icon) ctx.drawImage(U.icon(n.icon), x + 10, y + 7); lines.forEach((l, i) => T(ctx, l, x + 12 + ix, y + 8 + i * 10, n.col)); ctx.globalAlpha = 1;
   };
   // ---------------------------------------------------------------- confirmation dialog: owner keeps ui.confirm = { text, ok, fn }
   U.confirm = function (ctx, ui) {

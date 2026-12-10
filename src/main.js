@@ -20,7 +20,7 @@
       In.load(); In.attach(window); applyVol();
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
       this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); B.Lineage.move(x, y); });
-      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); if (this.loadError) { location.reload(); return; } A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve' && this.ev.skippable) this.finishEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); if (this.loadError) { location.reload(); return; } A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve') this.advanceEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
@@ -75,6 +75,8 @@
       if (!L.evolve()) return; const lab = L.lab(), seen = !!lab.seenEvo[from];
       this.ev = L.newEvo(from, from + 1, seen); this.state = 'evolve'; L.ui.open = null; L.save();
     }
+    /** skip the animation to the result (when it has been seen before), or leave the result screen */
+    advanceEvolve() { const e = this.ev, reveal = e.pre + e.morph; if (e.t >= reveal + 30) this.finishEvolve(); else if (e.skippable) { e.t = reveal; B.sound('evoReveal'); } }
     finishEvolve() {
       const L = B.Lab, e = this.ev; L.lab().seenEvo[e.from] = true; L.applyEvolution(e.to); if (e.t < e.pre + e.morph) B.sound('evolve'); if (e.from === 1 && B.Tutorial) B.Tutorial.afterEvolve(this);
       const gain = e.to === 2 ? 'NEW: LEAP, CROUCH, HIGH/LOW STRIKES, BLOCK. THE LEECH WAITS AT THE TERMINAL.' : 'EVOLVED TO STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][e.to];
@@ -118,7 +120,7 @@
       this.ai = new B.AI(m, 1, SETTINGS.difficulty); this.ghost = [1, 1]; this.t = 0; this.state = 'match'; this.menuSel = 0;
       if (this.hooks.newMatch) this.hooks.newMatch(m);
     }
-    pause() { if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
+    pause() { if (this.state === 'exped' && this.expLift) return; if ((this.state === 'match' && this.match.phase !== 'over') || this.state === 'training' || this.state === 'hunt' || this.state === 'exped') { this.back = this.state; this.state = 'pause'; this.menuSel = 0; B.sound('ui'); } }
     // ------------------------------------------------------------------ loop
     frame(now) {
       requestAnimationFrame(t => this.frame(t));
@@ -143,7 +145,7 @@
       } else if (this.state === 'expsum') { In.poll(); this.sum.t++;
       } else if (this.state === 'lab') { In.poll(); const Tu = B.Tutorial; if (Tu) { Tu.tick(this); Tu.anticipate(this); Tu.stepAnt(); } B.Lab.stepPower(); if (this.t % 30 === 0 && B.Msgs && !B.Lab.ui.ant) B.Msgs.check();
       } else if (this.state === 'extsum') { In.poll(); this.sum.t++;
-      } else if (this.state === 'evolve') { In.poll(); B.Lab.evoStep(this.ev); if (++this.ev.t >= this.ev.dur) this.finishEvolve();
+      } else if (this.state === 'evolve') { In.poll(); B.Lab.evoStep(this.ev); this.ev.t++;      // the result stays until the player dismisses it
       } else if (this.state === 'mutate') { In.poll(); B.Lineage.tick(this);
       } else if (this.state === 'intro') { In.poll(); this.stepIntro();
       } else if (this.state === 'cine') { In.poll(); this.stepCine(); }
@@ -182,7 +184,7 @@
     // ------------------------------------------------------------------ menus
     items() {
       if (this.state === 'title') { if (this.tsub === 'options') { const v = SETTINGS.vol, f = k => '  < ' + Math.round(v[k] * 10) + ' >'; return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'MASTER' + f('master'), 'MUSIC' + f('music'), 'AMBIENCE' + f('amb'), 'EFFECTS' + f('sfx'), 'BACK']; } if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['SETTINGS', 'CONTROLS', 'CREDITS']); }
-      if (this.state === 'expsum') return ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
+      if (this.state === 'expsum') return B.Tutorial && this.sum && this.sum.res && this.sum.res.ok && B.Tutorial.labFirst(this.S()) ? ['RETURN TO THE LAB'] : ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
       if (this.state === 'pause' && this.back === 'exped') return ['RESUME', 'CONTROLS', 'ABANDON EXPEDITION'];
       if (this.state === 'pause' && this.mode === 'prologue' && this.back === 'match') return ['RESUME', 'CONTROLS', 'BACK TO THE LAB'];
       if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
@@ -196,7 +198,7 @@
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
       if (this.state === 'extsum') { if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { this.sum.sel = 1 - (this.sum.sel | 0); B.sound('ui'); } else if (this.sum.t > 20 && (k === 'ok' || k === 'back')) { const feedNow = k === 'ok' && this.sum.sel === 1; this.toLab(this.sum.msg); if (feedNow) { B.Lab.ui.open = 'chamber'; B.Lab.ui.tab.chamber = 'feed'; } } return; }
       if (this.state === 'mutate') return B.Lineage.key(this, k);
-      if (this.state === 'evolve') { if (this.ev.skippable && (k === 'ok' || k === 'back')) this.finishEvolve(); return; }
+      if (this.state === 'evolve') { if (k === 'ok' || k === 'back') this.advanceEvolve(); return; }
       if (this.state === 'cine') { this.skipCine(); return; }
       if (this.state === 'intro') { this.skipIntro(); return; }
       if (this.state === 'title') {

@@ -5,12 +5,14 @@
    if the thing is not on screen, nothing is blocked. State: save.tut = { on, f:{}, brief, legacy? }. Old saves get { on:false, legacy:1 }. */
 (function () {
   const B = window.BTK, R = B.Render, K = B.K, U = B.UI, In = B.Input, L = B.Lab, T = B.Tutorial = {};
-  const ORDER = ['opened', 'read', 'hunting', 'moved', 'collected', 'pulsed', 'extracted', 'treated', 'fed', 'contracted', 'invested', 'evolved', 'invited', 'trained', 'briefed'];
+  const ORDER = ['opened', 'read', 'hunting', 'moved', 'collected', 'pulsed', 'extracted', 'modules', 'treated', 'fed', 'contracted', 'invested', 'evolved', 'invited', 'trained', 'briefed'];
   T.ORDER = ORDER;
-  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.evolved && !f.invested) f.invested = 1; if (f.invested && !f.contracted) f.contracted = 1; if (f.extracted) f.pulsed = 1; if (f.briefed) f.trained = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
+  T.ensure = d => { if (!d.tut) d.tut = { on: false, legacy: 1, f: {} }; if (!d.tut.f) d.tut.f = {}; const f = d.tut.f; if (f.fed && !f.treated) f.treated = 1; if (f.treated && !f.modules) f.modules = 1; if (f.evolved && !f.invested) f.invested = 1; if (f.invested && !f.contracted) f.contracted = 1; if (f.extracted) f.pulsed = 1; if (f.briefed) f.trained = 1; if (f.invited && !f.briefed && (d.beaten || []).includes('leech')) f.briefed = 1; return d.tut; };      // saves made before these two steps existed reconcile with what they already did
   T.begin = d => { d.tut = { on: true, f: {} }; d.msgs = {}; d.anticipated = 0; };
   T.active = d => { const t = T.ensure(d); return t.on; };
   T.skip = d => { const t = T.ensure(d); t.on = false; t.skipped = 1; B.Save.save(); U.notify('Tutorial skipped. Objectives still guide you.', U.C.dim, null); };
+  /** the first practice run just ended: the only way on is back to the lab (the next lessons are there), so the summary offers nothing else */
+  T.labFirst = d => T.active(d) && !!d.tut.f.extracted && ['modules', 'treated', 'fed'].includes(T.cur(d));
   T.mark = (d, flag) => { const t = T.ensure(d), i = ORDER.indexOf(flag); if (i < 0) return; for (let k = 0; k <= i; k++) t.f[ORDER[k]] = 1; if (T.cur(d) === null) { t.on = false; t.done = 1; } B.Save.save(); };
   T.cur = d => { const t = T.ensure(d); return ORDER.find(k => !t.f[k]) || null; };
   /** called by the Game when the campaign starts or the lab is entered after the intro cinematic: the lab begins mostly powered down and comes up over a few seconds */
@@ -24,6 +26,7 @@
       case 'hunting': return { where: 'lab', obj: 'Obtain nutrients. Use the terminal and send the drone into Cold Storage.', target: 'terminal', tab: 'hunt' };
       // the drone lessons are shown inside the practice expedition itself (src/expedition_ui.js)
       case 'moved': case 'collected': case 'pulsed': case 'extracted': return { where: 'lab', obj: 'Finish the drone practice run. Send the drone into Cold Storage again.', target: 'terminal', tab: 'hunt' };
+      case 'modules': return { where: 'lab', obj: 'Modules are permanent drone upgrades. Terminal, EXPLORE tab, MODULES.', target: 'terminal', tab: 'hunt' };
       case 'treated': return { where: 'lab', obj: 'Visit the medical station. Basic recovery is free; complete recovery costs funds.', target: 'medical' };
       case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed' };
       case 'contracted': return { where: 'lab', obj: 'Contracts pay cash. Accept one at the computer terminal, CONTRACTS tab.', target: 'terminal', tab: 'contracts' };
@@ -46,14 +49,17 @@
       const o = L.ui.open; if (o === 'chamber') { t.openT = (t.openT || 0) + 1; T.mark(d, 'opened'); } else if (t.openT) { if (t.f.opened) T.mark(d, 'read'); t.openT = 0; }
       // jam pacing: the medical, contract and training lessons are no longer forced; the stations explain themselves and the loop (drone, feed, evolve, Pit) stays guided
       { const c = T.cur(d); if (c === 'treated' || c === 'contracted' || c === 'trained') T.mark(d, c); }
+      if (T.cur(d) === 'modules') { if (L.ui.tab.bay) t.bayT = 1; else if (t.bayT) { T.mark(d, 'modules'); t.bayT = 0; } }
       if (L.stageInvest(1) > 0 || L.totalInvest() > 0) T.mark(d, 'invested');
-      if (L.stage() >= 2) T.mark(d, 'evolved');
+      if (L.stage() >= 2 && !t.f.evolved) { T.mark(d, 'evolved'); U.notify('First lessons complete. Next: prepare for The Pit.', U.C.grn, null); } else if (L.stage() >= 2) T.mark(d, 'evolved');
     }
   };
   T.input = function () {};      // the old hunt reported key presses here; the drone lessons read the run itself
   // ---------------------------------------------------------------- the guide: what to click next, said in one line
-  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, treated: 3, fed: 3, contracted: 4, invested: 4, evolved: 5, invited: 6, trained: 7, briefed: 7 }, STEPS = 7;
+  const NUM = { opened: 1, read: 1, hunting: 2, moved: 2, collected: 2, pulsed: 2, extracted: 2, modules: 3, treated: 4, fed: 4, contracted: 5, invested: 5, evolved: 6, invited: 7, trained: 7, briefed: 7 }, STEPS = 6;
   /** { say, st: station id } or { say, ids: [button ids] }, or null when the player is free to do as they like */
+  const READ = 240;      // ticks the invitation must stay open before CONTINUE unlocks (4 s)
+  T.READ = READ;
   T.guide = (d, ui) => {
     if (!T.active(d)) return null; const s = T.cur(d), o = ui.open; if (!s || o === 'menu') return null;
     const at = (station, say) => o === station ? null : o ? { say: 'Close this panel first.', ids: ['close'] } : { say, st: station };
@@ -65,9 +71,11 @@
         case 'opened': return at('chamber', 'Your one shot at The Pit. Click the tank.');
         case 'read': return o === 'chamber' ? btn('Its health and growth. Now close the panel.', 'close') : at('chamber', 'Click the tank again.');
         case 'hunting': case 'moved': case 'collected': case 'pulsed': case 'extracted': return send('It must grow to fight. Open the terminal.');
+        case 'modules': return term('hunt', 'Your drone can be upgraded. Open the terminal.', btn(ui.tab.bay ? 'MODULES: permanent drone upgrades. Press BACK.' : 'Open MODULES to see the drone upgrades.', 'bay'));
         case 'treated': return at('medical', 'The medical station heals it. Take a look.');
         case 'fed': if (!B.MAT_ORDER.some(m => (L.inv()[m] || 0) > 0)) return send('Nothing to feed it. Open the terminal.');
-          return at('chamber', 'Feed it what the drone brought back.') || (ui.tab.chamber !== 'feed' ? btn('Open the FEED tab.', 'tab:feed') : btn('Choose a material and feed it.', 'feed'));
+          { const m = ['muscle'].concat(B.MAT_ORDER).find(k => (L.inv()[k] || 0) > 0), goal = L.evoStatus().req ? L.evoStatus().req.growth : 12;
+            return at('chamber', 'Feed it what the drone brought back.') || (ui.tab.chamber !== 'feed' ? btn('Open the FEED tab.', 'tab:feed') : btn('Press FEED ALL on ' + B.MATERIALS[m].short + ': it needs ' + goal + ' growth.', 'fall:' + m)); }
         case 'contracted': return term('contracts', 'Contracts pay cash. Open the terminal.', btn('Accept one, then fill it on a drone run.', ...L.contractList().filter(c => L.contractState(c) === 'open').map(c => 'accept:' + c.id)));
         case 'invested': { const p = L.genePlan(); if (!p) return null;
           if (p.kind !== 'buy' && L.claimable().length) return term('contracts', 'Your contract is done. Open the terminal.', btn('CLAIM your pay.', ...L.claimable().map(id => 'claim:' + id)));
@@ -77,6 +85,7 @@
         case 'evolved': if (!L.evoStatus().ok) return null;
           return at('chamber', 'Stage II gets it in the Pit. Go to the tank.') || (ui.tab.chamber !== 'evolve' ? btn('Open the EVOLVE tab.', 'tab:evolve') : btn('EVOLVE it.', 'evolve'));
         case 'invited': if (!d.msgs || !d.msgs.invitePit) return null;
+          if (ui.mailOpen === 'invitePit' && o === 'terminal') return { say: (ui.mailT || 0) >= READ ? 'Done reading? Press CONTINUE under the letter.' : 'Read the letter. It tells you what comes next.', ids: [] };      // nothing is dimmed while you read
           return term('msgs', 'You have mail. Open the terminal.', ui.mailOpen && ui.mailOpen !== 'invitePit' ? btn('Back to the inbox.', 'mailback') : btn('Read the letter from the Pit.', 'mail:invitePit'));
         case 'trained': return term('train', 'Let it practise first. Open the terminal.', btn('Practise on the training worm.', 'train'));
         case 'briefed': if (!L.canEnter(B.LAB.champ[0])) return null; return term('champ', 'Time to fight. Open the terminal.', btn('Enter The Pit. Survive, win, get paid.', 'fight:leech'));
@@ -91,31 +100,45 @@
   T.coach = function (ctx, g, ui, ST) {
     const q = ui.guide, panel = !!ui.open, rs = q.st ? [ST[q.st]] : ui.btns.filter(b => b.on !== false && q.ids.indexOf(b.id) >= 0), t = ui.t, no = ui.nope > 0 ? ui.nope-- : 0;
     if (rs.length) {
-      const x0 = Math.min(...rs.map(r => r.x)) - 2, y0 = Math.max(0, Math.min(...rs.map(r => r.y)) - 2), x1 = Math.max(...rs.map(r => r.x + r.w)) + 2, y1 = Math.max(...rs.map(r => r.y + r.h)) + 2, dim = 'rgba(4,2,4,' + (panel ? 0.42 : 0.5) + ')';
-      rect(ctx, dim, 0, 0, K.W, y0); rect(ctx, dim, 0, y1, K.W, K.H - y1); rect(ctx, dim, 0, y0, x0, y1 - y0); rect(ctx, dim, x1, y0, K.W - x1, y1 - y0);
-      const col = no ? '#ff5a40' : (t >> 4) % 2 ? '#ffe08a' : '#f5b53a';
-      rect(ctx, col, x0, y0, x1 - x0, 1); rect(ctx, col, x0, y1 - 1, x1 - x0, 1); rect(ctx, col, x0, y0, 1, y1 - y0); rect(ctx, col, x1 - 1, y0, 1, y1 - y0);
-      // a bouncing arrow above the target (below it when there is no room above)
-      const up = y0 < 40, ax = Math.round((x0 + x1) / 2), bob = Math.round(Math.sin(t * 0.14) * 2), ay = up ? y1 + 4 + bob : y0 - 12 - bob;
-      for (let i = 0; i < 6; i++) { const w = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, '#0a0608', ax - (w >> 1) - 1, ay + i, w + 2, 2); } for (let i = 0; i < 6; i++) { const w = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, col, ax - (w >> 1), ay + i, w, 1); }
+      const x0 = Math.min(...rs.map(r => r.x)) - 2, y0 = Math.max(0, Math.min(...rs.map(r => r.y)) - 2), x1 = Math.max(...rs.map(r => r.x + r.w)) + 2, y1 = Math.max(...rs.map(r => r.y + r.h)) + 2;
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0, round = w / Math.max(1, h) < 1.7;      // squarish targets get a circle, long ones a pill
+      const hole = g2 => { const rx = w / 2 + 5 + g2, ry = h / 2 + 5 + g2; if (round) { ctx.moveTo(cx + rx, cy); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); } else { const r = Math.min(ry, 18 + g2), l = cx - rx, tp = cy - ry; ctx.moveTo(l + r, tp); ctx.arcTo(l + 2 * rx, tp, l + 2 * rx, tp + 2 * ry, r); ctx.arcTo(l + 2 * rx, tp + 2 * ry, l, tp + 2 * ry, r); ctx.arcTo(l, tp + 2 * ry, l, tp, r); ctx.arcTo(l, tp, l + 2 * rx, tp, r); ctx.closePath(); } };
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, K.W, K.H); hole(0); ctx.fillStyle = 'rgba(4,2,4,' + (panel ? 0.58 : 0.64) + ')'; ctx.fill('evenodd'); ctx.restore();      // the dimmed room with a round hole over the target
+      const col = no ? '#ff5a40' : '#ffc860', beat = (t % 60) / 60;
+      ctx.save(); ctx.lineWidth = 2; ctx.strokeStyle = col; ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 0.12); ctx.beginPath(); hole(0); ctx.stroke();      // a steady ring that breathes
+      ctx.globalAlpha = (1 - beat) * 0.6; ctx.lineWidth = 1; ctx.beginPath(); hole(beat * 12); ctx.stroke(); ctx.restore();      // and a ripple that leaves it
+      // a bouncing pointer above the ring (below it when there is no room above)
+      const ry = h / 2 + 5, up = cy - ry < 44, ax = Math.round(cx), bob = Math.round(Math.sin(t * 0.14) * 2), ay = up ? Math.round(cy + ry) + 4 + bob : Math.round(cy - ry) - 12 - bob;
+      for (let i = 0; i < 6; i++) { const ww = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, '#0a0608', ax - (ww >> 1) - 1, ay + i, ww + 2, 2); } for (let i = 0; i < 6; i++) { const ww = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, col, ax - (ww >> 1), ay + i, ww, 1); }
     }
     const sx = no ? Math.round(Math.sin(no * 1.6) * 3) : 0, skip = () => T.skip(L.d());
-    if (panel) {      // inside a panel: the strip at its foot, which no panel draws into
-      const x = 63 + sx, y = 244; rect(ctx, '#0a0608', x, y, 354, 15); rect(ctx, no ? '#4a1410' : '#2c2008', x + 1, y + 1, 352, 13); rect(ctx, '#f5b53a', x + 1, y + 1, 2, 13);
-      R.text(ctx, q.say, x + 9, y + 4, '#ffe9b8', { shadow: false }); U.btn(ctx, x + 354 - 42, y + 2, 40, 11, 'SKIP', skip, { id: 'skip' });
-    } else {          // in the room: a card along the floor, under every station
-      const w = 372, x = 240 - w / 2 + sx, y = 224; rect(ctx, '#0a0608', x, y, w, 40); rect(ctx, no ? '#3a100c' : '#1c1408', x + 1, y + 1, w - 2, 38); rect(ctx, '#f5b53a', x + 1, y + 1, w - 2, 1);
-      R.text(ctx, 'STEP ' + q.n + ' OF ' + STEPS, x + 10, y + 7, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 10, y + 22, '#fff0cc', { shadow: false });
-      U.btn(ctx, x + w - 90, y + 6, 82, 13, 'SKIP TUTORIAL', skip, { id: 'skip' });
+    // the instruction plate never sits on something the player has to use: it tries a few places and keeps the one that covers the least
+    const hit = (c, o) => { const w = Math.min(c.x + c.w, o.x + o.w) - Math.max(c.x, o.x), h = Math.min(c.y + c.h, o.y + o.h) - Math.max(c.y, o.y); return w > 0 && h > 0 ? w * h : 0; };
+    const avoid = ui.btns.filter(b => b.id !== 'skip' && b.w * b.h < 14000).concat(rs.map(r => ({ x: r.x - 8, y: r.y - 8, w: r.w + 16, h: r.h + 16 }))).concat(panel ? [] : Object.keys(ST).map(k => ST[k]).filter(r => r && r.w > 0));
+    const place = (cands, w, h) => { let best = null, bs = Infinity; cands.forEach(([x, y]) => { const c = { x, y, w, h }, sc = avoid.reduce((a2, o) => a2 + hit(c, o), 0); if (sc < bs - 0.5) { bs = sc; best = c; } }); return best; };
+    if (panel) {      // inside a panel: a plate at the foot (or wherever it covers nothing)
+      const w = Math.min(354, R.textW(q.say) + 80), h = 26, c = place((U.hasNote() ? [[6, 241]] : []).concat([[240 - w / 2, 241], [6, 241], [K.W - 6 - w, 241], [240 - w / 2, 2], [6, 2], [K.W - 6 - w, 2]]), w, h), x = c.x + sx, y = c.y; U.coachRect = { x, y, w, h }; U.plateBox(ctx, x, y, w, h); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 6, y + 6, w - 12, 15); }
+      R.text(ctx, q.say, x + 12, y + 10, '#ffe9b8', { shadow: false }); U.btn(ctx, x + w - 56, y + 7, 44, 12, 'SKIP', skip, { id: 'skip' });
+    } else {          // in the room: a plate along the floor, under every station
+      const w = 380, hh = 48, c = place([[240 - w / 2, 216], [240 - w / 2, 22]], w, hh), x = c.x + sx, y = c.y; U.coachRect = { x, y, w, h: hh }; U.plateBox(ctx, x, y, w, hh); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 8, y + 7, w - 16, hh - 14); }
+      R.text(ctx, q.n > STEPS ? 'NEXT: THE PIT' : 'STEP ' + q.n + ' OF ' + STEPS, x + 14, y + 11, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 14, y + 27, '#fff0cc', { shadow: false });
+      U.btn(ctx, x + w - 100, y + 9, 88, 13, 'SKIP TUTORIAL', skip, { id: 'skip' });
     }
     return rs.length ? rs.map(r => ({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 })) : null;
   };
   // ---------------------------------------------------------------- the quick intro: the whole game on one card, once
-  T.briefing = (d, ui) => T.active(d) && !d.tut.brief && !ui.naming && !ui.open && T.cur(d) === 'opened';
-  T.closeBriefing = (d, ui) => { d.tut.brief = 1; ui.briefing = false; B.Save.save(); B.sound('ok'); };
+  T.modCard = (d, ui) => T.active(d) && T.cur(d) === 'modules' && !d.tut.modSeen && ui.open === 'terminal' && !!ui.tab.bay;      // the drone modules explained, once, the first time the list is opened
+  T.briefing = (d, ui) => (T.active(d) && !d.tut.brief && !ui.naming && !ui.open && T.cur(d) === 'opened') || T.modCard(d, ui);
+  T.closeBriefing = (d, ui) => { if (T.modCard(d, ui)) d.tut.modSeen = 1; else d.tut.brief = 1; ui.briefing = false; B.Save.save(); B.sound('ok'); };
   const PLAN = [['1  SALVAGE', 'Your drone brings', 'tissue. Sell it or', 'fill contracts.'], ['2  BREED', 'Feed the specimen,', 'upgrade its genes', 'and evolve it.'], ['3  FIGHT', 'Win in The Pit.', 'The prize money', 'keeps you alive.']];
   T.drawBriefing = function (ctx, g, ui) {
-    ui.modalAt = ui.btns.length; rect(ctx, 'rgba(3,2,4,0.8)', 0, 0, K.W, K.H); R.panel(ctx, 30, 36, 420, 198);
+    ui.modalAt = ui.btns.length; rect(ctx, 'rgba(3,2,4,0.8)', 0, 0, K.W, K.H);
+    if (T.modCard(L.d(), ui)) {      // what modules are
+      U.plateBox(ctx, 60, 56, 360, 150); R.text(ctx, 'DRONE MODULES', 240, 68, '#f5b53a', { align: 'center', font: 'font_big', outline: true });
+      ['Modules are permanent upgrades for your drone.', 'Each one improves something it does: a bigger cargo rack, a longer battery, faster harvesting, a quicker pulse recharge.', 'They cost money and scrap, which the drone salvages underground. A stronger drone carries more home.'].forEach((s, i) => U.wrapLines(s, 320).forEach((ln, j) => R.text(ctx, ln, 240, 92 + i * 30 + j * 10, i ? '#d8ccb4' : '#fff0cc', { align: 'center', shadow: false })));
+      U.btn(ctx, 180, 180, 120, 18, 'GOT IT', () => T.closeBriefing(L.d(), ui), { kind: 'primary', id: 'brief' }); return;
+    }
+    R.panel(ctx, 30, 36, 420, 198);
     R.text(ctx, 'HOW YOU STAY ALIVE', 240, 46, '#f5b53a', { align: 'center', font: 'font_big', outline: true });
     const pic = [(x, y) => { const im = B.Cine && B.Cine.img('assets/expedition/robot.png'), S = B.EXPEDITION_ROBOT; if (im && S) ctx.drawImage(im, 0, 4 * S.h, S.w, S.h, x - S.w / 2, y - 6, S.w, S.h); },
       (x, y) => { const def = B.STAGES[L.stage()], sh = def.sheets && def.sheets.idle; if (!sh) return; const a = def.anims.idle, fi = Math.floor(ui.t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(x - def.anchor[0]), Math.round(y + 54 - def.anchor[1]), cw, ch); },
@@ -150,8 +173,8 @@
   T.afterEvolve = g => { T.analysis = { t: 0 }; };
   T.drawAnalysis = function (ctx) {
     const a = T.analysis; if (!a) return; a.t++; if (a.t > 560) { T.analysis = null; return; }
-    const lines = ['GENETIC ANALYSIS COMPLETE', 'Unprecedented adaptive growth detected.', 'Specimen 007 has exceeded its projected biological limitations.'], w = 330, x = 240 - w / 2, y = 28, k = Math.min(1, a.t / 20) * Math.min(1, (560 - a.t) / 30);
-    ctx.globalAlpha = k; ctx.fillStyle = 'rgba(6,20,14,0.93)'; ctx.fillRect(x, y, w, 44); ctx.fillStyle = '#2f8a60'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 43, w, 1);
+    const lines = ['GENETIC ANALYSIS COMPLETE', 'Unprecedented adaptive growth detected.', 'Specimen 007 has exceeded its projected biological limitations.', 'Previously dormant genetic structures are now active.', 'Evolutionary potential remains undetermined.'], w = 330, x = 240 - w / 2, y = 28, k = Math.min(1, a.t / 20) * Math.min(1, (560 - a.t) / 30);
+    ctx.globalAlpha = k; ctx.fillStyle = 'rgba(6,20,14,0.93)'; ctx.fillRect(x, y, w, 68); ctx.fillStyle = '#2f8a60'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + 67, w, 1);
     let used = 0; lines.forEach((s, i) => { const t0 = 20 + (i ? 70 + (i - 1) * 90 : 0), n = Math.max(0, Math.min(s.length, Math.floor((a.t - t0) * 0.9))); if (n) R.text(ctx, s.slice(0, n), 240, y + 6 + i * 12 + (i ? 2 : 0), i ? '#cfe8d8' : '#9affc4', { align: 'center', shadow: false }); });
     ctx.globalAlpha = 1;
   };

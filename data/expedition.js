@@ -61,13 +61,14 @@ BTK.EXPEDITION = {
     sample: { name: 'RARE SAMPLE', short: 'RARE', weight: 3, col: '#f0d060', lab: 'rare', use: 'The richest food, needed for the final form.', amount: [1, 1] },     // level 3 only
     scrap: { name: 'SCRAP METAL', short: 'SCR', weight: 1, col: '#9aa4b0', lab: 'scrap', use: 'Builds and upgrades the drone and its bone saw. Not food.', amount: [1, 3] }          // builds and upgrades the drone
   },
+  // `lore` is the approved level description (DEFINITIVE NARRATIVE REVISION). No screen has a description slot yet, so it is data only (kept in the story bible).
   // level 1: what lies on the floor (weights), what the hidden chambers hold, and which boss waits at the far end
-  levels: [null, { id: 1, name: 'COLD STORAGE', mix: { biomass: 0.4, muscle: 0.24, bone: 0.2, scrap: 0.16 }, chamberMix: { muscle: 0.4, bone: 0.4, scrap: 0.2 }, boss: 'frostback', part: 'FROZEN ORGAN', danger: 2, lock: { relays: 2 } },
+  levels: [null, { id: 1, name: 'COLD STORAGE', lore: "Once used to preserve biological specimens awaiting disposal, these chambers have remained frozen since the facility was abandoned. The organisms inside have adapted to temperatures that should have killed them. Some are no longer confined to their original storage units.", mix: { biomass: 0.4, muscle: 0.24, bone: 0.2, scrap: 0.16 }, chamberMix: { muscle: 0.4, bone: 0.4, scrap: 0.2 }, boss: 'frostback', part: 'FROZEN ORGAN', danger: 2, lock: { relays: 2 } },
     // level 2: neural tissue; more toxic rooms; the drone needs level 1's keycard (`needs`)
-    { id: 2, name: 'INCUBATION WING', mix: { biomass: 0.36, genetic: 0.4, scrap: 0.24 }, chamberMix: { genetic: 0.75, scrap: 0.25 }, boss: 'broodmother', part: 'EGG SAC', danger: 3, needs: 1, lock: { elite: true },
+    { id: 2, name: 'INCUBATION WING', lore: "A discontinued research facility dedicated to accelerated biological reproduction. Its nutrient systems continued operating long after the personnel evacuated. Something inside has been breeding ever since.", mix: { biomass: 0.36, genetic: 0.4, scrap: 0.24 }, chamberMix: { genetic: 0.75, scrap: 0.25 }, boss: 'broodmother', part: 'EGG SAC', danger: 3, needs: 1, lock: { elite: true },
       filler: { standard: 0.3, resource: 0.25, hazard: 0.3, hostile: 0.15 } },
     // level 3: rare samples; hunters (predators that see further, run faster and give up late) and a battery that drains faster; clearing it ends the expeditions
-    { id: 3, name: "VOSS'S VAULT", mix: { biomass: 0.45, sample: 0.2, scrap: 0.35 }, chamberMix: { sample: 0.55, scrap: 0.45 }, boss: 'warden', part: 'ARMOUR PLATE', danger: 5, needs: 2, lock: { relays: 2, elite: true, alarm: true },
+    { id: 3, name: "VOSS'S VAULT", lore: "Formerly the most restricted section of Voss Biotech's underground research network. The facility was sealed after repeated attempts to contain rapidly adapting organisms ended in failure. Its surviving experiments have spent years learning how to overcome the systems designed to imprison them.", mix: { biomass: 0.45, sample: 0.2, scrap: 0.35 }, chamberMix: { sample: 0.55, scrap: 0.45 }, boss: 'warden', part: 'ARMOUR PLATE', danger: 5, needs: 2, lock: { relays: 2, elite: true, alarm: true },
       filler: { standard: 0.25, resource: 0.2, hazard: 0.15, hostile: 0.4 }, predator: { detect: 108, giveUp: 180, leash: 240, chaseSpeed: 1.35 }, drain: 1.5 }],
   /* THE FROSTBACK: the robot cannot hurt it head on. It lines up and charges; a charge that ends in a wall or pillar leaves it stunned, and the robot cuts one piece off (harvest key: level 1's are the frozen organs in its back; `plates` counts them). Three cuts kill it.
      `plate` goes into the haul for every plate, `core` on the kill, `first` only the first time the level is ever cleared (with the keycard to the next level). */
@@ -80,6 +81,17 @@ BTK.EXPEDITION = {
     // THE WARDEN: the plain charge fight, faster and harder hitting; its three power cores are what gets cut
     warden: { name: 'THE WARDEN', plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14, double: 1,      // OVERLOAD: with one power core left it charges twice in a row
       plate: { biomass: 3 }, core: { rare: 1 }, first: { rare: 3, money: 500 } }
+  },
+  // MULTI-FLOOR EXPEDITIONS: after the first evolution a lift at the end of each floor offers EXTRACT or DESCEND. All tuning is here; set enabled:false for the old single-floor trips.
+  descent: {
+    enabled: true, floors: 3,
+    transfer: [0, 6, 8, 12],                 // cargo SPACE (by weight, per drone tier) that can be sent up to the lab at each intermediate lift
+    battery: 0.15,                           // share of the maximum battery the lift restores on each descent (no hull repair)
+    names: [null, ['STORAGE SECTOR', 'FROZEN CONTAINMENT', 'DEEP FREEZE'], ['INCUBATION SECTOR', 'EXPERIMENTAL HATCHERY', 'BREEDING CHAMBER'], ['SECURITY SECTOR', 'RESTRICTED RESEARCH', 'CLASSIFIED CONTAINMENT']],
+    // per floor (index = floor): threat = extra hunters (share of the floor's own count), mat = material amount multiplier, rare = share of ordinary nodes turned into the level's best material, drain = battery drain multiplier, dark = extra fog
+    floor: [null, { threat: 1, mat: 1, rare: 0, drain: 1 }, { threat: 1.15, mat: 1.25, rare: 0.15, drain: 1.08 }, { threat: 1.35, mat: 1.5, rare: 0.3, drain: 1.18 }],
+    best: [null, 'bone', 'genetic', 'sample'],   // the level's richest ordinary material
+    danger: [null, 'LOW', 'MODERATE', 'HIGH'], reward: [null, 'STANDARD', 'RICHER', 'RICHEST']
   },
   // hostile organisms
   scavenger: { speed: 0.55, flee: 1.35, fleeRange: 70, calmRange: 120, biomass: 2, stunMul: 1.4, size: 8 },

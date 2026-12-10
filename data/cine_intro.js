@@ -160,13 +160,14 @@
       B.MailUI.face(ctx, m.from, sx + 7, sy + 31, 18);
       text(sender.short, sx + 31, sy + 31, '#e2f2d7');
       text(sender.role || sender.email, sx + 31, sy + 41, muted);
-      text(m.title, sx + 7, sy + 54, m.col);
-      rect(ctx, '#355943', sx + 6, sy + 65, sw - 12, 1);
-      body.forEach((line, i) => text(line, sx + 7, sy + 69 + i * 9, ink));
-      if ((t >> 4) % 2 === 0) rect(ctx, ink, sx + 7 + Math.min(sw - 17, R.textW(body[body.length - 1] || '')), sy + 69 + (body.length - 1) * 9, 3, 7);
+      const step = body.length > 4 ? 8 : 9, by = body.length > 4 ? 62 : 69;      // the approved excerpts run to five lines: tighten the block so it clears the status rows
+      text(m.title, sx + 7, sy + (body.length > 4 ? 51 : 54), m.col);
+      rect(ctx, '#355943', sx + 6, sy + (body.length > 4 ? 59 : 65), sw - 12, 1);
+      body.forEach((line, i) => text(line, sx + 7, sy + by + i * step, ink));
+      if ((t >> 4) % 2 === 0) rect(ctx, ink, sx + 7 + Math.min(sw - 17, R.textW(body[body.length - 1] || '')), sy + by + (body.length - 1) * step, 3, 7);
     }
     const status = (i, label, value, color, at) => { if (t < 34) return; const y = sy + sh - 29 + i * 9, changed = t >= at; rect(ctx, 'rgba(6,21,13,0.82)', sx + 5, y - 1, sw - 10, 9); text(label, sx + 8, y, muted); text(changed ? value : '--', sx + sw - 8, y, changed ? color : muted, { align: 'right' }); if (changed && t < at + 12 && (t >> 2) % 2 === 0) rect(ctx, color, sx + sw - 4, y + 2, 2, 2); };
-    if (!mara) { status(0, 'LABORATORY FUNDS', '$0', alarm, 60); status(1, 'RESEARCH FUNDING', 'TERMINATED', alarm, 84); status(2, 'SPECIMEN 007', 'DISPOSAL PENDING', amber, 108); }
+    if (!mara) { status(0, 'LABORATORY FUNDS', '$0', alarm, 60); status(1, 'RESEARCH FUNDING', 'TERMINATED', alarm, 84); status(2, 'SPECIMEN 007', 'RESEARCH SUSPENDED', amber, 108); }
     ctx.restore();
   }
 
@@ -329,39 +330,45 @@
 
   const SCENES = [
     { dur: 830, fadeIn: 20, fadeOut: 16, art: arena, place: 'THE PIT  /  FIGHT NIGHT', off: true,
-      lines: [['Humanity learned to rewrite the very fabric of life. It wasn\'t long before someone found a way to profit from it.', 10, 410], ['Engineered creatures became the stars of a new bloodsport. Millions watched. Fortunes were made. And laboratories competed to breed the perfect killer.', 416, 830]],
+      lines: [],
       sfx: [{ t: 1, n: 'crowdBed' }, { t: 32, n: 'roar' }, { t: 56, n: 'cheer' }, { t: 250, n: 'roar' }, { t: 416, n: 'cheer' }, { t: 580, n: 'roar' }, { t: 730, n: 'cheer' }] },
     { dur: 1070, fadeIn: 14, fadeOut: 12, art: money, place: 'MY LABORATORY  /  A BACK ROOM',
-      lines: [['I spent years developing Specimen 007. But my research produced nothing worth selling, and my investors finally lost patience.', 16, 426], ['Without funding, I was days away from losing everything. That\'s when Mara, a fight promoter from the Pit, contacted me.', 440, 890]],
+      lines: [],
       sfx: [{ t: 1, n: 'office' }, { t: 14, n: 'mail' }, { t: 60, n: 'beep' }, { t: 84, n: 'beep' }, { t: 108, n: 'beep' }, { t: MARA_NOTICE, n: 'mail' }] },
     { dur: 1000, fadeIn: 0, fadeOut: 14, art: discovery, place: 'OLD EXCAVATION  /  LOWEST SHAFT',
-      lines: [['I had spent my career creating life in a laboratory. Now I was digging through abandoned mines, hoping to save what little I had left.', 48, 516], ['What I found down there was unlike anything I had ever studied. It was alive, growing and adapting without any human intervention.', 524, 996]],
+      lines: [],
       sfx: [{ t: 1, n: 'mine' }, { t: 46, n: 'torch' }, { t: 80, n: 'pulse' }, { t: 150, n: 'stones' }, { t: 200, n: 'pulse' }, { t: 290, n: 'stones' }, { t: 380, n: 'surge' }, { t: 430, n: 'stones' }, { t: 640, n: 'pulse' }, { t: 700, n: 'stones' }, { t: 760, n: 'pulse' }, { t: 880, n: 'surge' }, { t: 940, n: 'stones' }, { t: 975, n: 'pulse' }] },
     { dur: 480, fadeIn: 10, fadeOut: 10, art: (ctx, t, dur, k) => experiment(ctx, t * 570 / 480, 570, k), place: 'MY LABORATORY  /  THAT NIGHT',
-      lines: [['If I could harness its regenerative properties, I could finish 007. A successful fighter would pay my debts and keep my laboratory alive.', 14, 478]],
+      lines: [],
       sfx: [{ t: 1, n: 'relay' }, { t: 3, n: 'labBed' }, { t: 76, n: 'beep' }, { t: 84, n: 'pulse' }, { t: 143, n: 'beep' }, { t: 177, n: 'pulse' }, { t: 227, n: 'beep' }, { t: 269, n: 'pulse' }, { t: 312, n: 'beep' }, { t: 354, n: 'pulse' }, { t: 364, n: 'beep' }, { t: 379, n: 'beep' }, { t: 413, n: 'pulse' }, { t: 424, n: 'beep' }, { t: 441, n: 'beep' }, { t: 461, n: 'pulse' }] },
     { dur: 450, fadeIn: 20, fadeOut: 0, art: (ctx, t, dur, k) => containment(ctx, t + 90, dur + 90, k), place: 'CONTAINMENT  /  HOUR SIX',
-      lines: [['The organism mutated at an impossible rate. Within hours, it had outgrown its containment chamber. I barely managed to extract a viable genetic sample.', 2, 450]],
+      lines: [],
       sfx: [{ t: 1, n: 'strainBed' }, { t: 30, n: 'beep' }, { t: 44, n: 'pulse' }, { t: 90, n: 'beep' }, { t: 96, n: 'pulse' }, { t: 142, n: 'beep' }, { t: 160, n: 'stress' }, { t: 170, n: 'beep' }, { t: 190, n: 'surge' }, { t: 200, n: 'beep' }, { t: 226, n: 'beep' }, { t: 235, n: 'stress' }, { t: 246, n: 'beep' }, { t: 262, n: 'crack' }, { t: 266, n: 'beep' }, { t: 274, n: 'alarm' }, { t: 292, n: 'crack' }, { t: 322, n: 'crack' }, { t: 330, n: 'alarm' }, { t: 350, n: 'crack' }, { t: 364, n: 'stress' }, { t: FAIL - 90, n: 'failure' }] },
     { dur: 480, fadeIn: 40, fadeOut: 18, art: aftermath,
-      lines: [['I gave the sample to Specimen 007. At last, it evolved.', 30, 270], ['I needed a fighter who could win.', 280, 475]],
+      lines: [],
       sfx: [{ t: 8, n: 'aftermath' }, { t: 40, n: 'pulse' }, { t: 100, n: 'pulse' }, { t: 160, n: 'pulse' }, { t: 260, n: 'pulse' }, { t: 360, n: 'pulse' }, { t: 465, n: 'hush' }] },
-    { dur: 210, fadeIn: 12, fadeOut: 24, art: title, lines: [["CHAMPIONS AREN'T BORN. THEY'RE BRED.", 22, 210]], captionY: 158,
+    { dur: 210, fadeIn: 12, fadeOut: 24, art: title, lines: [], captionY: 158,
       sfx: [{ t: 4, n: 'reveal' }] }
   ];
 
-  // Trim 1.5 seconds from every shot, with captions and cues kept in sync.
+  // The researcher's narration (DEFINITIVE NARRATIVE REVISION, verbatim): [text, from tick, to tick, optional y offset], in each shot's own (trimmed) time.
+  const NARRATION = [
+    [['Once humanity learned to engineer life, it was only a matter of time before someone made a sport of it.', 12, 336], ['In the Pit, laboratories made fortunes breeding creatures that could kill.', 342, 540]],
+    [['I spent years developing Specimen 007. I wanted to create something that could adapt beyond the limits of its own biology.', 16, 356], ["Dr. Voss called it a dead end. When he withdrew my funding, I was days away from losing everything.", 362, 670], ['Then Mara made me an offer.', 676, 970]],
+    [['She had heard rumors of something alive beneath an abandoned excavation. I had nothing left to lose.', 40, 440], ['What I found was growing in conditions that should have killed it. Every obstacle seemed to make it stronger.', 450, 900]],
+    [['If I could transfer that ability to 007, I could finally prove my research worked.', 14, 270], ['And if Mara was right, the Pit would pay for it.', 276, 466]],
+    [['The organism adapted faster than my equipment could contain it.', 10, 190], ['By the time the chamber failed, I had managed to preserve a single viable sample.', 196, 436]],
+    [['I introduced the sample to 007.', 20, 130], ['For the first time in years, it began to change.', 134, 296], ['I had finally created something that could survive. Now I needed it to win.', 300, 536]],
+    [["CHAMPIONS AREN'T BORN.", 12, 120], ["THEY'RE BRED.", 40, 120, 14]]
+  ];
+  // Shot lengths (ticks): the old trimmed lengths, lengthened where the approved narration needs reading time (about 225 words a minute). Cues are rescaled to match.
+  const SHOT = [550, 980, 910, 470, 440, 540, 120];
   SCENES.forEach((scene, index) => {
     const oldDur = scene.dur;
-    scene.dur -= index === 0 ? 400 : 90;
+    scene.dur = SHOT[index];
     const scale = scene.dur / oldDur;
-    scene.lines = scene.lines.map(([text, from, to]) => [text, Math.round(from * scale), Math.min(scene.dur, Math.round(to * scale))]);
+    scene.lines = NARRATION[index];
     scene.sfx = scene.sfx.map(cue => ({ ...cue, t: Math.min(scene.dur - 1, Math.round(cue.t * scale)) }));
-    if (index === 0) scene.lines = [
-      ['Engineered creatures fight for fortunes in the Pit.', 18, 195],
-      ['Every laboratory wanted to breed the next champion.', 205, 420]
-    ];
-    if (index === 4) scene.lines = [['The organism mutated within hours. Its chamber failed. I saved one viable sample.', 20, scene.dur - 8]];
     if (index === 0) scene.art = (ctx, t, dur) => arena(ctx, t / scale, oldDur);
     if (index === 1) scene.art = (ctx, t, dur, k, game) => money(ctx, t / scale, oldDur, k, game);
     if (index === 3) scene.art = (ctx, t, dur, k) => experiment(ctx, t / scale * 570 / 480, 570, k);
@@ -388,6 +395,6 @@
       const dim = Math.max(s.fadeIn ? 1 - t / s.fadeIn : 0, s.fadeOut ? 1 - (s.dur - t) / s.fadeOut : 0);
       if (dim > 0 && !(s.off && t > s.dur - 22)) rect(ctx, rgba('0,0,0', dim), 0, 0, W, H);
       if (wide) bars2(ctx, null, t);
-      s.lines.forEach(([text, t0, t1]) => caption(ctx, text, t, t0, t1, s.captionY || CAP));
+      s.lines.forEach(([text, t0, t1, dy]) => caption(ctx, text, t, t0, t1, (s.captionY || CAP) + (dy || 0)));
     } };
 })();

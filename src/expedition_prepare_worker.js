@@ -1,7 +1,7 @@
 /* Build the destination laboratory's static pixels away from the animation thread. */
 self.window = self;
-importScripts('../data/expedition.js', 'expedition.js', '../data/expedition_art.js',
-  '../data/wallkit4.js', 'expedition_decor.js', 'expedition_wallkit4.js', 'expedition_world_art.js');
+importScripts(...['../data/expedition.js', 'expedition.js', '../data/expedition_art.js',
+  '../data/wallkit4.js', 'expedition_decor.js', 'expedition_wallkit4.js', 'expedition_world_art.js'].map(f => f + self.location.search));      // same ?v= as the page: the map built here must match the one being played
 const sheets = {};
 async function pixels(name) {
   if (!sheets[name]) sheets[name] = (async () => {

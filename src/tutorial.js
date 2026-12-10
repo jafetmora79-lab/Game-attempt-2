@@ -112,11 +112,15 @@
       for (let i = 0; i < 6; i++) { const ww = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, '#0a0608', ax - (ww >> 1) - 1, ay + i, ww + 2, 2); } for (let i = 0; i < 6; i++) { const ww = up ? 1 + i * 2 : 11 - i * 2; rect(ctx, col, ax - (ww >> 1), ay + i, ww, 1); }
     }
     const sx = no ? Math.round(Math.sin(no * 1.6) * 3) : 0, skip = () => T.skip(L.d());
-    if (panel) {      // inside a panel: a plate at its foot, which no panel draws into
-      const x = 63 + sx, y = 241, w = 354; U.plateBox(ctx, x, y, w, 26); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 6, y + 6, w - 12, 15); }
+    // the instruction plate never sits on something the player has to use: it tries a few places and keeps the one that covers the least
+    const hit = (c, o) => { const w = Math.min(c.x + c.w, o.x + o.w) - Math.max(c.x, o.x), h = Math.min(c.y + c.h, o.y + o.h) - Math.max(c.y, o.y); return w > 0 && h > 0 ? w * h : 0; };
+    const avoid = ui.btns.filter(b => b.id !== 'skip' && b.w * b.h < 14000).concat(rs.map(r => ({ x: r.x - 8, y: r.y - 8, w: r.w + 16, h: r.h + 16 }))).concat(panel ? [] : Object.keys(ST).map(k => ST[k]).filter(r => r && r.w > 0));
+    const place = (cands, w, h) => { let best = null, bs = Infinity; cands.forEach(([x, y]) => { const c = { x, y, w, h }, sc = avoid.reduce((a2, o) => a2 + hit(c, o), 0); if (sc < bs - 0.5) { bs = sc; best = c; } }); return best; };
+    if (panel) {      // inside a panel: a plate at the foot (or wherever it covers nothing)
+      const w = Math.min(354, R.textW(q.say) + 80), h = 26, c = place([[240 - w / 2, 241], [6, 241], [K.W - 6 - w, 241], [240 - w / 2, 2], [6, 2], [K.W - 6 - w, 2]], w, h), x = c.x + sx, y = c.y; U.plateBox(ctx, x, y, w, h); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 6, y + 6, w - 12, 15); }
       R.text(ctx, q.say, x + 12, y + 10, '#ffe9b8', { shadow: false }); U.btn(ctx, x + w - 56, y + 7, 44, 12, 'SKIP', skip, { id: 'skip' });
     } else {          // in the room: a plate along the floor, under every station
-      const w = 380, x = 240 - w / 2 + sx, y = 216, hh = 48; U.plateBox(ctx, x, y, w, hh); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 8, y + 7, w - 16, hh - 14); }
+      const w = 380, hh = 48, c = place([[240 - w / 2, 216], [240 - w / 2, 22]], w, hh), x = c.x + sx, y = c.y; U.plateBox(ctx, x, y, w, hh); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 8, y + 7, w - 16, hh - 14); }
       R.text(ctx, q.n > STEPS ? 'NEXT: THE PIT' : 'STEP ' + q.n + ' OF ' + STEPS, x + 14, y + 11, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 14, y + 27, '#fff0cc', { shadow: false });
       U.btn(ctx, x + w - 100, y + 9, 88, 13, 'SKIP TUTORIAL', skip, { id: 'skip' });
     }

@@ -134,7 +134,7 @@
     tick() {
       if (this.hooks.tick && this.hooks.tick()) return;
       if (this._ls !== this.state) { In.transition(this._ls, this.state); this._ls = this.state; }          // a screen change never leaks pending presses into the next screen
-      this.t++; this.audioTick(); let k; while ((k = In.menu())) this.menuKey(k);
+      this.t++; this.titleAge = this.state === 'title' ? (this.titleAge || 0) + 1 : 0; this.audioTick(); let k; while ((k = In.menu())) this.menuKey(k);
       if (this.state === 'title') { const m = this.title; m.step(B.emptyInput(), B.emptyInput()); if (m.phase !== 'intro') { m.phase = 'intro'; m.pt = 0; } }
       else if (this.state === 'training') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; } const tr = this.train; tr.step(inp); this.cam.update([tr.f]);
@@ -202,7 +202,7 @@
       if (this.state === 'cine') { this.skipCine(); return; }
       if (this.state === 'intro') { this.skipIntro(); return; }
       if (this.state === 'title') {
-        if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; B.sound('ok'); return; }
+        if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; this.titleAge = Math.max(this.titleAge || 0, 110); B.sound('ok'); return; }      // a key press skips the entrance
         if (this.tsub === 'credits') { if (k === 'ok' || k === 'back') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
         if (k === 'back') { if (this.tsub === 'options') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }
         if (k === 'ok') { const s = this.items()[this.menuSel]; if (s && (s.startsWith('DIFFICULTY') || /^(MASTER|MUSIC|AMBIENCE|EFFECTS)/.test(s))) return this.menuKey('right'); if (s === 'CONTROLS') { this.from = 'title'; this.state = 'controls'; this.sel = 0; B.sound('ok'); return; } if (s === 'SETTINGS') { this.tsub = 'options'; this.menuSel = 0; B.sound('ok'); return; } if (s === 'CREDITS') { this.tsub = 'credits'; B.sound('ok'); return; } if (s === 'BACK') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); return; } }
@@ -363,20 +363,31 @@
       if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
     }
     drawTitleTerminal(ctx, WS, tag) {      // full-screen workstation image; its monitor screen is x 98..381, y 36..200
-      const T = this.t, W = K.W, H = K.H, TA = B.TitleArt, SX = 102, SW = 276; ctx.drawImage(WS, 0, 0);
-      ctx.save(); ctx.beginPath(); ctx.rect(98, 36, 284, 165); ctx.clip(); TA.logo(ctx, 40, T, TA.spotX(T)); ctx.restore();
+      const T = this.t, W = K.W, H = K.H, TA = B.TitleArt, SX = 102, SW = 276, age = this.titleAge || 0, shake = TA.shake(age), typed = Math.max(0, age - TA.SETTLED);
+      ctx.save(); ctx.translate(0, shake); ctx.drawImage(WS, 0, 0);
+      TA.machine(ctx, WS, T, this.tsub === 'splash' && typed > 0 && typed < tag.length);
+      ctx.save(); ctx.beginPath(); ctx.rect(98, 36, 284, 165); ctx.clip();
+      { const y = 36 + (T * 0.7) % 220 - 40; ctx.fillStyle = 'rgba(120,255,160,0.025)'; ctx.fillRect(98, Math.round(y), 284, 22); ctx.fillRect(98, Math.round(y) + 7, 284, 8); }      // the tube's refresh band
+      if (age < TA.SETTLED) TA.logoIn(ctx, 40, age); else TA.logo(ctx, 40, T, TA.spotX(T), Math.min(1, typed / 50));
+      ctx.restore();
       const say = (s, y, col) => R.text(ctx, s, 239, y, col, { align: 'center' });
-      if (this.tsub === 'splash') { say(tag, 126, '#d8b878'); if (Math.floor(T / 30) % 2 === 0) say('PRESS ANY KEY', 156, '#ffe08a'); }
+      if (this.tsub === 'splash') { if (typed > 0) R.text(ctx, tag.slice(0, typed), 239 - Math.round(R.textW(tag) / 2), 126, '#d8b878'); if (age > 110 && Math.floor(T / 30) % 2 === 0) say('PRESS ANY KEY', 156, '#ffe08a'); }
       else if (this.tsub === 'credits') {
         ['ART & ANIMATION: PIXELLAB (AI)', 'ENVIRONMENTS & CROWD: PIXELLAB', 'PLAIN HTML5 CANVAS ENGINE', 'SYNTHESIZED SOUND AND MUSIC', 'THANK YOU FOR PLAYING'].forEach((s, i) => say(s, 114 + i * 11, i === 4 ? '#f5b53a' : '#e8e0d0')); say('ENTER / ESC  BACK', 184, '#a89478');
       } else {
         const it = this.items(), rh = it.length > 5 ? 14 : 15, top = 114;
-        it.forEach((s, i) => { const y = top + i * rh, sel = i === this.menuSel; this.hits.push({ x: SX, y: y - 3, w: SW, h: rh - 1, i }); if (sel) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(SX, y - 3, SW, rh - 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(SX, y - 3, 1, rh - 2); }
+        it.forEach((s, i) => { if (typed < i * 3) return; const y = top + i * rh, sel = i === this.menuSel; this.hits.push({ x: SX, y: y - 3, w: SW, h: rh - 1, i }); if (sel) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(SX, y - 3, SW, rh - 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(SX, y - 3, 1, rh - 2); }
           R.text(ctx, (sel ? '> ' : '  ') + s, SX + 8, y, sel ? '#ffe08a' : '#a8905a'); });
       }
+      if (age < 18) {      // the monitor warms up: a line, then the picture opens from it
+        const open = Math.max(0, (age - 6) / 12), half = Math.round(82 * open * open);
+        ctx.fillStyle = '#010402'; ctx.fillRect(98, 36, 284, 82 - half); ctx.fillRect(98, 118 + half, 284, 83 - half);
+        if (age > 2) { ctx.fillStyle = 'rgba(190,255,200,' + (1 - open).toFixed(2) + ')'; const w = Math.min(284, (age - 2) * 48); ctx.fillRect(240 - w / 2, 117, w, 2); }
+      }
+      ctx.restore();
       R.text(ctx, 'V' + B.VERSION, 474, 12, '#6a5a4a', { align: 'right' });
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
-      if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
+      if (age < 24) { ctx.fillStyle = 'rgba(0,0,0,' + (0.8 * (1 - age / 24)).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
     }
     drawExtSum(ctx) {
       const u = this.sum, a = Math.min(1, u.t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, 480, 270); ctx.globalAlpha = a;

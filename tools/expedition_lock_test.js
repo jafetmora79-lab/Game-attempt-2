@@ -30,7 +30,7 @@ for (const level of [1, 2, 3]) {
   ok(cut(false) === 0 && cut(true) === 1, 'organs can only be cut with the bone saw');
 }
 { // the alarm: only floor 3, when its boss dies
-  const kill = level => { const run = new E({ seed: 4, level, locks: true }); while (!run.boss.dead) run.cutPlate(); return run.alarm; };
+  const kill = level => { const run = new E({ seed: 4, level, locks: true }); while (run.boss.plates) run.cutPlate(); run.finishBoss(); return run.alarm; };
   ok(!kill(1) && !kill(2) && kill(3), 'killing the floor 3 boss sets off the alarm');
 }
 { // a battery cell recharges, never over the maximum
@@ -43,9 +43,9 @@ for (const level of [1, 2, 3]) {
   ok(!L.buySaw() && !L.buyDrone(), 'nothing can be built without money and scrap'); d.money = 5000; d.scrap = 100;
   ok(L.buySaw() && d.scrap === 100 - X.saw.cost.scrap && d.money === 5000 - X.saw.cost.money, 'the saw costs money and scrap'); ok(!L.buyDrone(), 'Mk II also needs the level 1 keycard');
   d.expedition = { cleared: { 1: true } }; ok(!!L.levelWhy(X.levels[2]), 'the keycard alone does not open level 2'); ok(L.buyDrone() && L.drone().tier === 2 && !L.levelWhy(X.levels[2]), 'keycard and Mk II open level 2');
-  const run = new E({ seed: 9, level: 1 }); while (!run.boss.dead) run.cutPlate(); run.status = 'success'; d.wins = 1; const m0 = d.money; E.settle(d, run);
+  const run = new E({ seed: 9, level: 1 }); while (run.boss.plates) run.cutPlate(); run.finishBoss(); run.status = 'success'; d.wins = 1; const m0 = d.money; E.settle(d, run);
   ok(!L.bossHome(1), 'a slain boss is gone'); d.wins = 2; ok(L.bossHome(1) && d.money === m0, 'it returns after another Pit win');
-  const again = new E({ seed: 10, level: 1 }); while (!again.boss.dead) again.cutPlate(); again.status = 'success'; const first = Object.assign({}, again.trophy), r2 = E.settle(d, again);
+  const again = new E({ seed: 10, level: 1 }); while (again.boss.plates) again.cutPlate(); again.finishBoss(); again.status = 'success'; const first = Object.assign({}, again.trophy), r2 = E.settle(d, again);
   ok(Object.keys(first).every(k => r2.trophy[k] < first[k] || first[k] === 1), 'a repeat kill pays less');
   const old = { expedition: { cleared: { 1: true, 2: true } } }; B.Save.data = old; ok(L.drone().tier === 3 && L.drone().saw, 'an older save keeps the floors it had opened');
 }

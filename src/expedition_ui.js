@@ -67,10 +67,10 @@
     if (o.intro && !o.short && this.canvas && typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = this.canvas.width; cv.height = this.canvas.height; cv.getContext('2d').drawImage(this.canvas, 0, 0); this.expHoldFrame = cv; }
     const run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies, tutorial: tut, robot: lab ? lab.droneStats() : { hull: T1.hull, battery: T1.battery, cargo: T1.cargo }, saw: dr.saw, locks: true, cells: true, relayHere, noBoss: !home || (!!chain && floor !== bossFloor), chain, floor, carry: o.carry });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
-    run.on('full', e => this.openBag(e.target)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') this.expMsg('CORE SECURED. GET IT HOME.', C.ok); else if (e === 'chill') this.expMsg('THE COLD EATS THE BATTERY IN HERE.', C.warn); else if (e === 'double') this.expMsg('OVERLOADED. IT CHARGES TWICE NOW.', C.bad); }); run.on('lure', e => { if (e === 'drop') this.expMsg('DECOY DOWN. ' + run.lures + ' LEFT.', C.pulse); else if (e === 'end') this.expMsg('THE DECOY WENT QUIET', C.dim); });
+    run.on('full', e => this.openBag(e.target)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') { if (!run.introDone) { run.introDone = true; this.expBoss = { t: 0, from: { x: this.expCam.x, y: this.expCam.y } }; } this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); } else if (e === 'last') { this.expShake = 10; this.expMsgs = []; this.expMsg('IT HAS ONE CHARGE LEFT. STEP ASIDE!', C.bad); } else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT ' + withArticle(X.levels[level].part), C.warn); } else if (e === 'plate') this.expMsg(X.levels[level].part + ' SECURED', C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') { this.expShake = 26; this.expMsgs = []; this.expMsg('IT IS DOWN. CORE SECURED. GET IT HOME.', C.ok); } else if (e === 'chill') this.expMsg('THE COLD EATS THE BATTERY IN HERE.', C.warn); else if (e === 'double') this.expMsg('OVERLOADED. IT CHARGES TWICE NOW.', C.bad); }); run.on('lure', e => { if (e === 'drop') this.expMsg('DECOY DOWN. ' + run.lures + ' LEFT.', C.pulse); else if (e === 'end') this.expMsg('THE DECOY WENT QUIET', C.dim); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); }); run.on('scare', () => { this.expShake = 26; this.scareT = 40; });
     run.on('lock', e => { const k = run.lock; if (e === 'relay') this.expMsg('RELAY ' + run.relaysAll() + '/' + (k ? k.relays : ((X.levels[run.world.level].lock || {}).relays || 1)) + ' ONLINE. THE NOISE CARRIES.' + (!k ? ' THE LIFT IS FREE.' : ''), C.warn); else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'egg') this.expMsg('EGG CRACKED. BATTERY +' + run.boss.def.eggs.yolk, C.ok); else if (e === 'cache') this.expMsg('TRAPPED! EVERYTHING NEARBY IS COMING.', C.bad); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
-    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(DOORS); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; if (chain) chain.busy = false; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, waiting: true, short: !!o.short, floor, floors: chain ? chain.floors : 1, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; this.expEnter = null; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
+    loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(DOORS); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; if (chain) chain.busy = false; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, waiting: true, short: !!o.short, floor, floors: chain ? chain.floors : 1, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; this.expEnter = null; this.expBoss = null; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam(); const job = lab && lab.activeContract(); if (job && !tut) this.expMsg('ORDER: ' + job.text, C.warn); if (!home && !tut && floor === bossFloor) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim); this.expLift = null;
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) B.Tutorial.mark(d, 'hunting'); }
   };
@@ -88,16 +88,43 @@
     const tab = In.edge.has('Tab'), arrows = { left: In.edge.has('ArrowLeft'), right: In.edge.has('ArrowRight'), ok: In.edge.has('Enter') }, inp = In.poll(); if (!inp.evolve) this.expHold = false;
     if (this.expLift) { this.stepLift(inp, arrows); return; }      // the lift decision: the world holds still and the pause menu stays shut (it could abandon a finished floor)
     if (this.expBag) { this.stepBag(inp, arrows, tab); return; }      // the cargo bay is open: the world holds still
-    if ((inp.pressed.sp2 || tab) && !this.expOut && !this.expIn && !this.expEnter) { this.openBag(null); return; }
+    if ((inp.pressed.sp2 || tab) && !this.expOut && !this.expIn && !this.expEnter && !this.expBoss) { this.openBag(null); return; }
     if (inp.pause) { this.pause(); return; } if (this.paused && !this.stepOnce) return; this.stepOnce = false;
     if (this.expOut) { this.expMsgs.forEach(m => m.t++); if (++this.expOut.t >= OUTRO) { this.expOut = null; this.finishExpedition(); } return; }      // the drone is being pulled up: the world holds still
     if (this.expIn) { this.stepExpIntro(inp); return; }      // the arrival plays first: the world holds still
     if (this.expEnter) { this.stepExpEnter(inp); return; }      // then the drone drives in through the entrance door
+    if (this.expBoss) { this.stepBossIntro(inp); return; }      // meeting the boss: the world holds still
     const run = this.exp, ei = this.expInput(inp); if (run.slow) { this.slowT = (this.slowT || 0) + 1; if (this.slowT % 8 === 0 || ei.pulse) run.step(ei); } else run.step(ei);      // the practice ambush: time crawls until the pulse is fired
     if (run.tutorial && B.Tutorial && B.Tutorial.active(this.S())) { const d = this.S(), f = d.tut.f; if (!f.moved && Math.hypot(run.robot.x - run.world.spawn.x, run.robot.y - run.world.spawn.y) > 28) B.Tutorial.mark(d, 'moved'); if (!f.pulsed && run.amb && run.amb.st === 'done') B.Tutorial.mark(d, 'pulsed'); } if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
     this.trackBot(run); this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
     this.stepTool(run);
     if (run.status === 'success') { if (run.chain && run.chain.floor < run.chain.floors && !run.tutorial && X.descent.enabled) this.openLift(); else { this.expOut = { t: 0 }; B.sound('power'); } } else if (run.status !== 'run') this.finishExpedition();
+  };
+  /* MEETING THE BOSS (once per run, the first time it wakes): the camera leaves the drone for it, it roars, its name comes up, and the camera returns. Harvest / pulse skips. */
+  const BOSS_IN = { pan: 34, roar: 48, back: 168, len: 202 };
+  const ease = k => { k = Math.max(0, Math.min(1, k)); return k * k * (3 - 2 * k); };
+  G.stepBossIntro = function (inp) {
+    const o = this.expBoss, run = this.exp, b = run.boss; if (!b) { this.expBoss = null; return; }
+    o.t++;
+    if (o.t > 24 && o.t < BOSS_IN.back && (inp.pressed.feed || inp.pressed.block || inp.pressed.evolve || inp.pressed.atk)) { o.t = BOSS_IN.back; this.expHold = true; }
+    if (o.t === BOSS_IN.roar) { if (!this.muteSfx) B.sound('growl'); this.expShake = 22; } else if (o.t === BOSS_IN.roar + 26 && !this.muteSfx) B.sound('clank');
+    if (this.expShake > 0) this.expShake--;
+    b.roar = o.t >= BOSS_IN.roar && o.t < BOSS_IN.roar + 44; b.dx = 0; b.dy = 1;      // it turns to face the camera
+    const k = o.t < BOSS_IN.back ? ease(o.t / BOSS_IN.pan) : 1 - ease((o.t - BOSS_IN.back) / (BOSS_IN.len - BOSS_IN.back));
+    this.expCam = { x: o.from.x + (b.x - VW / 2 - o.from.x) * k, y: o.from.y + (b.y - VH / 2 - 8 - o.from.y) * k };
+    if (o.t >= BOSS_IN.len) { b.roar = false; this.expCam = { x: o.from.x, y: o.from.y }; this.expBoss = null; }
+  };
+  /** the letterbox and the name card over the picture */
+  G.drawBossCard = function (ctx) {
+    const o = this.expBoss, b = this.exp.boss, def = b.def, k = ease(o.t / 20) * (1 - ease((o.t - BOSS_IN.back) / 24)), bar_ = Math.round(40 * k);
+    rect(ctx, '#050307', 0, 0, W, bar_); rect(ctx, '#050307', 0, H - bar_, W, bar_); rect(ctx, '#8a2a24', 0, bar_, W, bar_ ? 1 : 0); rect(ctx, '#8a2a24', 0, H - bar_ - 1, W, bar_ ? 1 : 0);
+    const a = ease((o.t - BOSS_IN.roar) / 16) * (1 - ease((o.t - BOSS_IN.back) / 14)); if (a <= 0) return;
+    const slide = Math.round((1 - ease((o.t - BOSS_IN.roar) / 16)) * -90);
+    ctx.save(); ctx.globalAlpha = a;
+    const g = ctx.createLinearGradient(0, 168, 0, H - 40); g.addColorStop(0, 'rgba(5,3,7,0)'); g.addColorStop(1, 'rgba(5,3,7,0.85)'); ctx.fillStyle = g; ctx.fillRect(0, 168, W, H - 208);
+    ctx.translate(24 + slide, 188); ctx.scale(3, 3); R.text(ctx, def.name, 0, 0, '#ffe9b8', { outline: true }); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a; rect(ctx, '#c0392b', 24 + slide, 213, Math.round(R.textW(def.name) * 3 * a), 2); R.text(ctx, def.title, 25 - slide, 219, '#f5b53a', { outline: true });
+    R.text(ctx, 'MAKE IT CHARGE INTO SOMETHING', 25, H - 25, '#a8988a', { shadow: false }); R.text(ctx, '[' + key('evolve') + '] SKIP', W - 12, H - 25, '#e8dcc0', { align: 'right', shadow: false }); ctx.restore();
   };
   /** the arrival: lift, doors, set-down. Harvest / pulse / extract skips straight to the set-down. */
   const SHORT = 96;      // the lift between floors: about 1.6 s, no cinematic
@@ -271,15 +298,21 @@
     if (near) { const f = 0.5 + 0.5 * Math.sin(t / 6); ctx.strokeStyle = 'rgba(255,224,138,' + (0.5 + 0.4 * f) + ')'; ctx.strokeRect(x - 10.5, y - 11.5, 21, 21); }
   }
   function drawBossSprite(ctx, run, x, y, t) {
-    const b = run.boss, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', rush = b.state === 'charge', walk = rush || b.state === 'stalk';
+    const b = run.boss, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', last = b.state === 'lastwind' || b.state === 'lastcharge', wind = b.state === 'windup' || b.state === 'lastwind', rush = b.state === 'charge' || b.state === 'lastcharge', walk = !b.roar && (rush || b.state === 'stalk');
     if (Math.abs(b.dx) > 0.2) b.side = b.dx > 0 ? 1 : -1;
     const v = b.state === 'sleep' ? 'down' : view(b.dx, b.dy), step = (t >> (rush ? 2 : 4)) % 2;
-    const pose = down || stun ? 'stun' : v !== 'side' ? v : wind || rush ? (rush && step ? 'b' : 'attack') : walk && step ? 'b' : 'a';
-    const bob = walk && v !== 'side' ? step * 0.5 : !down && !stun && !walk ? Math.round(Math.sin(t / 14)) * 0.5 : 0, shake = wind ? ((t >> 1) % 2) - 0.5 : stun ? twitch(t, 0) * 0.5 : 0;
+    const pose = down || stun ? 'stun' : b.roar ? 'attack' : v !== 'side' ? v : wind || rush ? (rush && step ? 'b' : 'attack') : walk && step ? 'b' : 'a';
+    const bob = walk && v !== 'side' ? step * 0.5 : !down && !stun && !walk ? Math.round(Math.sin(t / 14)) * 0.5 : 0, shake = wind || b.roar ? ((t >> 1) % 2) * (last || b.roar ? 2 : 1) - (last || b.roar ? 1 : 0.5) : stun ? twitch(t, 0) * 0.5 : 0;
     shadow(ctx, x, y + 11, 18, 7); shadow(ctx, x, y + 12, 15, 5);
     if (down || stun) pool(ctx, x + (b.side < 0 ? -8 : 8), y + 12, down ? 30 : 23);
     const h = monster(ctx, 'boss', pose + Math.max(0, Math.min(3, b.plates)), x + shake, y + 15 - bob, b.side < 0 && (down || stun || v === 'side'), walk && !down && !stun && v !== 'side' ? step : undefined);
     if (!down && b.plates) glow(ctx, x, y - 10, 22, '90,210,255', 0.05 + 0.03 * Math.sin(t / 16));
+    if (last) { glow(ctx, x, y - 8, 30, '255,60,40', 0.2 + 0.12 * Math.sin(t / 4)); spurt(ctx, x, y - 6, t, 12, 15); }      // stripped, bleeding and still coming
+    if (down && b.t < 70) {      // the impact with the wall: a ring of dust and the stone it broke loose
+      const k = b.t / 70, ix = x + b.dx * (R0 + 6), iy = y + b.dy * (R0 + 6);
+      ctx.strokeStyle = 'rgba(220,205,180,' + (0.6 * (1 - k)).toFixed(2) + ')'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(ix, iy + 6, 8 + 46 * k, 4 + 20 * k, 0, 0, 6.2832); ctx.stroke(); ctx.lineWidth = 1;
+      for (let i = 0; i < 18; i++) { const a = hash(i, 3, 41) * 6.283, s = 14 + hash(i, 4, 41) * 34, q = Math.min(1, b.t / (24 + i)), up = 26 * q * (1 - q) * (1 + hash(i, 5, 41)); rect(ctx, i % 3 ? '#8a8078' : '#4a423c', ix + Math.cos(a) * s * q - b.dx * 14 * q, iy + Math.sin(a) * s * 0.5 * q - up + 5 * q, i % 4 ? 2 : 3, 2); }
+    }
     if (stun) { spurt(ctx, x + (b.side < 0 ? -12 : 12), y + 4, t, 16, 17); bar(ctx, x - 14, y + 5 - h, 28, 2, 1 - b.t / b.def.stun, '#ffe08a'); }
   }
   function drawEnemy(ctx, e, ox, oy, t, near, robot) {
@@ -303,7 +336,7 @@
   /** THE FROSTBACK, drawn in code (temporary art): a frost-rimed bulk with one armour plate per plate still on it, head toward where it is looking, a red lane while it winds up */
   function disc(ctx, x, y, rx, ry, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 6.2832); ctx.fill(); }
   function drawBoss(ctx, run, ox, oy, t) {
-    const b = run.boss, K_ = SKIN[b.key] || SKIN.frostback, x = b.x - ox, y = b.y - oy, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup', dx = b.dx, dy = b.dy, sx = -dy, sy = dx;
+    const b = run.boss, K_ = SKIN[b.key] || SKIN.frostback, x = b.x - ox, y = b.y - oy, R0 = b.def.size / 2, down = b.dead, stun = b.state === 'stunned', wind = b.state === 'windup' || b.state === 'lastwind', dx = b.dx, dy = b.dy, sx = -dy, sy = dx;
     const breathe = down || stun ? 0 : Math.sin(t / 12) * 0.6, shake = wind ? ((t >> 1) % 2) - 0.5 : 0, bx = x + shake, by = y - 4;
     if (wind) { let l = 0; while (l < 260 && !run.bossBlocked(b.x + dx * (l + 6), b.y + dy * (l + 6), R0)) l += 6; ctx.fillStyle = 'rgba(255,80,60,' + (0.1 + 0.24 * Math.min(1, b.t / b.def.windup)) + ')'; ctx.beginPath(); ctx.moveTo(x + sx * R0, y + sy * R0); ctx.lineTo(x + dx * l + sx * R0, y + dy * l + sy * R0); ctx.lineTo(x + dx * l - sx * R0, y + dy * l - sy * R0); ctx.lineTo(x - sx * R0, y - sy * R0); ctx.fill(); }     // the lane it is about to charge down
     if (MS && MS.ok) return drawBossSprite(ctx, run, x, y, t);
@@ -360,7 +393,10 @@
     const run = this.exp, c = this.expCam, t = this.t, sh = this.expShake > 0 ? [(this.t * 7 % 5) - 2, (this.t * 5 % 5) - 2] : [0, 0], ox = Math.round((c.x + sh[0]) * ZOOM) / ZOOM, oy = Math.round((c.y + sh[1]) * ZOOM) / ZOOM;
     G.expBotNow = this.expBot; G.expToolNow = this.expTool; G.expOutNow = this.expOut; G.expInNow = this.expIn; G.expEnterNow = this.expEnter; ctx.fillStyle = '#08090c'; ctx.fillRect(0, 0, W, H);
     const L = worldLayer(run); if (!L) { R.text(ctx, 'LOADING', W / 2, H / 2, C.dim, { align: 'center', shadow: false }); return; }
-    ctx.save(); ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false;
+    ctx.save();
+    const meet = this.expBoss && run.boss, mk = meet ? ease(this.expBoss.t / 60) * (1 - ease((this.expBoss.t - BOSS_IN.back) / (BOSS_IN.len - BOSS_IN.back))) : 0;
+    if (mk) { const sx = (run.boss.x - ox) * ZOOM, sy = (run.boss.y - oy - 8) * ZOOM, z = 1 + 0.9 * mk; ctx.translate(sx, sy); ctx.scale(z, z); ctx.translate(-sx, -sy); }      // the introduction closes in on it
+    ctx.scale(ZOOM, ZOOM); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(L.img, Math.round(ox * LK), Math.round(oy * LK), Math.round(VW * LK), Math.round(VH * LK), 0, 0, VW, VH);
     const tg = run.findTarget(), w = run.world, dc = run.decor || (run.decor = D.build(w, run.seed)), p = w.pad, pr = ART.r.padLit;
     drawPoolLife(ctx, L, ox, oy, t);
@@ -387,11 +423,14 @@
     // the harvest ring above the target
     const h = run.harvest; if (h.target && h.p > 0.01) { const o = h.target.ref, x = Math.round(o.x - ox), y = Math.round(o.y - oy) - (h.target.type === 'boss' ? 40 : 22); bar(ctx, x - 10, y, 20, 3, h.p, '#ffe08a'); }
     ctx.fillStyle = 'rgba(70,120,190,0.09)'; ctx.fillRect(0, 0, VW, VH);      // cold storage: a faint blue cast
-    drawFog(ctx, run, ox, oy);
-    doorsOverFog(ctx, run, ox, oy, t);
+    if (!meet) { drawFog(ctx, run, ox, oy); doorsOverFog(ctx, run, ox, oy, t); }
+    else {      // a spotlight on its lair instead of the fog: the room around it falls away into the dark
+      const bx = run.boss.x - ox, by = run.boss.y - oy - 6, dk = ctx.createRadialGradient(bx, by, 26, bx, by, 118); dk.addColorStop(0, 'rgba(3,2,6,0)'); dk.addColorStop(1, 'rgba(3,2,6,0.96)'); ctx.fillStyle = dk; ctx.fillRect(-VW, -VH, VW * 3, VH * 3);
+      glow(ctx, bx, by, 46, '255,120,80', 0.12); drawBoss(ctx, run, ox, oy, t);
+    }
     ctx.restore();
     for (let i = 0; i < 5; i++) { ctx.fillStyle = 'rgba(4,3,6,' + (0.1 - i * 0.02) + ')'; ctx.fillRect(0, i * 6, W, 6); ctx.fillRect(0, H - (i + 1) * 6, W, 6); ctx.fillRect(i * 6, 0, 6, H); ctx.fillRect(W - (i + 1) * 6, 0, 6, H); }
-    padChip(ctx, run, ox, oy);
+    if (!this.expBoss) padChip(ctx, run, ox, oy);
     if (run.tutorial) lessonArrow(ctx, run, ox, oy, t);
   };
   /** a door in an east-west wall stands taller than its tile, up into the dark of the sealed room: it is painted again over the fog (the drone, if it is nosing the door, again over that) */
@@ -574,11 +613,11 @@
     if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
     else if (tg && tg.type === 'egg') { line = 'HOLD [' + key('evolve') + '] TO CRACK THE EGG (+BATTERY)'; col = C.warn; }
     else if (tg && tg.type === 'node' && tg.ref.cache) { line = 'TRAPPED CACHE: HOLD [' + key('evolve') + '] (LOUD)'; col = C.bad; }
-    else if (tg && tg.type === 'boss' && !run.saw) { line = 'YOU NEED A BONE SAW (DRONE BAY)'; col = C.bad; }
+    else if (tg && tg.type === 'boss' && !run.saw) { line = 'YOU NEED A BONE SAW (EXPLORE > MODULES)'; col = C.bad; }
     else if (tg && (tg.type === 'relay' || tg.type === 'cell' || tg.type === 'code')) { line = 'HOLD [' + key('evolve') + '] TO ' + { relay: 'START THE RELAY', cell: 'TAKE THE BATTERY CELL', code: 'TAKE THE DOOR CODE' }[tg.type]; col = C.warn; }
     else if (tg && tg.type === 'boss') { line = 'HOLD [' + key('evolve') + '] TO CUT ' + withArticle(X.levels[run.world.level].part); col = C.warn; }
     else if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = run.tutorial ? 'HOLD [' + key('evolve') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)') : ''; col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: [' + key('evolve') + '] TO SWAP'; col = C.bad; } }
-    else if (run.boss && !run.boss.dead && (run.boss.state === 'windup' || run.boss.state === 'charge')) { line = 'GET OUT OF ITS WAY'; col = C.bad; }
+    else if (run.boss && !run.boss.dead && /^(last)?(wind|windup|charge)$/.test(run.boss.state)) { line = 'GET OUT OF ITS WAY'; col = C.bad; }
     else if (r.battery < 25) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
     if (line) { const w = R.textW(line) + 32, px = Math.round(W / 2 - w / 2), py = run.tutorial && this.tutH ? this.tutH + 7 : px < 142 || px + w > W - 91 ? H - 48 : H - 28; box(ctx, px, py, w, 25); R.text(ctx, line, W / 2, py + 9, col, { align: 'center', shadow: false }); }
     // short control reminder at the start of the run
@@ -778,6 +817,7 @@
   G.drawExpedition = function (ctx) {
     const o = this.expIn;
     if (o && o.waiting) { if (this.expHoldFrame) ctx.drawImage(this.expHoldFrame, 0, 0, W, H); else { ctx.fillStyle = '#080609'; ctx.fillRect(0, 0, W, H); } if (o.short) this.drawShaft(ctx, { t: 12, floor: o.floor, floors: o.floors, level: o.level }); if (o.error || B.ExpIntro.failed()) { ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(48, 102, W - 96, 56); R.text(ctx, 'EXPEDITION ART COULD NOT LOAD', W / 2, 119, '#ff8a6a', { align: 'center' }); R.text(ctx, 'RELOAD TO TRY AGAIN', W / 2, 136, '#e8dcc0', { align: 'center' }); } return; }
+    if (!o && this.expBoss) { this.drawExpWorld(ctx); this.drawExpMonitor(ctx); this.drawBossCard(ctx); return; }
     if (!o) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); if (this.expBag) this.drawBag(ctx); if (this.expLift) this.drawLift(ctx); return; }
     if (o.short) { this.drawExpWorld(ctx); this.drawExpLamp(ctx); this.drawExpHud(ctx); this.drawExpMonitor(ctx); this.drawShaft(ctx, o); return; }
     const m = RB.m, tier = RB.tier, sheet = m && RB.ok ? { im: RB.im, w: m.w, h: m.h, ax: m.ax, ay: m.ay, lights: (c, x, y, dir) => { c.save(); c.scale(ZOOM, ZOOM); F.lights(c, m.tiers[tier - 1].views[dir], x / ZOOM, y / ZOOM, this.t, { tier }); c.restore(); } } : null;

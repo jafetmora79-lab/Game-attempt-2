@@ -8,7 +8,7 @@ const from = {}; levels.forEach(l => { const w = []; for (let s = 1; s <= 60; s+
 ok(from.muscle.join() === '1' && from.bone.join() === '1' && from.neural.join() === '2' && from.rare.join() === '3', 'muscle and bone only in level 1, neural only in 2, rare only in 3');
 { const need = new Set(); const take = c => c && Object.keys(c.mats || {}).forEach(m => need.add(m)); Object.values(B.LAB.evolve).forEach(take); B.LAB.adapt.forEach(a => a.cost.forEach(take)); (B.LAB.levels || []).forEach(l => take(l && l.cost));
   ok([...need].every(m => from[m]), 'every material the laboratory asks for can be collected by the drone (' + [...need] + ')'); }
-const d = { money: 0, inv: {} }; const clear = level => { const run = new E({ seed: 3, level }); for (let i = 0; i < run.boss.def.plates; i++) { run.boss.state = 'stunned'; run.cutPlate(); } run.status = 'success'; return E.settle(d, run); };
+const d = { money: 0, inv: {} }; const clear = level => { const run = new E({ seed: 3, level }); for (let i = 0; i < run.boss.def.plates; i++) { run.boss.state = 'stunned'; run.cutPlate(); } run.finishBoss(); run.status = 'success'; return E.settle(d, run); };
 levels.forEach(l => { ok(!l.needs || (d.expedition.cleared || {})[l.needs], 'level ' + l.id + ' is open when the drone reaches it'); ok(!!clear(l.id).first, 'level ' + l.id + ' pays its first-kill reward'); });
 ok(!clear(3).first, 'the vault reward is paid once');
 { const a = new E({ seed: 4, level: 1 }), c = new E({ seed: 4, level: 3 }); [a, c].forEach(r => { r.enemies = []; for (let i = 0; i < 600; i++) r.step({}); });

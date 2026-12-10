@@ -171,10 +171,12 @@
     }
     /** which music track belongs to the current screen (null = none). Fight music starts with the countdown and stops at the knockout; each opponent has its own tracks. */
     musicFor(st) {
-      const expTrack = () => { const l = this.exp && this.exp.world && this.exp.world.level; return B.MUSIC && B.MUSIC['exp_' + l] ? 'exp_' + l : 'hunt'; };      // each expedition level has its own track
+      const expTrack = () => { const l = this.exp && this.exp.world && this.exp.world.level, b = this.exp && this.exp.boss; if (b && !b.dead) { const k = (b.state !== 'sleep' || this.expBoss ? 'boss_' : 'lair_') + b.key; if (B.MUSIC && B.MUSIC[k]) return k; }      // the boss floor has its own score: a lurking one, and the fight
+        return B.MUSIC && B.MUSIC['exp_' + l] ? 'exp_' + l : 'hunt'; };      // each expedition level has its own track
       const opp = () => ((this.fightEntry && this.fightEntry.id) || (this.enemy && this.enemy.short || '').toLowerCase() || 'leech');
       if (st === 'pause' || st === 'controls') { const b = st === 'pause' ? this.back : this.from; return b === 'exped' ? expTrack() : b === 'hunt' || b === 'training' ? 'hunt' : b === 'match' || b === 'end' ? this.musicFor('match') : b === 'lab' ? 'lab' : b === 'title' ? 'menu' : null; }
       if (st === 'cine') return (this.cine && this.cine.def.music && B.MUSIC[this.cine.def.music]) ? this.cine.def.music : null;      // the ending cinematics carry their own score
+      if (st === 'lab' && B.Lab && B.Lab.ui.droneUp && B.MUSIC.drone_refit) return 'drone_refit';      // a new drone being built has its own cue
       if (st === 'title') return 'menu'; if (st === 'evolve' || st === 'mutate') return 'evolution'; if (st === 'lab' || st === 'extsum' || st === 'expsum' || st === 'card' || st === 'diverge') return 'lab'; if (st === 'exped') return expTrack(); if (st === 'hunt' || st === 'training') return 'hunt';
       if (st === 'intro') { const id = this.intro && this.intro.entry && this.intro.entry.id; return B.MUSIC['intro_' + id] ? 'intro_' + id : null; }
       if (st === 'match') { const m = this.match; if (!m || m.phase === 'intro' || m.phase === 'ko' || m.phase === 'over') return null; const k = 'pit_' + opp(); return B.MUSIC[k] ? k : 'pit_leech'; }

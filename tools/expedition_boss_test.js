@@ -15,7 +15,7 @@ function fight(seed, dodge) {
   while (!b.dead && t++ < 60 * 90 && run.status === 'run') {
     const r = run.robot, inp = {}; let tx, ty;
     if (b.state === 'stunned') { tx = b.x; ty = b.y; if (run.findTarget() && run.findTarget().type === 'boss') { inp.harvest = true; tx = r.x; ty = r.y; } }
-    else if (dodge && (b.state === 'windup' || b.state === 'charge')) { const px = -b.dy, py = b.dx; if (b.state === 'windup' && b.t < 2) side = run.solidBox(r.x + px * 40, r.y + py * 40, 6) ? -1 : 1; tx = r.x + px * side * 30; ty = r.y + py * side * 30; }
+    else if (dodge && /windup|charge|lastwind|lastcharge/.test(b.state)) { const px = -b.dy, py = b.dx; if (/wind/.test(b.state) && b.t < 2) side = run.solidBox(r.x + px * 40, r.y + py * 40, 6) ? -1 : 1; tx = r.x + px * side * 30; ty = r.y + py * side * 30; }
     else { tx = (b.box.x0 + b.box.x1) / 2; ty = (b.box.y0 + b.box.y1) / 2; }
     const path = Math.hypot(tx - r.x, ty - r.y) > 40 ? run.route(r.x, r.y, Math.max(b.box.x0 + 8, Math.min(b.box.x1 - 8, tx)), Math.max(b.box.y0 + 8, Math.min(b.box.y1 - 8, ty))) : null; if (path && path.length > 1 && b.state === 'stunned') { tx = path[0].x; ty = path[0].y; }
     if (tx - r.x > 1.5) inp.right = true; if (r.x - tx > 1.5) inp.left = true; if (ty - r.y > 1.5) inp.down = true; if (r.y - ty > 1.5) inp.up = true; run.step(inp);
@@ -25,6 +25,12 @@ function fight(seed, dodge) {
 { let wins = 0, hulls = [], times = []; for (let s = 1; s <= 30; s++) { const f = fight(s, true); if (f.b.dead) { wins++; hulls.push(f.run.robot.hull); times.push(f.t / 60); } }
   ok(wins >= 24, 'a dodging player beats it (' + wins + ' of 30, typical hull left ' + Math.round(hulls.sort((a, b) => a - b)[hulls.length >> 1] || 0) + ', typical time ' + Math.round(times.sort((a, b) => a - b)[times.length >> 1] || 0) + ' s)');
   let still = 0; for (let s = 1; s <= 30; s++) { const run = make(s); enter(run); run.robot.hull = 100; for (let i = 0; i < 60 * 40 && run.status === 'run'; i++) run.step({}); if (run.status === 'failed') still++; } ok(still >= 15, 'standing still in the lair gets the robot wrecked (' + still + ' of 30)'); }
+// ---- the last charge: the final cut does not drop it where it stands
+{ const run = make(3), b = run.boss; enter(run); run.step({}); b.plates = 1; b.state = 'stunned'; run.cutPlate();
+  ok(b.state === 'lastwind' && !b.dead && !run.bossDown, 'after the last cut it gets up for one more charge');
+  let seen = false, t = 0; while (!b.dead && t++ < 900) { if (b.state === 'lastcharge') seen = true; run.step({}); }
+  ok(seen && b.dead && run.bossDown && t < 900, 'it charges and the wall finishes it (' + Math.round(t / 60) + ' s)');
+  ok(run.trophy.bone >= X.boss.frostback.core.bone, 'the core is only taken once it is down'); }
 // ---- the haul and the once-only reward
 { const win = () => { const f = fight(3, true); return f.run; }, d = { money: 0, inv: {} };
   const a = win(); a.robot.x = a.world.pad.x; a.robot.y = a.world.pad.y; for (let i = 0; i < 200 && a.status === 'run'; i++) a.step({ extract: true }); const ra = E.settle(d, a);

@@ -164,6 +164,7 @@
   }
 
   // ------------------------------------------------------------------ the run
+  const LAST = { wind: 80, speed: 1.3 };      // the boss's last charge: a long tell, then faster than any before
   class Expedition {
     constructor(o) {
       o = o || {}; this.seed = (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0; this.world = generate(this.seed, o.level); this.rng = rngOf(this.seed ^ 0x5bd1e995);
@@ -268,7 +269,8 @@
     bossBlocked(x, y, h) { const q = this.boss.box; return x - h < q.x0 || y - h < q.y0 || x + h > q.x1 || y + h > q.y1 || this.solidBox(x, y, h); }
     bossMove(dx, dy) { const b = this.boss, h = b.def.size / 2; let ok = true; if (dx) { if (this.bossBlocked(b.x + dx, b.y, h)) ok = false; else b.x += dx; } if (dy) { if (this.bossBlocked(b.x, b.y + dy, h)) ok = false; else b.y += dy; } return ok; }
     stepBoss() {
-      const b = this.boss; if (!b || b.dead) return;
+      const b = this.boss; if (!b) return; if (b.dead) { b.t++; return; }      // t keeps counting for the crash animation
+      if (b.state === 'lastwind' || b.state === 'lastcharge') { this.stepLastCharge(); return; }
       const D = b.def, r = this.robot, q = b.box, here = r.x > q.x0 && r.x < q.x1 && r.y > q.y0 && r.y < q.y1, rage = 1 + (D.plates - b.plates) * D.rage, d = dist(b, r), aim = () => { const l = d || 1; b.dx = (r.x - b.x) / l; b.dy = (r.y - b.y) / l; };
       b.t++;
       // she lays while she is up and about (eggs + living hatchlings never exceed the cap)
@@ -292,7 +294,26 @@
     cutPlate() {
       const b = this.boss, D = b.def, add = o => Object.keys(o).forEach(k => { this.trophy[k] = (this.trophy[k] || 0) + o[k]; });
       b.plates--; add(D.plate); this.emit('sfx', 'loot');
-      if (b.plates <= 0) { b.dead = true; this.eggs = []; this.bossDown = true; add(D.core); this.emit('boss', 'dead'); if (X.levels[this.world.level].lock && X.levels[this.world.level].lock.alarm && this.lock) { this.alarm = true; this.emit('lock', 'alarm'); } } else { b.state = 'recover'; b.t = 0; this.emit('boss', 'plate'); }
+      if (b.plates <= 0) { this.eggs = []; b.state = 'lastwind'; b.t = 0; b.tries = 0; this.emit('boss', 'last'); this.emit('sfx', 'growl'); } else { b.state = 'recover'; b.t = 0; this.emit('boss', 'plate'); }
+    }
+    /** the last charge: stripped of everything, it throws itself at the drone one more time. Step aside and the wall finishes it. */
+    stepLastCharge() {
+      const b = this.boss, D = b.def, r = this.robot; b.t++;
+      if (b.state === 'lastwind') { if (b.t < LAST.wind * 0.65) { const l = dist(b, r) || 1; b.dx = (r.x - b.x) / l; b.dy = (r.y - b.y) / l; } if (b.t >= LAST.wind) { b.state = 'lastcharge'; b.t = 0; b.run = 0; this.emit('sfx', 'growl'); } return; }
+      const sp = D.chargeSpeed * LAST.speed, n = Math.ceil(sp / 2);
+      for (let i = 0; i < n; i++) {
+        if (dist(b, r) < D.size / 2 + this.S.size / 2) this.hurt(D.damage, b);
+        if (!this.bossMove(b.dx * sp / n, b.dy * sp / n)) { if (b.run >= D.minCharge || ++b.tries >= 3) this.finishBoss(); else { b.state = 'lastwind'; b.t = 0; } return; }      // too short a run only staggers it: it lines up again
+        b.run += sp / n;
+      }
+    }
+    /** it hits the wall and stays down: the core is the drone's */
+    finishBoss() {
+      const b = this.boss; if (!b || b.dead) return;
+      b.dead = true; b.state = 'dead'; b.t = 0; b.plates = 0; this.eggs = []; this.bossDown = true;
+      Object.keys(b.def.core).forEach(k => { this.trophy[k] = (this.trophy[k] || 0) + b.def.core[k]; });
+      this.emit('boss', 'dead'); this.emit('sfx', 'clank');
+      if (X.levels[this.world.level].lock && X.levels[this.world.level].lock.alarm && this.lock) { this.alarm = true; this.emit('lock', 'alarm'); }
     }
     /** FOG OF WAR (Pixel Dungeon style): recursive shadowcasting from the robot over the tile grid. Walls block sight, props do not. vis = in view now, seen = ever seen (remembered). */
     updateVision() {

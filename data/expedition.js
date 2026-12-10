@@ -73,13 +73,13 @@ BTK.EXPEDITION = {
   /* THE FROSTBACK: the robot cannot hurt it head on. It lines up and charges; a charge that ends in a wall or pillar leaves it stunned, and the robot cuts one piece off (harvest key: level 1's are the frozen organs in its back; `plates` counts them). Three cuts kill it.
      `plate` goes into the haul for every plate, `core` on the kill, `first` only the first time the level is ever cleared (with the keycard to the next level). */
   boss: {
-    frostback: { name: 'THE FROSTBACK', plates: 3, size: 22, stalkSpeed: 0.55, windup: 48, chargeSpeed: 3.3, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12, chill: 1.5,      // CHILL: the battery drains 1.5x inside its lair while it is awake
+    frostback: { name: 'THE FROSTBACK', title: 'WHAT THE FREEZERS KEPT', plates: 3, size: 22, stalkSpeed: 0.55, windup: 48, chargeSpeed: 3.3, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12, chill: 1.5,      // CHILL: the battery drains 1.5x inside its lair while it is awake
       plate: { bone: 2, muscle: 1 }, core: { muscle: 3, bone: 2 }, first: { rare: 1, money: 150 } },
     /* THE BROOD MOTHER: the same fight, plus eggs. While awake she lays one every `every` ticks; an egg left alone hatches into a small predator after `hatch` ticks. A pulse crushes the eggs in range. */
-    broodmother: { name: 'THE BROOD MOTHER', plates: 3, size: 22, stalkSpeed: 0.6, windup: 44, chargeSpeed: 3.4, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12,
+    broodmother: { name: 'THE BROOD MOTHER', title: 'SHE NEVER STOPPED BREEDING', plates: 3, size: 22, stalkSpeed: 0.6, windup: 44, chargeSpeed: 3.4, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12,
       eggs: { every: 200, hatch: 300, max: 3, bite: 7, yolk: 6 }, plate: { neural: 1, biomass: 2 }, core: { neural: 3 }, first: { rare: 1, money: 250 } },
     // THE WARDEN: the plain charge fight, faster and harder hitting; its three power cores are what gets cut
-    warden: { name: 'THE WARDEN', plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14, double: 1,      // OVERLOAD: with one power core left it charges twice in a row
+    warden: { name: 'THE WARDEN', title: "VOSS'S LAST LOCK", plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14, double: 1,      // OVERLOAD: with one power core left it charges twice in a row
       plate: { biomass: 3 }, core: { rare: 1 }, first: { rare: 3, money: 500 } }
   },
   // MULTI-FLOOR EXPEDITIONS: after the first evolution a lift at the end of each floor offers EXTRACT or DESCEND. All tuning is here; set enabled:false for the old single-floor trips.

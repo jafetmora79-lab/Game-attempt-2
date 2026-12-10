@@ -70,6 +70,7 @@
       const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
       for (let i = 0; i < p.length; i += 4) {
         if (p[i] > 130 && p[i + 2] > 130 && p[i + 1] < p[i] * 0.45) p[i + 3] = 0;
+        else if (!/organic|scorched/.test(name) && p[i + 2] > p[i + 1] * 1.05 && p[i] > p[i + 1] && p[i + 2] > p[i] * 0.68) { const gn = p[i + 1]; p[i] = gn + (p[i] - gn) * 0.12; p[i + 2] = gn + (p[i + 2] - gn) * 0.7; }      // the art's mauve cast reads as pink beside the cold walls: make it steel
         if (name === 'scorched_wall' && p[i] <= p[i + 2]) { if (p[i] + p[i + 1] + p[i + 2] < 140) { p[i] = p[i + 1] = p[i + 2] = 0; p[i + 3] = 170; } else p[i + 3] = 0; }      // keep only the rust and the cracks, not the tile they came on
       }
       g.putImageData(d, 0, 0);

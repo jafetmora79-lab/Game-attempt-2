@@ -504,7 +504,7 @@
     const TB = R.img.term_lab, tl = [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], setTab = id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; };
     let p; if (TB) {      // the generated terminal: tabs in its slots, content on its screen (x 66..411, y 69..236)
       ctx.drawImage(TB, 0, 23); labLife(ctx); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); });
-      U.btn(ctx, 430, 33, 15, 19, 'X', closePanel, { kind: 'danger', clip: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
+      U.btn(ctx, 206, 248, 68, 18, 'LOG OFF', closePanel, { art: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
     } else { p = frame(ctx, 'terminal'); tabs(ctx, tl, ui.tab.terminal, setTab); }
     const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 9 : 0);
     if (tab === 'market') {
@@ -524,9 +524,9 @@
         const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 25, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 3, 18, done);
         T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 13, UC.dim, { shadow: false });
         ctx.drawImage(U.icon('money'), x0 + 177, y + 8); T(ctx, '$' + c.bonus, x0 + 190, y + 9, done ? UC.mute : UC.amb);
-        const tag = { open: 'Open', active: 'Active', ready: 'Complete', done: 'Claimed' }[st]; T(ctx, tag, x0 + 222, y + 9, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
-        if (st === 'open') U.btn(ctx, x0 + w - 62, y + 3, 58, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !L.activeContract(), why: 'Finish your active contract first.', id: 'accept:' + c.id });
-        else if (st === 'ready') U.btn(ctx, x0 + w - 62, y + 3, 58, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary', id: 'claim:' + c.id });
+        const tag = { open: 'Open', active: 'Active', ready: 'Done', done: 'Claimed' }[st]; T(ctx, tag, x0 + 222, y + 9, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
+        if (st === 'open') U.btn(ctx, x0 + w - 56, y + 3, 52, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !L.activeContract(), why: 'Finish your active contract first.', id: 'accept:' + c.id });
+        else if (st === 'ready') U.btn(ctx, x0 + w - 56, y + 3, 52, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary', id: 'claim:' + c.id });
         else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 8); }
         y += 27; });
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
@@ -621,7 +621,7 @@
     L.drawScene(ctx, g, null, ui.away ? false : undefined); header(ctx);
     ui.hover = null; if (!ui.open && !ui.confirm) Object.keys(ST).forEach(id => { const s = ST[id]; if (ui.mx >= s.x && ui.mx < s.x + s.w && ui.my >= s.y && ui.my < s.y + s.h) ui.hover = id; });
     Object.keys(ST).forEach(id => { const tgt = id === ui.hover || id === ui.open ? 1 : 0; ui.heat[id] = (ui.heat[id] || 0) + (tgt - (ui.heat[id] || 0)) * 0.15; });
-    if (ui.hover) { const s = ST[ui.hover], lw = R.textW(s.label) + 12, lx = Math.max(2, Math.min(K.W - lw - 2, s.x + s.w / 2 - lw / 2)), ly = Math.max(24, s.y - 15); R.panel(ctx, lx, ly, lw, 14); T(ctx, s.label, lx + 6, ly + 4, UC.amb); }
+    if (ui.hover) { const s = ST[ui.hover]; U.nameTag(ctx, s.label, s.x + s.w / 2, Math.max(25, s.y - 17)); }
     ui.briefing = !!(B.Tutorial && B.Tutorial.briefing(L.d(), ui)); ui.guide = B.Tutorial && !ui.briefing && !ui.naming && !ui.splice ? B.Tutorial.guide(L.d(), ui) : null;
     objectiveBar(ctx); ui.alerts = (L.d().claim || []).length > 0;
     { const un = B.Msgs ? B.Msgs.unread(L.d()) : 0; if (un && !(ui.open === 'terminal')) { const on = (g.t >> 4) % 2; ctx.fillStyle = on ? '#ff5a40' : '#7a2a20'; ctx.fillRect(468, 118, 4, 4); if (on) { ctx.fillStyle = 'rgba(255,90,64,0.25)'; ctx.fillRect(466, 116, 8, 8); } } }

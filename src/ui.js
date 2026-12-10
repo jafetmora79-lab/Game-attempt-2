@@ -122,6 +122,17 @@
   const TINY = {'A':'010101111101101','B':'110101110101110','C':'011100100100011','D':'110101101101110','E':'111100110100111','F':'111100110100100','G':'011100101101011','H':'101101111101101','I':'111010010010111','J':'001001001101010','K':'101101110101101','L':'100100100100111','M':'101111111101101','N':'110101101101101','O':'010101101101010','P':'110101110100100','Q':'010101101111011','R':'110101110101101','S':'011100010001110','T':'111010010010010','U':'101101101101111','V':'101101101101010','W':'101101111111101','X':'101101010101101','Y':'101101010010010','Z':'111001010100111','0':'111101101101111','1':'010110010010111','2':'110001010100111','3':'110001010001110','4':'101101111001001','5':'111100110001110','6':'011100111101111','7':'111001010010010','8':'111101111101111','9':'111101111001110','-':'000000111000000','.':'000000000000010',':':'000010000010000','/':'001001010100100','+':'000010111010000','!':'010010010000010','?':'110001010000010',"'":'010010000000000',',':'000000000010100','(':'001010010010001',')':'100010010010100','*':'101010111010101','%':'101001010100101','#':'101111101111101','<':'001010100010001','>':'100010001010100','=':'000111000111000','$':'011110010011110','&':'010101010101011'};
   U.tinyW = s => { s = String(s).toUpperCase(); return Math.max(0, s.length * 4 - 1); };
   U.tiny = function (ctx, s, x, y, col, shadow) { s = String(s).toUpperCase(); const put = (ox, oy, c) => { ctx.fillStyle = c; for (let i = 0; i < s.length; i++) { const g = TINY[s[i]]; if (!g) continue; for (let k = 0; k < 15; k++) if (g[k] === '1') ctx.fillRect(x + i * 4 + (k % 3) + ox, y + ((k / 3) | 0) + oy, 1, 1); } }; if (shadow !== false) put(1, 1, 'rgba(10,4,6,0.85)'); put(0, 0, col); };
+  // a 4x5 face, two pixels shorter than the normal font: the terminal's tab names (and nothing else)
+  const SMALL = { A: '0110100111111001' + '1001', C: '0111100010001000' + '0111', D: '1110100110011001' + '1110', E: '1111100011101000' + '1111', G: '0111100010111001' + '0111', H: '1001100111111001' + '1001', I: '1110010001000100' + '1110', K: '1001101011001010' + '1001', L: '1000100010001000' + '1111', M: '1001111111111001' + '1001', N: '1001110110111001' + '1001', O: '0110100110011001' + '0110', P: '1110100111101000' + '1000', R: '1110100111101010' + '1001', S: '0111100001100001' + '1110', T: '1111011001100110' + '0110', X: '1001100101101001' + '1001', '*': '0000101001001010' + '0000', ' ': '' };
+  U.smallW = s => Math.max(0, [...String(s)].reduce((a, ch) => a + (ch === ' ' ? 3 : 5), 0) - 1);
+  U.small = function (ctx, s, x, y, col) { const put = (ox, oy, c) => { ctx.fillStyle = c; let cx = x; for (const ch of String(s)) { const g = SMALL[ch] || ''; for (let k = 0; k < g.length; k++) if (g[k] === '1') ctx.fillRect(cx + (k % 4) + ox, y + ((k / 4) | 0) + oy, 1, 1); cx += ch === ' ' ? 3 : 5; } }; put(1, 1, 'rgba(10,4,6,0.85)'); put(0, 0, col); };
+  /** the name of the thing under the pointer: a small dark tag with a copper rim and a notch pointing down at it */
+  U.nameTag = function (ctx, label, cx, y) {
+    const w = R.textW(label) + 12, x = Math.round(Math.max(3, Math.min(K.W - w - 3, cx - w / 2))), f = (c, a, b, cw, ch) => { ctx.fillStyle = c; ctx.fillRect(a, b, cw, ch); };
+    f('#0e0708', x, y - 1, w, 15); f('#0e0708', x - 1, y, w + 2, 13); f('#c8844a', x, y, w, 13); f('#241612', x + 1, y + 1, w - 2, 11);
+    const nx = Math.round(Math.max(x + 5, Math.min(x + w - 6, cx))); for (let i = 0; i < 3; i++) { f('#0e0708', nx - 3 + i, y + 13 + i, 7 - i * 2, 1); if (i < 2) f('#c8844a', nx - 2 + i, y + 13 + i, 5 - i * 2, 1); }
+    T(ctx, label, x + 6, y + 3, C.amb, { shadow: false });
+  };
   /** a button / tab label: the normal font when it sits comfortably, the compact one when it would nearly touch the plate edges (room = the margin wanted each side) */
   U.label = function (ctx, label, x, y, w, h, col, shadow, room, iw) {
     iw = iw || 0; room = room == null ? 18 : room; const tw = R.textW(label);
@@ -169,7 +180,7 @@
   U.slotTab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);
     if (cur) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = C.amb; ctx.fillRect(x + 2, y + h - 2, w - 4, 1); } else if (hov) { ctx.fillStyle = 'rgba(255,220,160,0.12)'; ctx.fillRect(x, y, w, h); }
-    U.label(ctx, label, x, y, w, h, cur ? C.hi : hov ? C.txt : C.dim, true, 4); S.btns.push({ x, y, w, h, fn, on: true, id });
+    U.small(ctx, label, x + Math.round((w - U.smallW(label)) / 2), y + Math.round((h - 5) / 2), cur ? C.hi : hov ? C.txt : C.dim); S.btns.push({ x, y, w, h, fn, on: true, id });
   };
   U.tab = function (ctx, x, y, w, h, label, cur, fn, id) {
     const hov = U.hover(x, y, w, h);

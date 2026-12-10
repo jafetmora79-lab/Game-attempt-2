@@ -172,9 +172,9 @@
         case 'evoCrackle': this.noise(0.05 + R() * 0.05, 0.3 + R() * 0.2, 2200 + R() * 3500, 0, 3); this.tone(1800 + R() * 1500, 300, 0.05, 'square', 0.05); break;
         case 'evoBurst': this.noise(0.6, 0.8, 1400, 0, 0.6); this.tone(130, 32, 1.0, 'sine', 0.55); this.tone(45, 45, 4.4, 'sine', 0.22, 0.1); this.swell(4.4, 0.22, 180, 1500, 0, 'sfx', 0.7); this.tone(220, 440, 4.2, 'sawtooth', 0.04, 0.1); break;
         case 'evoCrunch': { const k = a || 0; this.noise(0.1, 0.5, 280 + R() * 500, 0, 1.4); this.tone(150, 55, 0.12, 'square', 0.13); this.tone(180 + k * 500, 90 + k * 300, 0.18, 'triangle', 0.08, 0.02); break; }
-        case 'evoClimax': this.tone(95, 24, 1.8, 'sine', 0.7); this.noise(0.8, 0.9, 500, 0, 0.5); this.swell(1.4, 0.35, 4200, 250, 0, 'sfx', 0.08); this.tone(880, 1760, 0.6, 'sine', 0.1, 0.04); break;
-        case 'evoReveal': [220, 277, 330, 440, 554, 659].forEach((f, i) => { this.tone(f, f, 3.4 - i * 0.25, i % 2 ? 'sine' : 'triangle', 0.1, i * 0.16); }); this.tone(55, 55, 3.4, 'sine', 0.2); this.swell(2.2, 0.16, 6000, 1500, 0.1, 'sfx', 0.2); break;
-        case 'evoSparkle': this.tone(1800 + R() * 2400, 2600 + R() * 1600, 0.22, 'sine', 0.045); break;
+        case 'evoClimax': this.tone(95, 24, 1.8, 'sine', 0.7); this.noise(0.8, 0.9, 500, 0, 0.5); this.swell(1.4, 0.35, 4200, 250, 0, 'sfx', 0.08); this.tone(220, 52, 0.9, 'square', 0.1, 0.04); break;
+        case 'evoReveal': [233, 220, 156, 147, 110].forEach((f, i) => { this.tone(f, f, 0.2, 'square', 0.085, i * 0.13); }); this.tone(55, 55, 3.2, 'square', 0.07, 0.65); this.tone(58.3, 58.3, 3.2, 'square', 0.055, 0.65); this.tone(82, 36, 2.6, 'sine', 0.4); this.noise(0.5, 0.5, 220, 0, 0.7); break;
+        case 'evoSparkle': this.tone(150 + R() * 130, 55, 0.13, 'square', 0.028); break;
         case 'evoStart': this.beat(0.35); this.swell(2.4, 0.3, 90, 600, 0, 'sfx', 0.9); this.tone(60, 160, 2.2, 'sawtooth', 0.12); break;
         case 'evolve': this.noise(0.5, 0.8, 600, 0, 0.5); this.tone(50, 30, 1.4, 'sine', 0.5); this.tone(110, 110, 2.4, 'sawtooth', 0.08, 0.1); this.tone(165, 165, 2.4, 'triangle', 0.1, 0.1); this.tone(220, 220, 2.6, 'triangle', 0.11, 0.1); this.tone(330, 330, 2.8, 'sine', 0.1, 0.35); this.tone(495, 495, 3, 'sine', 0.08, 0.6); this.swell(1.6, 0.25, 4000, 600, 0.05, 'sfx', 0.15); break;
         case 'combo2': this.tone(330, 440, 0.07, 'triangle', 0.16); break;

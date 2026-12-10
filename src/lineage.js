@@ -63,6 +63,14 @@
   const frameOf = (d, t, anim) => { const a = d.anims[anim || 'idle'], f = Math.floor(t / (a.ticks || 4)) % a.frames; return f; };
   /** a creature's idle frame with its feet at (x, y) */
   const drawForm = (ctx, d, t, x, y, o) => { o = o || {}; const f = frameOf(d, t), [cw, ch] = d.cell, [ax, ay] = d.anchor, sh = d.sheets && d.sheets.idle; if (!sh) return; ctx.save(); if (o.alpha !== undefined) ctx.globalAlpha = o.alpha; ctx.drawImage(sh, f * cw, 0, cw, ch, Math.round(x - ax), Math.round(y - ay), cw, ch); ctx.restore(); };
+  /** the new body shows off: its victory display once, from the tick it first appears (kept on `seq`), then the quiet result loop */
+  Ln.celebrate = (ctx, seq, d, t, x, y) => {
+    const S = d && d.sheets; if (!S || !S.victory) return false;
+    if (seq.vt0 === undefined) seq.vt0 = t;
+    const V = d.anims.victory, vt = V.ticks || 4, k = t - seq.vt0, I = d.anims.vidle, idle = k >= V.frames * vt && I && S.vidle;
+    const sh = idle ? S.vidle : S.victory, f = idle ? Math.floor((k - V.frames * vt) / (I.ticks || 4)) % I.frames : Math.min(V.frames - 1, Math.floor(k / vt));
+    const A = idle ? I : V, [cw, ch] = A.cell || d.cell, [ax, ay] = A.anchor || d.anchor; ctx.drawImage(sh, f * cw, 0, cw, ch, Math.round(x - ax), Math.round(y - ay), cw, ch); return true;
+  };
   const sil = typeof document !== 'undefined' ? document.createElement('canvas') : {}; let silG = null;
   const drawSil = (ctx, d, t, x, y, col, alpha) => {
     const f = frameOf(d, t), [cw, ch] = d.cell, [ax, ay] = d.anchor, sh = d.sheets && d.sheets.idle; if (!sh) return;
@@ -113,26 +121,26 @@
     geo(); const a = Ln.form(evo.from, lin), b = Ln.form(evo.to, lin), l = B.LINEAGES[lin]; if (!a || !b) return;
     const t = evo.t, rgb = hexRGB(l.col), p = seg(t, evo.pre, evo.pre + evo.morph);
     if (t < evo.pre) { drawForm(ctx, a, t, TCX, TBASE); return; }
-    if (p >= 1) { drawForm(ctx, b, t, TCX, TBASE); return; }
+    if (p >= 1) { if (!Ln.celebrate(ctx, evo, b, t, TCX, TBASE)) drawForm(ctx, b, t, TCX, TBASE); return; }
     if (p < 0.5) dissolve(ctx, a, t, seg(p, 0.05, 0.5), 'out', rgb); else dissolve(ctx, b, t, seg(p, 0.5, 0.95), 'in', rgb);
   };
   /** what the new lineage is, in four small panels around the tank (never over the creature): strengths, weaknesses, the new ability, how it fights; and a name plate with CONTINUE */
   const lineageCard = (ctx, g, mu, l, k) => {
-    const q = B.Lab.geom && B.Lab.geom(), tk = q ? q.tank : TANK, gap = 8, lw = Math.max(96, Math.min(150, tk.x - gap - 8)), lx = 8, rx = Math.min(472 - 108, tk.x + tk.w + gap), rw = 472 - rx;
-    const wrap = (arr, w) => arr.map(s => U.wrapLines(s, w - 24));
+    const lw = 122, lx = 4, rw = 122, rx = 480 - 4 - rw;      // the same wide columns in every lab: the metal frame eats ~9 px a side, so text keeps 12 px from each edge
+    const wrap = (arr, w) => arr.map(s => U.wrapLines(s, w - 33));
     const panel = (x, y, w, head, hc, items, ic, bullet, a) => {
-      const rows = wrap(items, w), h = 27 + rows.reduce((n, r) => n + r.length * 10 + 3, 0);
-      ctx.globalAlpha = a; R.panel(ctx, x, y, w, h); T(ctx, head, x + 9, y + 8, hc); ctx.fillStyle = 'rgba(245,181,58,0.35)'; ctx.fillRect(x + 8, y + 19, w - 16, 1);
-      let yy = y + 25; rows.forEach(r => { if (bullet) { ctx.fillStyle = ic; ctx.fillRect(x + 9, yy + 2, 3, 3); } r.forEach((ln, i) => { T(ctx, ln, x + 17, yy + i * 10, ic); }); yy += r.length * 10 + 3; }); ctx.globalAlpha = 1; return y + h;
+      const rows = wrap(items, w), h = 36 + rows.reduce((n, r) => n + r.length * 10 + 2, 0);
+      ctx.globalAlpha = a; R.panel(ctx, x, y, w, h); T(ctx, head, x + 12, y + 11, hc); ctx.fillStyle = 'rgba(245,181,58,0.35)'; ctx.fillRect(x + 11, y + 22, w - 22, 1);
+      let yy = y + 27; rows.forEach(r => { if (bullet) { ctx.fillStyle = ic; ctx.fillRect(x + 12, yy + 2, 3, 3); } r.forEach((ln, i) => { T(ctx, ln, x + (bullet ? 20 : 12), yy + i * 10, ic); }); yy += r.length * 10 + 2; }); ctx.globalAlpha = 1; return y + h;
     };
     const a1 = ease(seg(k, 0, 24)), a2 = ease(seg(k, 10, 34)), a3 = ease(seg(k, 22, 46));
-    const e1 = panel(lx, 28, lw, 'STRONG AT', UC.grn, l.strong, UC.grn, true, a1);
-    panel(lx, e1 + 6, lw, 'NEW ABILITY', UC.amb, [l.ability.name, l.ability.text], UC.hi, false, a2);
-    const e2 = panel(rx, 28, rw, 'WEAK AT', UC.red, l.weak, UC.red, true, a1);
-    panel(rx, e2 + 6, rw, 'HOW IT FIGHTS', UC.amb, [l.style], UC.hi, false, a2);
+    const e1 = panel(lx, 18, lw, 'STRONG AT', UC.grn, l.strong, UC.grn, true, a1);
+    panel(lx, e1 + 3, lw, 'NEW ABILITY', UC.amb, [l.ability.name, l.ability.text], UC.hi, false, a2);
+    const e2 = panel(rx, 18, rw, 'WEAK AT', UC.red, l.weak, UC.red, true, a1);
+    panel(rx, e2 + 3, rw, 'HOW IT FIGHTS', UC.amb, [l.style], UC.hi, false, a2);
     // the name plate
-    ctx.globalAlpha = a3; const px = 112, pw = 256, py = 198; R.panel(ctx, px, py, pw, 46);
-    T(ctx, 'NEW BIOLOGICAL LINEAGE DISCOVERED', 240, py + 6, UC.amb, { align: 'center' }); T(ctx, l.name, 240, py + 17, l.col, { font: 'font_big', align: 'center', outline: true }); T(ctx, l.kind + '  -  STAGE III', 240, py + 34, UC.dim, { align: 'center' }); ctx.globalAlpha = 1;
+    ctx.globalAlpha = a3; const px = 131, pw = 218, py = 190; R.panel(ctx, px, py, pw, 56);
+    T(ctx, 'NEW BIOLOGICAL LINEAGE DISCOVERED', 240, py + 11, UC.amb, { align: 'center' }); T(ctx, l.name, 240, py + 23, l.col, { font: 'font_big', align: 'center', outline: true }); T(ctx, l.kind + '  -  STAGE III', 240, py + 40, UC.dim, { align: 'center' }); ctx.globalAlpha = 1;
     if (k >= 46) U.btn(ctx, 190, 249, 100, 17, 'CONTINUE', () => Ln.endMutation(g), { kind: 'primary', id: 'continue' });
   };
   // ------------------------------------------------------------------ the mutation sequence (10 s, then the result screen)
@@ -145,7 +153,7 @@
     // creature: the old form twitches (2-5 s), dissolves into the fluid pixel by pixel (5-7 s), the new form condenses from the floor up (7-9 s)
     const body = c => { const tw = ease(seg(t, 120, 240)), jx = t > 120 && t < 300 ? Math.round((hash(t) - 0.5) * 2 * (1 + tw * 2)) : 0, jy = t > 150 && t < 300 && hash(t + 3) > 0.7 ? -1 : 0, tint = hexRGB(l.col);
       if (t < 300) drawForm(c, oldD, t, TCX + jx, TBASE + jy); else if (t < 420) dissolve(c, oldD, t, seg(t, 300, 420), 'out', tint);
-      if (t >= 420 && newD) { if (t < 560) dissolve(c, newD, t, seg(t, 420, 540), 'in', tint); else drawForm(c, newD, t, TCX, TBASE); } };
+      if (t >= 420 && newD) { if (t < 560) dissolve(c, newD, t, seg(t, 420, 540), 'in', tint); else if (!Ln.celebrate(c, mu, newD, t, TCX, TBASE)) drawForm(c, newD, t, TCX, TBASE); } };
     B.EvoFX.begin({ mode: 'mut', t, col: l.col });
     B.Lab.drawScene(ctx, g, null, body); B.EvoFX.dim(ctx, dark);
     B.EvoFX.outside(ctx); B.EvoFX.end();

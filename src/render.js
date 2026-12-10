@@ -122,7 +122,7 @@
   };
   R.flash = document.createElement('canvas');
   R.fighter = function (ctx, f) {
-    const d = f.def, sheet = d.sheets[f.anim] || d.sheets.idle, [cw, ch] = d.cell, [ax, ay] = d.anchor;
+    const d = f.def, sheet = d.sheets[f.anim] || d.sheets.idle, an = (d.sheets[f.anim] && d.anims[f.anim]) || {}, [cw, ch] = an.cell || d.cell, [ax, ay] = an.anchor || d.anchor;
     const fi = f.frame(), x = Math.round(f.x), y = Math.round(f.y - f.lift), flip = f.facing !== d.nativeFacing;
     // contact shadow: stepped, solid, shrinks with height
     const gy = f.ground, h = Math.max(0, gy - f.y), sc = 1 - Math.min(0.55, h / 150), rx = Math.round(d.shadow * sc);

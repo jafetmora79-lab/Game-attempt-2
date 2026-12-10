@@ -94,6 +94,7 @@
     const tank = ctx; if (cine) { B.EvoFX.rear(tank); ctx = B.EvoFX.bodyLayer(); }
     if (typeof def === 'function') def(ctx, TCX, TBASE);   // a sequence draws its own creature here, behind the liquid and the glass like any specimen
     else if (eln) B.Lineage.evoForms(ctx, evo, eln);
+    else if (evo && evo.t >= evo.pre + evo.morph && B.Lineage && B.Lineage.celebrate(ctx, evo, B.Lineage.form(evo.to, B.Lineage.current()), evo.t, TCX, TBASE)) { /* the new body's victory display */ }
     else if (evo) { const fr = Math.max(0, Math.min(12, Math.floor((evo.t - evo.pre) / C.evolveTicks))), im = R.img['evolve' + evo.from]; ctx.drawImage(im, fr * 164, 0, 164, 126, TCX - 82, TBASE - 122, 164, 126); }   // cell and feet point: tools/build_evolve_strips.py
     else if (d && !(B.TankPet && B.TankPet.draw(ctx, d, t, { r, cx: TCX, base: TBASE, ui }, !def))) {   // src/tankpet.js; the plain idle until its strips arrive
       const sh = d.sheets.idle, a = d.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, [cw, ch] = d.cell, [ax, ay] = d.anchor;
@@ -690,9 +691,9 @@
     T(ctx, 'EVOLUTION', 240, 4, AMB, { font: 'font_big', align: 'center', outline: true });
     const line = t < e.pre ? 'THE BODY CHARGES. THE LAB STRAINS TO HOLD IT...' : m < e.morph * 0.4 ? 'THE BODY BREAKS DOWN WHAT IT HAS EATEN...' : m < e.morph ? 'TISSUE REWRITES ITSELF...' : 'IT STANDS ON NEW LIMBS.';
     if (m >= e.morph) {      // the result: a plain panel under the tank (never loose text on the artwork), held until the player dismisses it
-      const u = Math.min(1, after / 24), sc = C.stageCombat && C.stageCombat[e.to], note = sc ? U.wrapLines('NEW: ' + sc.tag + '. ' + sc.text, 252).slice(0, 2) : [], h = 38 + note.length * 10, py = 248 - h - Math.round((1 - u) * 6);
-      ctx.globalAlpha = u; R.panel(ctx, 100, py, 280, h); T(ctx, B.STAGES[e.to].title, 240, py + 7, TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, py + 22, AMB, { align: 'center' });
-      note.forEach((ln, i) => T(ctx, ln, 240, py + 34 + i * 10, '#9cd0ff', { align: 'center' })); ctx.globalAlpha = 1;
+      const u = Math.min(1, after / 24), sc = C.stageCombat && C.stageCombat[e.to], note = sc ? U.wrapLines('NEW: ' + sc.tag + '. ' + sc.text, 250).slice(0, 2) : [], h = 44 + note.length * 10, py = 251 - h - Math.round((1 - u) * 6);
+      ctx.globalAlpha = u; R.panel(ctx, 100, py, 280, h); T(ctx, B.STAGES[e.to].title, 240, py + 11, TXT, { font: 'font_big', align: 'center', outline: true }); T(ctx, 'STAGE ' + ROMAN[e.from] + '  >>  STAGE ' + ROMAN[e.to], 240, py + 27, AMB, { align: 'center' });
+      note.forEach((ln, i) => T(ctx, ln, 240, py + 39 + i * 10, '#9cd0ff', { align: 'center' })); ctx.globalAlpha = 1;
     }
     else { T(ctx, line, 240, 238, DIM, { align: 'center' }); }
     if (m >= e.morph + 30) { if ((t >> 5) % 2) T(ctx, '[CLICK / ENTER] CONTINUE', 470, 258, AMB, { align: 'right' }); } else if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });

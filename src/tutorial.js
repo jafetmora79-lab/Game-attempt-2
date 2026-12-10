@@ -123,11 +123,11 @@
     const place = (cands, w, h) => { let best = null, bs = Infinity; cands.forEach(([x, y]) => { const c = { x, y, w, h }, sc = avoid.reduce((a2, o) => a2 + hit(c, o), 0); if (sc < bs - 0.5) { bs = sc; best = c; } }); return best; };
     if (panel) {      // inside a panel: a plate at the foot (or wherever it covers nothing)
       const w = Math.min(354, R.textW(q.say) + 80), h = 26, c = place((U.hasNote() ? [[6, 241]] : []).concat([[240 - w / 2, 241], [6, 241], [K.W - 6 - w, 241], [240 - w / 2, 2], [6, 2], [K.W - 6 - w, 2]]), w, h), x = c.x + sx, y = c.y; U.coachRect = { x, y, w, h }; U.plateBox(ctx, x, y, w, h); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 6, y + 6, w - 12, 15); }
-      R.text(ctx, q.say, x + 12, y + 10, '#ffe9b8', { shadow: false }); U.btn(ctx, x + w - 56, y + 7, 44, 12, 'SKIP', skip, { id: 'skip' });
+      R.text(ctx, q.say, x + 12, y + 10, '#ffe9b8', { shadow: false }); U.btn(ctx, x + w - 58, y + 6, 46, 14, 'SKIP', skip, { id: 'skip' });
     } else {          // in the room: a plate along the floor, under every station
       const w = 380, hh = 48, c = place([[240 - w / 2, 216], [240 - w / 2, 22]], w, hh), x = c.x + sx, y = c.y; U.coachRect = { x, y, w, h: hh }; U.plateBox(ctx, x, y, w, hh); if (no) { ctx.fillStyle = 'rgba(120,20,12,0.35)'; ctx.fillRect(x + 8, y + 7, w - 16, hh - 14); }
       R.text(ctx, q.n > STEPS ? 'NEXT: THE PIT' : 'STEP ' + q.n + ' OF ' + STEPS, x + 14, y + 11, '#f5b53a', { shadow: false }); R.text(ctx, q.say, x + 14, y + 27, '#fff0cc', { shadow: false });
-      U.btn(ctx, x + w - 100, y + 9, 88, 13, 'SKIP TUTORIAL', skip, { id: 'skip' });
+      U.btn(ctx, x + w - 104, y + 8, 92, 15, 'SKIP TUTORIAL', skip, { id: 'skip' });
     }
     return rs.length ? rs.map(r => ({ x: r.x - 2, y: r.y - 2, w: r.w + 4, h: r.h + 4 })) : null;
   };

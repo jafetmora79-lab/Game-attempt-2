@@ -133,10 +133,10 @@
     const nx = Math.round(Math.max(x + 5, Math.min(x + w - 6, cx))); for (let i = 0; i < 3; i++) { f('#0e0708', nx - 3 + i, y + 13 + i, 7 - i * 2, 1); if (i < 2) f('#c8844a', nx - 2 + i, y + 13 + i, 5 - i * 2, 1); }
     T(ctx, label, x + 6, y + 3, C.amb, { shadow: false });
   };
-  /** a button / tab label: the normal font when it sits comfortably, the compact one when it would nearly touch the plate edges (room = the margin wanted each side) */
-  U.label = function (ctx, label, x, y, w, h, col, shadow, room, iw) {
-    iw = iw || 0; room = room == null ? 18 : room; const tw = R.textW(label);
-    if (tw + iw > w - room * 2 + 6 && label !== 'X') { const tx = x + Math.round((w - U.tinyW(label) - iw) / 2) + iw; U.tiny(ctx, label, tx, y + Math.round((h - 5) / 2), col, shadow); return tx; }
+  /** a button label: always the normal font when it fits inside the plate's rim; the compact 3x5 face only as a last resort (it is hard to read: M looks like N) */
+  U.label = function (ctx, label, x, y, w, h, col, shadow, iw) {
+    iw = iw || 0; const tw = R.textW(label);
+    if (tw + iw > w - 6 && label !== 'X') { const tx = x + Math.round((w - U.tinyW(label) - iw) / 2) + iw; U.tiny(ctx, label, tx, y + Math.round((h - 5) / 2), col, shadow); return tx; }
     const tx = x + Math.round((w - tw - iw) / 2) + iw; T(ctx, label, tx, y + Math.round((h - 7) / 2), col, { shadow }); return tx;
   };
   /** a lab button comes alive: primary buttons breathe a warm edge, a hovered one lights up and a pressed one dims */
@@ -158,18 +158,18 @@
     if (o.flat) {      // simplified copper-bordered button: ink outline, 1 px lit/shaded copper edge, flat fill. normal / hover / pressed / disabled
       const pr = kind === 'primary', fill = !on ? '#1c1413' : dn ? '#2a1210' : hov ? (pr ? '#6e3322' : '#4a2c22') : (pr ? '#4e2218' : '#33201c'), lit = !on ? '#3a2a26' : dn ? '#5a3220' : hov ? '#f0b46a' : '#c8844a', sh = !on ? '#2a1e1c' : dn ? '#c8844a' : '#6a3a20';
       ctx.fillStyle = '#0e0708'; ctx.fillRect(x, y, w, h); ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = lit; ctx.fillRect(x + 1, y + 1, w - 2, 1); ctx.fillRect(x + 1, y + 1, 1, h - 2); ctx.fillStyle = sh; ctx.fillRect(x + 1, y + h - 2, w - 2, 1); ctx.fillRect(x + w - 2, y + 1, 1, h - 2);
-      U.label(ctx, label, x, y + oy, w, h, !on ? C.mute : hov ? '#fff0c0' : C.hi, on, h <= 15 ? 99 : 8); U.fx(ctx, x, y, w, h, pr, hov, dn, on);
+      U.label(ctx, label, x, y + oy, w, h, !on ? C.mute : hov ? '#fff0c0' : C.hi, on); U.fx(ctx, x, y, w, h, pr, hov, dn, on);
       S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
     }
     if ((o.art !== undefined ? o.art : h >= 20 && w >= 32 && kind !== 'danger') && R.img.btn_buy) {      // the generated BUY plate: 4 states, 9 px corners kept whole, live text on top
       R.slice(ctx, R.img[!on ? 'btn_buy_dis' : dn ? 'btn_buy_dn' : hov ? 'btn_buy_hov' : 'btn_buy'], x, y, w, h, 9);
-      U.label(ctx, label, x, y + oy, w, h, !on ? C.mute : kind === 'primary' || o.art ? '#fff0c0' : hov ? C.hi : C.txt, on, h <= 15 ? 99 : 8); U.fx(ctx, x, y, w, h, kind === 'primary', hov, dn, on);
+      U.label(ctx, label, x, y + oy, w, h, !on ? C.mute : kind === 'primary' || o.art ? '#fff0c0' : hov ? C.hi : C.txt, on); U.fx(ctx, x, y, w, h, kind === 'primary', hov, dn, on);
       S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id }); if (!on && o.why) U.tipAt(x, y, w, h, o.why); return hov;
     }
     const pri = kind === 'primary', skin = !on ? (pri ? 'button_pridis' : 'button_dis') : dn ? (pri ? 'button_pridn' : 'button_dn') : pri ? (hov ? 'button_prihov' : 'button_pri') : hov ? 'button_sel' : 'button';      // the generated button kit: normal, hover, pressed, disabled, in both flavours
     R.panel(ctx, x, y, w, h, skin);
     const col = !on ? C.mute : kind === 'danger' ? (hov ? '#ffb0a0' : C.red) : kind === 'primary' ? C.hi : hov ? C.hi : C.txt;
-    const iw = o.icon ? 12 : 0, tx = U.label(ctx, label, x, y + oy, w, h, col, on, h <= 15 ? 99 : 8, iw);
+    const iw = o.icon ? 12 : 0, tx = U.label(ctx, label, x, y + oy, w, h, col, on, iw);
     if (o.icon) ctx.drawImage(U.icon(o.icon, !on), tx - 12, y + oy + Math.round((h - 10) / 2));
     U.fx(ctx, x, y, w, h, pri, hov, dn, on);
     S.btns.push({ x, y, w, h, fn: () => { U.markPress(x, y); fn(); }, on, why: o.why, id: o.id });

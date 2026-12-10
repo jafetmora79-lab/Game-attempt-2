@@ -200,6 +200,15 @@
         case 'bubbles': for (let i = 0; i < 6; i++) this.tone(300 + R() * 500, 600 + R() * 500, 0.06, 'sine', 0.03, i * 0.09 + R() * 0.05, 'amb'); break;
         case 'creak': { const f = 160 + R() * 120; this.tone(f, f * (0.7 + R() * 0.5), 0.5 + R() * 0.4, 'sawtooth', 0.02, 0, 'amb'); this.noise(0.4, 0.015, 900, 0.05, 6, 'amb'); break; }
         case 'distant': { const f = 70 + R() * 70, d = 0.7 + R() * 0.6; this.tone(f * 1.6, f * 0.8, d, 'sawtooth', 0.025, 0, 'amb'); this.tone(f * 2.4, f * 1.1, d, 'square', 0.01, 0.04, 'amb'); this.noise(d, 0.025, 300, 0, 1, 'amb'); break; }
+        // the drone refit's machinery: motors, the rail trolley, clamps, the torch, the scanner and a module coming alive
+        case 'servo': this.tone(170, 330, 0.24, 'sawtooth', 0.055); this.tone(340, 660, 0.24, 'square', 0.018); this.noise(0.2, 0.05, 1900, 0, 3); break;
+        case 'servoDown': this.tone(330, 160, 0.22, 'sawtooth', 0.05); this.tone(660, 320, 0.22, 'square', 0.016); this.noise(0.18, 0.05, 1500, 0, 3); break;
+        case 'rail': this.noise(0.42, 0.13, 420, 0, 1.5); this.tone(62, 92, 0.42, 'triangle', 0.09); for (let i = 0; i < 5; i++) this.noise(0.025, 0.11, 2600, i * 0.075, 4); break;
+        case 'unclamp': this.noise(0.03, 0.3, 3200, 0, 4); this.tone(430, 170, 0.08, 'square', 0.1); this.noise(0.22, 0.11, 900, 0.05, 1); break;
+        case 'clamp': this.tone(150, 55, 0.17, 'triangle', 0.3); this.noise(0.06, 0.34, 2400, 0, 3); this.tone(920, 880, 0.16, 'triangle', 0.07, 0.02); break;
+        case 'weldzap': this.noise(0.2, 0.17, 4200, 0, 2); this.tone(118, 108, 0.2, 'sawtooth', 0.06); for (let i = 0; i < 4; i++) this.noise(0.02, 0.24, 2500 + R() * 3000, i * 0.048, 4); break;
+        case 'scanbeam': this.tone(320, 1400, 0.5, 'sine', 0.08); this.tone(325, 1420, 0.5, 'triangle', 0.035); this.noise(0.5, 0.03, 6000, 0, 2); break;
+        case 'energize': this.tone(220, 880, 0.22, 'triangle', 0.13); this.tone(880, 880, 0.34, 'sine', 0.08, 0.17); this.tone(1320, 1320, 0.26, 'sine', 0.045, 0.2); break;
         case 'clank': this.tone(480 + R() * 200, 300, 0.25, 'triangle', 0.03, 0, 'amb'); this.noise(0.15, 0.04, 2000, 0, 4, 'amb'); this.tone(310, 200, 0.4, 'triangle', 0.02, 0.1, 'amb'); break;
         case 'hum': this.tone(55, 54, 1.6, 'sine', 0.05); this.tone(110, 108, 1.4, 'sine', 0.02); break;
         case 'growl': this.tone(95, 48, 0.7, 'sawtooth', 0.05); this.noise(0.5, 0.06, 240, 0, 0.6); break;

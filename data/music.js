@@ -119,6 +119,42 @@
     ['0.00.1.00.3.0.1.', '0.00.6.00.1.0.3.', '3.33.1.00.6.0.1.', '0.00.1.00.6.0.0.'],
     rep(['k.kk..k.k.kk..k.'], 4), rep(['....s.......s.s.'], 4));
 
+  // ---- THE BOSS FLOORS: each lair has a lurking score (the boss floor, while it sleeps) and its own fight theme (from the introduction until it is down)
+  const R8 = (a) => rep(a, 8 / a.length);
+  const lair = (root, scale, bpm, voice) => ({ bpm, root, scale, pad: R8([[0, 1, 4], [0, 1, 4]]), layers: [
+    { inst: 'drone', oct: 0, vol: 0.14, pat: R8(['0---------------', '0---------------', '1---------------', '0---------------']) },
+    { inst: 'thud', vol: 0.24, pat: R8(['X..k............', '................', 'X..k............', '........X..k....']) },
+    voice] });
+  B.MUSIC.lair_frostback = lair(33, MIN, 60, { inst: 'bell', oct: 2, vol: 0.045, pat: R8(['4...............', '........3.......', '2...............', '....0.......1...']) });
+  B.MUSIC.lair_broodmother = lair(31, PHR, 70, { inst: 'tom', vol: 0.14, pat: R8(['..x.x...........', '..........x.x.x.', '....x...........', '......xxx.......']) });
+  B.MUSIC.lair_warden = lair(29, PHR, 76, { inst: 'clang', vol: 0.04, pat: R8(['c...............', '........c.......', '................', 'c.....c.........']) });
+  const bossRiff = (root, scale, bpm, riff, drums, extra) => ({ bpm, root, scale, pad: R8([[0, 2, 4], [0, 2, 4], [1, 3, 5], [0, 2, 4]]), layers: drums.concat([
+    { inst: 'gtr', pm: true, oct: 0, vol: 0.11, pat: riff },
+    { inst: 'bass', oct: 0, vol: 0.21, pat: riff }], extra) });
+  B.MUSIC.boss_frostback = bossRiff(33, MIN, 108,      // a slow avalanche: huge down-strokes, glass bells over them
+    R8(['0..0..0.0...0.0.', '0..0..0.0..3..2.', '5..5..5.5...5.5.', '4..4..4.2..2..1.']),
+    [{ inst: 'dkick', vol: 0.5, pat: R8(['k..k..k.k...k.k.']) }, { inst: 'snare', vol: 0.36, pat: R8(['........s.......']) }, { inst: 'crash', vol: 0.06, pat: R8(['C...............', '................', '................', '............C...']) }],
+    [{ inst: 'bell', oct: 2, vol: 0.06, pat: R8(['7.......4.......', '5.......3.......', '7.......8.......', '6...4...2.......']) }, { inst: 'brass', oct: 0, vol: 0.07, pat: ['................', '................', '................', '................', '0---------------', '3---------------', '5---------------', '4-------1-------'] }]);
+  B.MUSIC.boss_broodmother = bossRiff(31, PHR, 138,      // swarming: a restless riff, tom rolls, a wavering voice
+    R8(['0.01.0.01.0.01.1', '0.01.0.01.0.3.1.', '0.01.0.01.0.01.1', '6.61.1.10.1.3.1.']),
+    [{ inst: 'dkick', vol: 0.48, pat: R8(['k.k..kk.k.k..kk.']) }, { inst: 'snare', vol: 0.32, pat: R8(['....s.......s..s']) }, { inst: 'tom', vol: 0.24, pat: R8(['................', '..........xxxxxx', '................', '........x.x.xxxx']) }, { inst: 'hat', vol: 0.04, pat: R8(['hhh.hhh.hhh.hhh.']) }],
+    [{ inst: 'sol', oct: 2, vol: 0.055, pat: ['................', '................', '1---0---1---0---', '3-----------1---', '4---3---4---3---', '1-------0-------', '5---4---3---1---', '0---------------'] }]);
+  B.MUSIC.boss_warden = bossRiff(29, PHR, 152,      // the machine: relentless sixteenths, alarm brass, struck steel
+    R8(['000.000.000.0101', '000.000.000.3131', '000.000.000.0101', '111.111.333.1100']),
+    [{ inst: 'dkick', vol: 0.5, pat: R8(['k.kkk.kkk.kkk.kk']) }, { inst: 'snare', vol: 0.34, pat: R8(['....s.......s...']) }, { inst: 'clang', vol: 0.06, pat: R8(['....c.......c...', '....c.....c.c...']) }, { inst: 'crash', vol: 0.055, pat: R8(['C...............', '................']) }],
+    [{ inst: 'brass', oct: 1, vol: 0.07, pat: R8(['0-------1-------', '0-------1-------', '0-------3-------', '1---0---1---0---']) }]);
+
+  // ---- THE DRONE REFIT: a short workshop cue played once over the cinematic. Three bars of building machinery, and the fanfare lands as the lamps turn green (bar four, about 5.9 s)
+  B.MUSIC.drone_refit = { once: true, bpm: 122, root: 40, scale: [0, 2, 4, 5, 7, 9, 11], pad: [[0, 2, 4], [3, 5, 0], [4, 6, 1], [0, 2, 4], [0, 2, 4]], layers: [
+    { inst: 'bass', oct: 0, vol: 0.17, pat: ['0..0..0...0.0...', '3..3..3...3.3...', '4..4..4.4.4.4444', '0-------0.0.0...', '0---------------'] },
+    { inst: 'kick', vol: 0.32, pat: ['x.......x.......', 'x...x...x...x...', 'x...x...x.x.xxxx', 'x...x...x...x...', 'x...............'] },
+    { inst: 'hat', vol: 0.035, pat: ['..h...h...h...h.', 'h.h.h.h.h.h.h.h.', 'h.h.h.h.hhhhhhhh', 'h.h.h.h.h.h.h.h.', '................'] },
+    { inst: 'snare', vol: 0.2, pat: ['................', '....s.......s...', '....s.......ssss', '....s.......s...', '................'] },
+    { inst: 'clang', vol: 0.025, pat: ['....c.......c...', '..........c.....', '................', '................', '................'] },
+    { inst: 'bell', oct: 2, vol: 0.055, pat: ['0...2...4...2...', '3...5...7...5...', '4.6.8.6.4.8.9.9.', '7.......4...7...', '9---------------'] },
+    { inst: 'brass', oct: 1, vol: 0.08, pat: ['................', '................', '................', '0--.2--.4--.7---', '7---------------'] },
+    { inst: 'crash', vol: 0.06, pat: ['................', '................', '................', 'C...............', '................'] }] };
+
   // ---- the ending scores (one per lineage + the true ending): slow, scored for dialogue, they loop under the whole cinematic
   const P = a => a.map(x => x.padEnd(16, '.'));
   B.MUSIC.ending_devourer = { bpm: 66, root: 40, scale: MIN, pad: [[0, 2, 4], [0, 2, 4], [5, 0, 2], [5, 0, 2], [3, 5, 0], [3, 5, 0], [4, 6, 1], [0, 2, 4]], layers: [

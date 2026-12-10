@@ -26,7 +26,7 @@
       case 'hunting': return { where: 'lab', obj: 'Obtain nutrients. Use the terminal and send the drone into Cold Storage.', target: 'terminal', tab: 'hunt' };
       // the drone lessons are shown inside the practice expedition itself (src/expedition_ui.js)
       case 'moved': case 'collected': case 'pulsed': case 'extracted': return { where: 'lab', obj: 'Finish the drone practice run. Send the drone into Cold Storage again.', target: 'terminal', tab: 'hunt' };
-      case 'modules': return { where: 'lab', obj: 'Modules are permanent drone upgrades. Terminal, EXPLORE tab, MODULES.', target: 'terminal', tab: 'hunt' };
+      case 'modules': return { where: 'lab', obj: 'Learn the drone upgrades. Terminal, EXPLORE tab, MODULES.', target: 'terminal', tab: 'hunt' };
       case 'treated': return { where: 'lab', obj: 'Visit the medical station. Basic recovery is free; complete recovery costs funds.', target: 'medical' };
       case 'fed': return { where: 'lab', obj: 'Feed Specimen 007. Open the chamber, FEED tab, and choose what to give it.', target: 'chamber', tab: 'feed' };
       case 'contracted': return { where: 'lab', obj: 'Contracts pay cash. Accept one at the computer terminal, CONTRACTS tab.', target: 'terminal', tab: 'contracts' };
@@ -60,6 +60,8 @@
   /** { say, st: station id } or { say, ids: [button ids] }, or null when the player is free to do as they like */
   const READ = 240;      // ticks the invitation must stay open before CONTINUE unlocks (4 s)
   T.READ = READ;
+  const bayStep = d => (d.tut && d.tut.bayStep) || 0;
+  T.bayNext = d => { if (d.tut) d.tut.bayStep = bayStep(d) + 1; };
   T.guide = (d, ui) => {
     if (!T.active(d)) return null; const s = T.cur(d), o = ui.open; if (!s || o === 'menu') return null;
     const at = (station, say) => o === station ? null : o ? { say: 'Close this panel first.', ids: ['close'] } : { say, st: station };
@@ -71,7 +73,10 @@
         case 'opened': return at('chamber', 'Your one shot at The Pit. Click the tank.');
         case 'read': return o === 'chamber' ? btn('Its health and growth. Now close the panel.', 'close') : at('chamber', 'Click the tank again.');
         case 'hunting': case 'moved': case 'collected': case 'pulsed': case 'extracted': return send('It must grow to fight. Open the terminal.');
-        case 'modules': return term('hunt', 'Your drone can be upgraded. Open the terminal.', btn(ui.tab.bay ? 'MODULES: permanent drone upgrades. Press BACK.' : 'Open MODULES to see the drone upgrades.', 'bay'));
+        case 'modules': return term('hunt', 'Your drone can be upgraded. Open the terminal.', !ui.tab.bay ? btn('Open MODULES: the parts your drone can take.', 'bay')
+          : bayStep(d) === 0 ? btn('BONE SAW: needed to cut a boss. Click it.', 'info:saw')      // two things to know, one click each
+          : bayStep(d) === 1 && L.nextDrone() ? btn('BUILD: a whole new drone. Click it.', 'info:build')
+          : btn('Parts cost money and scrap. Press BACK.', 'bay'));
         case 'treated': return at('medical', 'The medical station heals it. Take a look.');
         case 'fed': if (!B.MAT_ORDER.some(m => (L.inv()[m] || 0) > 0)) return send('Nothing to feed it. Open the terminal.');
           { const m = ['muscle'].concat(B.MAT_ORDER).find(k => (L.inv()[k] || 0) > 0), goal = L.evoStatus().req ? L.evoStatus().req.growth : 12;
@@ -135,7 +140,7 @@
     ui.modalAt = ui.btns.length; rect(ctx, 'rgba(3,2,4,0.8)', 0, 0, K.W, K.H);
     if (T.modCard(L.d(), ui)) {      // what modules are
       U.plateBox(ctx, 60, 56, 360, 150); R.text(ctx, 'DRONE MODULES', 240, 68, '#f5b53a', { align: 'center', font: 'font_big', outline: true });
-      ['Modules are permanent upgrades for your drone.', 'Each one improves something it does: a bigger cargo rack, a longer battery, faster harvesting, a quicker pulse recharge.', 'They cost money and scrap, which the drone salvages underground. A stronger drone carries more home.'].forEach((s, i) => U.wrapLines(s, 320).forEach((ln, j) => R.text(ctx, ln, 240, 92 + i * 30 + j * 10, i ? '#d8ccb4' : '#fff0cc', { align: 'center', shadow: false })));
+      ['Modules are permanent parts for your drone.', 'Get the BONE SAW first: without it nothing can be cut from a boss. The others add cargo, battery, hull and speed.', 'Parts cost money and scrap. BUILD makes a whole new drone once you bring up a level keycard.'].forEach((s, i) => U.wrapLines(s, 320).forEach((ln, j) => R.text(ctx, ln, 240, 92 + i * 30 + j * 10, i ? '#d8ccb4' : '#fff0cc', { align: 'center', shadow: false })));
       U.btn(ctx, 180, 180, 120, 18, 'GOT IT', () => T.closeBriefing(L.d(), ui), { kind: 'primary', id: 'brief' }); return;
     }
     R.panel(ctx, 30, 36, 420, 198);

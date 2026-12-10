@@ -537,16 +537,31 @@
       const dr = L.drone(), cur = X.drones[dr.tier], nx = L.nextDrone();
       U.inset(ctx, x0, y, w, 33, '#161c16'); T(ctx, 'DRONE ' + cur.name, rx, y + 5, UC.amb);
       const ds = L.droneStats(); T(ctx, 'Hull ' + ds.hull + ' Battery ' + ds.battery + ' Cargo ' + ds.cargo, rx, y + 19, UC.dim, { shadow: false });
-      U.btn(ctx, x0 + 164, y + 17, 72, 13, ui.tab.bay ? 'BACK' : 'MODULES', () => { ui.tab.bay = !ui.tab.bay; B.sound('ui'); }, { id: 'bay' }); U.tipAt(x0 + 164, y + 17, 72, 13, 'Drone modules: harvester arm, cargo rack, capacitor and pulse coil. Bought with money and scrap.');
+      const bx = nx ? x0 + w - 152 : x0 + w - 78, bw = nx ? 70 : 74;      // the two buttons share one row, centred in the drone's card
+      U.btn(ctx, bx, y + 10, bw, 13, ui.tab.bay ? 'BACK' : 'MODULES', () => { ui.tab.bay = !ui.tab.bay; ui.tab.bayPage = 0; B.sound('ui'); }, { id: 'bay' }); U.tipAt(bx, y + 10, bw, 13, 'Drone modules: bone saw, harvester arm, cargo rack, capacitor and pulse coil. Bought with money and scrap.');
       ctx.drawImage(U.icon('scrap'), rx + 90, y + 4); T(ctx, String(L.scrap()), rx + 103, y + 5, UC.txt); U.tipAt(rx + 90, y + 4, 36, 10, 'Scrap: salvaged by the drone. It builds drone upgrades.');
-      if (nx) { U.btn(ctx, x0 + w - 84, y + 3, 80, 13, 'BUILD ' + nx.def.name, () => { if (L.buyDrone()) { B.sound('buy'); U.notify('Drone ' + nx.def.name + ' assembled', UC.grn, 'scrap'); } }, { on: !nx.why, why: nx.why ? nx.why + ' (' + price(nx.def.cost) + ')' : '' }); U.tipAt(x0 + w - 84, y + 3, 80, 13, nx.def.name + ': hull ' + nx.def.hull + ', battery ' + nx.def.battery + ', cargo ' + nx.def.cargo + '. Costs ' + price(nx.def.cost) + '.'); }
-      if (!dr.saw) { U.btn(ctx, x0 + w - 84, y + 18, 80, 13, 'BONE SAW', () => { if (L.buySaw()) { B.sound('buy'); U.notify('Bone saw fitted', UC.grn, 'scrap'); } }, { on: L.canPay(X.saw.cost), why: short(X.saw.cost) }); U.tipAt(x0 + w - 84, y + 18, 80, 13, 'Cuts the organs out of a boss. Costs ' + price(X.saw.cost) + '.'); }
-      else { ctx.drawImage(U.icon('check'), x0 + w - 78, y + 19); T(ctx, 'Bone saw', x0 + w - 64, y + 20, UC.grn, { shadow: false }); }
+      if (nx && B.DroneUp) B.DroneUp.preload(nx.tier);
+      if (nx) { U.btn(ctx, x0 + w - 78, y + 10, 74, 13, 'BUILD ' + nx.def.name, () => { if (L.buyDrone()) { B.sound('buy'); if (B.DroneUp && B.DroneUp.supports(nx.tier)) ui.droneUp = B.DroneUp.start(nx.tier - 1, nx.tier); else U.notify('Drone ' + nx.def.name + ' assembled', UC.grn, 'scrap'); } }, { on: !nx.why, why: nx.why ? nx.why + ' (' + price(nx.def.cost) + ')' : '' }); U.tipAt(x0 + w - 78, y + 10, 74, 13, nx.def.name + ': hull ' + nx.def.hull + ', battery ' + nx.def.battery + ', cargo ' + nx.def.cargo + '. Costs ' + price(nx.def.cost) + '.'); }
+      // the tutorial's two stops in the bay: a highlighted spot that moves the lesson on when clicked
+      const lesson = (id, lx, ly, lw, lh) => { if (ui.guide && ui.guide.ids && ui.guide.ids.indexOf(id) >= 0) ui.btns.push({ x: lx, y: ly, w: lw, h: lh, on: true, id, fn: () => { B.Tutorial.bayNext(L.d()); B.sound('ui'); } }); };
+      lesson('info:build', x0 + w - 80, y + 8, 78, 17);
       y += 35;
       if (ui.tab.bay) {
         const eff = (m, l) => m.add ? '+' + m.add[l - 1] + ' ' + m.fmt.toLowerCase() : m.key === 'pulseCooldown' ? '-' + Math.round((1 - m.mul[l - 1]) * 100) + '% pulse recharge' : '+' + Math.round((m.mul[l - 1] - 1) * 100) + '% ' + m.fmt.toLowerCase();
-        const pg = ui.tab.bayPage | 0, per = 3, pages = Math.ceil(X.modules.length / per);
-        X.modules.slice(pg * per, pg * per + per).forEach(m => {
+        const pg = ui.tab.bayPage | 0, per = 3, pages = Math.ceil((X.modules.length + 1) / per);
+        // the bone saw is the first part in the bay: one purchase, and without it nothing can be cut from a boss
+        const parts = [{ saw: true }].concat(X.modules);
+        parts.slice(pg * per, pg * per + per).forEach(m => {
+          if (m.saw) {
+            const c = X.saw.cost; U.inset(ctx, x0, y, w, 31, dr.saw ? '#1a2214' : '#201a14'); T(ctx, 'Bone saw', rx, y + 5, dr.saw ? UC.amb : UC.txt);
+            T(ctx, 'Cuts the organs out of a boss', rx, y + 18, dr.saw ? UC.grn : UC.mute, { shadow: false }); U.pips(ctx, x0 + 150, y + 7, dr.saw ? 1 : 0, 1, UC.grn);
+            if (dr.saw) { ctx.drawImage(U.icon('check'), x0 + w - 56, y + 11); T(ctx, 'FITTED', x0 + w - 42, y + 12, UC.amb); }
+            else {
+              const cx = x0 + w - 132; ctx.drawImage(U.icon('money'), cx, y + 5); T(ctx, String(c.money), cx + 12, y + 6, L.d().money >= c.money ? UC.amb : UC.red, { shadow: false }); ctx.drawImage(U.icon('scrap'), cx, y + 18); T(ctx, String(c.scrap), cx + 12, y + 19, L.scrap() >= c.scrap ? UC.txt : UC.red, { shadow: false });
+              U.btn(ctx, x0 + w - 62, y + 6, 58, 18, 'INSTALL', () => { if (L.buySaw()) { B.sound('buy'); U.notify('Bone saw fitted', UC.grn, 'scrap'); } else B.sound('ui'); }, { on: L.canPay(c), why: short(c), id: 'saw' });
+            }
+            lesson('info:saw', x0, y, w, 31); return void (y += 32);
+          }
           const l = L.modLevel(m.id), nx = L.nextMod(m.id);
           U.inset(ctx, x0, y, w, 31, l ? '#1a2214' : '#161c16'); T(ctx, m.name.charAt(0) + m.name.slice(1).toLowerCase(), rx, y + 5, l ? UC.amb : UC.txt);
           T(ctx, U.fitText(l ? eff(m, l) : 'Not installed', 150), rx, y + 18, l ? UC.grn : UC.mute, { shadow: false }); U.pips(ctx, x0 + 150, y + 7, l, m.cost.length, UC.grn);
@@ -629,9 +644,10 @@
     const o = ui.open; if (o === 'chamber') pChamber(ctx, g); else if (o === 'analyzer') pAnalyzer(ctx); else if (o === 'medical') pMedical(ctx); else if (o === 'lab') pLab(ctx); else if (o === 'terminal') pTerminal(ctx, g); else if (o === 'menu') pMenu(ctx, g);
     ui.fx = ui.fx.filter(f => { f.t++; T(ctx, f.txt, f.x, f.y - f.t * 0.5, '#bff8d4', { align: 'center', outline: true, font: 'font_small' }); return f.t < 70; });
     U.coachRect = null; ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
-    U.notePos = null;      // every notice (mail, tutorial, purchases, claims, rewards) rides along the bottom edge, clear of the top HUD, the objective box and the open panels
+    U.notePos = ui.open === 'terminal' ? { x: 392, y: null, max: 168 } : null;      // beside the terminal's LOG OFF plate; otherwise every notice (mail, tutorial, purchases, claims, rewards) rides along the bottom edge, clear of the top HUD, the objective box and the open panels
     if (ui.splice && B.Splice) { ui.gate = null; B.Splice.draw(ctx, g, ui); }
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);
+    if (ui.droneUp && B.DroneUp) { ui.btns = []; ui.gate = null; B.DroneUp.draw(ctx, ui); }      // the new drone being built covers the room
   };
   // ---- EVOLUTION: charge (arcs, heartbeat), morph (helix, light column, a shock ring and a crunch on every frame change, climax flash), reveal (sparkles, chord, title)
   const EV_PRE = 110, EV_POST = 110;
@@ -675,6 +691,7 @@
   };
   L.click = function (g, x, y) {
     ui.mx = x; ui.my = y; const inside = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+    if (ui.droneUp) { B.DroneUp.press(ui); return; }
     if (ui.splice) { const sp = ui.splice; for (let i = ui.btns.length - 1; i >= (ui.modalAt || 0); i--) { const b = ui.btns[i]; if (inside(b)) { if (b.on) b.fn(); else B.sound('ui'); return; } } if (sp.ph === 'result') B.Splice.hit(); return; }
     if (ui.gate && !ui.confirm && !ui.naming && ui.open !== 'menu') {      // the tutorial is pointing at something: only that, the exits and SKIP answer
       const hit = ui.btns.slice().reverse().find(inside), exit = hit && (hit.id === 'skip' || hit.id === 'menu' || hit.id === 'close');
@@ -686,5 +703,5 @@
     const id = Object.keys(ST).find(k => { const s = ST[k]; return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h; }); if (id) { ui.open = id; B.sound('door'); } else ui.open = null;
   };
   L.move = (x, y) => { ui.mx = x; ui.my = y; };
-  L.key = function (g, k) { if (ui.splice) { B.Splice.key(k); return; } if (ui.naming) return; if (ui.briefing && k !== 'back') { B.Tutorial.closeBriefing(L.d(), ui); return; } if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
+  L.key = function (g, k) { if (ui.droneUp) { B.DroneUp.press(ui); return; } if (ui.splice) { B.Splice.key(k); return; } if (ui.naming) return; if (ui.briefing && k !== 'back') { B.Tutorial.closeBriefing(L.d(), ui); return; } if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
 })();

@@ -67,8 +67,19 @@
     else ui.mailT = 0;
     if (m.go && !gate) U.btn(ctx, x + w - 92, py + ph - 20, 86, 16, m.go[2], () => { ui.mailOpen = null; go(m.go[0], m.go[1]); }, { kind: 'primary' });
   }
+  /* the mouse wheel: scrolls the open letter, or steps through the inbox. Only while the mail is the screen being drawn. */
+  let seen = null, seenAt = 0, acc = 0;
+  M.wheel = function (ui, dy) {
+    if (ui.mailOpen) { acc += dy * 0.27; const n = Math.trunc(acc); acc -= n; ui.mailScroll = Math.max(0, (ui.mailScroll || 0) + n); }      // one notch (100) = the arrow button's step; draw() clamps the end
+    else { acc += dy; const n = Math.trunc(acc / 100); acc -= n * 100; ui.mailTop = Math.max(0, (ui.mailTop || 0) + n); }
+  };
+  if (typeof window.addEventListener === 'function') window.addEventListener('wheel', e => {
+    if (!seen || Date.now() - seenAt > 250 || seen.open !== 'terminal' || seen.tab.terminal !== 'msgs' || seen.confirm) return;
+    e.preventDefault(); M.wheel(seen, e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 300 : 1));
+  }, { passive: false });
   /** go(station, tab): labui.js opens it */
   M.draw = function (ctx, d, ui, x, y, w, h, go) {
+    seen = ui; seenAt = Date.now();
     if (ui.mailOpen && d.msgs && d.msgs[ui.mailOpen]) letter(ctx, d, ui, x, y, w, h, go); else { ui.mailOpen = null; inbox(ctx, d, ui, x, y, w); }
   };
 })();

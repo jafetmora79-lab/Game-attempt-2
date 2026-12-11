@@ -99,6 +99,7 @@
   const roar = f => { if (B.Voices && B.Voices.roar) B.Voices.roar(f.def.id); };
   /** true = leave the match where it is this tick */
   FX.holds = function (game) {
+    if (!game.match) return false;
     const s = track(game.match), p = s.impact;
     s.quake.forEach((q, i) => { if (q && ++q.t > 34) s.quake[i] = null; });
     if (p) {
@@ -121,6 +122,7 @@
 
   /** after a step: did a special start, did it land? */
   FX.after = function (game) {
+    if (!game.match) return;
     const s = track(game.match), m = s.m;
     m.fighters.forEach((f, i) => {
       const mv = f.state === 'move' ? f.moveDef : null, id = mv ? f.moveId : null;

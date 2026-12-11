@@ -5,14 +5,15 @@
   const g = window.game = new B.Game($('c'), { scale: 2, startState: 'match', onReady: () => Promise.all(['butcher', 'spitter', 'vesper'].map(k => R2().loadOpponent(B.creatures[k], B.LAB.champ.find(e => e.id === k)))).then(ready) });
   function R2() { return B.Render; }
   g.boot(); B.Save.save = () => {};   // the developer room never writes the campaign save
-  const ids = B.FORM_ORDER.concat(['leech', 'leechFirst', 'butcher', 'spitter', 'vesper', 'jug3', 'jug4', 'jug5', 'jug6', 'nm3', 'nm4', 'nm5', 'nm6']); let mode = 'train';
+  const ids = B.FORM_ORDER.concat(['leech', 'leechFirst', 'butcher', 'spitter', 'vesper', 'jug3', 'jug4', 'jug5', 'jug6', 'nm3', 'nm4', 'nm5', 'nm6', 'bastion', 'ravager', 'myceliarch', 'sovereign']); let mode = 'train';
   const V = { f: null, playing: true, acc: 0, tick: 0, orig: {} };
   function fill(sel, vals, cur) { sel.innerHTML = ''; vals.forEach(v => { const o = document.createElement('option'); o.textContent = v; o.value = v; if (v === cur) o.selected = true; sel.appendChild(o); }); }
   const loadImg = src => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src + '?v=' + B.VERSION; });
   function ready() {
     fill($('selP'), ids, 'stage2'); fill($('selO'), ids, 'leechFirst'); fill($('vc'), ids, 'stage2');
     g.muteSfx = true; g.player = B.creatures.stage2; g.enemy = B.creatures.leechFirst; start(); fillAnims(); timing(); colText();
-    ['selP', 'selO'].forEach(i => $(i).onchange = () => { g.player = B.creatures[$('selP').value]; g.enemy = B.creatures[$('selO').value]; start(); timing(); colText(); });
+    const ensure = k => { const d = B.creatures[k]; if (!d || (d.sheets && d.sheets.idle)) return Promise.resolve(); return R2().loadOpponent(d, (B.LAB.champ || []).find(e => e.id === k || e.creature === k) || null); };      // the later champions load their sheets on demand
+    ['selP', 'selO'].forEach(i => $(i).onchange = () => Promise.all([ensure($('selP').value), ensure($('selO').value)]).then(() => { g.player = B.creatures[$('selP').value]; g.enemy = B.creatures[$('selO').value]; start(); timing(); colText(); }));
     $('combatLoad').onclick = () => {
       const stage = $('combatPreset').value, gene = $('combatGene').value;
       $('selP').value = stage; $('selO').value = stage === 'stage2' ? 'leechFirst' : 'butcher';

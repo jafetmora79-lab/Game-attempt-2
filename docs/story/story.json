@@ -1,0 +1,2040 @@
+{
+ "senders": {
+  "voss": {
+   "name": "DR. AUGUSTIN VOSS",
+   "short": "DR. VOSS",
+   "email": "a.voss@vossbiotech.corp",
+   "role": "Research Director, Voss Biotech",
+   "sig": [
+    "A. Voss",
+    "Research Director, Voss Biotech",
+    "Nothing left to chance."
+   ]
+  },
+  "mara": {
+   "name": "MARA",
+   "short": "MARA",
+   "email": "mara@thepit.reg",
+   "role": "Manager, The Pit",
+   "sig": [
+    "Mara"
+   ]
+  },
+  "pit": {
+   "name": "PIT REGISTRY",
+   "short": "PIT REGISTRY",
+   "email": "entries@thepit.reg",
+   "sig": [
+    "The Pit",
+    "Office of Entries",
+    "Automated notice. Replies are not read."
+   ]
+  },
+  "lab": {
+   "name": "LAB SYSTEM",
+   "short": "LAB SYSTEM",
+   "email": "system@backroom.lab",
+   "sig": [
+    "Automated laboratory report."
+   ]
+  },
+  "drone": {
+   "name": "SALVAGE DRONE",
+   "short": "DRONE",
+   "email": "drone@backroom.lab",
+   "sig": [
+    "Field uplink.",
+    "Salvage Drone."
+   ]
+  }
+ },
+ "mailbox": "you@backroom.lab",
+ "messages": [
+  {
+   "id": "termination",
+   "from": "voss",
+   "kind": "NOTICE",
+   "title": "PROGRAM 007: FUNDING TERMINATED",
+   "text": "I have reviewed your latest results.\nAfter years of investment, Program 007 has yet to produce an organism with a commercially viable application.\nYou insist that its potential cannot be measured by conventional standards. Unfortunately, the board cannot fund potential indefinitely.\nEffective immediately, all financial support is withdrawn.\nYou may retain the specimen and continue independently. Voss Biotech has no further interest in it.\nI have spent thirty years in this field. There is a difference between persistence and an inability to admit failure.\nI suggest you learn it.",
+   "alt": null,
+   "sig": null,
+   "cine": [
+    "Your results do not justify further investment. Effective immediately, all financial support is withdrawn.",
+    "You may retain the specimen. Voss Biotech has no further interest in it."
+   ],
+   "go": null,
+   "early": true,
+   "unlock": "() => true"
+  },
+  {
+   "id": "maraTip",
+   "from": "mara",
+   "kind": "LEAD",
+   "title": "ONE LAST CHANCE",
+   "text": "Heard about your funding. Rough business.\nI've got breeders coming through the Pit every week, and most of them couldn't tell a chromosome from a kitchen utensil.\nYou, apparently, know what you're doing.\nThere's something alive beneath the old excavation. A salvage crew found signs of biological activity and decided they weren't being paid enough to investigate.\nThought it might interest you.\nIf you can turn that little experiment of yours into something that fights, I can get you into the arena.\nYou keep your laboratory. I get a new fighter.\nWe split the winnings.\nInterested?",
+   "alt": null,
+   "sig": [
+    "Mara",
+    "Manager, The Pit"
+   ],
+   "cine": [
+    "There's something alive beneath the old excavation. If anyone can turn it into a fighter, it's probably you.",
+    "I can get you into the Pit. We split the winnings."
+   ],
+   "go": null,
+   "early": true,
+   "unlock": "() => true"
+  },
+  {
+   "id": "diag007",
+   "from": "lab",
+   "kind": "DIAGNOSTIC",
+   "title": "SPECIMEN 007 REPORT",
+   "text": "SPECIMEN 007 - DIAGNOSTIC REPORT\nPrevious assessment: commercially nonviable.\nExternal funding: terminated.\nForeign biological material: detected.\nTissue rejection: none observed.\nCellular activity has exceeded all previously recorded measurements.\nAdaptive response remains active.\nFurther observation recommended.",
+   "alt": null,
+   "sig": [
+    "Automated laboratory report."
+   ],
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "() => true"
+  },
+  {
+   "id": "maraHello",
+   "from": "mara",
+   "kind": "OFFER",
+   "title": "WELCOME TO THE PIT",
+   "text": "Your preliminary entry is secured.\nThe Registry won't let anything below its second evolutionary stage into the arena. Apparently, even we have standards.\nGet your creature ready, keep it fed and try not to spend everything before your first fight.\nI've seen plenty of expensive monsters lose to something bred in a basement.\nLet's hope you're the basement.\nDon't disappoint me, Doc.",
+   "alt": null,
+   "sig": [
+    "Mara",
+    "Manager, The Pit"
+   ],
+   "cine": [
+    "Your preliminary entry is secured. Get your creature to its second evolutionary stage and we can start making money.",
+    "Don't disappoint me, Doc."
+   ],
+   "go": null,
+   "early": true,
+   "unlock": "() => true"
+  },
+  {
+   "id": "firstHunt",
+   "from": "drone",
+   "kind": "FIELD",
+   "title": "CARGO ANALYSED",
+   "text": "SALVAGE ANALYSIS COMPLETE.\nRecovered biological materials are compatible with Specimen 007.\nBiomass supports nutritional requirements and growth.\nMuscle, bone and neural tissue can be used to influence its physical development.\nRecovered materials are available for laboratory use.",
+   "alt": null,
+   "sig": [
+    "Field uplink.",
+    "Salvage Drone."
+   ],
+   "cine": null,
+   "go": [
+    "chamber",
+    "feed",
+    "FEED IT"
+   ],
+   "early": false,
+   "unlock": "d => (d.extractions || 0) >= 1"
+  },
+  {
+   "id": "lab2",
+   "from": "lab",
+   "kind": "LABORATORY",
+   "title": "UPGRADE REQUIREMENTS MET",
+   "text": "LABORATORY UPGRADE AVAILABLE.\nAvailable funds and materials meet the requirements for the next facility upgrade.\nImproved equipment will support larger evolutionary forms and more advanced genetic adaptations.\nAccess the upgrades station to proceed.",
+   "alt": null,
+   "sig": [
+    "Automated laboratory report."
+   ],
+   "cine": null,
+   "go": [
+    "lab",
+    null,
+    "UPGRADES"
+   ],
+   "early": false,
+   "unlock": "(d, L) => { const n = B.LAB.levels[L.level() + 1]; return !!n && L.afford(n.cost) && (d.extractions || 0) >= 1; }"
+  },
+  {
+   "id": "evo2",
+   "from": "lab",
+   "kind": "EVOLUTION",
+   "title": "GENETIC ANALYSIS COMPLETE",
+   "text": "GENETIC ANALYSIS COMPLETE.\nUnprecedented adaptive growth detected.\nSpecimen 007 has exceeded its projected biological limitations.\nPreviously dormant genetic structures are now active.\nEvolutionary potential remains undetermined.",
+   "alt": null,
+   "sig": [
+    "Automated laboratory report."
+   ],
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "(d, L) => L.stage() >= 2"
+  },
+  {
+   "id": "evo4combat",
+   "from": "lab",
+   "kind": "EVOLUTION",
+   "title": "NEW COMBAT CAPABILITY",
+   "text": "COMBAT ANALYSIS: LAUNCHER ONLINE.\nSpecimen 007 has developed sufficient force to lift grounded opponents with a clean opening HIGH attack.\nFollow with JUMP + ATTACK before the opponent lands.\nThe launcher may be used once per combo. The aerial follow-up counts toward the combo limit.",
+   "alt": null,
+   "sig": [
+    "Automated combat analysis."
+   ],
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "(d, L) => L.stage() >= 4"
+  },
+  {
+   "id": "adapt2combat",
+   "from": "lab",
+   "kind": "GENETICS",
+   "title": "LEVEL 2 ADAPTATIONS IN COMBAT",
+   "text": "ADVANCED GENETIC ADAPTATIONS DETECTED.\nLevel 2 adaptations influence combat behavior as well as physical attributes.\nVITALITY: Recover sooner after being launched.\nSTRENGTH: Opening HIGH attacks cause longer stagger.\nARMOR: Brace against a heavy hit.\nAGILITY: Reduced biological energy cost for advanced cancels.\nENDURANCE: Reduced stamina cost for chained attacks.\nMETABOLISM: HIGH attacks can apply toxin.\nInspect each adaptation in the genetic analyzer for its specific effects.",
+   "alt": null,
+   "sig": [
+    "Automated genetic analysis."
+   ],
+   "cine": null,
+   "go": [
+    "analyzer",
+    null,
+    "ANALYZER"
+   ],
+   "early": false,
+   "unlock": "(d, L) => Object.keys((d.lab && d.lab.adapt) || {}).some(k => d.lab.adapt[k] >= 2)"
+  },
+  {
+   "id": "geneInvest",
+   "from": "mara",
+   "kind": "ADVICE",
+   "title": "WHAT EXACTLY ARE YOU BREEDING?",
+   "text": "Had a look at that research summary you sent me.\nDidn't understand half of it.\nBut if I've got this right, you're not building a creature piece by piece. You're giving it what it needs and letting it figure out the rest.\nThat's different from the breeders I usually deal with.\nMost of them spend a fortune trying to make their monsters look impressive. Then they act surprised when the pretty thing can't take a punch.\nUse that genetic analyzer of yours. Give it the traits you think will keep it alive.\nThe arena will tell us whether you were right.",
+   "alt": null,
+   "sig": null,
+   "cine": null,
+   "go": [
+    "analyzer",
+    null,
+    "ANALYZER"
+   ],
+   "early": false,
+   "unlock": "d => (d.extractions || 0) >= 1"
+  },
+  {
+   "id": "geneStable",
+   "from": "mara",
+   "kind": "WARNING",
+   "title": "BEFORE THE NEXT MUTATION",
+   "text": "I've been thinking about what you said regarding its next mutation.\nThree possible evolutionary directions, and once it settles into one, there's no going back.\nThat's a hell of a decision to make about something that can't tell you what it wants.\nI'm not going to pretend I understand the science, Doc.\nJust don't make the mistake every breeder in this business makes.\nDon't give it something because it looks dangerous. Give it something because it needs it.",
+   "alt": null,
+   "sig": null,
+   "cine": null,
+   "go": [
+    "analyzer",
+    null,
+    "ANALYZER"
+   ],
+   "early": false,
+   "unlock": "(d, L) => L.stage() === 2 && (d.beaten || []).includes('leech')"
+  },
+  {
+   "id": "invitePit",
+   "from": "pit",
+   "kind": "INVITATION",
+   "title": "CHAMPIONSHIP INVITATION",
+   "text": "SPECIMEN 007 - REGISTRATION ACCEPTED.\nYour organism has been approved for preliminary biological combat.\nIndependent breeders are eligible to participate in the Pit Championship.\nEach victory awards a contracted purse and grants access to the next registered opponent.\nCompetitors are responsible for the maintenance and recovery of their specimens.\nThe Registry accepts no liability for biological damage sustained during competition.\nWelcome to the Pit.",
+   "alt": null,
+   "sig": null,
+   "cine": null,
+   "go": [
+    "terminal",
+    "champ",
+    "THE PIT"
+   ],
+   "early": false,
+   "unlock": "(d, L) => { const e = B.LAB.champ[0]; return L.canEnter(e) && !L.beaten(e.id); }"
+  },
+  {
+   "id": "winDebut",
+   "from": "mara",
+   "kind": "RESULT",
+   "title": "I HAD MONEY ON THE WORM",
+   "text": "Well.\nThat's embarrassing.\nI had money on the worm.\nBefore you say anything, it was a perfectly reasonable bet. I've seen the Leech chew through creatures twice the size of yours.\nYou should have heard the crowd when 007 got back up.\nThe purse is yours. My share is already counted.\nPut it into the laboratory. The next one is worse.\nAnd Doc?\nWhatever you did to that thing, keep doing it.",
+   "alt": null,
+   "sig": null,
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "(d, L) => L.beaten(B.LAB.champ[0].id)"
+  },
+  {
+   "id": "spitterWin",
+   "from": "mara",
+   "kind": "RESULT",
+   "title": "PEOPLE ARE ASKING QUESTIONS",
+   "text": "Two wins.\nThe Registry has stopped calling 007 an unregistered stray. Apparently, we're respectable now.\nPeople have started asking who bred it. A couple of the bigger laboratories want to know where you're getting your genetic material.\nI told them you're unpleasant, expensive and unavailable.\nYou're welcome.\nSeriously, though. I'd like to see this laboratory of yours.\nI've spent years watching creatures fight, and I've never seen one develop quite like this.\nLet me know when you're free. I'll bring coffee.",
+   "alt": {
+    "after": "vossData",
+    "text": "Two wins.\nThe Registry has stopped calling 007 an unregistered stray. Apparently, we're respectable now.\nPeople have started asking who bred it. A couple of the bigger laboratories want to know where you're getting your genetic material.\nI told them you're unpleasant, expensive and unavailable.\nYou're welcome.\nSeriously, though. Next time I'm at the laboratory, I want you to show me exactly how that analyzer works.\nI've spent years watching creatures fight, and I've never seen one develop quite like this.\nI'll bring coffee."
+   },
+   "sig": null,
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "(d, L) => L.beaten('spitter')"
+  },
+  {
+   "id": "vossData",
+   "from": "mara",
+   "kind": "PERSONAL",
+   "title": "ABOUT THAT LABORATORY OF YOURS",
+   "text": "I've been going through the equipment list you sent me.\nYou're paying nearly twice what some of these suppliers charge the Pit.\nAnd half your purchase orders are written on the backs of research notes.\nHow have you survived this long?\nHere's my proposal. I'll handle the suppliers, the contracts and the money. You concentrate on keeping 007 alive.\nI'll keep running the Pit, obviously. Somebody has to stop the breeders from killing each other before their creatures get the chance.\nSend me the access code to your laboratory.\nAnd don't make it something stupid like 0007.",
+   "alt": null,
+   "sig": null,
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "d => !!d.lineage && (d.stage || 1) >= 3"
+  },
+  {
+   "id": "butcherWin",
+   "from": "lab",
+   "kind": "WARNING",
+   "title": "CONTAINMENT NEAR ITS LIMIT",
+   "text": "WARNING: CONTAINMENT CAPACITY APPROACHING LIMIT.\nCurrent containment equipment is nearing its recommended biological load.\nFurther development requires an upgraded containment facility.\nThe specimen's rate of adaptation is exceeding the laboratory's original design specifications.\nPrize funds from the Butcher encounter have been credited.\nFacility upgrade recommended.",
+   "alt": null,
+   "sig": [
+    "Automated laboratory report."
+   ],
+   "cine": null,
+   "go": [
+    "lab",
+    null,
+    "UPGRADES"
+   ],
+   "early": false,
+   "unlock": "(d, L) => L.beaten('butcher') && L.level() < 3"
+  },
+  {
+   "id": "vesperWin",
+   "from": "mara",
+   "kind": "PERSONAL",
+   "title": "THIS ISN'T JUST ABOUT THE MONEY",
+   "text": "Vesper's breeders spent years perfecting her.\nEvery movement, every blade, every muscle. They knew exactly what they wanted her to become.\nAnd 007 beat her.\nI've been watching the recordings alongside your research notes. It doesn't just get stronger, does it?\nIt changes because it has to.\nI used to think the interesting part of this business was finding out which creature would win.\nNow I find myself wondering what yours will become next.\nI'll be at the laboratory more often. There are a few things I can help with, and frankly, someone should make sure you're eating as regularly as the specimen.\nDon't tell anyone at the Pit I've gone soft.\nI'll deny it.",
+   "alt": null,
+   "sig": null,
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "(d, L) => L.beaten('vesper')"
+  },
+  {
+   "id": "logCold",
+   "from": "drone",
+   "kind": "FILE",
+   "title": "RECOVERED: FREEZER LOG",
+   "text": "RECOVERED DOCUMENT - FREEZER 9\nWEEK 40\nThe rejected specimens were transferred to long-term cold storage pending disposal.\nAt temperatures previously considered fatal, several organisms entered a state of reduced metabolic activity.\nThey have not died.\nDuring today's inspection, movement was observed beneath the ice. Several containment units have developed internal fractures.\nThe organisms appear to be incorporating nearby biological material.\nRecommendation: suspend all retrieval operations.\nAdditional note:\nSomething is moving between the storage chambers.",
+   "alt": null,
+   "sig": [
+    "Field uplink.",
+    "Recovered below ground."
+   ],
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "d => cleared(d, 1)"
+  },
+  {
+   "id": "logHatch",
+   "from": "drone",
+   "kind": "FILE",
+   "title": "RECOVERED: HATCHERY NOTE",
+   "text": "RECOVERED DOCUMENT - INCUBATION WING\nThe female specimen continues to produce viable eggs without feeding or mating.\nInitial estimates placed the reproductive cycle at approximately six weeks.\nThe latest clutch appeared overnight.\nSeveral offspring display physical characteristics absent from the parent organism.\nWe no longer believe this is ordinary reproduction.\nThe specimens are adapting between generations.\nThe ventilation system has been compromised. Personnel are advised to evacuate immediately.\nSeal the wing.\nCheck that everyone is outside before you do.",
+   "alt": null,
+   "sig": [
+    "Field uplink.",
+    "Recovered below ground."
+   ],
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "d => cleared(d, 2)"
+  },
+  {
+   "id": "logVault",
+   "from": "drone",
+   "kind": "FILE",
+   "title": "RECOVERED: VAULT MEMO",
+   "text": "RECOVERED DOCUMENT - RESTRICTED RESEARCH\nFINAL FACILITY ASSESSMENT\nRepeated attempts to stabilize the recovered organisms have failed.\nPhysical reinforcement, controlled nutrition and environmental restriction have produced increasingly unpredictable results.\nThe specimens appear to interpret containment itself as a condition requiring adaptation.\nStronger barriers have resulted in stronger organisms.\nThe research director has ordered the facility closed.\nRemaining specimens are to be isolated pending disposal.\nFinal handwritten annotation:\nWe kept trying to teach them how to survive.\nWe never considered what they might learn from us.",
+   "alt": null,
+   "sig": [
+    "Field uplink.",
+    "Recovered below ground."
+   ],
+   "cine": null,
+   "go": null,
+   "early": false,
+   "unlock": "d => cleared(d, 3)"
+  }
+ ],
+ "endings": {
+  "devourer": {
+   "tint": "#3a2a0c",
+   "scenes": [
+    {
+     "open": [
+      "CHAMPIONSHIP COMPLETE",
+      "SPECIMEN 007 - CHAMPION"
+     ]
+    },
+    {
+     "art": "dev_1",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "That's the bell."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Doc. Look at me. It's over."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "The Sovereign isn't getting up."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Listen to them.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Half that crowd spent the evening telling me we didn't stand a chance."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "I'd go and collect a few apologies, but the money will do."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Come on. The prize clause gives us the remains. I assume you've already got plans for them.",
+       18
+      ]
+     ],
+     "sfx": [
+      [
+       10,
+       "cineHit"
+      ]
+     ]
+    },
+    {
+     "art": "dev_2",
+     "lines": [
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "FOREIGN TISSUE DETECTED."
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "INTEGRATION IN PROGRESS."
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "NO REJECTION OBSERVED."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's the Sovereign's armor.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "It was lying on the arena floor an hour ago."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "I've watched you feed this thing since it could barely survive a fight.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "And every time I think I've seen what it can do, it does something worse."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Or better. I'm still getting those two confused.",
+       18
+      ]
+     ],
+     "sfx": [
+      [
+       20,
+       "tank"
+      ],
+      [
+       120,
+       "heartbeat"
+      ]
+     ]
+    },
+    {
+     "art": "dev_3",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "Doc. We've got a visitor."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "I watched the championship."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Did you enjoy it?"
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "No."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "I spent the following night reviewing the recordings.",
+       18
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "I couldn't explain how your specimen recovered. Or how it responded to an opponent specifically engineered to overcome it."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "Then I saw your laboratory reports.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Careful. You're starting to sound impressed."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "For thirty years, I believed that creating a superior organism meant eliminating its imperfections."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "You understood something I didn't."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "An organism doesn't need to be perfect if it can become whatever survival demands of it.",
+       18
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "I dismissed your work because I couldn't predict its results."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "That was precisely what made it valuable."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "I was wrong.",
+       18
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "About the research. About the specimen."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "And about you."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Well. That's going in the laboratory records."
+      ]
+     ],
+     "sfx": [
+      [
+       8,
+       "door"
+      ]
+     ]
+    },
+    {
+     "art": "dev_4",
+     "lines": [
+      [
+       [
+        "DR. VOSS"
+       ],
+       "I've spoken to the board."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "If you'll accept it, we'd like to restore your funding."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "Your laboratory. Your research. Your decisions."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "And your money."
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "Yes. Our money."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's the best thing you've said all evening.",
+       18
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "May I ask one question?",
+       18
+      ],
+      [
+       [
+        "DR. VOSS"
+       ],
+       "How much further do you think it can evolve?"
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's the trouble with Doc.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "He won't stop until he finds out."
+      ]
+     ],
+     "sfx": [
+      [
+       30,
+       "growl"
+      ]
+     ]
+    },
+    {
+     "card": [
+      "Voss Biotech restored funding to Program 007.",
+      "The researcher retained control of the project, with Mara overseeing its independent operations.",
+      "For the first time, the scientific community was paying attention."
+     ]
+    },
+    {
+     "summary": true
+    },
+    {
+     "closing": [
+      "They tried to engineer perfection.",
+      "You created something that could surpass it."
+     ]
+    }
+   ]
+  },
+  "nightmare": {
+   "tint": "#3a0e0c",
+   "scenes": [
+    {
+     "open": [
+      "CHAMPIONSHIP COMPLETE",
+      "SPECIMEN 007 - CHAMPION"
+     ]
+    },
+    {
+     "art": "nm_1",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "You did it, Doc."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "I've been running that arena for years, and I've never seen the Sovereign look so helpless."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Now, about the winnings-",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Wait.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Why is the containment alarm going off?"
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "WARNING. CONTAINMENT FAILURE."
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "SPECIMEN LOCATION UNCONFIRMED."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Pull up the laboratory cameras."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Oh, no.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Look at the glass."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "It didn't break inward."
+      ]
+     ],
+     "sfx": [
+      [
+       30,
+       "vent"
+      ]
+     ]
+    },
+    {
+     "art": "nm_2",
+     "lines": [
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "REVIEWING SECURITY RECORDING."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "There. Stop."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Go back a few frames."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's it?",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's all the camera caught?"
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "EXTERNAL VENTILATION ACCESS COMPROMISED."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "How did it get through that?"
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Of course.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Every time something got in its way, we taught it to find a way around it."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Apparently, that included us.",
+       18
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "TRACKING SIGNAL LOST."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Doc."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "We need to find it."
+      ]
+     ],
+     "sfx": [
+      [
+       8,
+       "msg"
+      ],
+      [
+       200,
+       "cineGlitch"
+      ]
+     ]
+    },
+    {
+     "art": "nm_3",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "I've called the night crews. They're checking the warehouses and the old service tunnels."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Nobody goes in alone."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "There's a residential district beyond those factories.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "And it's going to get hungry."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "We know how it hunts. We know what it responds to.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "We've got a better chance of finding it than anyone else."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Get the drone ready.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "We're not leaving this for somebody else to deal with."
+      ]
+     ],
+     "sfx": [
+      [
+       20,
+       "vent"
+      ]
+     ]
+    },
+    {
+     "card": [
+      "Three days after the containment breach, the first disappearances were reported.",
+      "Authorities closed several industrial districts after further sightings.",
+      "The researcher and Mara continued the hunt.",
+      "Specimen 007 remained at large."
+     ]
+    },
+    {
+     "summary": true
+    },
+    {
+     "closing": [
+      "You taught it how to hunt.",
+      "Now the world must learn how to survive it."
+     ]
+    }
+   ]
+  },
+  "juggernaut": {
+   "tint": "#1a2630",
+   "scenes": [
+    {
+     "open": [
+      "CHAMPIONSHIP COMPLETE",
+      "SPECIMEN 007 - CHAMPION"
+     ]
+    },
+    {
+     "art": "jug_0",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "Look at the Sovereign."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Now look at ours."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Not a scratch worth mentioning.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "I've seen creatures win championships and spend the next six months learning how to walk again."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "007 looks like it could go another round."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "You're thinking about testing it, aren't you?",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "I know that look."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Fine. I'll help you set up the chamber.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "But when we find its limit, we stop."
+      ]
+     ],
+     "sfx": [
+      [
+       10,
+       "door"
+      ]
+     ]
+    },
+    {
+     "art": "jug_2",
+     "lines": [
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "PRESSURE TEST INITIATED."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Three hundred."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Three-fifty."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Four hundred.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's the machine's limit, Doc."
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "MAXIMUM RATED PRESSURE EXCEEDED."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Not even a fracture.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "All right. Temperature."
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "THERMAL TEST INITIATED."
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "STRUCTURAL STRESS DETECTED.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's coming from the chamber."
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "WARNING. EQUIPMENT FAILURE IMMINENT.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Doc, enough."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "The floor is giving way."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "It's just standing there.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Waiting for you."
+      ],
+      [
+       [
+        "LAB SYSTEM"
+       ],
+       "EMERGENCY SHUTDOWN."
+      ]
+     ],
+     "sfx": [
+      [
+       10,
+       "hum"
+      ],
+      [
+       150,
+       "tank"
+      ],
+      [
+       300,
+       "cineRise"
+      ]
+     ]
+    },
+    {
+     "art": "jug_3",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "Well."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's going to be expensive."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Look at it.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Not even frightened."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "We built stronger walls every time it got bigger.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Upgraded the glass. Reinforced the doors."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "I thought we were making the laboratory safer."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "But those things aren't keeping it in anymore, are they?",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That tank. Those doors. This entire building.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "If it wanted to leave, we couldn't stop it."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Could we?",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Right.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "That's what I thought."
+      ]
+     ],
+     "sfx": [
+      [
+       20,
+       "hum"
+      ]
+     ]
+    },
+    {
+     "art": "jug_3",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "Funny thing."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "The chamber failed. The doors are open."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "And it hasn't moved."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "It's waiting for you to tell it what happens next.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "All those nights you spent feeding it. Fixing it up after fights. Sitting beside the tank when you thought nobody was watching.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Maybe it learned something from you besides how to survive."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Let's not give it a reason to forget that.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Come on, Doc.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Leave the lights on."
+      ]
+     ],
+     "sfx": [
+      [
+       10,
+       "hum"
+      ]
+     ]
+    },
+    {
+     "card": [
+      "No subsequent test established the Juggernaut's physical limits.",
+      "The researcher discontinued destructive testing.",
+      "Its containment chamber was never locked again.",
+      "It never attempted to leave."
+     ]
+    },
+    {
+     "summary": true
+    },
+    {
+     "closing": [
+      "Nothing could hold it.",
+      "And yet, it stayed."
+     ]
+    }
+   ]
+  },
+  "true": {
+   "tint": "#0c1a1c",
+   "scenes": [
+    {
+     "open": [
+      "THREE PATHS",
+      "ONE SPECIMEN"
+     ]
+    },
+    {
+     "art": "true_1",
+     "lines": [
+      [
+       [
+        "NARRATION"
+       ],
+       "One organism."
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "Three possibilities."
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "One survived by taking what it needed from everything it fought.",
+       18
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "One became faster than anything that could threaten it."
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "One endured until the world around it gave way."
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "Each began with the same biological material.",
+       18
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "Each faced the same challenges."
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "And each became something entirely different."
+      ]
+     ],
+     "sfx": [
+      [
+       10,
+       "hum"
+      ],
+      [
+       90,
+       "tank"
+      ],
+      [
+       200,
+       "heartbeat"
+      ]
+     ]
+    },
+    {
+     "art": "true_2",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "You know what I find strange?"
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Looking at these three outcomes, I'd never believe they came from the same little thing you showed me at the beginning."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Same organism. Same starting point.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "All that potential, just waiting for someone to give it a direction."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "When we started, I thought you were trying to breed the perfect fighter.",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "Something that could win every match."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "But there isn't a perfect fighter, is there?",
+       18
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "There's just whatever survives the next fight."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "I suppose that's why you never liked the word 'finished.'",
+       18
+      ]
+     ],
+     "sfx": [
+      [
+       10,
+       "hum"
+      ]
+     ]
+    },
+    {
+     "art": "true_3",
+     "lines": [
+      [
+       [
+        "MARA"
+       ],
+       "So."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "We've proved that it can adapt."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "We've seen what happens when we push it in different directions."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "And we've learned a few things I probably would have preferred not to know."
+      ],
+      [
+       [
+        "MARA"
+       ],
+       "What's next, Doc?",
+       18
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "I began this research believing that evolution had limitations we could overcome.",
+       18
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "I was wrong."
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "The limitations were never in the organism.",
+       18
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "They were in the things I asked it to become."
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "For years, I taught it how to survive.",
+       18
+      ],
+      [
+       [
+        "NARRATION"
+       ],
+       "Perhaps it was time to learn something from it."
+      ]
+     ],
+     "sfx": [
+      [
+       10,
+       "cineRise"
+      ]
+     ]
+    },
+    {
+     "summary": "all"
+    },
+    {
+     "closing": [
+      "They bred their creatures to win.",
+      "You bred yours to become."
+     ]
+    }
+   ]
+  }
+ },
+ "flavor": {
+  "juggernaut": [
+   "An immovable defense. Every attempt to break it created another opportunity for retaliation.",
+   "A formidable fortress with a few missed opportunities to punish aggression.",
+   "It endured, though its defensive potential remained underused.",
+   "It relied on durability more than deliberate defense.",
+   "Its armor kept it alive when its defensive technique could not."
+  ],
+  "devourer": [
+   "It adapted to every opponent and wasted nothing. An extraordinary balance of instinct and control.",
+   "A versatile predator. It found answers to most of the challenges placed before it.",
+   "It survived, but its potential for adaptation was not fully explored.",
+   "A capable organism held back by predictable habits.",
+   "It possessed the tools to adapt. Its training rarely allowed it to use them."
+  ],
+  "nightmare": [
+   "Relentless precision. Its opponents barely had time to recognize the threat.",
+   "A dangerous hunter that occasionally surrendered its advantage.",
+   "It moved well, but hesitation interrupted its momentum.",
+   "Its speed was rarely translated into sustained pressure.",
+   "An organism built to control the pace, too often forced to follow it."
+  ]
+ },
+ "rows": {
+  "juggernaut": [
+   "GUARD",
+   "ENDURANCE",
+   "RETRIBUTION"
+  ],
+  "devourer": [
+   "BALANCE",
+   "APPETITE",
+   "VERSATILITY"
+  ],
+  "nightmare": [
+   "DAMAGE",
+   "COMBOS",
+   "TEMPO"
+  ]
+ },
+ "intro": [
+  {
+   "place": "THE PIT  /  FIGHT NIGHT",
+   "lines": [
+    "Once humanity learned to engineer life, it was only a matter of time before someone made a sport of it.",
+    "In the Pit, laboratories made fortunes breeding creatures that could kill."
+   ]
+  },
+  {
+   "place": "MY LABORATORY  /  A BACK ROOM",
+   "lines": [
+    "I spent years developing Specimen 007. I wanted to create something that could adapt beyond the limits of its own biology.",
+    "Dr. Voss called it a dead end. When he withdrew my funding, I was days away from losing everything.",
+    "Then Mara made me an offer."
+   ]
+  },
+  {
+   "place": "OLD EXCAVATION  /  LOWEST SHAFT",
+   "lines": [
+    "She had heard rumors of something alive beneath an abandoned excavation. I had nothing left to lose.",
+    "What I found was growing in conditions that should have killed it. Every obstacle seemed to make it stronger."
+   ]
+  },
+  {
+   "place": "MY LABORATORY  /  THAT NIGHT",
+   "lines": [
+    "If I could transfer that ability to 007, I could finally prove my research worked.",
+    "And if Mara was right, the Pit would pay for it."
+   ]
+  },
+  {
+   "place": "CONTAINMENT  /  HOUR SIX",
+   "lines": [
+    "The organism adapted faster than my equipment could contain it.",
+    "By the time the chamber failed, I had managed to preserve a single viable sample."
+   ]
+  },
+  {
+   "place": null,
+   "lines": [
+    "I introduced the sample to 007.",
+    "For the first time in years, it began to change.",
+    "I had finally created something that could survive. Now I needed it to win."
+   ]
+  },
+  {
+   "place": null,
+   "lines": [
+    "CHAMPIONS AREN'T BORN.",
+    "THEY'RE BRED."
+   ]
+  }
+ ],
+ "introArt": [
+  "LABORATORY MAIL SYSTEM",
+  "INBOX / UNREAD",
+  "> INCOMING MESSAGE",
+  "THE PIT  -  CHAMPIONSHIP BROADCAST",
+  "LIVE",
+  "THE LEECH  VS  ROTMAW",
+  "LABORATORY FUNDS $0",
+  "RESEARCH FUNDING TERMINATED",
+  "SPECIMEN 007 RESEARCH SUSPENDED"
+ ],
+ "tutorialReport": [
+  "GENETIC ANALYSIS COMPLETE",
+  "Unprecedented adaptive growth detected.",
+  "Specimen 007 has exceeded its projected biological limitations.",
+  "Previously dormant genetic structures are now active.",
+  "Evolutionary potential remains undetermined."
+ ],
+ "champs": [
+  {
+   "id": "leech",
+   "name": "THE LEECH",
+   "text": "FAST, HEAVY, HUNGRY",
+   "prize": [
+    150,
+    60
+   ],
+   "intro": {
+    "round": "CHAMPIONSHIP - FIGHT 01",
+    "name": "THE LEECH",
+    "sub": "THE QUALIFIER",
+    "stage": true,
+    "kind": "leech",
+    "bg": "assets/ui/intro_bg.png",
+    "desc": "The Leech was bred for one purpose: to outlast whatever it feeds on. Its relentless appetite has ended more than a few promising careers. Tonight, an unknown specimen enters the arena against it. The bookmakers are not expecting an upset.",
+    "intel": "Block its lunge and strike back while it recovers. Keep an eye on your stamina.",
+    "abilities": [
+     "Bite",
+     "Lash",
+     "Lunge",
+     "Parasitic Lunge"
+    ],
+    "style": "Fast / Heavy"
+   }
+  },
+  {
+   "id": "spitter",
+   "name": "THE SPITTER",
+   "text": "RANGED, CHEMICAL",
+   "prize": [
+    210,
+    75
+   ],
+   "intro": {
+    "round": "CHAMPIONSHIP - FIGHT 02",
+    "name": "THE SPITTER",
+    "sub": "CHEMICAL BARRAGE",
+    "stage": true,
+    "bg": "assets/ui/intro_spitter_bg.png",
+    "desc": "Originally developed from an experimental chemical-producing organism, the Spitter dissolves its prey before attempting to consume it. Its breeders discovered that keeping opponents at a distance was considerably easier than repairing damaged specimens. Few creatures leave the arena without bearing its marks.",
+    "intel": "Close the distance carefully. Its chemical attacks leave it vulnerable during recovery.",
+    "abilities": [
+     "Acid Spit",
+     "Chemical Barrage",
+     "Bite"
+    ],
+    "style": "Ranged / Zoner"
+   }
+  },
+  {
+   "id": "butcher",
+   "name": "THE BUTCHER",
+   "text": "HEAVY, AGGRESSIVE",
+   "prize": [
+    260,
+    90
+   ],
+   "intro": {
+    "round": "CHAMPIONSHIP - FIGHT 03",
+    "name": "THE BUTCHER",
+    "sub": "THE SLAUGHTERHOUSE",
+    "desc": "Nobody remembers what the Butcher was originally bred for. Its previous handlers stopped entering the arena with it after a series of containment incidents. It has no interest in spectacle and little instinct for self-preservation. The bell means nothing to it.",
+    "intel": "Avoid trading blows with the Butcher. Defend against its aggression and punish its recovery.",
+    "style": "Heavy / Aggressive",
+    "art": "assets/ui/butcher_intro.png",
+    "bg": "assets/ui/intro_bg.png"
+   }
+  },
+  {
+   "id": "vesper",
+   "name": "VESPER",
+   "text": "FAST, AERIAL",
+   "prize": [
+    420,
+    140
+   ],
+   "intro": {
+    "round": "CHAMPIONSHIP - FIGHT 04",
+    "name": "VESPER",
+    "sub": "THE BLADE MOTHER",
+    "stage": true,
+    "kind": "vesper",
+    "bg": "assets/ui/intro_vesper_bg.png",
+    "desc": "Vesper is the product of years of deliberate genetic refinement. Her breeders sacrificed durability for speed, precision and devastating aerial attacks. Every part of her anatomy was designed with a specific purpose. She is what happens when evolution is given no room for improvisation.",
+    "intel": "Anticipate her descent. Her greatest vulnerability comes after a committed aerial attack.",
+    "abilities": [
+     "Blade Slash",
+     "Double Slash",
+     "Diving Strike",
+     "Wing Glide"
+    ],
+    "style": "Fast / Aerial"
+   }
+  },
+  {
+   "id": "bastion",
+   "name": "THE BASTION",
+   "text": "ARMOURED, PATIENT",
+   "prize": [
+    560,
+    180
+   ],
+   "intro": {
+    "round": "CHAMPIONSHIP - FIGHT 05",
+    "name": "THE BASTION",
+    "sub": "THE LIVING FORTRESS",
+    "stage": true,
+    "bg": "assets/ui/intro_bg.png",
+    "desc": "The Bastion's breeders understood something most competitors overlook. A creature does not need to strike first if nothing can hurt it. Layer upon layer of biological armor protects an organism that waits patiently for its opponents to exhaust themselves. Many have entered the arena determined to break it. Most have broken themselves instead.",
+    "intel": "Low attacks find the gaps. It is slow: strike, then leave.",
+    "abilities": [
+     "Horn Jab",
+     "Low Horn Sweep",
+     "Seismic Crush",
+     "Fortress Charge"
+    ],
+    "style": "Defensive / Heavy"
+   }
+  },
+  {
+   "id": "ravager",
+   "name": "THE RAVAGER",
+   "text": "FAST, RELENTLESS",
+   "prize": [
+    650,
+    200
+   ],
+   "intro": {
+    "round": "CHAMPIONSHIP - FIGHT 06",
+    "name": "THE RAVAGER",
+    "sub": "UNCHAINED INSTINCT",
+    "stage": true,
+    "bg": "assets/ui/intro_bg.png",
+    "desc": "The Ravager was bred without the instincts that ordinarily prevent an animal from injuring itself. Pain does not discourage it. Exhaustion barely slows it. Its handlers learned long ago that the safest way to transport it was to let it wear itself out. In the arena, that responsibility belongs to its opponent.",
+    "intel": "Block the rush. After its frenzy it is exhausted: that is your moment.",
+    "abilities": [
+     "Predatory Bite",
+     "Claw Rake",
+     "Frenzied Pursuit",
+     "Hunting Pounce"
+    ],
+    "style": "Rushdown"
+   }
+  },
+  {
+   "id": "myceliarch",
+   "name": "ROTMAW",
+   "text": "SPORES, CONTROL",
+   "prize": [
+    800,
+    240
+   ],
+   "intro": {
+    "round": "CHAMPIONSHIP - FIGHT 07",
+    "name": "ROTMAW",
+    "sub": "THE FUNGAL OVERLORD",
+    "stage": true,
+    "bg": "assets/ui/intro_bg.png",
+    "desc": "Rotmaw is not entirely one organism. Its host and fungal growth have become so dependent upon each other that neither can survive alone. It claims the ground around it, weakening anything that enters its territory. By the time its opponents realize they are standing inside its feeding grounds, they are already fighting on its terms.",
+    "intel": "Jump the discharge. The overload leaves it spent for a long moment.",
+    "abilities": [
+     "Maw Bite",
+     "Root Sweep",
+     "Spore Overload",
+     "Toxic Discharge"
+    ],
+    "style": "Controller"
+   }
+  },
+  {
+   "id": "sovereign",
+   "name": "THE SOVEREIGN",
+   "text": "THE CHAMPION",
+   "prize": [
+    1000,
+    300
+   ],
+   "intro": {
+    "round": "CHAMPIONSHIP - FIGHT 08",
+    "name": "THE SOVEREIGN",
+    "sub": "THE PERFECT ORGANISM",
+    "stage": true,
+    "bg": "assets/ui/intro_bg.png",
+    "desc": "The Sovereign is the culmination of everything the Pit's most accomplished breeders have learned. Strength, speed, resilience and intelligence, engineered into a single organism. It observes its opponents, recognizes their habits and dismantles their advantages. For years, breeders have tried to create something better. Tonight, the reigning champion faces something different. An organism that was never designed to be finished.",
+    "intel": "Change your habits. The Extinction Protocol can be punished after it ends.",
+    "abilities": [
+     "Precision Strike",
+     "Double Execution",
+     "Extinction Protocol",
+     "Core Discharge"
+    ],
+    "style": "Adaptive"
+   }
+  }
+ ],
+ "levels": [
+  {
+   "id": 1,
+   "name": "COLD STORAGE",
+   "lore": "Once used to preserve biological specimens awaiting disposal, these chambers have remained frozen since the facility was abandoned. The organisms inside have adapted to temperatures that should have killed them. Some are no longer confined to their original storage units.",
+   "boss": "frostback",
+   "part": "FROZEN ORGAN",
+   "danger": 2,
+   "floors": [
+    "STORAGE SECTOR",
+    "FROZEN CONTAINMENT",
+    "DEEP FREEZE"
+   ]
+  },
+  {
+   "id": 2,
+   "name": "INCUBATION WING",
+   "lore": "A discontinued research facility dedicated to accelerated biological reproduction. Its nutrient systems continued operating long after the personnel evacuated. Something inside has been breeding ever since.",
+   "boss": "broodmother",
+   "part": "EGG SAC",
+   "danger": 3,
+   "floors": [
+    "INCUBATION SECTOR",
+    "EXPERIMENTAL HATCHERY",
+    "BREEDING CHAMBER"
+   ]
+  },
+  {
+   "id": 3,
+   "name": "VOSS'S VAULT",
+   "lore": "Formerly the most restricted section of Voss Biotech's underground research network. The facility was sealed after repeated attempts to contain rapidly adapting organisms ended in failure. Its surviving experiments have spent years learning how to overcome the systems designed to imprison them.",
+   "boss": "warden",
+   "part": "ARMOUR PLATE",
+   "danger": 5,
+   "floors": [
+    "SECURITY SECTOR",
+    "RESTRICTED RESEARCH",
+    "CLASSIFIED CONTAINMENT"
+   ]
+  }
+ ],
+ "bosses": [
+  {
+   "id": "frostback",
+   "name": "THE FROSTBACK"
+  },
+  {
+   "id": "broodmother",
+   "name": "THE BROOD MOTHER"
+  },
+  {
+   "id": "warden",
+   "name": "THE WARDEN"
+  }
+ ],
+ "lineages": [
+  {
+   "id": "juggernaut",
+   "name": "JUGGERNAUT",
+   "kind": "DEFENSIVE LINEAGE",
+   "strong": [
+    "HIGH HEALTH AND ARMOR",
+    "HEAVY STRIKES",
+    "STRONG GUARD PRESSURE"
+   ],
+   "weak": [
+    "SLOW MOVEMENT",
+    "LIMITED AIR CONTROL",
+    "LONG ATTACK RECOVERY"
+   ],
+   "ability": {
+    "name": "CARAPACE GUARD",
+    "text": "A REINFORCED STANCE THAT ABSORBS PRESSURE FOR STAMINA."
+   },
+   "style": "WEAR THEM DOWN AND PUNISH HEAVY COMMITMENTS."
+  },
+  {
+   "id": "devourer",
+   "name": "DEVOURER",
+   "kind": "BALANCED LINEAGE",
+   "strong": [
+    "BALANCED STATS",
+    "FEEDING RECOVERY",
+    "VERSATILE TENTACLES"
+   ],
+   "weak": [
+    "NO EXTREME STRENGTH",
+    "MODERATE SPEED"
+   ],
+   "ability": {
+    "name": "RAVENOUS BITE",
+    "text": "A BITE THAT DRAINS HEALTH FROM THE TARGET."
+   },
+   "style": "ADAPT TO EVERY OPPONENT AND FEED TO RECOVER."
+  },
+  {
+   "id": "nightmare",
+   "name": "NIGHTMARE",
+   "kind": "AGILITY LINEAGE",
+   "strong": [
+    "HIGH AGILITY",
+    "LONG BLADE REACH",
+    "AERIAL COMBAT"
+   ],
+   "weak": [
+    "LOW HEALTH",
+    "NO NATURAL ARMOR",
+    "HEAVY HITS PUNISH IT"
+   ],
+   "ability": {
+    "name": "PREDATORY DASH",
+    "text": "A FAST CONTROLLED BURST. NOT INVULNERABLE."
+   },
+   "style": "STRIKE, EVADE AND NEVER STAND STILL."
+  }
+ ]
+}

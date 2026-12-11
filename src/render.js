@@ -122,22 +122,22 @@
   };
   R.flash = document.createElement('canvas');
   R.fighter = function (ctx, f) {
-    const d = f.def, sheet = d.sheets[f.anim] || d.sheets.idle, an = (d.sheets[f.anim] && d.anims[f.anim]) || {}, [cw, ch] = an.cell || d.cell, [ax, ay] = an.anchor || d.anchor;
+    const d = f.def, sheet = d.sheets[f.anim] || d.sheets.idle, an = (d.sheets[f.anim] && d.anims[f.anim]) || {}, [cw, ch] = an.cell || d.cell, [ax, ay] = an.anchor || d.anchor, G = d.grow || 1;
     const fi = f.frame(), x = Math.round(f.x), y = Math.round(f.y - f.lift), flip = f.facing !== d.nativeFacing;
     // contact shadow: stepped, solid, shrinks with height
     const gy = f.ground, h = Math.max(0, gy - f.y), sc = 1 - Math.min(0.55, h / 150), rx = Math.round(d.shadow * sc);
     ctx.fillStyle = 'rgba(8,4,6,0.42)'; [[0.7, -2], [0.92, -1], [1, 0], [0.92, 1], [0.7, 2], [0.4, 3]].forEach(([k, r]) => ctx.fillRect(x - Math.round(rx * k), gy + 1 + r, Math.round(rx * k) * 2, 1));      // a soft stepped ellipse under every fighter, on every arena
     ctx.fillStyle = 'rgba(8,4,6,0.45)'; ctx.fillRect(x - Math.round(rx * 0.55), gy + 1, Math.round(rx * 1.1), 1);
     const draw = (c, ox, oy) => {
-      c.save(); c.translate(ox, oy);
+      c.save(); c.translate(ox, oy); if (G !== 1) c.scale(G, G);
       if (flip) { c.scale(-1, 1); c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch); } else c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch);
       c.restore();
     };
     draw(ctx, x, y);
     if (f.flash > 0) {      // hit flash: white silhouette of the current frame
-      const fc = R.flash; if (fc.width !== cw + 4) { fc.width = cw + 4; fc.height = ch + 4; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, ax + 2, ay + 2);
+      const fc = R.flash; if (fc.width !== Math.ceil(cw * G) + 4) { fc.width = Math.ceil(cw * G) + 4; fc.height = Math.ceil(ch * G) + 4; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, Math.round(ax * G) + 2, Math.round(ay * G) + 2);
       g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fc.width, fc.height);
-      ctx.globalAlpha = 0.75; ctx.drawImage(fc, x - ax - 2, y - ay - 2); ctx.globalAlpha = 1;
+      ctx.globalAlpha = 0.75; ctx.drawImage(fc, x - Math.round(ax * G) - 2, y - Math.round(ay * G) - 2); ctx.globalAlpha = 1;
     }
     const m = f.moveDef;
     if (m && m.trail && f.activeNow) {      // lash streak: a pixel arc along the strike
@@ -152,7 +152,7 @@
   };
   R.fx = function (ctx, m) {
     m.particles.forEach(p => { ctx.fillStyle = p.col; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s); });
-    (m.projectiles || []).forEach(p => { const k = Math.max(0, 1 - p.age / 14); R.projectile(ctx, k && (p.ox || p.oy) ? Object.assign({}, p, { x: p.x + p.ox * k, y: p.y + p.oy * k }) : p); });
+    (m.projectiles || []).forEach(p => { if (B.SpecialFX && B.SpecialFX.hides && B.SpecialFX.hides(p)) return; const k = Math.max(0, 1 - p.age / 14); R.projectile(ctx, k && (p.ox || p.oy) ? Object.assign({}, p, { x: p.x + p.ox * k, y: p.y + p.oy * k }) : p); });
   };
   /** an acid glob: a pixel blob (outline, body, highlight) with a slow wobble; its box is exactly the hitbox the engine uses */
   R.projectile = function (ctx, p) {

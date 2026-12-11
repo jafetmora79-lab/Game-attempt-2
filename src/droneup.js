@@ -218,7 +218,7 @@
         const x = 374 + Math.round((1 - k) * 14), y = 92 + i * 38; U.plateBox(ctx, x, y, 96, 32);
         R.text(ctx, s[0], x + 48, y + 7, '#c9a878', { align: 'center', shadow: false }); R.text(ctx, from[s[1]] + ' > ' + to[s[1]], x + 48, y + 19, '#8ff0a8', { align: 'center', outline: true });
       });
-      R.text(ctx, 'CLICK TO CONTINUE', 422, 214, (t >> 5) % 2 ? '#e8dcc0' : '#8a7a68', { align: 'center', outline: true }); ctx.restore();
+      R.text(ctx, B.Pad && B.Pad.active ? B.Pad.hint('') + ' CONTINUE' : 'CLICK TO CONTINUE', 422, 214, (t >> 5) % 2 ? '#e8dcc0' : '#8a7a68', { align: 'center', outline: true }); ctx.restore();
     }
   };
 })();

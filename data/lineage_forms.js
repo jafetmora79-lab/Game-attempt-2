@@ -1400,10 +1400,10 @@ BTK.lineageForms = {
     "frames": 8
    },
    "special1": {
-    "frames": 11
+    "frames": 11, "cell": [211, 147], "anchor": [105, 137]
    },
    "special2": {
-    "frames": 11
+    "frames": 11, "cell": [211, 147], "anchor": [105, 137]
    }
   },
   "moves": {
@@ -2211,7 +2211,7 @@ BTK.lineageForms = {
     "frames": 9
    },
    "special2": {
-    "frames": 9
+    "frames": 9, "cell": [136, 95], "anchor": [68, 91]
    }
   },
   "moves": {
@@ -2640,7 +2640,7 @@ BTK.lineageForms = {
     "frames": 7
    },
    "special1": {
-    "frames": 9
+    "frames": 9, "cell": [143, 92], "anchor": [71, 88]
    },
    "special2": {
     "frames": 9
@@ -3368,3 +3368,11 @@ BTK.lineageForms = {
   "temp": false
  }
 };
+/* Stages V and VI of the Juggernaut are drawn larger than their sheets (owner, December 2026), and everything that can touch or be touched grows with them.
+   Hand-written: keep it if this file is generated again. render.js and specialfx.js read `grow`. */
+[['jug5', 1.25], ['jug6', 1.2]].forEach(([id, k]) => {
+  const d = BTK.lineageForms[id], up = v => Math.round(v * k), box = b => { ['x', 'y', 'w', 'h'].forEach(n => { if (n in b) b[n] = up(b[n]); }); };
+  d.grow = k; d.shadow = up(d.shadow);
+  Object.values(d.col.push).forEach(box); Object.values(d.col.hurt).forEach(list => list.forEach(box));
+  Object.values(d.moves).forEach(m => { if (m.box) box(m.box); if (m.lift) m.lift = m.lift.map(up); });
+});

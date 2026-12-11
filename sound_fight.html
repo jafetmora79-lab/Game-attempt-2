@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>BRED TO KILL - Combat Prototype</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+html,body{margin:0;height:100%;background:#050304;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0608}
+</style></head>
+<body><canvas id="c" width="480" height="270"></canvas>
+<script src="data/creatures.js?v=240"></script><script src="data/forms.js?v=240"></script><script src="data/roster.js?v=240"></script><script src="data/lineages.js?v=240"></script><script src="data/lineage_forms.js?v=240"></script><script src="data/tank_anims.js?v=240"></script><script src="data/butcher.js?v=240"></script><script src="data/spitter.js?v=240"></script><script src="data/vesper.js?v=240"></script><script src="data/bastion.js?v=240"></script><script src="data/ravager.js?v=240"></script><script src="data/myceliarch.js?v=240"></script><script src="data/sovereign.js?v=240"></script><script src="data/butcher_fx.js?v=240"></script><script src="data/feeding_atlas.js?v=240"></script><script src="data/feeding_level.js?v=240"></script><script src="data/sectors.js?v=240"></script><script src="data/enemies_atlas.js?v=240"></script><script src="data/contracts.js?v=240"></script><script src="data/ui_meta.js?v=240"></script>
+<script src="src/combat.js?v=240"></script><script src="data/ai_profiles.js?v=240"></script><script src="src/ai.js?v=240"></script><script src="src/coach.js?v=240"></script><script src="src/input.js?v=240"></script><script src="src/audio.js?v=240"></script><script src="src/voices.js?v=240"></script><script src="data/music.js?v=240"></script><script src="src/music.js?v=240"></script>
+<script src="src/camera.js?v=240"></script><script src="src/training.js?v=240"></script><script src="src/save.js?v=240"></script><script src="data/lab.js?v=240"></script><script src="src/enemy.js?v=240"></script><script src="src/render.js?v=240"></script><script src="data/arenas.js?v=240"></script><script src="src/arena.js?v=240"></script><script src="src/lab.js?v=240"></script><script src="src/ui.js?v=240"></script><script src="src/tankpet.js?v=240"></script><script src="src/droneup.js?v=240"></script><script src="src/labui.js?v=240"></script><script src="src/splice.js?v=240"></script><script src="src/evofx.js?v=240"></script><script src="src/lineage.js?v=240"></script><script src="src/hunt.js?v=240"></script><script data-proto="expedition" src="data/expedition.js?v=240"></script><script data-proto="expedition" src="data/expedition_art.js?v=240"></script><script data-proto="expedition" src="data/expedition_art_l2.js?v=240"></script><script data-proto="expedition" src="data/expedition_art_l3.js?v=240"></script><script data-proto="expedition" src="data/expedition_monsters.js?v=240"></script><script data-proto="expedition" src="data/expedition_robot.js?v=240"></script><script data-proto="expedition" src="src/expedition.js?v=240"></script><script data-proto="expedition" src="src/expedition_decor.js?v=240"></script><script data-proto="expedition" src="data/wallkit4.js?v=240"></script><script data-proto="expedition" src="src/expedition_wallkit4.js?v=240"></script><script data-proto="expedition" src="src/expedition_world_art.js?v=240"></script><script src="src/titleart.js?v=240"></script><script src="src/main.js?v=240"></script><script src="src/ui_screens.js?v=240"></script><script data-proto="expedition" src="src/expedition_robot_fx.js?v=240"></script>
+<script data-proto="expedition" src="src/expedition_intro.js?v=240"></script><script data-proto="expedition" src="src/expedition_ui.js?v=240"></script><script src="src/intro.js?v=240"></script><script src="src/practice.js?v=240"></script><script src="src/cine.js?v=240"></script><script src="data/cinematics.js?v=240"></script><script src="src/ending_fx.js?v=240"></script>
+  <script src="data/endings.js?v=240"></script><script src="data/cine_intro_audio.js?v=240"></script><script src="data/cine_intro.js?v=240"></script><script src="data/messages.js?v=240"></script><script src="src/msgs.js?v=240"></script><script src="src/mailui.js?v=240"></script><script src="src/tutorial.js?v=240"></script><script src="src/touch.js?v=240"></script>
+<script>
+/* ?expedition=SEED starts the prototype top-down expedition straight away (a fixed seed reproduces the same territory; no value = random) */
+const q = new URLSearchParams(location.search), g = new BTK.Game(document.getElementById('c'), q.has('expedition') ? { onReady: gm => gm.startExpedition({ seed: parseInt(q.get('expedition'), 10) || undefined, level: parseInt(q.get('level'), 10) || 1 }) } : {}); g.boot(); window.game = g;</script>
+
+<div id="sf" style="position:fixed;left:0;right:0;top:0;z-index:9999;background:#150b0cee;color:#e8d8c0;font:14px system-ui,sans-serif;padding:7px 10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center;border-bottom:1px solid #5a3226">
+  <select id="sfa"></select><span>against</span><select id="sfb"></select>
+  <button id="sfplay">Fight it myself</button><button id="sfwatch">Watch the computer fight</button>
+  <label><input type="checkbox" id="sfnew" checked> new creature voices</label><span id="sfmsg" style="color:#b9a48c">Loading the game...</span>
+</div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), B = window.BTK, R = B.Render;
+  const WHO = [['stage3', 'Devourer III'], ['jug6', 'Juggernaut VI'], ['nm6', 'Nightmare VI'], ['leechFirst', 'The Leech']];
+  for (const sel of ['sfa', 'sfb']) for (const [id, n] of WHO) { const o = document.createElement('option'); o.value = id; o.textContent = n; $(sel).appendChild(o); }
+  $('sfb').value = 'leechFirst';
+  for (const e of $('sf').querySelectorAll('button,select,input')) e.addEventListener('keydown', ev => ev.preventDefault());      // game keys never drive the bar
+  const buttons = [$('sfplay'), $('sfwatch')]; buttons.forEach(b => b.disabled = true);
+  const ready = setInterval(() => { const g = window.game; if (g && g.state !== 'loading') { clearInterval(ready); B.Voices.enable(); buttons.forEach(b => b.disabled = false); $('sfmsg').textContent = 'Pick two fighters'; } }, 200);
+  $('sfnew').onchange = () => { B.Voices.on = $('sfnew').checked; };
+  async function fight(watch, btn) {
+    const g = window.game; btn.blur(); buttons.forEach(b => b.disabled = true); $('sfmsg').textContent = 'Getting ready...';
+    B.Audio.init(); B.Voices.on = true; const n = await B.Voices.enable(); B.Voices.on = $('sfnew').checked;
+    const defs = [$('sfa').value, $('sfb').value].map(id => B.creatures[id]);
+    for (const d of defs) if (!d.sheets || Object.keys(d.anims).some(a => !d.sheets[a])) { await R.loadOpponent(d); R.procWalk([d]); }
+    g.player = defs[0]; g.enemy = defs[1]; g.hooks = {}; g.newMatch(); g.back = 'match';
+    if (watch) { let bot = null, of = null; g.hooks.input = () => { if (of !== g.match) { of = g.match; bot = new B.AI(of, 0, 'normal'); } return bot.input(); }; }
+    buttons.forEach(b => b.disabled = false); $('sfmsg').textContent = n + ' sounds ready. ' + (watch ? 'Watching.' : 'You are the first fighter.');
+  }
+  $('sfplay').onclick = () => fight(false, $('sfplay')); $('sfwatch').onclick = () => fight(true, $('sfwatch'));
+})();
+</script>
+</body></html>

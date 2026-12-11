@@ -17,7 +17,7 @@ BTK.creatures.myceliarch = {
   anims: {
     idle: { frames: 8, ticks: 9, loop: true }, walk: { frames: 8, ticks: 6, loop: true }, retreat: { frames: 8, ticks: 6, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 4 },
     jump: { frames: 8, ticks: 6 }, landing: { frames: 6, ticks: 4 }, hit: { frames: 4, ticks: 3 }, heavyhit: { frames: 6, ticks: 4 }, regen: { frames: 8, ticks: 7, loop: true }, guardbreak: { frames: 6, ticks: 7 },
-    intro: { frames: 12, ticks: 8 }, victory: { frames: 10, ticks: 8, loop: true }, ko: { frames: 12, ticks: 8 },
+    intro: { frames: 12, ticks: 8 }, victory: { frames: 10, ticks: 8, loop: true }, ko: { frames: 12, ticks: 8 }, down: { frames: 6, ticks: 8 },
     attack: { frames: 6 }, high: { frames: 8 }, low: { frames: 8 }, special1: { frames: 14 }, special2: { frames: 8 }, block: { frames: 4, ticks: 3 }, lowblock: { frames: 4, ticks: 3 }, snare: { frames: 8, ticks: 6 }, mutation: { frames: 8, ticks: 6 } },
   moves: {
     // MAW BITE - the flower mouth opens, reaches out on its stalk, snaps and pulls back (same startup / active / recovery as the planned ROOT SLAM)

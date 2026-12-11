@@ -77,7 +77,7 @@
   let st = null;      // everything that belongs to the running match
   function track(m) {
     if (st && st.m === m && st.round === m.round) return st;
-    st = { m, round: m.round, cast: null, impact: null, slow: 0, camX: 0, was: [null, null], hits: [0, 0], armed: [null, null], pend: [null, null], quake: [null, null], beams: {}, bm: [null, null] };
+    st = { m, round: m.round, cast: null, impact: null, slow: 0, camX: 0, was: [null, null], hits: [0, 0], armed: [null, null], pend: [null, null], quake: [null, null], beams: {}, bm: [null, null], dg: null };
     m.fighters.forEach((f, i) => {
       st.hits[i] = m.stats[i].hits.special;
       ['special1', 'special2'].forEach(k => {
@@ -121,9 +121,29 @@
   };
 
   /** after a step: did a special start, did it land? */
+  const DG = 100;      // length of the final-defeat moment
+  function defeatMoment(m, s) {
+    const r = m.result, L = m.phase === 'ko' && r && !r.timeout && r.winner >= 0 ? m.fighters[1 - r.winner] : null, fxd = L && L.finalKo && L.def.defeatFX;
+    if (!fxd) { if (m.phase !== 'ko') s.dg = null; return; }
+    let g = s.dg;
+    if (!g) g = s.dg = { t: -1, parts: [], shards: [], gone: false };
+    if (g.t < 0) {
+      if ((L.state === 'ko' && !L.koFly && L.anim === 'ko' && L.animT >= 88) || m.koT >= 140) { g.t = 0; g.x = L.x + L.facing * (64 - 85); g.floor = L.ground; g.y = g.floor - 30; g.dir = L.facing; }
+      return;
+    }
+    g.t++;
+    if (g.t < 40 && g.t % 2 === 0) g.parts.push({ x: g.x + (Math.random() - 0.5) * 50, y: g.floor - 4 - Math.random() * 18, vx: (Math.random() - 0.5) * 0.3, vy: -0.25 - Math.random() * 0.35, life: 40 + Math.random() * 30, c: Math.random() < 0.5 ? '#ff6a55' : '#ffd7a8' });
+    if (g.t === 40 && !g.gone) {      // the gem bursts (frame 5 of the painted `gem` strip)
+      g.gone = true; B.sound('bladex'); m.shake && m.shake(3);
+      for (let i = 0; i < 16; i++) g.parts.push({ x: g.x + 6, y: g.floor - 60, vx: (Math.random() - 0.5) * 3.4, vy: -Math.random() * 2.6, life: 30 + Math.random() * 20, c: i % 2 ? '#ffe0a0' : '#ff6a55', grav: 0.06 });
+    }
+    g.parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += p.grav || 0; p.life--; });
+    g.parts = g.parts.filter(p => p.life > 0);
+  }
   FX.after = function (game) {
     if (!game.match) return;
     const s = track(game.match), m = s.m;
+    defeatMoment(m, s);
     m.fighters.forEach((f, i) => {
       const mv = f.state === 'move' ? f.moveDef : null, id = mv ? f.moveId : null;
       if (id && id !== s.was[i]) {
@@ -192,6 +212,12 @@
   FX.zoom = function (ctx, m, camX) {
     const s = live(m); if (!s) return;
     s.camX = camX;
+    const g = s.dg;
+    if (g && g.t >= 0) {      // the final defeat: in on the fallen body while its gem goes
+      const k = ease(clamp(Math.min(g.t / 16, (DG - g.t) / 14), 0, 1)), z = 1 + k * 0.9, x = g.x - camX, y = g.floor - 38;
+      const vx = clamp(x - W / z / 2, 0, W - W / z), vy = clamp(y - H / z / 2, 0, H - H / z);
+      ctx.scale(z, z); ctx.translate(-vx, -vy); return;
+    }
     const c = s.cast; if (!c || c.t < c.d.from) return;
     const u = c.t - c.d.from, f = m.fighters[c.side], k = ease(clamp(Math.min(u / 12, (c.d.dur - c.t) / 8), 0, 1)), z = 1 + k * (c.d.zoom || 1);
     const x = f.x - camX + f.facing * 20, y = f.y - f.lift - 38 - (c.d.up || 0);
@@ -220,6 +246,7 @@
   FX.pose = function (f, m) {
     const s = live(m); if (!s) return f;
     const i = m.fighters.indexOf(f), p = s.impact;
+    if (s.dg && s.dg.t >= 0 && f.finalKo && f.def.anims.gem) { const k = Math.min(7, s.dg.t / 11 | 0); return Object.create(f, { anim: { value: 'gem' }, frame: { value: () => k } }); }      // the gem is torn out of the heap and bursts
     if (p && p.side !== i) {
       if (p.d.kind === 'storm' && p.t < p.d.hold) {      // every tendril of the volley rocks the target
         const on = p.t % BEAT === 2 || p.t % BEAT === 3;
@@ -348,8 +375,19 @@
     if (b.age < 4) { ctx.globalAlpha = 0.34 - b.age * 0.08; ctx.fillStyle = '#ffe9c8'; ctx.fillRect(0, 0, W, 270); }      // the brief white-orange flash
     ctx.restore();
   }
+  function drawGem(ctx, x, y, r, a) {      // a pixel-art gem: dark rim, red body, orange facet, white glint
+    ctx.globalAlpha = a; const X = Math.round(x), Y = Math.round(y);
+    ctx.fillStyle = '#5a0a1e'; ctx.fillRect(X - 1, Y - r - 1, 3, 1); ctx.fillRect(X - 3, Y - r + 1, 7, 1); ctx.fillRect(X - 4, Y - 2, 9, 5); ctx.fillRect(X - 3, Y + r - 3, 7, 1); ctx.fillRect(X - 1, Y + r - 2, 3, 1);
+    ctx.fillStyle = '#e8363a'; ctx.fillRect(X, Y - r, 1, 1); ctx.fillRect(X - 2, Y - r + 2, 5, 2); ctx.fillRect(X - 3, Y - 2, 7, 4); ctx.fillRect(X - 2, Y + 2, 5, 2); ctx.fillRect(X, Y + r - 2, 1, 1);
+    ctx.fillStyle = '#ff9a4a'; ctx.fillRect(X - 1, Y - 2, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(X - 2, Y - r + 3, 1, 2); ctx.fillRect(X, Y - 1, 1, 1); ctx.globalAlpha = 1;
+  }
   FX.world = function (ctx, m) {
     const s = live(m); if (!s) return;
+    const g = s.dg;
+    if (g && g.t >= 0) {      // embers rise from the heap, the gem lifts and cracks, the shards fall and bounce
+      g.parts.forEach(p => { ctx.globalAlpha = clamp(p.life / 20, 0, 1); ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), 2, 2); });
+      ctx.globalAlpha = 1;
+    }
     const c = s.cast;
     if (c && c.t >= c.d.from) {
       const u = c.t - c.d.from, f = m.fighters[c.side], x = f.x + f.facing * 14, y = f.y - f.lift - 40 - (c.d.up || 0);

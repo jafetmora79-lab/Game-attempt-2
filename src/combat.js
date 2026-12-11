@@ -149,7 +149,7 @@
             this.setAnim('hit'); this.animT = 6; this.vx *= 0.985; this.slide(null); this.fall();
             if (this.y >= this.ground && this.vy === 0) {
               if (this.koBounce++ < 1) { this.vy = -2.6; this.vx *= 0.55; this.m.sfx('landheavy'); this.m.shake(2); if (this.m.burst) this.m.burst(this.x, this.ground - 2, 0, 9, '#8a7a6a', 1); }
-              else { this.koFly = false; this.setAnim('ko'); this.animT = 0; this.m.sfx('land'); if (this.m.burst) this.m.burst(this.x, this.ground - 2, 0, 6, '#8a7a6a', 1); }
+              else { this.koFly = false; this.setAnim(!this.finalKo && this.def.anims && this.def.anims.down ? 'down' : 'ko'); this.animT = 0; this.m.sfx('land'); if (this.m.burst) this.m.burst(this.x, this.ground - 2, 0, 6, '#8a7a6a', 1); }
             }
           } else { this.vx *= 0.88; this.slide(null); if (this.y < this.ground) this.fall(); }
           break;
@@ -485,12 +485,15 @@
     }
     splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 5, y: K.GROUND - 1, w: 6, life: Infinity, wet: Match.FLUID.spitter }); if (this.stains.length > 60) this.stains.shift(); } }
     ko(def, att) {
+      { const N = this.cfg.rounds || 1, need = Math.floor(N / 2) + 1; def.finalKo = N <= 1 || this.rwin[att.side] + 1 >= need || this.round >= N; }      // a creature with a `down` animation falls into it when only a round is lost; `ko` is the final defeat
       def.state = 'ko'; def.setAnim('hit'); def.animT = 6; def.vx = att.facing * 3.3; def.vy = -4.4; def.koFly = true; def.koBounce = 0; def.lift = 0; def.moveId = null; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
       this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.sfx('v/death/' + def.def.id); this.sfx('v/win/' + att.def.id + '/-/1200'); this.shake(4); if (K.POLISH.enabled) this.burst(def.x, def.y - 42, att.facing, 10, '#b53029', 2); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
     }
+    /** extra ticks the final knock-out of a creature with a defeat moment is held (src/specialfx.js plays it) */
+    defeatHold() { const r = this.result; if (!r || r.timeout || r.winner == null || r.winner < 0) return 0; const L = this.fighters[1 - r.winner]; return L && L.finalKo && L.def.defeatFX ? L.def.defeatFX.extra : 0; }
     /** best-of-N: after each knockout (or time-out) either the next round starts or the match is decided. cfg.rounds = 1 keeps the old single-round behaviour. */
     afterKo() {
-      if (++this.koT <= 150) return; const N = this.cfg.rounds || 1; if (N <= 1) { this.phase = 'over'; return; }
+      if (++this.koT <= 150 + this.defeatHold()) return; const N = this.cfg.rounds || 1; if (N <= 1) { this.phase = 'over'; return; }
       const last = this.result || { winner: -1 }, w = last.winner; if (w >= 0) this.rwin[w]++; else { this.rwin[0]++; this.rwin[1]++; }
       const need = Math.floor(N / 2) + 1, done = this.rwin[0] >= need || this.rwin[1] >= need || this.round >= N;
       if (done) { const fw = this.rwin[0] === this.rwin[1] ? -1 : (this.rwin[0] > this.rwin[1] ? 0 : 1); this.result = Object.assign({}, last, { winner: fw, rounds: this.rwin.slice() }); this.phase = 'over'; return; }

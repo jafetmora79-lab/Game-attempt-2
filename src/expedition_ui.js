@@ -87,7 +87,7 @@
     const d = In.down; return { left: inp.left || d.has('ArrowLeft'), right: inp.right || d.has('ArrowRight'), up: inp.jump || d.has('ArrowUp'), down: inp.crouch || d.has('ArrowDown'), harvest: inp.evolve && !this.expHold, pulse: inp.pressed.block, lure: inp.pressed.feed, extract: inp.evolve && !this.expHold };      // one key: inspect, harvest, extract
   };
   G.stepExpedition = function () {
-    const tab = In.edge.has('Tab'), arrows = { left: In.edge.has('ArrowLeft'), right: In.edge.has('ArrowRight'), ok: In.edge.has('Enter') }, inp = In.poll(); if (!inp.evolve) this.expHold = false;
+    const tab = In.edge.has('Tab'), arrows = { left: In.edge.has('ArrowLeft'), right: In.edge.has('ArrowRight'), ok: In.edge.has('Enter'), up: In.edge.has('ArrowUp'), down: In.edge.has('ArrowDown') }, inp = In.poll(); if (!inp.evolve) this.expHold = false;
     if (this.expLift) { this.stepLift(inp, arrows); return; }      // the lift decision: the world holds still and the pause menu stays shut (it could abandon a finished floor)
     if (this.expBag) { this.stepBag(inp, arrows, tab); return; }      // the cargo bay is open: the world holds still
     if ((inp.pressed.sp2 || tab) && !this.expOut && !this.expIn && !this.expEnter && !this.expBoss) { this.openBag(null); return; }
@@ -640,7 +640,7 @@
       if (s && show > 0) { ctx.globalAlpha = base * show; R.text(ctx, s, 8, 72, run.alarm ? C.bad : C.warn, { outline: true }); ctx.globalAlpha = base; } }
     // the first expedition: one instruction at a time, read from what has happened in this run
     if (run.tutorial) { const moved = Math.hypot(r.x - run.world.spawn.x, r.y - run.world.spawn.y) > 28 || used > 0, T2 = B.Tutorial;
-      const s = !moved ? ['DRIVE THE DRONE', 'Use ' + key('jump') + ' ' + key('left') + ' ' + key('crouch') + ' ' + key('right') + '.'] : used === 0 ? ['HARVEST A POD', 'Stand next to it and hold ' + key('evolve') + '.'] : run.scav && !run.scav.dead ? ['CATCH THE SMALL ONE', 'It runs. Get close, press ' + key('block') + ' to stun it, then hold ' + key('evolve') + '.'] : run.amb && run.amb.st === 'slow' ? ['DANGER!', 'PRESS ' + key('block') + ' NOW!'] : ['EXTRACT', 'Harvest the rest, then hold ' + key('evolve') + ' on the pad.'];
+      const s = !moved ? ['DRIVE THE DRONE', B.Pad && B.Pad.active ? 'Use the stick or the d-pad.' : 'Use ' + key('jump') + ' ' + key('left') + ' ' + key('crouch') + ' ' + key('right') + '.'] : used === 0 ? ['HARVEST A POD', 'Stand next to it and hold ' + key('evolve') + '.'] : run.scav && !run.scav.dead ? ['CATCH THE SMALL ONE', 'It runs. Get close, press ' + key('block') + ' to stun it, then hold ' + key('evolve') + '.'] : run.amb && run.amb.st === 'slow' ? ['DANGER!', 'PRESS ' + key('block') + ' NOW!'] : ['EXTRACT', 'Harvest the rest, then hold ' + key('evolve') + ' on the pad.'];
       const w = 214, x = 140, ls = B.UI.wrapLines(s[1], w - 26); this.tutH = 27 + ls.length * 10; box(ctx, x, 3, w, this.tutH); R.text(ctx, s[0], x + w / 2, 11, C.ok, { align: 'center', shadow: false }); ls.forEach((l, i) => R.text(ctx, l, x + w / 2, 23 + i * 10, C.txt, { align: 'center', shadow: false })); }
     if (run.tutorial) {      // the ambush: a red flash when it appears, then the world nearly stops and the key is called out
       if (this.scareT > 0) { ctx.fillStyle = 'rgba(210,24,12,' + (0.38 * this.scareT / 40).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); this.scareT--; }
@@ -659,7 +659,7 @@
     else if (r.battery < 25) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
     if (line) { const w = R.textW(line) + 32, px = Math.round(W / 2 - w / 2), py = run.tutorial && this.tutH ? this.tutH + 7 : px < 142 || px + w > W - 91 ? H - 48 : H - 28; box(ctx, px, py, w, 25); R.text(ctx, line, W / 2, py + 9, col, { align: 'center', shadow: false }); }
     // short control reminder at the start of the run
-    if (this.expHint > 0 && !run.tutorial) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const l1 = 'MOVE [' + key('jump') + key('left') + key('crouch') + key('right') + ']   PULSE [' + key('block') + ']', l2 = 'HARVEST [' + key('evolve') + ']   CARGO [' + key('sp2') + ']', w = Math.max(R.textW(l1), R.textW(l2)) + 32, hx = Math.round(W / 2 - w / 2 + 6); box(ctx, hx, 3, w, 38); R.text(ctx, l1, hx + w / 2, 11, C.txt, { align: 'center', shadow: false }); R.text(ctx, l2, hx + w / 2, 23, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
+    if (this.expHint > 0 && !run.tutorial) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const l1 = 'MOVE [' + (B.Pad && B.Pad.active ? 'STICK' : key('jump') + key('left') + key('crouch') + key('right')) + ']   PULSE [' + key('block') + ']', l2 = 'HARVEST [' + key('evolve') + ']   CARGO [' + key('sp2') + ']', w = Math.max(R.textW(l1), R.textW(l2)) + 32, hx = Math.round(W / 2 - w / 2 + 6); box(ctx, hx, 3, w, 38); R.text(ctx, l1, hx + w / 2, 11, C.txt, { align: 'center', shadow: false }); R.text(ctx, l2, hx + w / 2, 23, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
     // pick-up messages
     (this.expMsgs || []).forEach((m, i) => { const y = 100 + i * 11 - Math.min(m.t, 40) * 0.2; ctx.globalAlpha = Math.max(0, Math.min(1, (100 - m.t) / 30)); R.text(ctx, m.text, W / 2, y, m.col, { align: 'center', outline: true }); ctx.globalAlpha = 1; });
     if (r.hurt > 30) { rect(ctx, 'rgba(200,30,20,0.22)', 0, 0, W, H); }
@@ -760,7 +760,7 @@
     const L = this.expLift; L.t++; if (!inp.evolve) this.expHold = false; if (L.t < 14) return;
     const ok = arrows.ok || (inp.pressed.evolve && !this.expHold) || inp.pressed.atk;
     if (L.intro) { if (ok) { L.intro = false; B.sound('ui'); } return; }
-    const items = this.liftItems(), cur = items[L.sel], slot = cur !== 'auto' && cur !== 'extract' && cur !== 'descend', up = In.edge.has('ArrowUp') || In.edge.has('KeyW'), dn = In.edge.has('ArrowDown') || In.edge.has('KeyS'), lf = arrows.left || inp.pressed.left, rt = arrows.right || inp.pressed.right;
+    const items = this.liftItems(), cur = items[L.sel], slot = cur !== 'auto' && cur !== 'extract' && cur !== 'descend', up = arrows.up || inp.pressed.jump, dn = arrows.down || inp.pressed.crouch, lf = arrows.left || inp.pressed.left, rt = arrows.right || inp.pressed.right;
     if (lf || rt) { L.sel = (L.sel + (rt ? 1 : -1) + items.length) % items.length; B.sound('ui'); return; }
     if (up || dn) { if (slot) this.liftAdjust(cur, up ? 1 : -1); else { L.sel = up ? 0 : items.length - 2; B.sound('ui'); } return; }
     if (ok) { if (slot) this.liftAdjust(cur, 1); else this.liftAct(cur); }
@@ -790,7 +790,7 @@
     // the decision
     y = by + 202; const bwid = 196, btn = (x, label, what, on, col, cap1, cap2) => { const sel = items[L.sel] === what; R.panel(ctx, x, y, bwid, 22, sel ? 'sel' : undefined); R.text(ctx, label, x + bwid / 2, y + 7, !on ? '#5a4a42' : sel ? '#ffe08a' : col, { align: 'center', shadow: false }); R.text(ctx, cap1, x + bwid / 2, y + 27, C.dim, { align: 'center', shadow: false }); R.text(ctx, cap2, x + bwid / 2, y + 37, C.dim, { align: 'center', shadow: false }); L.hits.push({ x, y, w: bwid, h: 22, sel: what, act: what }); };
     btn(x0, 'EXTRACT TO LAB', 'extract', true, C.ok, 'GO HOME NOW.', 'EVERYTHING IN THE BAY IS KEPT.'); btn(x1 - bwid, 'DESCEND DEEPER', 'descend', L.can, C.bad, 'DANGER ' + F.danger[c.floor + 1] + '  -  REWARDS ' + F.reward[c.floor + 1], 'THE BAY IS LOST IF THE DRONE FALLS.');
-    R.text(ctx, '[LEFT/RIGHT] CHOOSE   [UP/DOWN] AMOUNT   [ENTER] CONFIRM', W / 2, by + bh - 14, '#8a7a62', { align: 'center', shadow: false });
+    R.text(ctx, '[LEFT/RIGHT] CHOOSE   [UP/DOWN] AMOUNT   ' + (B.Pad ? B.Pad.hint('[ENTER]') : '[ENTER]') + ' CONFIRM', W / 2, by + bh - 14, '#8a7a62', { align: 'center', shadow: false });
     if (L.intro) { rect(ctx, 'rgba(4,3,6,0.88)', 0, 0, W, H); box(ctx, 70, 62, 340, 138); R.text(ctx, 'THE LIFT', W / 2, 76, '#f5b53a', { align: 'center' });
       wrap('The lift can return your cargo to the laboratory, or take your drone deeper. Lower floors contain more valuable materials, but your drone\'s condition carries over. Secure what you need before risking the descent.', 296).forEach((l, i) => R.text(ctx, l, W / 2, 96 + i * 11, C.txt, { align: 'center', shadow: false }));
       R.text(ctx, 'SENT CARGO IS SAFE. EXTRACTING IS ALWAYS AN OPTION.', W / 2, 160, C.ok, { align: 'center', shadow: false }); R.text(ctx, '[' + key('evolve') + ' / ENTER] OK', W / 2, 180, C.dim, { align: 'center', shadow: false }); }

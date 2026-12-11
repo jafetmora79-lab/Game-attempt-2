@@ -74,7 +74,7 @@
     line(st.combo >= 2 ? 'BEST COMBO ' + st.combo + ' HITS, ' + Math.round(st.comboDmg) + ' DMG' : 'BEST COMBO: NONE YET', 9, y + mh - 11, '#f5b53a');
     tipDraw(ctx, g);
     // bottom: what the worm does
-    const bw = 300, bx = 240 - bw / 2, by = 238; box(ctx, bx, by, bw, 13); line('WORM', bx + 6, by + 3, '#6fd8a0');
-    P.MODES.forEach((m, i) => line('[' + (i + 1) + '] ' + m, bx + 52 + i * 78, by + 3, i === P.mode ? '#ffe08a' : '#7a9a88'));
+    const bw = 300, bx = 240 - bw / 2, by = 238; box(ctx, bx, by, bw, 13); line(B.Pad && B.Pad.active ? B.Pad.name(8) + ':' : 'WORM', bx + 6, by + 3, '#6fd8a0');
+    P.MODES.forEach((m, i) => line((B.Pad && B.Pad.active ? '' : '[' + (i + 1) + '] ') + m, bx + 52 + i * 78, by + 3, i === P.mode ? '#ffe08a' : '#7a9a88'));
   };
 })();

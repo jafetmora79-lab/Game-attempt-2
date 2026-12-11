@@ -136,6 +136,19 @@
         case 'screech': this.tone(520, 180, 0.5, 'sawtooth', 0.16); this.tone(260, 90, 0.55, 'square', 0.1); this.noise(0.4, 0.2, 2400, 0, 2); break;
         case 'windup': this.tone(90, 160, 0.18, 'sawtooth', 0.12); this.noise(0.16, 0.18, 700); break;
         case 'bite': case 'chomp': break;
+        case 'cast': this.swell(0.75, 0.3, 180, 2400, 0, 'sfx', 0.85); this.tone(55, 190, 0.75, 'sawtooth', 0.12); this.tone(38, 38, 0.8, 'sine', 0.3); this.noise(0.12, 0.35, 3200, 0.7, 1.4); break;      // src/specialfx.js: the breath drawn in
+        case 'crunch': this.tone(150, 34, 0.45, 'sine', 0.5); this.noise(0.09, 0.7, 2600, 0, 1.2); this.noise(0.14, 0.6, 900, 0.1, 1.6); this.noise(0.3, 0.4, 320, 0.12, 0.7); this.tone(90, 40, 0.3, 'square', 0.12, 0.1); break;      // jaws shutting
+        case 'ultcast': this.tone(34, 30, 1.9, 'sine', 0.5); this.noise(0.1, 0.5, 220, 0, 0.8); this.tone(660, 1320, 0.25, 'triangle', 0.1, 0.14); this.swell(0.9, 0.18, 90, 700, 0.1, 'sfx', 0.9); break;      // the final form: the lights go out
+        case 'shellclack': this.noise(0.035, 0.7, 1900, 0, 3); this.tone(240, 110, 0.07, 'square', 0.14); this.noise(0.05, 0.45, 800, 0.03, 2); break;
+        case 'bonecrash': this.tone(130, 30, 0.55, 'sine', 0.55); this.noise(0.06, 0.8, 2200, 0, 2); this.noise(0.12, 0.7, 1100, 0.05, 2); this.noise(0.4, 0.5, 300, 0.08, 0.7); this.tone(200, 60, 0.18, 'square', 0.14); break;
+        case 'quake': this.tone(75, 22, 0.9, 'sine', 0.65); this.noise(0.8, 0.8, 260, 0, 0.6); this.noise(0.1, 0.55, 1500, 0, 1.5); this.noise(0.25, 0.4, 700, 0.18, 1.2); break;
+        case 'ramhit': this.tone(110, 38, 0.22, 'sine', 0.55); this.noise(0.05, 0.7, 1600, 0, 2.2); this.noise(0.12, 0.4, 420, 0.02, 1); break;
+        case 'rush': this.noise(0.22, 0.55, 2600, 0, 1.4); this.tone(900, 240, 0.2, 'sawtooth', 0.07); break;
+        case 'vanish': this.noise(0.45, 0.4, 900, 0, 0.8); this.tone(520, 70, 0.42, 'sine', 0.22); break;
+        case 'bladex': this.noise(0.07, 0.75, 4800, 0, 2.4); this.noise(0.09, 0.7, 3200, 0.07, 2.2); this.tone(1800, 500, 0.12, 'sawtooth', 0.08); this.tone(130, 45, 0.3, 'sine', 0.4, 0.07); break;
+        case 'cutin': this.noise(0.22, 0.65, 3400, 0, 1.1); this.tone(1500, 220, 0.3, 'sawtooth', 0.09); this.tone(60, 45, 0.7, 'sine', 0.45); break;
+        case 'ultboom': this.tone(120, 24, 1.1, 'sine', 0.6); this.noise(0.7, 0.8, 700, 0, 0.6); this.noise(0.12, 0.7, 3000, 0, 1.4); this.tone(70, 30, 0.8, 'square', 0.14, 0.04); break;
+        case 'lashcrack': this.noise(0.05, 0.8, 4200, 0, 2); this.noise(0.18, 0.5, 1800, 0.04, 1); this.tone(220, 50, 0.3, 'square', 0.16); this.tone(120, 36, 0.4, 'sine', 0.45, 0.07); this.noise(0.05, 0.55, 3600, 0.16, 2); break;
         case 'jump': this.swell(0.18, 0.2, 220, 560, 0, 'sfx', 0.4); this.tone(80, 120, 0.1, 'sine', 0.18); break;
         case 'land': this.noise(0.07, 0.3, 300); break;
         case 'landheavy': this.noise(0.12, 0.45, 220); this.tone(95, 48, 0.14, 'sine', 0.25); break;

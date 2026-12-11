@@ -162,7 +162,7 @@
     ctx.restore();
     // 10 s on: the result screen, held until the player dismisses it
     if (t >= HOLD - 4) lineageCard(ctx, g, mu, l, t - (HOLD - 4));
-    if (t < HOLD) T(ctx, 'SKIP: ENTER / ESC / CLICK', 474, 4, UC.mute, { align: 'right' });
+    if (t < HOLD) T(ctx, B.Pad && B.Pad.active ? 'SKIP: ' + B.Pad.name(B.Pad.ok) : 'SKIP: ENTER / ESC / CLICK', 474, 4, UC.mute, { align: 'right' });
   };
   Ln.draw = (ctx, g) => { const ui = Ln.ui; ui.btns = []; ui.t = g.t; U.begin(ui); if (g.state === 'mutate') drawMutate(ctx, g, g.mu); };
 })();

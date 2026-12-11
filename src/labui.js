@@ -13,6 +13,7 @@
     Object.keys(ST1).forEach(k => Object.assign(ST[k], ST1[k], (sc.ST || {})[k] || {}));
   }
   L.sceneNo = () => SCN;
+  L.stations = () => ST;
   L.geom = () => { syncScene(); return { tank: Object.assign({}, tankRect), cx: TCX, base: TBASE }; };
   const ICON = { biomass: ['.xxx..', 'xxoxx.', 'xxxxxx', 'xxxxxx', '.xxxx.', '..xx..'], muscle: ['xoxoxx', 'xxxxxx', 'oxxoxx', 'xxxxxx', 'xoxxox', '.xxxx.'], bone: ['xx..xx', 'xxxxxx', '.xooxx', '.xxxxx', 'xxxxxx', 'xx..xx'],
     neural: ['.xxxx.', 'xoxxox', 'xxoxxx', 'xoxxxx', 'xxxoxx', '.xxxx.'], rare: ['..oo..', '.oxxo.', 'oxxxxo', 'oxxxxo', '.xxxx.', '..xx..'] };
@@ -722,7 +723,7 @@
       note.forEach((ln, i) => T(ctx, ln, 240, py + 39 + i * 10, '#9cd0ff', { align: 'center' })); ctx.globalAlpha = 1;
     }
     else { T(ctx, line, 240, 238, DIM, { align: 'center' }); }
-    if (m >= e.morph + 30) { if ((t >> 5) % 2) T(ctx, '[CLICK / ENTER] CONTINUE', 470, 258, AMB, { align: 'right' }); } else if (e.skippable) T(ctx, '[CLICK / ENTER / ESC] SKIP', 470, 258, GRY, { align: 'right' });
+    if (m >= e.morph + 30) { if ((t >> 5) % 2) T(ctx, (B.Pad ? B.Pad.hint('[CLICK / ENTER]') : '[CLICK / ENTER]') + ' CONTINUE', 470, 258, AMB, { align: 'right' }); } else if (e.skippable) T(ctx, (B.Pad ? B.Pad.hint('[CLICK / ENTER / ESC]') : '[CLICK / ENTER / ESC]') + ' SKIP', 470, 258, GRY, { align: 'right' });
   };
   L.click = function (g, x, y) {
     ui.mx = x; ui.my = y; const inside = r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;

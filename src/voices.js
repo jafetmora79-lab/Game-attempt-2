@@ -45,12 +45,15 @@
   const say = (id, kind, n, at, skip) => clip('creatures/' + id + '/' + kind + '_' + (n > 1 ? pick(id + kind, n) : 1), LV[kind], at, id, skip);
   const turn = (id, k) => { const s = state[id] = state[id] || {}; return (s[k] = (s[k] || 0) + 1); };
 
+  /** the cry at the start of a special moment: not tied to the throat, so it never cuts the move's own sound */
+  V.roar = function (creature) { const A = B.Audio, id = /^(stage[45]|stage6|specimen007)$/.test(creature) ? 'stage3' : V.id(creature); if (V.on && A && A.ctx && !A.mute && C[id]) clip('creatures/' + id + '/win_1', LV.special, 0); };
+
   V.play = function (name) {
     const A = B.Audio; if (!V.on || !A || !A.ctx || A.mute) return;
     const [, event, a, b, extra] = name.split('/'), id = V.id(a), c = C[id];
     if (event === 'move') {
       if (!c) return;
-      if (b === c.special) { const wait = (+extra || 0) / 1000 - c.strike; say(id, 'special', 1, Math.max(0, wait), Math.max(0, -wait)); }      // lined up so the sound's blow falls on the move's first active frame
+      if (b === c.special) { const wait = (+extra || 0) / 1000 + (B.SpecialFX ? B.SpecialFX.holdSec(a, b) : 0) - c.strike; say(id, 'special', 1, Math.max(0, wait), Math.max(0, -wait)); }      // lined up so the sound's blow falls on the move's first active frame
       else if (turn(id, 'swing') % 3 === 1) say(id, 'attack', 3);      // every third swing speaks: fights are fast
     } else if (event === 'hit') {
       const d = V.id(b), t = C[d], heavy = extra === '1'; if (!t) return;

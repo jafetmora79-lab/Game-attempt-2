@@ -151,12 +151,14 @@
       } else if (this.state === 'intro') { In.poll(); this.stepIntro();
       } else if (this.state === 'cine') { In.poll(); this.stepCine(); }
       else if (this.state === 'match') {
+        if (B.SpecialFX && !this.paused && B.SpecialFX.holds(this)) return;      // the special moment: presses made during it stay queued
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
         const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
         const round = m.round; m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other);
         if (m.round !== round) this.cam.snap(m.fighters); else this.cam.update(m.fighters);
+        if (B.SpecialFX) B.SpecialFX.after(this);
         if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
       }
@@ -275,16 +277,17 @@
     drawScene(ctx, m, hud) {
       if (B.Arena) B.Arena.paused = this.state === 'pause';
       let ox = 0, oy = 0; if (m.shakeT > 0 && m.shakeAmp) { ox = ((m.frame * 7) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; oy = ((m.frame * 5) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; }
-      const cx = this.cam.ix; ctx.save(); ctx.translate(ox, oy);
-      R.arena(ctx, cx, 0, 5);
+      const cx = this.cam.ix, FX = B.SpecialFX; if (FX) { const [sx, sy] = FX.shake(m); ox += sx; oy += sy; } ctx.save(); if (FX) FX.zoom(ctx, m, cx); ctx.translate(ox, oy);
+      R.arena(ctx, cx, 0, 5); if (FX) FX.dim(ctx, m);
       ctx.save(); ctx.translate(-cx, 0); R.stains(ctx, m);
       const order = m.fighters.slice().sort((a, b) => (a.state === 'ko' ? -1 : 0) - (b.state === 'ko' ? -1 : 0) || (a.state === 'move' ? 1 : 0) - (b.state === 'move' ? 1 : 0));
-      order.forEach(f => R.fighter(ctx, f)); R.fx(ctx, m); ctx.restore();
+      if (FX) FX.behind(ctx, m); order.forEach(f => R.fighter(ctx, FX ? FX.pose(f, m) : f)); R.fx(ctx, m); if (FX) FX.world(ctx, m); ctx.restore();
       R.arena(ctx, cx, 5, 7); ctx.save(); ctx.translate(-cx, 0); R.lamps(ctx, this.t); ctx.restore();
       if (this.debug && (this.debug.hit || this.debug.hurt || this.debug.anchor || this.debug.push || this.debug.cam)) { ctx.save(); ctx.translate(-cx, 0); this.drawDebug(ctx, m.fighters, m); ctx.restore(); }
       ctx.restore();
       if (m.hitstop > 3 && m.shakeAmp >= 3) { ctx.fillStyle = 'rgba(255,230,200,0.08)'; ctx.fillRect(0, 0, K.W, K.H); }
-      if (hud) { ctx.save(); ctx.translate(-cx, 0); R.pops(ctx, m); ctx.restore(); this.hudAndOverlay(ctx, m); }
+      if (hud) { if (!(FX && FX.state() && FX.state().m === m && FX.state().cast)) { ctx.save(); ctx.translate(-cx, 0); R.pops(ctx, m); ctx.restore(); this.hudAndOverlay(ctx, m); } }
+      if (FX) FX.overlay(ctx, m);
     }
     /** the three collision systems, drawn separately: PUSH blue, HURT green, HIT red (dim before/after the active frames) */
     drawDebug(ctx, fighters, m) {
@@ -400,7 +403,7 @@
       cy += 4; const L = [['VALUE', u.value], ['ORGANISMS DOWN', u.kills], ['CONTAINERS SMASHED', u.smashed], ['RARE VARIANTS', u.rare], ['TIME', Math.floor(u.time / 60) + ':' + String(u.time % 60).padStart(2, '0')], ['CONDITION', u.hp + '%']];
       L.forEach(r => { R.text(ctx, r[0], x + 12, cy, '#a89070', { shadow: false }); R.text(ctx, String(r[1]), x + w - 12, cy, r[0] === 'RARE VARIANTS' && r[1] ? '#f5d060' : '#e8dcc0', { align: 'right', shadow: false }); cy += 11; });
       if (u.adapt) R.text(ctx, 'ADAPTATION READY: ' + u.adapt, 240, cy + 4, '#6fd08c', { align: 'center', shadow: false });
-      if (u.t > 20 && (u.t >> 5) % 2 === 0) R.text(ctx, 'PRESS ENTER', 240, y + h + 8, '#ffe08a', { align: 'center' });
+      if (u.t > 20 && (u.t >> 5) % 2 === 0) R.text(ctx, B.Pad && B.Pad.active ? 'PRESS ' + B.Pad.name(B.Pad.ok) : 'PRESS ENTER', 240, y + h + 8, '#ffe08a', { align: 'center' });
       this.hits = [{ x: 0, y: 0, w: 480, h: 270, i: 0 }]; ctx.globalAlpha = 1;
     }
     drawMenu(ctx, title, items, x, y) {

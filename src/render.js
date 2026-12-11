@@ -133,7 +133,30 @@
       if (flip) { c.scale(-1, 1); c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch); } else c.drawImage(sheet, fi * cw, 0, cw, ch, -ax, -ay, cw, ch);
       c.restore();
     };
-    draw(ctx, x, y);
+    if (d.blend) {      // the Sovereign's levitation: idle -> entry (strip frames 1-4) -> held pose (frame 4) -> exit (frames 5-7) -> idle, a visual state machine; movement itself never waits for it
+      const SD = (d._bl = d._bl || {}), st = SD[f.side] = SD[f.side] || { mode: 'idle', dir: 0, fi: 0, q: 0, tt: 0, stop: 0, h: 0 };
+      const intent = f.anim === 'walk' || f.anim === 'run' ? 1 : f.anim === 'retreat' ? -1 : f.anim === 'idle' ? 0 : null, ENTRY = [2, 3, 4], EXIT = [2, 4, 4];
+      st.h++;
+      if (intent === null) { st.mode = 'idle'; st.dir = 0; st.fi = 0; st.stop = 0; draw(ctx, x, y); }
+      else {
+        st.stop = intent === 0 ? st.stop + 1 : 0;
+        const tdir = intent !== 0 ? intent : (st.stop < 3 && st.mode !== 'idle' ? st.dir : 0);      // a stop must last 3 ticks before the exit starts: AI flicker does not restart anything
+        if (st.mode === 'idle' && tdir !== 0) { st.mode = 'in'; st.dir = tdir; st.fi = 0; st.tt = 0; }
+        else if (st.mode === 'in') { if (tdir !== st.dir) { st.mode = st.fi >= 3 ? 'ex' : 'rev'; st.q = 0; st.tt = 0; } else if (st.fi >= 3) st.mode = 'hold'; }
+        else if (st.mode === 'hold' && tdir !== st.dir) { st.mode = 'ex'; st.q = 0; st.tt = 0; }
+        else if (st.mode === 'ex' && tdir === st.dir) { st.mode = 'in'; st.fi = 3 - st.q; st.tt = 0; }      // moving again mid-exit: go back up from the pose reached
+        else if (st.mode === 'rev' && tdir === st.dir) { st.mode = 'in'; st.tt = 0; }
+        if (st.mode === 'idle') draw(ctx, x, y);
+        else {
+          const nm = st.dir > 0 ? ['start', 'stop'] : ['rstart', 'rstop'], strip = d.sheets[st.mode === 'ex' ? nm[1] : nm[0]], sa = d.anims[nm[0]], scw = sa.cell[0], sch = sa.cell[1], sax = sa.anchor[0], say = sa.anchor[1];
+          const fr = st.mode === 'ex' ? st.q : st.fi, amp = st.mode === 'hold' ? 1.5 : st.mode === 'ex' ? 1.5 * (1 - st.q / 3) : 1.5 * st.fi / 3, hy = Math.round(amp * Math.sin(st.h * 0.1));      // a 1-2 px hover whose phase never resets
+          if (strip) { ctx.save(); ctx.translate(x, y + hy); if (G !== 1) ctx.scale(G, G); if (flip) ctx.scale(-1, 1); ctx.drawImage(strip, fr * scw, 0, scw, sch, -sax, -say, scw, sch); ctx.restore(); }
+          if (st.mode === 'in') { if (st.fi < 3 && ++st.tt >= ENTRY[st.fi]) { st.fi++; st.tt = 0; } }
+          else if (st.mode === 'rev') { if (st.fi <= 0) st.mode = 'idle'; else if (++st.tt >= ENTRY[st.fi - 1]) { st.fi--; st.tt = 0; } }
+          else if (st.mode === 'ex') { if (++st.tt >= EXIT[st.q]) { st.q++; st.tt = 0; if (st.q >= 3) st.mode = 'idle'; } }
+        }
+      }
+    } else draw(ctx, x, y);
     if (f.flash > 0) {      // hit flash: white silhouette of the current frame
       const fc = R.flash; if (fc.width !== Math.ceil(cw * G) + 4) { fc.width = Math.ceil(cw * G) + 4; fc.height = Math.ceil(ch * G) + 4; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, Math.round(ax * G) + 2, Math.round(ay * G) + 2);
       g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fc.width, fc.height);

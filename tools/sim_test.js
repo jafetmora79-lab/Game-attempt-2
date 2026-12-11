@@ -24,7 +24,7 @@ function near(m, d) { m.fighters[0].x = 200; m.fighters[1].x = 200 + d; m.fighte
 { const m = mk(); near(m, 66); run(m, 1, press('low'), I({ block: true, crouch: true })); run(m, 50, I(), I({ block: true, crouch: true })); ok(m.stats[1].blocks === 1, 'crouch block stops the low attack'); }
 { const m = mk(); near(m, 66); run(m, 1, press('atk'), I({ block: true, crouch: true })); run(m, 50, I(), I({ block: true, crouch: true })); ok(m.stats[1].blocks === 1, 'regular attack can be blocked crouching'); }
 // 6 permanent blocking is impossible (stamina drains to a guard break)
-{ const m = mk(); near(m, 300); run(m, 60 * 20, I(), I({ block: true })); ok(m.stats[0].guardBreaks === 1 || m.fighters[1].state === 'guardbreak' || m.fighters[1].st < 5, 'holding block forever ends in a guard break (stamina ' + m.fighters[1].st.toFixed(1) + ')'); }
+{ const m = mk(); near(m, 300); run(m, 60 * 20, I(), I({ block: true })); ok(m.stats[0].guardBreaks >= 1 || m.fighters[1].state === 'guardbreak' || m.fighters[1].st < 5, 'holding block forever ends in a guard break (stamina ' + m.fighters[1].st.toFixed(1) + ')'); }
 // 7 attack spam is limited by stamina
 { const m = mk(); near(m, 300); let n = 0; run(m, 60 * 30, i => (i % 24 === 0 ? press('atk') : I())); ok(m.stats[0].moves < 80, 'spamming attacks is rate-limited, moves=' + m.stats[0].moves + ' stamina=' + m.fighters[0].st.toFixed(0)); }
 // 8 specials need bio; ravenous bite heals

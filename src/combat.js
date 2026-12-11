@@ -12,6 +12,9 @@
   K.POLISH = { enabled: true, bioCancelCost: 20, extendedComboLimit: 6, perfectBlockWindow: 5, perfectBlockRearm: 18, perfectBlockRefund: 4, perfectBlockCounterStun: 11 };
   /** LAUNCHER (Phase D): a clean opening heavy from an advanced form pops the opponent up once per combo; the follow-up is an ordinary aerial and counts against the combo budget */
   K.LAUNCH = { enabled: true, minStage: 4, move: 'high', vy: 7, vx: 0.9, landInvuln: 18, maxAir: 70 };
+  /** BREAK FREE: the combo cap alone resets whenever stun ends, so re-hitting at once could pin a fighter forever. Clean hits also add up across combos until the victim blocks,
+      strikes back or gets `calm` ticks of peace; at `hits` the next recovery shoves the attacker off and makes the victim untouchable for a moment. Same rule for both sides. */
+  K.BREAK = { hits: 5, calm: 40, invuln: 36, stagger: 18, push: 4.2, breath: 0.45 };      // breath: share of stamina handed back after a guard break, so an empty fighter is not broken again at once
   const ACTIONS = ['left', 'right', 'jump', 'crouch', 'atk', 'high', 'low', 'block', 'sp1', 'sp2', 'feed', 'evolve', 'sprint'];
   B.emptyInput = () => { const i = { pressed: {} }; ACTIONS.forEach(a => { i[a] = false; i.pressed[a] = false; }); return i; };
   const MOVE_OF = { atk: 'attack', high: 'high', low: 'low', sp1: 'special1', sp2: 'special2' };
@@ -70,7 +73,7 @@
       const S = this.stats, c = (this.m.bounds ? (this.m.bounds.l + this.m.bounds.r) / 2 : 600), sp = this.m.startGap || 120;
       Object.assign(this, { x: this.side === 0 ? c - sp : c + sp, y: K.GROUND, vx: 0, vy: 0, facing: this.side === 0 ? 1 : -1, state: 'intro',
         anim: 'idle', animT: 0, hp: S.hp, st: S.stamina, bio: S.bioStart, moveId: null, seq: 0, tick: 0, moveHit: false, moveNear: false,
-        stun: 0, blockLow: false, combo: 0, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null, running: false, tapT: 0, tapDir: 0,
+        stun: 0, blockLow: false, combo: 0, pressure: 0, calm: 0, winded: false, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null, running: false, tapT: 0, tapDir: 0,
         launched: false, airT: 0, bioCancelUsed: false, guardWindow: 0, guardRearm: 0, guardHeld: false, braceUsed: false, toxin: null });
     }
     get crouching() { return !this.def.noCrouch && (this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow)); }      // noCrouch: a body too big to duck (it can still guard low, standing)
@@ -126,6 +129,7 @@
     update(inp, opp) {
       const m = this.m, cfg = m.cfg;
       if (this.invuln > 0) this.invuln--; if (this.flash > 0) this.flash--;
+      if (this.pressure && this.state !== 'hit' && this.state !== 'guardbreak' && ++this.calm > K.BREAK.calm) this.pressure = 0;
       if (this.guardWindow > 0) this.guardWindow--; if (this.guardRearm > 0) this.guardRearm--;
       if (!inp.block) this.guardHeld = false;
       if (cfg.infiniteSt[this.side]) this.st = this.stats.stamina; if (cfg.infiniteHp[this.side]) this.hp = this.stats.hp;
@@ -164,8 +168,15 @@
       const was = this.state; this.vx = 0;
       if (was === 'hit' && (this.combo >= K.COMBO_LIMIT || this.launched)) { const rise = K.POLISH.enabled && this.def.combatGenes && this.def.combatGenes.rise; this.invuln = Math.max(this.invuln, K.LAUNCH.landInvuln) + (rise ? rise.invuln : 0); }      // a combo can never run forever
       if (was === 'guardbreak') this.invuln = 12;
+      if (this.winded) { this.winded = false; this.st = Math.max(this.st, this.stats.stamina * K.BREAK.breath); }      // first recovery after a guard break, however it ended
       this.launched = false; this.airT = 0;
       this.combo = 0; this.state = (was === 'blockstun' && inp.block) ? 'block' : 'idle'; this.buffer = [];
+      if (was === 'hit' && this.pressure >= K.BREAK.hits) this.breakFree();
+    }
+    breakFree() {
+      const o = this.m.fighters[1 - this.side], dir = o.x >= this.x ? 1 : -1; this.pressure = 0; this.invuln = Math.max(this.invuln, K.BREAK.invuln);
+      if (o.state !== 'ko' && o.y >= o.ground - 0.5) Object.assign(o, { state: 'hit', stun: K.BREAK.stagger, combo: 0, moveId: null, lift: 0, airQ: null, vx: dir * K.BREAK.push, buffer: [] }), o.setAnim('hit');
+      this.m.callout('BREAK FREE', '#9cd0ff', 3); this.m.sfx('counter'); this.m.shake(2); this.m.burst(this.x + dir * 16, this.y - 40, dir, 12, '#9cd0ff', 1);
     }
     runFree(inp, opp) {
       const S = this.stats; if (this.m.freeFacing) { const d = (inp.right ? 1 : 0) - (inp.left ? 1 : 0); if (d) this.facing = d; } else this.face(opp); this.vx = 0; this.lift = 0;
@@ -273,7 +284,7 @@
       return null;
     }
     guardBreak() {
-      this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.6; if (this.y >= this.ground - 0.5) this.vy = -3; this.st = 0;
+      this.winded = true; this.state = 'guardbreak'; this.stun = K.GB_FRAMES; this.setAnim('guardbreak'); this.vx = -this.facing * 1.6; if (this.y >= this.ground - 0.5) this.vy = -3; this.st = 0;
       this.m.tele(1 - this.side, 'guardBreaks'); this.m.pop(this, 'GUARD BREAK', '#ff3a2a'); this.m.callout('GUARD BREAK', '#ff6a50', 3); this.m.sfx('guardbreak'); this.m.shake(3); if (this.m.burst) this.m.burst(this.x, this.y - 40, 0, 14, '#dfe8f2', 2);
     }
   }
@@ -389,14 +400,14 @@
       const dmgBase = mv.dmg * cfg.dmgMul * cfg.sideDmg[att.side] * (1 - (def.stats.armor || 0)), S = this.stats;
       if (blocked) {
         if (K.POLISH.enabled && !proj && ['attack', 'high', 'low'].includes(id) && def.guardWindow > 0 && def.state === 'block') {
-          def.guardWindow = 0; def.state = 'blockstun'; def.stun = 4; def.st = Math.min(def.stats.stamina, def.st + K.POLISH.perfectBlockRefund);
+          def.guardWindow = 0; def.pressure = 0; def.state = 'blockstun'; def.stun = 4; def.st = Math.min(def.stats.stamina, def.st + K.POLISH.perfectBlockRefund);
           def.setAnim(def.blockLow && !def.def.noCrouch ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.2;
           att.state = 'hit'; att.stun = K.POLISH.perfectBlockCounterStun; att.moveId = null; att.lift = 0; att.airQ = null; att.vx = -dir * 1.5; att.setAnim('hit'); att.buffer = [];
           S[def.side].blocks++; S[def.side].perfectBlocks++; this.hitstop = Math.max(2, Math.round(mv.hitstop * 0.5));
           this.pop(def, 'PERFECT BLOCK', '#8effc2'); this.callout('COUNTER WINDOW', '#8effc2', 3); this.sfx('counter'); this.burst(cx, cy, -dir, 8, '#8effc2', 1); this.burst(cx - dir * 8, cy, -dir, 3, '#f2fff4', 1); return;
         }
         const cost = dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
-        def.guardWindow = 0;
+        def.guardWindow = 0; def.pressure = 0;
         def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow && !def.def.noCrouch ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; if (!proj) att.vx = 0;
         if (!proj && (def.x <= this.bounds.l + 20 || def.x >= this.bounds.r - 20)) att.move(-dir * 6);     // cornered: the attacker is pushed back instead
         def.hp = Math.max(1, def.hp - dmgBase * 0.1); def.st = Math.max(0, def.st - cost); def.bio = Math.min(def.stats.bio, def.bio + 3);
@@ -427,6 +438,7 @@
       const scale = [1, 1, 0.85, 0.7, 0.55, 0.45, 0.4][Math.min(def.combo, 6)], dmg = Math.min(dmgBase * scale, def.hp);
       def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;
       def.hp = Math.max(cfg.infiniteHp[def.side] ? def.stats.hp : 0, def.hp - dmg);
+      def.pressure++; def.calm = 0; att.pressure = 0;
       this.comboHit(att, def, dmg); this.num(def, dmg, dmg >= 10 ? '#f5b53a' : '#f0e8d0');
       if (interrupted) { S[att.side].counters++; this.callout('COUNTER HIT', '#ffb040', 2); } else if (punish) this.callout('PUNISH', '#f5e0a0', 1);
       if (def.airborne && def.combo >= 2) this.callout('AIR COMBO', '#9cd0ff', 2);

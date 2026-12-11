@@ -8,6 +8,7 @@
 window.BTK = window.BTK || {};
 BTK.creatures.sovereign = {
   defeatFX: { extra: 110 },      // the final defeat: after the collapse, a zoom on the heap while the core gem shatters (src/specialfx.js)
+  blend: 1,      // idle <-> float use the painted start/stop strips (src/render.js); no cross-fade
   name: 'THE SOVEREIGN', short: 'SOVEREIGN', dir: 'assets/sprites/sovereign/', nativeFacing: 1, cell: [170, 150], anchor: [85, 142], lazy: true,
  
   portrait: 'assets/ui/portrait_sovereign.png', shadow: 50, bright: 1.1, arena: 'ascension',
@@ -19,7 +20,7 @@ BTK.creatures.sovereign = {
   anims: {
     idle: { frames: 6, ticks: 12, loop: true }, walk: { frames: 12, ticks: 3, loop: true }, retreat: { frames: 12, ticks: 3, loop: true }, run: { frames: 8, ticks: 3, loop: true }, crouch: { frames: 4, ticks: 3 }, dashprep: { frames: 6, ticks: 3 },
     jump: { frames: 10, ticks: 5 }, landing: { frames: 6, ticks: 3 }, hit: { frames: 4, ticks: 3 }, heavyhit: { frames: 6, ticks: 4 }, guardbreak: { frames: 6, ticks: 7 }, phase: { frames: 6, ticks: 14 },
-    intro: { frames: 12, ticks: 9 }, victory: { frames: 10, ticks: 8, loop: true }, ko: { frames: 12, ticks: 8 }, down: { frames: 12, ticks: 8 }, gem: { frames: 8, ticks: 11 },
+    intro: { frames: 12, ticks: 9 }, victory: { frames: 10, ticks: 8, loop: true }, ko: { frames: 12, ticks: 8 }, down: { frames: 12, ticks: 8 }, gem: { frames: 8, ticks: 11 }, start: { frames: 4, ticks: 3, cell: [230, 150], anchor: [105, 142] }, stop: { frames: 4, ticks: 3, cell: [230, 150], anchor: [105, 142] }, rstart: { frames: 4, ticks: 3, cell: [230, 150], anchor: [105, 142] }, rstop: { frames: 4, ticks: 3, cell: [230, 150], anchor: [105, 142] },
     attack: { frames: 6 }, high: { frames: 10 }, low: { frames: 8 }, special1: { frames: 6 }, special2: { frames: 6 }, block: { frames: 6, ticks: 3 }, lowblock: { frames: 6, ticks: 3 }, impale: { frames: 6 }, leap: { frames: 3, ticks: 6 }, phantom: { frames: 8 }, counter: { frames: 8 } },
   moves: {
     // DESIGN: PRECISION STRIKE - fast, controlled claw strike

@@ -204,12 +204,15 @@
       if (this.state === 'expsum') return B.Tutorial && this.sum && this.sum.res && this.sum.res.ok && B.Tutorial.labFirst(this.S()) ? ['RETURN TO THE LAB'] : ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
       if (this.state === 'pause' && this.back === 'exped') return ['RESUME', 'CONTROLS', 'ABANDON EXPEDITION'];
       if (this.state === 'pause' && this.mode === 'prologue' && this.back === 'match') return ['RESUME', 'CONTROLS', 'BACK TO THE LAB'];
-      if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
+      if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : this.forfeits() ? ['RESUME', 'FORFEIT AND RETRY', 'CONTROLS', 'FORFEIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end' && this.mode === 'prologue') return ['CONTINUE', 'REMATCH'];
       if (this.state === 'end') return this.mode === 'story' ? (B.Lab.canFight() ? ['REMATCH'] : []).concat(['BACK TO THE LAB', 'QUIT TO TITLE']) : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
     }
+    /** leaving a championship fight from the pause menu is a defeat: restarting or quitting must not dodge the injury */
+    forfeits() { return this.mode === 'story' && this.back === 'match' && !!this.match && !this.rewarded; }
+    forfeit() { if (!this.forfeits()) return; const d = this.S(); this.rewarded = true; d.losses++; B.Lab.recordDefeat(); B.Save.save(); }
     again() { if (this.mode === 'prologue') this.startPrologue(); else if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
     menuKey(k) {
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
@@ -239,6 +242,8 @@
         else if (s === 'BACK TO THE LAB') { if (this.mode === 'prologue') this.finishPrologue(); else this.toLab(); }
         else if (s === 'BEGIN THE FIRST FIGHT') this.startFight();
         else if (s === 'REMATCH') this.again();
+        else if (s === 'FORFEIT AND RETRY') { this.forfeit(); this.again(); }
+        else if (s === 'FORFEIT TO TITLE') { this.forfeit(); this.toTitle(); }
         else if (s === 'SKIP TUTORIAL') { B.Tutorial.skip(this.S()); }
         else if (s === 'RESUME') { this.state = this.back || 'match'; }
         else if (s === 'CONTROLS') { this.from = this.state; this.state = 'controls'; this.sel = 0; }

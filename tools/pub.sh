@@ -6,6 +6,8 @@ PAGES_DIR="${PAGES_DIR:-$HOME/btk-pages}"
 BASE="${PAGES_BASE:-https://jafetmora79-lab.github.io/Game-attempt-2}"   # change after the repo rename: https://jafetmora79-lab.github.io/bred-to-kill
 [ -d "$PAGES_DIR/.git" ] || { echo "no gh-pages clone at $PAGES_DIR (git clone -b gh-pages <repo url> $PAGES_DIR)"; exit 1; }
 cd "$REPO" && P="$PAGES_DIR"
+# never publish a build where a new round does not reset the fighters and the camera
+for t in rounds_test round_camera_test; do node tools/$t.js >/dev/null 2>&1 || { echo "BLOCKED: tools/$t.js fails - fix the round reset before publishing"; exit 1; }; done
 mkdir -p $P/data $P/src $P/assets/ui $P/assets/cine $P/docs $P/assets/sprites/butcher/nofx; cp assets/cine/* $P/assets/cine/
 for a in assets/arena/*/; do n=$(basename $a); mkdir -p $P/assets/arena/$n; cp $a/world.png $a/bodies.png $a/chains.png $a/tanks.json $P/assets/arena/$n/ 2>/dev/null; done; mkdir -p $P/assets/ending; cp assets/ending/*.png $P/assets/ending/ 2>/dev/null
 cp index.html dev.html butcher_review.html $P/; cp data/*.js $P/data/; cp src/*.js $P/src/; cp assets/ui/*.png $P/assets/ui/; mkdir -p $P/assets/expedition; cp assets/expedition/*.png $P/assets/expedition/; cp -r assets/expedition/cinematic $P/assets/expedition/; cp -r docs/screenshots $P/docs/ 2>/dev/null

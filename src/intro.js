@@ -68,15 +68,16 @@
     if (art) { const x = Math.round(K.W - art.width - 8 + (1 - slide) * (art.width + 30)), y = 172 - (art.height >> 1); ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(x + 28, y + art.height - 8, art.width - 60, 6); ctx.drawImage(art, x, y); }      // a champion with its own painted portrait keeps it
     else if (slide > 0 && sheet) { ctx.fillStyle = 'rgba(8,4,6,0.55)'; ctx.fillRect(fx - 78, fy + 1, 156, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = slide; const flip = def.nativeFacing === 1;      // the creature faces the information panel (left)
       ctx.translate(Math.round(fx + (1 - slide) * 40), fy); if (flip) ctx.scale(-1, 1); ctx.drawImage(sheet, fr * cw, 0, cw, ch, -ax, -ay, cw, ch); ctx.restore(); }
-    const type = (s, t0, cps) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps))), x0 = 16, wrap = (s, w, t0, cps, y, col) => { const L = U.wrapLines(s, w), shown = type(s, t0, cps).length; let used = 0; L.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, y + n * 9, col, { shadow: false }); }); return y + L.length * 9; };
+    const type = (s, t0, cps) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps))), x0 = 16, wrap = (s, w, t0, cps, y, col) => { const L = String(s).split('\n').reduce((a, part) => a.concat(U.wrapLines(part, w)), []), shown = type(s, t0, cps).length; let used = 0; L.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, y + n * 9, col, { shadow: false }); }); return y + L.length * 9; };
     T(type(it.round, 24, 1.0), x0, 12, '#b09a6a', { shadow: false });
     T(type(it.name, 40, 0.6), x0, 23, '#ffe08a', { font: 'font_big', outline: true });
     if (t > 40) { ctx.fillStyle = '#f5b53a'; ctx.fillRect(x0, 40, Math.min(196, (t - 40) * 4), 1); }
     if (it.sub) T(type(it.sub, 60, 0.7), x0, 44, '#d8b414', { shadow: false });
     // ONE layout for all eight: description and intelligence across the panel, then SIGNATURE ABILITIES and RATINGS as two top-to-bottom lists side by side
-    const ab = it.abilities || [], wd = 224, yi = 58 + U.wrapLines(it.desc, wd).length * 9 + 4, ya = yi + 10 + U.wrapLines(it.intel, wd).length * 9 + 4, rx = x0 + 116;
-    wrap(it.desc, wd, 70, 2.2, 58, '#ece2c8');
-    if (t > 130) { T('COMBAT INTELLIGENCE', x0, yi, '#b09a6a', { shadow: false }); wrap(it.intel, wd, 136, 2.2, yi + 10, '#c8e0c0'); }
+    const ab = it.abilities || [], wd = 224, lines = (s, w) => String(s).split('\n').reduce((a, part) => a.concat(U.wrapLines(part, w)), []), top = it.motto ? 67 : 58, yi = top + lines(it.desc, wd).length * 9 + 4, ya = yi + 10 + lines(it.intel, wd).length * 9 + 4, rx = x0 + 116;
+    if (it.motto) T(type(it.motto, 66, 1.2), x0, 53, '#b09a6a', { shadow: false });
+    wrap(it.desc, wd, 70, 2.2, top, '#ece2c8');
+    if (t > 130) { T('WEAKNESS', x0, yi, '#b09a6a', { shadow: false }); wrap(it.intel, wd, 136, 2.2, yi + 10, '#c8e0c0'); }
     if (t > 200 && ab.length) { T('SIGNATURE ABILITIES', x0, ya, '#b09a6a', { shadow: false }); ab.forEach((a, n) => { const s = type(a, 206 + n * 10, 1.4); if (s) T(s, x0, ya + 10 + n * 9, '#f5b53a', { shadow: false }); }); }
     if (t > 250) ROWS.forEach(([lab, k], n) => { const yy = ya + 10 + n * 9, shown = Math.min(5, Math.floor((t - 250 - n * 10) / 6)); T(lab, rx, yy, '#b09a6a', { shadow: false }); for (let q = 0; q < Math.max(0, shown); q++) star(ctx, rx + 58 + q * 8, yy, q < i.entry.ratings[k]); });
     if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 260, '#8a7660', { align: 'center', shadow: false });

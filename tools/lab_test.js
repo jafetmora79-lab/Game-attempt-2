@@ -40,4 +40,11 @@ ok(L.canEnter(C.champ[0]) && C.champ.slice(1).every(e => !L.canEnter(e)), 'Leech
 // save round trip and old-save compatibility
 B.Save.save(); const snap = localStorage.getItem('btk.save.v1'); B.Save.reset(); ok(B.Save.load() === true && B.Save.data.lab.level >= 1, 'save loads'); localStorage.setItem('btk.save.v1', JSON.stringify({ stage: 2, money: 77, inv: { bone: 1 }, firstFight: 'won', wins: 1, unlocked: { stages: [1, 2] } }));
 ok(B.Save.load() && B.Save.data.money === 77 && B.Save.data.lab && B.Save.data.lab.level === 1 && L.hp() === 1, 'old (pre-lab) save still loads with lab defaults');
+// lineage specialties and the body limit: two attributes can reach level 3, the rest stop at 2, and nobody can max everything
+{ B.Save.reset(); d = B.Save.data; d.stage = 6; d.lineage = 'juggernaut'; const A = id => C.adapt.find(a => a.id === id);
+  ok(L.maxLvl(A('regen')) === 3 && L.maxLvl(A('carapace')) === 3 && L.maxLvl(A('muscle')) === 2 && L.maxLvl(A('reflex')) === 2 && L.maxLvl(A('metab')) === 2 && L.maxLvl(A('tendril')) === 2, 'Juggernaut: vitality and armor to level 3, everything else to level 2');
+  L.lab().adapt = { muscle: 2 }; ok(L.adaptState(A('muscle')).s === 'cap', 'a non-specialty attribute at its lineage limit reads LINEAGE MAX and cannot be bought');
+  d.lineage = 'nightmare'; ok(L.maxLvl(A('reflex')) === 3 && L.maxLvl(A('muscle')) === 3 && L.maxLvl(A('regen')) === 2, 'Nightmare: agility and strength are the specialties'); d.lineage = 'devourer'; ok(L.maxLvl(A('metab')) === 3 && L.maxLvl(A('tendril')) === 3 && L.maxLvl(A('carapace')) === 2, 'Devourer: metabolism and endurance');
+  d.lineage = null; ok(C.adapt.every(a => L.maxLvl(a) === a.val.length), 'before a lineage exists every attribute can reach level 3');
+  let best = 0; ['juggernaut', 'nightmare', 'devourer'].forEach(lin => { d.lineage = lin; best = Math.max(best, Math.min(C.adaptCap[6], C.adapt.reduce((t, a) => t + L.maxLvl(a), 0))); }); ok(best === 12 && C.adaptCap[6] < C.adapt.reduce((t, a) => t + a.val.length, 0), 'the Stage VI body limit (12) is below the 18 levels that exist, so a full build is impossible'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

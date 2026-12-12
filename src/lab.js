@@ -102,10 +102,13 @@
     stageInvest(st) { const v = this.lab().invest; return (v && v[st == null ? this.stage() : st]) || 0; },
     /** every purchased level, all stages */
     totalInvest() { return C.adapt.reduce((s, a) => s + this.lvl(a.id), 0); },
+    /** the highest level of an attribute this specimen can reach: all three before it has a lineage, then three for the lineage's two specialties and `offLevel` for the rest */
+    maxLvl(a) { const lin = this.d().lineage, sp = C.specialty && C.specialty[lin]; return !lin || !sp || sp.includes(a.id) ? a.val.length : Math.min(a.val.length, C.offLevel || a.val.length); },
     adaptState(a) {
       const l = this.lvl(a.id), st = this.stage();
       if (st < a.minStage) return { s: 'form', text: 'NEEDS STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][a.minStage] };
       if (l >= a.val.length) return { s: 'max', text: 'FULLY DEVELOPED' };
+      if (l >= this.maxLvl(a)) return { s: 'cap', text: 'LINEAGE MAX' };
       if (l >= C.levels[this.level()].adaptMax) return { s: 'lab', text: 'NEEDS LAB LEVEL ' + (this.level() + 1) };
       if (this.totalInvest() >= C.adaptCap[st]) return { s: 'form', text: 'BODY AT ITS LIMIT. EVOLVE.' };
       return { s: 'buy', cost: a.cost[l] };

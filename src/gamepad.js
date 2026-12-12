@@ -223,12 +223,31 @@
     const fx = cx + 52, fy = cy - 8; [[0, 0, 13], [1, 13, 0], [2, -13, 0], [3, 0, -13]].forEach(([i, dx, dy]) => Pad.glyph(c, i, fx + dx, fy + dy, lit === i));
     [[4, -52, -37], [5, 52, -37], [6, -52, -51], [7, 52, -51], [8, -14, -16], [9, 14, -16]].forEach(([i, dx, dy]) => Pad.glyph(c, i, cx + dx, cy + dy, lit === i));
   }
+  /** the owner's painted pad (Xbox layout; no labels, so it never contradicts a remapping). Button centres in game pixels from the art's corner: [x, y, half width, half height].
+      PlayStation and Nintendo pads keep the drawn layout above until their art exists. */
+  const SPOT = [[147, 72, 9, 9], [160, 60, 9, 9], [134, 60, 9, 9], [147, 48, 9, 9], [54, 29, 17, 6], [146, 29, 17, 6], [54, 14, 15, 7], [146, 14, 15, 7], [87, 59, 9, 6], [112, 59, 9, 6], [50, 59, 14, 14], [122, 87, 14, 14]];
+  function art(c, x, y, lit) {
+    const img = (Pad.family === 'xbox' || Pad.family === 'generic') && B.UI.lazy('assets/ui/pad_xbox.png'); if (!img) return false;
+    c.drawImage(img, x, y); const s = SPOT[lit]; if (!s) return true;
+    const cx = x + s[0], cy = y + s[1], w = s[2] + 2, h = s[3] + 2, round = lit < 4 || lit > 9;
+    for (const [grow, col] of [[1, '#0e0708'], [0, '#fff0c0']]) { c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); if (round) c.arc(cx + 0.5, cy + 0.5, w + grow, 0, Math.PI * 2); else c.rect(cx - w - grow + 0.5, cy - h - grow + 0.5, (w + grow) * 2, (h + grow) * 2); c.stroke(); }
+    return true;
+  }
+  /** what the selected button does, in a fight and with the drone */
+  function uses(c, x, y, i) {
+    if (i == null || i < 0) return;
+    const of = list => list.filter(([a]) => map[a] === i).map(q => q[1]).join(', ');
+    const lines = i === map.pause ? ['PAUSE'] : [['FIGHT', of(FIGHT)], ['DRONE', of(DRONE)]].filter(q => q[1]).map(q => q[0] + ': ' + q[1]);
+    lines.forEach((s, n) => R.text(c, s, x, y + n * 11, '#ffe9b8', { align: 'center', shadow: false }));
+    if (lines.length) Pad.glyph(c, i, x, y - 8, true);
+  }
   function drawPadPage(g, c) {
     c.fillStyle = 'rgba(10,6,8,0.86)'; c.fillRect(0, 0, W, H); R.panel(c, 8, 4, 464, 262);
     R.text(c, 'CONTROLLER', 22, 12, '#f5b53a'); R.text(c, Pad.connected ? FAMILY_NAME[Pad.family] : 'NO CONTROLLER FOUND - PRESS A BUTTON', 22, 23, Pad.connected ? '#9affc4' : '#c8a080', { shadow: false });
     const list = rows(), sel = list[Pad.psel] || list[0], lit = sel.a ? map[sel.a] : -1;
-    pad(c, 116, 128, (g.t >> 3) % 4 ? lit : -1);
-    R.text(c, 'MOVE: STICK OR D-PAD', 116, 190, '#c8b8a0', { align: 'center', shadow: false }); R.text(c, 'UP JUMPS, DOWN CROUCHES', 116, 201, '#8a7a68', { align: 'center', shadow: false });
+    const blink = (g.t >> 3) % 4 ? lit : -1; if (!art(c, 16, 42, blink)) pad(c, 116, 112, blink);
+    uses(c, 116, 219, lit);
+    R.text(c, 'MOVE: STICK OR D-PAD', 116, 180, '#c8b8a0', { align: 'center', shadow: false }); R.text(c, 'UP JUMPS, DOWN CROUCHES', 116, 191, '#8a7a68', { align: 'center', shadow: false });
     g.hits = [{ x: 384, y: 8, w: 82, h: 15, i: 'tab' }]; R.text(c, '< KEYBOARD', 458, 12, '#c8b8a0', { align: 'right', shadow: false });
     let y = 27, head = null;
     list.forEach((q, i) => {

@@ -203,7 +203,7 @@
         if (F.threat && (F.opToActive || 0) - D.reaction < i.su + 2) s *= clamp(1 - D.block, 0.1, 0.6);      // a swing is already coming and mine would be late: respect it
         if (s > 0) opts.push({ id: 'atk:' + id, mv: id, s, ttl: 60, commit: false }); };
       const okAir = F.opAir ? 0 : 1;
-      atk('attack', 'reg', 0.5 * okAir + stunBonus + rb('attack') * W.punish, F.opBlock ? -0.2 : 0);
+      atk('attack', 'reg', 0.5 * okAir + stunBonus + rb('attack') * W.punish - (o.crouch ? 0.6 : 0), F.opBlock ? -0.2 : 0);
       atk('high', 'high', 0.28 * okAir + (o.crouch || o.blockLow ? 0.7 + A.mixup * 0.5 : 0) + stunBonus * 0.8 + rb('high') * W.punish, 0);
       atk('low', 'low', 0.3 * okAir + (F.opBlock && !o.blockLow ? 0.6 + A.mixup * 0.5 : 0) + (o.state === 'idle' || o.state === 'walk' ? 0.1 : 0) + stunBonus * 0.7 + rb('low') * W.punish, 0);
       if (def.moves.special1) atk('special1', 'special1', (F.opStun ? 0.9 : 0) + (F.opBlock && F.opSt < 0.45 ? 0.8 : 0) + (dx > ideal ? 0.35 : 0.1) + rb('special1') * 0.5 + A.bait * 0.5, 0);

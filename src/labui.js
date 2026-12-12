@@ -477,6 +477,7 @@
   /** the terminal's TRAINING tab: what the current form can do, and the door to the practice room */
   function trainingTab(ctx, g, y) {
     const x0 = IN.x, w = IN.w; const def = g.heroDef ? g.heroDef(L.d().stage) : B.STAGES[L.d().stage || 1];
+    if (!B.Practice.open(L.d())) { U.inset(ctx, x0, y, w, 46, '#161c16'); T(ctx, 'TRAINING LOCKED', x0 + 8, y + 9, UC.amb); T(ctx, 'Evolve your specimen once to open the practice room.', x0 + 8, y + 26, UC.dim, { shadow: false }); return; }
     T(ctx, 'A tame worm. It stands, blocks or hits back, your choice.', x0 + 5, y, UC.dim, { shadow: false }); y += 16;
     if (B.tuneDef) B.tuneDef(def);
     const list = B.Practice ? B.Practice.moveList(def) : [];

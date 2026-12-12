@@ -204,7 +204,7 @@
       if (this.state === 'expsum') return B.Tutorial && this.sum && this.sum.res && this.sum.res.ok && B.Tutorial.labFirst(this.S()) ? ['RETURN TO THE LAB'] : ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
       if (this.state === 'pause' && this.back === 'exped') return ['RESUME', 'CONTROLS', 'ABANDON EXPEDITION'];
       if (this.state === 'pause' && this.mode === 'prologue' && this.back === 'match') return ['RESUME', 'CONTROLS', 'BACK TO THE LAB'];
-      if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : this.forfeits() ? ['RESUME', 'FORFEIT AND RETRY', 'CONTROLS', 'FORFEIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
+      if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'WORM: ' + B.Practice.MODES[B.Practice.mode], 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : this.forfeits() ? ['RESUME', 'FORFEIT AND RETRY', 'CONTROLS', 'FORFEIT TO TITLE'] : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end' && this.mode === 'prologue') return ['CONTINUE', 'REMATCH'];
       if (this.state === 'end') return this.mode === 'story' ? (B.Lab.canFight() ? ['REMATCH'] : []).concat(['BACK TO THE LAB', 'QUIT TO TITLE']) : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
@@ -242,6 +242,7 @@
         else if (s === 'BACK TO THE LAB') { if (this.mode === 'prologue') this.finishPrologue(); else this.toLab(); }
         else if (s === 'BEGIN THE FIRST FIGHT') this.startFight();
         else if (s === 'REMATCH') this.again();
+        else if (s && s.startsWith('WORM: ')) B.Practice.cycle();
         else if (s === 'FORFEIT AND RETRY') { this.forfeit(); this.again(); }
         else if (s === 'FORFEIT TO TITLE') { this.forfeit(); this.toTitle(); }
         else if (s === 'SKIP TUTORIAL') { B.Tutorial.skip(this.S()); }

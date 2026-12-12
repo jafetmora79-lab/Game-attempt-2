@@ -293,7 +293,7 @@
   const NAMES = { biomass: 'Common biomass', muscle: 'Muscle tissue', bone: 'Bone fragments', neural: 'Neural tissue', rare: 'Rare organic sample' };
   const matTip = m => { const M = B.MATERIALS[m], from = B.EXPEDITION.levels.slice(1).filter(l => Object.keys(l.mix).some(k => B.EXPEDITION.resources[k].lab === m)).map(l => l.id); return M.name + ': found by the drone in level ' + from.join(' and ') + '. ' + 'Feeds growth +' + C.growth[m] + '. Sells for $' + M.price + '.'; };
   const STAT_TIP = { health: 'Health: damage the specimen can take before it is knocked out.', strength: 'Strength: damage of its basic attack.', armor: 'Armor: share of incoming damage that is blocked.', agility: 'Agility: how fast it moves.', growth: 'Growth: fed materials become growth. Fill the bar to evolve.' };
-  const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Upgrades are permanent and shape how it evolves.', medical: 'Basic recovery is free. Complete recovery costs money.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, explore, train or fight.' };
+  const STATION_TIP = { chamber: 'Your specimen lives here. Feed it materials, then evolve it.', analyzer: 'Upgrades are permanent and shape how it evolves.', medical: 'Wounds stay after a defeat. Treat them here.', lab: 'Upgrade the lab for later forms and adaptations.', terminal: 'Sell materials, take contracts, explore, train or fight.' };
   const TITLES = { chamber: 'CONTAINMENT CHAMBER', analyzer: 'GENETIC ANALYZER', medical: 'MEDICAL STATION', lab: 'LABORATORY UPGRADES', terminal: 'COMPUTER TERMINAL', menu: 'LABORATORY' };
   const closePanel = () => { const d = L.d(); if (ui.open && ui.open !== 'menu') { d.seen = d.seen || {}; if (!d.seen[ui.open]) { d.seen[ui.open] = 1; L.save(); } } ui.open = null; ui.confirm = null; B.sound('ui'); };
   const spriteOf = (ctx, def, cx, base, t) => { const sh = def.sheets.idle, a = def.anims.idle, fi = Math.floor(t / (a.ticks || 4)) % a.frames, cw = def.cell[0], ch = def.cell[1]; ctx.drawImage(sh, fi * cw, 0, cw, ch, Math.round(cx - def.anchor[0]), Math.round(base - def.anchor[1]), cw, ch); };
@@ -311,6 +311,8 @@
   function objective() {
     const d = L.d(), ev = L.evoStatus(), inv = L.inv(), st = L.stage(), lab = L.lab();
     { const ti = B.Tutorial && B.Tutorial.info(d); if (ti && ti.obj) return { text: ti.obj, target: ti.target || null, tab: ti.tab }; if (B.Msgs && B.Msgs.unread(d) && d.msgs && d.msgs.invitePit && !d.msgs.invitePit.r) return { text: 'A championship invitation is waiting at the computer terminal.', target: 'terminal', tab: 'msgs' }; }
+    if (L.injury() === 2) return { text: 'Your specimen is critically injured. Treat it at the medical station.', target: 'medical' };
+    if (L.injury() === 1) return { text: 'Your specimen is wounded. Treat it before the next fight.', target: 'medical' };
     if (!d.hunts) return { text: 'Use the computer terminal to send the salvage drone into Cold Storage for materials.', target: 'terminal', tab: 'hunt' };
     if (L.claimable().length) return { text: 'A research contract is complete. Claim it at the terminal.', target: 'terminal', tab: 'contracts' };
     if (!ev.final && ev.ok) return { text: 'Everything is ready. Open the containment chamber and evolve.', target: 'chamber', tab: 'evolve' };
@@ -437,7 +439,7 @@
   function pMedical(ctx) {
     const p = frame(ctx, 'medical'), hp = L.hp(), mx = L.bred(B.STAGES[L.stage()]).stats.hp, cur = Math.round(hp * mx), floor = C.medical.basicFloor, money = L.d().money, cc = L.completeCost(), x = p.x, w = p.w, y = GRID.contentY + 2;
     U.plateBox(ctx, x, y, w, 44); ctx.drawImage(U.icon('heart'), x + 11, y + 9); T(ctx, 'CURRENT HEALTH', x + 27, y + 11, UC.amb); T(ctx, cur + ' / ' + mx + ' HP', x + w - 11, y + 11, hp < 0.35 ? UC.red : UC.txt, { align: 'right' });
-    const condition = hp < 0.35 ? 'Critical' : hp < floor ? 'Wounded' : hp < 0.999 ? 'Stable' : 'Healthy'; T(ctx, condition, x + 11, y + 26, hp < 0.35 ? UC.red : hp < floor ? UC.amb : UC.grn); U.bar(ctx, x + 84, y + 27, w - 96, 7, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'medhp' });
+    const hurt = L.injury(), condition = hurt === 2 ? 'Critical: cannot fight' : hurt === 1 ? 'Wounded: one more defeat stops it' : hp < floor ? 'Weak' : hp < 0.999 ? 'Stable' : 'Healthy'; T(ctx, condition, x + 11, y + 26, hurt === 2 || hp < 0.35 ? UC.red : hurt || hp < floor ? UC.amb : UC.grn); U.bar(ctx, x + 204, y + 27, w - 216, 7, hp, hp < 0.35 ? U.RED : U.GREEN, { key: 'medhp' });
     const cw = (w - GRID.gap) / 2, cy = y + 48, ch = 148;
     const treatment = (tx, title, price, after, desc, fn, usable, why) => {
       const gain = Math.max(0, after - cur), result = Math.max(cur, after), tw = cw - 22; U.plateBox(ctx, tx, cy, cw, ch);
@@ -447,8 +449,8 @@
       U.btn(ctx, tx + 11, cy + ch - 31, tw, 20, gain ? 'TREAT' : 'NO TREATMENT NEEDED', fn, { on: usable, kind: 'primary', why: gain ? why : 'This treatment would not restore health.' });
     };
     const basic = Math.max(cur, Math.round(floor * mx));
-    treatment(x, 'BASIC RECOVERY', 0, basic, 'Restores health to ' + Math.round(floor * 100) + '%.', () => { if (L.basicHeal()) { ui.pulse.heal = 70; B.sound('ok'); U.notify('Basic recovery complete', UC.grn, 'heart'); } }, hp < floor, 'Health is already above the basic recovery threshold.');
-    treatment(x + cw + GRID.gap, 'COMPLETE RECOVERY', cc, mx, 'Restores health to full.', () => { if (L.completeHeal()) { ui.pulse.heal = 110; B.sound('ok'); U.notify('Fully recovered', UC.grn, 'heart'); } else B.sound('ui'); }, hp < 0.999 && money >= cc, 'Requires $' + cc + '; you have $' + money + '.');
+    treatment(x, 'BASIC RECOVERY', 0, basic, 'Restores health to ' + Math.round(floor * 100) + '%. Critical becomes wounded.', () => { if (L.basicHeal()) { ui.pulse.heal = 70; B.sound('ok'); U.notify('Basic recovery complete', UC.grn, 'heart'); } }, hp < floor || hurt === 2, 'Health is already above the basic recovery threshold.');
+    treatment(x + cw + GRID.gap, 'COMPLETE RECOVERY', cc, mx, 'Full health. Clears every wound.', () => { if (L.completeHeal()) { ui.pulse.heal = 110; B.sound('ok'); U.notify('Fully recovered', UC.grn, 'heart'); } else B.sound('ui'); }, (hp < 0.999 || hurt > 0) && money >= cc, 'Requires $' + cc + '; you have $' + money + '.');
     p.done();
   }
   // ------------------------------------------------------------------------------------------------ LABORATORY UPGRADES
@@ -683,6 +685,8 @@
     U.coachRect = null; ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
     U.notePos = ui.open === 'terminal' ? { x: 392, y: null, max: 168 } : null;      // beside the terminal's LOG OFF plate; otherwise every notice (mail, tutorial, purchases, claims, rewards) rides along the bottom edge, clear of the top HUD, the objective box and the open panels
     if (ui.splice && B.Splice) { ui.gate = null; B.Splice.draw(ctx, g, ui); }
+    // the health lesson, once, the first time the specimen comes back hurt
+    if (L.injury() && !ui.confirm && !ui.naming && !ui.briefing && !ui.droneUp && !(L.d().seen || {}).health) { const d = L.d(); d.seen = d.seen || {}; d.seen.health = 1; L.save(); ui.confirm = { title: 'SPECIMEN HEALTH', text: 'Wounds stay after a fight. One defeat leaves it WOUNDED. A second, untreated, leaves it CRITICAL and it cannot fight. Basic recovery is free. Complete recovery costs money and clears every wound.', ok: 'MEDICAL', fn: () => { ui.open = 'medical'; B.sound('door'); } }; }
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);
     if (ui.droneUp && B.DroneUp) { ui.btns = []; ui.gate = null; B.DroneUp.draw(ctx, ui); }      // the new drone being built covers the room
   };

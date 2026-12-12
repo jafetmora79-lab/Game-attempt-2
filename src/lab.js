@@ -95,7 +95,7 @@
       return { final: false, next: st + 1, req, items, ok: items.every(i => i.ok) };
     },
     evolve() { const s = this.evoStatus(); if (!s.ok) return false; const lab = this.lab(), inv = this.inv(); Object.keys(s.req.mats).forEach(k => { inv[k] -= s.req.mats[k]; }); lab.growth = Math.max(0, Math.round((lab.growth - s.req.growth) * 10) / 10); return true; },
-    applyEvolution(to) { const d = this.d(); d.stage = to; d.evolved = true; if (to >= 3 && !d.lineage) d.lineage = 'devourer'; if (!d.unlocked.stages.includes(to)) d.unlocked.stages.push(to); this.lab().hp = 1; this.save(); },
+    applyEvolution(to) { const d = this.d(); d.stage = to; d.evolved = true; if (to >= 3 && !d.lineage) d.lineage = 'devourer'; if (!d.unlocked.stages.includes(to)) d.unlocked.stages.push(to); this.lab().hp = 1; this.lab().injury = 0; this.save(); },
     // ------------------------------------------------------------ adaptations: purchase
     nextCost(a) { const l = this.lvl(a.id); return l >= a.val.length ? null : a.cost[l]; },
     /** points of genetic development bought while the specimen was in this stage (the only thing that counts toward that stage's evolution) */
@@ -144,9 +144,15 @@
     /** the pulse line shown at the medical station, from the specimen's health fraction: healthier = slow, strong and regular; hurt = fast, shallow and ragged */
     vitals(f) { f = Math.max(0.05, Math.min(1, f)); return { bpm: Math.round(58 + (1 - f) * 72), amp: Math.round((2 + 4 * f) * 10) / 10, ragged: f < 0.4 ? Math.round((0.4 - f) / 0.35 * 100) / 100 : 0, skip: f < 0.25 ? 0.18 : 0, tier: f > 0.6 ? 'good' : f > 0.3 ? 'warn' : 'crit' }; },
     setHp(f) { this.lab().hp = Math.max(0.05, Math.min(1, f)); },
-    basicHeal() { const lab = this.lab(); if (lab.hp >= C.medical.basicFloor) return false; lab.hp = C.medical.basicFloor; this.save(); return true; },
+    /** INJURY, on top of health: 0 fit, 1 wounded (lost a fight), 2 critical (lost again while wounded: no Pit fight until treated). A win or complete recovery clears it; basic recovery turns critical back into wounded. */
+    injury() { return this.lab().injury || 0; },
+    canFight() { return this.injury() < 2; },
+    /** should the player be asked before going in? */
+    atRisk() { return this.injury() === 1 || this.hp() < C.medical.warnBelow; },
+    recordDefeat() { const lab = this.lab(); lab.injury = Math.min(2, this.injury() + 1); this.setHp(lab.injury === 2 ? C.medical.criticalHp : C.medical.defeatHp); this.save(); return lab.injury; },
+    basicHeal() { const lab = this.lab(); if (lab.hp >= C.medical.basicFloor && this.injury() < 2) return false; lab.hp = Math.max(lab.hp, C.medical.basicFloor); lab.injury = Math.min(1, this.injury()); this.save(); return true; },
     completeCost() { return C.medical.completeCostPerStage * this.stage(); },
-    completeHeal() { const lab = this.lab(), d = this.d(), c = this.completeCost(); if (lab.hp >= 0.999 || d.money < c) return false; d.money -= c; lab.hp = 1; this.save(); return true; },
+    completeHeal() { const lab = this.lab(), d = this.d(), c = this.completeCost(); if ((lab.hp >= 0.999 && !this.injury()) || d.money < c) return false; d.money -= c; lab.hp = 1; lab.injury = 0; this.save(); return true; },
     // ------------------------------------------------------------ research contracts (the existing B.CONTRACTS list)
     claimable() { return (this.d().claim || []).filter(id => B.CONTRACTS.some(c => c.id === id)); },      // saves can still hold orders from the old hunt
     /** may this order be offered to the specimen and drone as they are now? (data/contracts.js gates) */

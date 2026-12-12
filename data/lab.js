@@ -39,7 +39,7 @@ BTK.LAB = {
   specialty: { juggernaut: ['regen', 'carapace'], nightmare: ['reflex', 'muscle'], devourer: ['metab', 'tendril'] }, offLevel: 2,
   adaptCap: [0, 1, 3, 5, 8, 10, 12],                                      // the most upgrade levels (all attributes together) a body of each stage can carry
   evolveTicks: 20,                                                           // per frame of the 13-frame transformation (13 x 20 = ~4.3 s)
-  medical: { basicFloor: 0.6, completeCostPerStage: 12 },                    // basic recovery is free and raises health to this share; complete recovery costs this x stage
+  medical: { basicFloor: 0.6, completeCostPerStage: 12, defeatHp: 0.3, criticalHp: 0.15, warnBelow: 0.5 },                    // basic recovery is free and raises health to this share; complete recovery costs this x stage
   // GENETIC ATTRIBUTES (the six permanent upgrades bought at the genetic analysis station with harvested materials and money). Each has three levels; val = effect per level, cost = price of each level.
   // Every purchase counts as one point of GENETIC DEVELOPMENT for the stage the specimen is in (lab.invest[stage]); evolve[stage].invest points of the CURRENT stage are required to evolve, so early purchases never satisfy a later evolution.
   // The three distinct attributes purchased by Stage III choose the lineage (src/lineage.js), regardless of purchase order. id 'tendril' is kept for saves: it is now ENDURANCE. stat/goal/cap are the old telemetry unlock, no longer a gate (kept for old saves).

@@ -14,6 +14,16 @@
     normal: { reaction: 16, think: 13, aggression: 0.55, block: 0.6,  mistake: 0.12, sharp: 2.0, learn: 0.6,  predict: 0.5, combo: 0.5, anti: 0.6 },
     hard:   { reaction: 9,  think: 8,  aggression: 0.8,  block: 0.82, mistake: 0.05, sharp: 3.2, learn: 1.0,  predict: 1, combo: 0.85, anti: 0.9 }
   };
+  /** THE LADDER: how well each champion fights, 0 (the first bout's level) to 1 (the champion of champions). The Options difficulty shifts the whole ladder, each new round adds a step
+      and a champion under 30% health rages. read = the n-th identical attack in a row gets parried; armor = a jab does not stop its heavy swing; launch = it can throw you up and follow. */
+  B.CHAMPION = {
+    leech: { t: 0, read: 4 }, spitter: { t: 0.2, read: 4 }, butcher: { t: 0.3, read: 3 }, vesper: { t: 0.45, read: 2, armor: true },
+    bastion: { t: 0.6, read: 3, armor: true }, ravager: { t: 0.7, read: 3, armor: true, launch: true }, myceliarch: { t: 0.85, read: 2, armor: true, launch: true }, sovereign: { t: 1, read: 2, armor: true, launch: true } };
+  B.LADDER = { shift: { easy: -0.35, normal: 0, hard: 0.35 }, perRound: 0.12, rage: 0.2, rageHp: 0.3,
+    from: { reaction: 18, think: 14, aggression: 0.5, block: 0.5, mistake: 0.16, sharp: 1.8, learn: 0.5, predict: 0.4, combo: 0.4, anti: 0.5 },
+    to:   { reaction: 8, think: 6, aggression: 0.8, block: 0.86, mistake: 0.03, sharp: 3.4, learn: 1, predict: 1, combo: 0.9, anti: 0.95 } };
+  B.ladderSkill = t => { const L = B.LADDER, k = Math.max(-0.35, Math.min(1.3, t)), o = {}; Object.keys(L.from).forEach(n => { o[n] = L.from[n] + (L.to[n] - L.from[n]) * k; });
+    o.reaction = Math.max(6, Math.round(o.reaction)); o.think = Math.max(5, Math.round(o.think)); o.block = Math.min(0.9, o.block); o.mistake = Math.max(0.02, o.mistake); o.predict = Math.min(1, o.predict); o.combo = Math.min(0.95, o.combo); o.anti = Math.min(0.98, o.anti); return o; };
   /** the neutral personality, also the fallback when a creature has no profile of its own (the player-side AI used by the balance tools) */
   const BASE = { name: 'BALANCED', enabled: true, aggression: 0, learn: 0.5, retreatHp: 0.18, range: 0.78, engage: null, woundedAggro: 0, patience: 1,
     w: { approach: 1, hold: 0.7, retreat: 0.6, reg: 1, high: 0.8, low: 0.8, antiair: 1, aerial: 0.45, special1: 0.9, special2: 0.9, recover: 0.8, bait: 0.35, punish: 1.1, evade: 0.6 } };
@@ -32,7 +42,30 @@
     reset() {
       Object.assign(this, { pj: [], flee: 0, cur: null, think: 0, t: 0, cd: {}, ev: [], adapt: { antiAir: 0, crouch: 0, stand: 0, pressure: 0, mixup: 0, bait: 0 }, seen: 0, age: 0, lastMove: null, reacted: null, lastHp: null, myMoveWas: null, dbg: { action: '-', scores: [], obs: {}, res: {}, why: '' } });
     }
-    set(level) { this.level = level; this.p = B.DIFFICULTY[level] || B.DIFFICULTY.normal; }
+    set(level) { this.level = level; this.p = B.DIFFICULTY[level] || B.DIFFICULTY.normal; this.ladder = null; }
+    /** make this the championship opponent `id` (B.CHAMPION) at the Options difficulty: its skill and the rules that come with it */
+    setChampion(id, level) {
+      const c = B.CHAMPION[id]; if (!c) return false; this.level = level; this.ladder = { t: c.t + (B.LADDER.shift[level] || 0), raged: 0, rage: false };
+      const cfg = this.m.cfg, mine = v => [0, 1].map(i => (i === this.side ? v : 0)); cfg.read = mine(c.read + (level === 'easy' ? 1 : 0)); cfg.armor = mine(!!c.armor && level !== 'easy'); cfg.launch = mine(!!c.launch && level !== 'easy'); cfg.stun = [0, 1].map(i => (i === this.side && level !== 'easy' ? 1 - 0.3 * c.t : 1)); this.tune();      // later champions also shake a hit off sooner return true;
+    }
+    tune() { const L = this.ladder; if (L) this.p = B.ladderSkill(L.t + B.LADDER.perRound * ((this.m.round || 1) - 1) + (L.rage ? B.LADDER.rage : 0)); }
+    /** round steps and the low-health rage (shown: a shout, a shake and sparks off the body) */
+    escalate(me) {
+      const L = this.ladder, m = this.m; if (!L) return; L.rage = me.hp > 0 && me.hp / me.stats.hp < B.LADDER.rageHp; this.tune();
+      if (!L.rage || m.phase !== 'fight') return; if (L.raged !== m.round) { L.raged = m.round; m.callout('RAGE', '#ff5040', 3); m.sfx('guardbreak'); m.shake(3); }
+      if (m.frame % 5 === 0 && m.burst) m.burst(me.x + (this.rng() - 0.5) * 30, me.y - 20 - this.rng() * 50, 0, 1, '#ff5040', 1);
+    }
+    /** the two things a champion does on sight: punish a parried repeat, and follow up its own launch */
+    pounce(me, op) {
+      const m = this.m; if (!this.ladder) return null; const free = FREE.includes(me.state);
+      if (m.readAt && m.readAt[this.side] >= 0 && m.frame - m.readAt[this.side] < 40 && free && this.answered !== m.readAt[this.side]) { this.answered = m.readAt[this.side]; this.cur = { id: 'atk:attack', mv: 'attack', ttl: 24, t: 0, t0: this.t, commit: false }; }
+      if (!m.cfg.launch || !m.cfg.launch[this.side]) return null; const toward = op.x >= me.x ? 'right' : 'left';
+      if (!op.launched) { this.juggle = null; return null; }
+      if (!this.juggle) this.juggle = { go: this.rng() < this.p.combo, wait: 0 }; if (!this.juggle.go) return null; this.cur = null;
+      if (me.state === 'air' || me.state === 'move') return { atk: this.t % 4 < 2, [toward]: true };
+      if (free && op.y < op.ground - 20 && ++this.juggle.wait >= 3) return { jump: true, atk: true, [toward]: true };
+      return {};
+    }
     setProfile(id) { this.profileId = id; }
     /** the personality for this fighter: explicit id, else the creature's own, else balanced */
     profile(def) {
@@ -76,7 +109,7 @@
       const me = this.m.fighters[this.side], op = this.m.fighters[1 - this.side], def = me.def, A = def.ai || {}, r = this.rng;
       this.hist.push(snap(op)); if (this.hist.length > 80) this.hist.shift();
       { let np = null; (this.m.projectiles || []).forEach(p => { if (p.side !== this.side && (p.vx * (me.x - p.x) > 0) && (!np || Math.abs(me.x - p.x) < Math.abs(me.x - np.x))) np = p; }); this.pj.push(np ? { uid: np.uid, x: np.x, y: np.y, vx: np.vx, vy: np.vy, g: np.g, level: np.level, h: np.h } : null); if (this.pj.length > 80) this.pj.shift(); }      // visible globs, like the fighters, are only seen through the reaction delay
-      const D = this.p, P = this.profile(def), react = D.reaction + (A.think ? 0 : 0), L = this.hist.length;
+      this.escalate(me); const D = this.p, P = this.profile(def), react = D.reaction + (A.think ? 0 : 0), L = this.hist.length;
       const o = Object.assign({ def: op.def }, this.hist[Math.max(0, L - 1 - react)]), prevO = this.hist[Math.max(0, L - 2 - react)];
       if (this.seen !== this.t) { this.track(o, prevO); } this.seen = this.t;      // (one observation per tick)
       if (this.m.phase !== 'fight' || me.state === 'ko' || me.state === 'win') { this.t++; return this.emit({}); }
@@ -87,6 +120,7 @@
       const F = { me, op, o, dx, dir, toward, away, vxO, vyO, aggr, block, D, P, A, r, cornered: me.x < this.m.bounds.l + 70 || me.x > this.m.bounds.r - 70, opCornered: o.x < this.m.bounds.l + 70 || o.x > this.m.bounds.r - 70,
         myHp: me.hp / me.stats.hp, mySt: me.st / me.stats.stamina, opHp: o.hp, opSt: o.st, free: FREE.includes(me.state) };
       if (P.engage) { const e = this.eng = this.eng || { mode: 'on', until: this.t + P.engage.on[0], n: 0 }; if (this.t >= e.until) { e.mode = e.mode === 'on' ? 'off' : 'on'; e.n = 0; const [a, b] = P.engage[e.mode]; e.until = this.t + a + Math.floor(r() * (b - a)); } }
+      { const p = this.pounce(me, op); if (p) return this.emit(p); }
       this.learn(P, D); this.perceive(F);
       this.dbg.res = { hp: Math.round(F.myHp * 100), st: Math.round(F.mySt * 100), bio: Math.round(me.bio) }; this.dbg.obs = { dx: Math.round(dx), state: o.state, move: o.moveId || '-', air: !!o.air, delay: react, threat: !!F.threat, recovery: F.opRec };
       // hold the guard through blockstun so the block continues when the stun ends

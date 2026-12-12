@@ -6,7 +6,7 @@
 (function () {
   const B = window.BTK, STORE = 'btk.keys';
   B.DEFAULT_KEYS = { left: ['KeyA'], right: ['KeyD'], jump: ['KeyW'], crouch: ['KeyS'], atk: ['KeyJ'], high: ['KeyK'], low: ['KeyL'], block: ['Space'], sp1: ['KeyU'], sp2: ['KeyI'], feed: ['KeyF'], evolve: ['KeyE'], sprint: ['ShiftLeft', 'ShiftRight'], pause: ['Escape'] };
-  B.ACTION_LABEL = { left: 'MOVE LEFT', right: 'MOVE RIGHT', jump: 'JUMP / LEAP', crouch: 'CROUCH', atk: 'REGULAR ATTACK', high: 'HIGH ATTACK', low: 'LOW ATTACK', block: 'BLOCK', sp1: 'SPECIAL 1', sp2: 'SPECIAL 2', feed: 'FEED (TRAINING)', evolve: 'INTERACT / EXTRACT', sprint: 'SPRINT (HUNT)', pause: 'PAUSE' };
+  B.ACTION_LABEL = { left: 'MOVE LEFT', right: 'MOVE RIGHT', jump: 'JUMP / LEAP', crouch: 'CROUCH', atk: 'REGULAR ATTACK', high: 'HIGH ATTACK', low: 'LOW ATTACK', block: 'DRONE PULSE / HUNT BLOCK', sp1: 'SPECIAL 1', sp2: 'SPECIAL 2', feed: 'FEED (TRAINING)', evolve: 'INTERACT / EXTRACT', sprint: 'SPRINT (HUNT)', pause: 'PAUSE' };
   /** keys that can never be bound to a gameplay action: they are how menus, rebinding and the browser are left (so a bad binding can never lock the player out) */
   const RESERVED = ['Escape', 'Enter', 'NumpadEnter', 'Backspace', 'Tab', 'F5', 'F11', 'F12', 'MetaLeft', 'MetaRight', 'ContextMenu'];
   const MENU_FIXED = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right', Enter: 'ok', NumpadEnter: 'ok', Space: 'ok', KeyJ: 'ok', Escape: 'back', Backspace: 'back', KeyR: 'rematch' };

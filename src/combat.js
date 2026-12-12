@@ -331,6 +331,7 @@
     get timeLeft() { return Math.max(0, Math.ceil(this.cfg.timer - this.fightFrames / 60)); }
     /** Human fight controls: walk back normally, guard when an attack reaches the exchange. */
     backGuardInput(inp) {
+      if (inp.block || (inp.pressed && inp.pressed.block)) inp = Object.assign({}, inp, { block: false, pressed: Object.assign({}, inp.pressed, { block: false }) });      // fights have no block button any more: the old key, pad button and touch button do nothing here
       const me = this.fighters[0], foe = this.fighters[1], away = foe.x >= me.x ? 'left' : 'right';
       const reach = Math.abs(foe.x - me.x), threat = (foe.state === 'move' && reach < 220) ||
         this.projectiles.some(p => p.side === 1 && Math.abs(p.x - me.x) < 180);

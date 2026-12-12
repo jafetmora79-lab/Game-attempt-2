@@ -36,7 +36,7 @@
   button('WORK', 'evolve', { right: right(12), bottom: bottom(13), width: '64px', height: '64px' }, 'exped');
   button('PULSE', 'block', { right: right(84), bottom: bottom(20), width: '57px', height: '57px' }, 'exped');
   button('CARGO', 'sp2', { right: right(15), bottom: bottom(86), width: '56px', height: '42px' }, 'exped');
-  [['LOW', 'low', 120, 12], ['BLOCK', 'block', 66, 12], ['ATK', 'atk', 12, 12], ['SP1', 'sp1', 120, 66], ['HIGH', 'high', 66, 66], ['SP2', 'sp2', 12, 66]].forEach(([label, action, x, y]) => button(label, action, { right: right(x), bottom: bottom(y), width: '48px', height: '48px' }, 'fight'));
+  [['LOW', 'low', 120, 12], ['BLOCK', 'block', 66, 12, 'hunt'], ['ATK', 'atk', 12, 12], ['SP1', 'sp1', 120, 66], ['HIGH', 'high', 66, 66], ['SP2', 'sp2', 12, 66]].forEach(([label, action, x, y, group]) => button(label, action, { right: right(x), bottom: bottom(y), width: '48px', height: '48px' }, group || 'fight'));      // BLOCK is only for the hunt: fights guard by holding back
   button('FEED', 'feed', { right: right(120), bottom: bottom(122), width: '48px', height: '42px' }, 'world');
   button('USE', 'evolve', { right: right(66), bottom: bottom(122), width: '48px', height: '42px' }, 'world');
   button('RUN', 'sprint', { right: right(12), bottom: bottom(122), width: '48px', height: '42px' }, 'world');
@@ -46,6 +46,6 @@
   let lastState = null;
   const update = () => { const g = window.game, st = g && g.state, play = ['exped', 'match', 'hunt', 'training'].includes(st), paused = st === 'pause' && ['exped', 'match', 'hunt', 'training'].includes(g.back), active = play || paused;
     if (!active || document.hidden || st !== lastState) release(); lastState = st; root.style.display = active ? 'block' : 'none'; joy.style.display = play ? 'flex' : 'none';
-    root.querySelectorAll('.b').forEach(e => { const group = e.dataset.group; e.style.display = (group === 'pause' && active) || (group === 'exped' && st === 'exped') || (group === 'fight' && (st === 'match' || st === 'hunt')) || (group === 'world' && (st === 'hunt' || st === 'training')) ? 'flex' : 'none'; }); };
+    root.querySelectorAll('.b').forEach(e => { const group = e.dataset.group; e.style.display = (group === 'pause' && active) || (group === 'exped' && st === 'exped') || (group === 'fight' && (st === 'match' || st === 'hunt')) || (group === 'hunt' && st === 'hunt') || (group === 'world' && (st === 'hunt' || st === 'training')) ? 'flex' : 'none'; }); };
   setInterval(update, 100); update();
 })();

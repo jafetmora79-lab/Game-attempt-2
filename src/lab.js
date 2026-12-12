@@ -80,8 +80,12 @@
     // ------------------------------------------------------------ chamber: feeding
     feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; if (B.Lineage) B.Lineage.fed(); this.save(); return g; },
     // ------------------------------------------------------------ evolution
+    /** the requirements of stage st -> st+1 for a lineage (default: the specimen's own): the Devourer table, with the lineage's overrides laid over it */
+    evoReq(st, lin) {
+      const base = C.evolve[st], d = this.d(); lin = lin || d.lineage || (st >= 3 ? 'devourer' : null); const o = lin && C.evolveBy && C.evolveBy[lin] && C.evolveBy[lin][st]; return base && o ? Object.assign({}, base, o) : base;
+    },
     evoStatus() {
-      const st = this.stage(), d = this.d(), lab = this.lab(), req = C.evolve[st]; if (!req || !B.STAGES[st + 1]) return { final: true, ok: false, items: [], later: !!req };
+      const st = this.stage(), d = this.d(), lab = this.lab(), req = this.evoReq(st); if (!req || !B.STAGES[st + 1]) return { final: true, ok: false, items: [], later: !!req };
       const inv = this.inv(), items = [];
       items.push({ label: 'GROWTH', have: Math.floor(lab.growth), need: req.growth, ok: lab.growth >= req.growth });
       if (req.invest) { const have = this.stageInvest(st); items.push({ label: 'GENETIC DEVELOPMENT', gene: true, have: Math.min(have, req.invest), need: req.invest, ok: have >= req.invest }); }
@@ -98,10 +102,13 @@
     stageInvest(st) { const v = this.lab().invest; return (v && v[st == null ? this.stage() : st]) || 0; },
     /** every purchased level, all stages */
     totalInvest() { return C.adapt.reduce((s, a) => s + this.lvl(a.id), 0); },
+    /** the highest level of an attribute this specimen can reach: all three before it has a lineage, then three for the lineage's two specialties and `offLevel` for the rest */
+    maxLvl(a) { const lin = this.d().lineage, sp = C.specialty && C.specialty[lin]; return !lin || !sp || sp.includes(a.id) ? a.val.length : Math.min(a.val.length, C.offLevel || a.val.length); },
     adaptState(a) {
       const l = this.lvl(a.id), st = this.stage();
       if (st < a.minStage) return { s: 'form', text: 'NEEDS STAGE ' + ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][a.minStage] };
       if (l >= a.val.length) return { s: 'max', text: 'FULLY DEVELOPED' };
+      if (l >= this.maxLvl(a)) return { s: 'cap', text: 'LINEAGE MAX' };
       if (l >= C.levels[this.level()].adaptMax) return { s: 'lab', text: 'NEEDS LAB LEVEL ' + (this.level() + 1) };
       if (this.totalInvest() >= C.adaptCap[st]) return { s: 'form', text: 'BODY AT ITS LIMIT. EVOLVE.' };
       return { s: 'buy', cost: a.cost[l] };
@@ -109,7 +116,7 @@
     /** the nearest genetic upgrade from where the player stands: 'buy' it now, 'sell' spare tissue for the missing money, or 'gather' more.
         Spare = not needed by that upgrade and not needed as catalyst for the next evolution */
     genePlan() {
-      const d = this.d(), inv = this.inv(), req = C.evolve[this.stage()], keep = (req && req.mats) || {}, price = m => B.MATERIALS[m].price; let best = null;
+      const d = this.d(), inv = this.inv(), req = this.evoReq(this.stage()), keep = (req && req.mats) || {}, price = m => B.MATERIALS[m].price; let best = null;
       C.adapt.forEach(a => {
         const s = this.adaptState(a); if (s.s !== 'buy') return;
         const mats = s.cost.mats, lack = {}, spare = {}; let lackValue = 0, spareValue = 0;

@@ -18,7 +18,7 @@
   NAMES.generic = NAMES.xbox;
   // ------------------------------------------------------------------ bindings
   const STORE = 'btk.pad';
-  const FIGHT = [['atk', 'REGULAR ATTACK'], ['high', 'HIGH ATTACK'], ['low', 'LOW ATTACK'], ['block', 'BLOCK'], ['sp1', 'SPECIAL 1'], ['sp2', 'SPECIAL 2']];
+  const FIGHT = [['atk', 'REGULAR ATTACK'], ['high', 'HIGH ATTACK'], ['low', 'LOW ATTACK'], ['sp1', 'SPECIAL 1'], ['sp2', 'SPECIAL 2']];
   const DRONE = [['work', 'WORK / EXTRACT'], ['pulse', 'PULSE'], ['lure', 'LURE'], ['cargo', 'CARGO BAY']];
   const DEFAULTS = { atk: 2, high: 3, low: 0, block: 5, sp1: 1, sp2: 4, work: 0, pulse: 2, lure: 3, cargo: 1, pause: 9 };
   const DRONE_ACTION = { work: 'evolve', pulse: 'block', lure: 'feed', cargo: 'sp2' };
@@ -163,7 +163,7 @@
       const take = (key, a) => { if (now[key]) { want.add(a); if (fresh(key)) In.touchEdge.add(a); } };
       take('left', 'left'); take('right', 'right'); take('up', 'jump'); take('down', 'crouch');
       if (drone) DRONE.forEach(([a]) => take(map[a], DRONE_ACTION[a]));
-      else { FIGHT.forEach(([a]) => take(map[a], a)); if (!FIGHT.some(([a]) => map[a] === 7)) take(7, 'block'); take(6, 'sprint'); if (st !== 'match') { take(map.work, 'evolve'); } }
+      else { FIGHT.forEach(([a]) => take(map[a], a)); if (st !== 'match') { take(map.block, 'block'); if (!FIGHT.some(([a]) => map[a] === 7)) take(7, 'block'); }  /* fights guard by holding back; the hunt and training keep the button */ take(6, 'sprint'); if (st !== 'match') { take(map.work, 'evolve'); } }
       take(map.pause, 'pause');
       mine.forEach(a => { if (!want.has(a)) { mine.delete(a); In.touchDown.delete(a); } });
       want.forEach(a => { mine.add(a); In.touchDown.add(a); });

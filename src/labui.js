@@ -354,7 +354,7 @@
   function pChamber(ctx, g) {
     const p = frame(ctx, 'chamber'), s = L.stage(), d = B.STAGES[s], lab = L.lab(), ev = L.evoStatus(), x = p.x, w = p.w, y0 = GRID.contentY + 12, tab = ui.tab.chamber;
     tabs(ctx, [['status', 'STATUS'], ['feed', 'FEED'], ['evolve', 'EVOLVE']], tab, id => { ui.tab.chamber = id; }, WIDE.y + 30, p);
-    const goal = ev.final ? 1 : C.evolve[s].growth;
+    const goal = ev.final ? 1 : L.evoReq(s).growth;
     if (tab === 'status') {
       const lw = 176, rx = x + lw + GRID.gap, rw = w - lw - GRID.gap;
       tankView(ctx, g, d, x, y0, lw, 126); U.plateBox(ctx, x, y0 + 130, lw, 52); const unnamed = !B.isNamed();
@@ -405,7 +405,7 @@
   }
   const C_INK = '#0e0708';
   function pAnalyzer(ctx) {
-    const p = frame(ctx, 'analyzer'), st = L.stage(), req = C.evolve[st], x = p.x, w = p.w, rh = 23, pitch = 24, top = 68;
+    const p = frame(ctx, 'analyzer'), st = L.stage(), req = L.evoReq(st), x = p.x, w = p.w, rh = 23, pitch = 24, top = 68;
     const COL = { name: 30, lvl: 126, ben: 214, req: 318 };
     T(ctx, 'ADAPTATION', x + COL.name, 56, UC.dim); T(ctx, 'LEVEL', x + COL.lvl, 56, UC.dim); T(ctx, 'NEXT BENEFIT', x + COL.ben, 56, UC.dim); T(ctx, 'REQUIREMENTS', x + COL.req, 56, UC.dim);
     C.adapt.forEach((a, i) => {

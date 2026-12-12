@@ -223,13 +223,18 @@
     const fx = cx + 52, fy = cy - 8; [[0, 0, 13], [1, 13, 0], [2, -13, 0], [3, 0, -13]].forEach(([i, dx, dy]) => Pad.glyph(c, i, fx + dx, fy + dy, lit === i));
     [[4, -52, -37], [5, 52, -37], [6, -52, -51], [7, 52, -51], [8, -14, -16], [9, 14, -16]].forEach(([i, dx, dy]) => Pad.glyph(c, i, cx + dx, cy + dy, lit === i));
   }
-  /** the owner's painted pad (Xbox layout; no labels, so it never contradicts a remapping). Button centres in game pixels from the art's corner: [x, y, half width, half height].
-      PlayStation and Nintendo pads keep the drawn layout above until their art exists. */
-  const SPOT = [[147, 72, 9, 9], [160, 60, 9, 9], [134, 60, 9, 9], [147, 48, 9, 9], [54, 29, 17, 6], [146, 29, 17, 6], [54, 14, 15, 7], [146, 14, 15, 7], [87, 59, 9, 6], [112, 59, 9, 6], [50, 59, 14, 14], [122, 87, 14, 14]];
+  /** the owner's painted pads, one per family (generic pads use the Xbox one). Button centres in the source image's pixels (1536 wide, shown 200 wide), in gamepad button order:
+      four face buttons, two shoulders, two triggers (named above the pad with an arrow), select, start, two stick clicks. */
+  const ART = {
+    xbox: [[1141, 538], [1236, 439], [1052, 439], [1139, 343], [408, 207], [1126, 207], [420, 90], [1115, 90], [659, 427], [877, 429], [393, 424], [934, 650]],
+    ps: [[1178, 562], [1265, 473], [1086, 470], [1174, 377], [403, 234], [1133, 234], [455, 100], [1085, 100], [524, 389], [1008, 389], [572, 655], [960, 655]],
+    switch: [[1142, 542], [1240, 443], [1045, 445], [1141, 346], [416, 212], [1122, 212], [430, 95], [1110, 95], [659, 433], [877, 433], [393, 424], [934, 650]] };
+  /** half width and height of each highlight, same pixels */
+  const HALF = [[60, 60], [60, 60], [60, 60], [60, 60], [135, 50], [135, 50], [115, 70], [115, 70], [68, 48], [68, 48], [112, 112], [112, 112]];
   function art(c, x, y, lit) {
-    const img = (Pad.family === 'xbox' || Pad.family === 'generic') && B.UI.lazy('assets/ui/pad_xbox.png'); if (!img) return false;
-    c.drawImage(img, x, y); const s = SPOT[lit]; if (!s) return true;
-    const cx = x + s[0], cy = y + s[1], w = s[2] + 2, h = s[3] + 2, round = lit < 4 || lit > 9;
+    const fam = ART[Pad.family] ? Pad.family : 'xbox', img = B.UI.lazy('assets/ui/pad_' + fam + '.png'); if (!img) return false;
+    c.drawImage(img, x, y); const at = ART[fam][lit]; if (!at) return true;
+    const k = 200 / 1536, cx = x + Math.round(at[0] * k), cy = y + Math.round(at[1] * k), w = Math.round(HALF[lit][0] * k) + 1, h = Math.round(HALF[lit][1] * k) + 1, round = lit < 4 || lit > 9;
     for (const [grow, col] of [[1, '#0e0708'], [0, '#fff0c0']]) { c.strokeStyle = col; c.lineWidth = 1; c.beginPath(); if (round) c.arc(cx + 0.5, cy + 0.5, w + grow, 0, Math.PI * 2); else c.rect(cx - w - grow + 0.5, cy - h - grow + 0.5, (w + grow) * 2, (h + grow) * 2); c.stroke(); }
     return true;
   }

@@ -36,8 +36,11 @@
     return i;
   };
   P.setMode = n => { if (n === P.mode) return; P.mode = n; P.n = 60; B.sound('ui'); };
+  /** the practice room opens with the first evolution (Stage II) */
+  P.open = d => (d.stage || 1) >= 2;
+  P.cycle = () => P.setMode((P.mode + 1) % P.MODES.length);
   G.beginPractice = function () {
-    const d = this.S(), def = B.creatures.worm;
+    const d = this.S(), def = B.creatures.worm; if (!P.open(d)) return;
     if (!def.sheets && R.loadOpponent) { if (this.loadingOpp) return; this.loadingOpp = true; R.loadOpponent(def).catch(() => {}).then(() => { this.loadingOpp = false; def._loaded = true; this.beginPractice(); }); return; }
     this.player = this.heroDef(d.stage); this.enemy = def; P.mode = 0; P.n = 0; P.swing = 0;
     this.newMatch({ story: false, timer: 999, rounds: 1, infiniteHp: [true, true], infiniteSt: [false, true] }); this.mode = 'practice'; this.back = 'match'; this.dummy = P.dummy;

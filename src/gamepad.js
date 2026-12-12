@@ -167,7 +167,7 @@
       take(map.pause, 'pause');
       mine.forEach(a => { if (!want.has(a)) { mine.delete(a); In.touchDown.delete(a); } });
       want.forEach(a => { mine.add(a); In.touchDown.add(a); });
-      if (st === 'match' && g.mode === 'practice' && fresh(8) && B.Practice) B.Practice.setMode((B.Practice.mode + 1) % 3);
+      if (st === 'match' && g.mode === 'practice' && fresh(8) && B.Practice) B.Practice.cycle();
       return;
     }
     if (mine.size) release(); In.touchEdge.clear();

@@ -6,7 +6,7 @@
   const K = B.K = { W: 480, H: 270, WW: 1200, GROUND: 236, LEFT: 40, RIGHT: 1160, MAXSEP: 380, BUF: 6, LAND: 4, COMBO_LIMIT: 3, RUN: { mul: 1.9, cost: 0.4, tap: 14, minSt: 12, stop: 3 }, GB_FRAMES: 46,
     // stamina is a rhythm, not a fuel tank: attacks and jumps are cheap, breath returns fast after a short pause, and a blow that lands gives most of its cost back
     ST: { cost: 0.65, regen: 2.6, rest: 18, refund: 0.5 },
-    READ_STUN: 28,   // how long a parried repeat leaves the attacker open
+    READ_STUN: 28, PUNISH_WINDOW: 12,   // how long a parried repeat leaves the attacker open
     SIMUL: 3,        // two buttons pressed within this many ticks count as ONE gesture (jump + attack = aerial attack)
     AIR_MIN: 10,     // an aerial attack needs this much height under the feet, so it can never start on the floor
     AIR_PEND: 30 };  // a jump + attack gesture keeps its aerial attack pending this long
@@ -119,7 +119,7 @@
     cost(v) { return v * this.m.cfg.stMul * K.ST.cost; }
     spend(v) { this.st = Math.max(0, this.st - this.cost(v)); this.stRest = K.ST.rest; }
     startMove(id) {
-      const mv = this.def.moves[id], cfg = this.m.cfg;
+      const mv = this.def.moves[id], cfg = this.m.cfg; this.recoil = 0; this.overDuck = false;
       const chain = K.POLISH.enabled && this.chained && this.def.combatGenes && this.def.combatGenes.chain; this.chained = false;
       this.spend(chain ? Math.min(mv.stamina, Math.max(chain.min, mv.stamina * (1 - chain.discount))) : mv.stamina); this.bio -= mv.bioCost || 0;
       Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
@@ -254,6 +254,7 @@
     runMove(opp) {
       const mv = this.moveDef; if (!mv) { this.state = 'idle'; return; }
       if (this.launching && this.seq > (mv.active2 || mv.active)[1]) { this.launching = false; this.state = 'idle'; this.moveId = null; this.vx = 0; this.lift = 0; this.setAnim('idle'); return; }      // a launcher that connected does not wait out its recovery: the follow-up can start at once
+      if (this.recoil && mv.active && this.seq > (mv.active2 || mv.active)[1]) { this.tick -= this.recoil; this.recoil = 0; }
       if (this.moveHit) { const nx = this.cancelInto(mv); if (nx) { this.chained = true; this.startMove(nx); return; } }
       if (mv.air) {         // airborne move: gravity and the jump's own momentum keep running, the attack only adds its animation and hitbox
         if (this.airCancel && this.seq >= mv.active[0]) { const bi = this.buffer.findIndex(b => AIRATK.includes(b.a)); if (bi >= 0) { this.buffer.splice(bi, 1); this.airCancel = false; this.startAerial(); return; } }
@@ -383,12 +384,23 @@
       const m1 = L.move(-ov / 2), m2 = Rr.move(ov / 2), rest = ov - (-m1) - m2;       // whatever a wall refused goes to the other body
       if (rest > 0.001) { const mm1 = L.move(-rest); if (Math.abs(mm1) < rest - 0.001) Rr.move(rest + mm1); }
     }
+    /** a mid strike goes over a crouching body (guarding low or not); lows and overheads still land */
+    ducked(def, level) { return level === 'mid' && def.crouching && def.y >= def.ground - 0.01; }
+    /** an opponent whose attack is blocked recoils long enough to be punished */
+    openUp(att, mv) {
+      const t = Array.isArray(mv.ticks) ? mv.ticks : null; let left = -att.tick; for (let s = att.seq; s < mv.seq.length; s++) left += t ? t[s] : mv.ticks;
+      att.recoil = Math.max(0, mv.blockstun + K.PUNISH_WINDOW - left);
+    }
     resolve(att, def) {
       if (!att.activeNow || att.moveHit || (att.moveDef && att.moveDef.proj)) return;       // a projectile move has no body hitbox: its glob is resolved in stepProj
       const mv = att.moveDef, wb = world(mv.box, att.x, att.y - att.lift, att.facing), hbs = def.hurts.map(h => ({ x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 }));
       if (hbs.some(hb => wb.x < hb.x + hb.w && wb.x + wb.w > hb.x)) att.moveNear = true;
       const hb = hbs.find(h => overlap(wb, h));
       if (def.state === 'ko' || def.invuln > 0 || !hb) return;
+      if (this.ducked(def, mv.level)) {      // ducking: a mid strike passes overhead and leaves the attacker open
+        if (!att.overDuck) { att.overDuck = true; att.recoil = 8; this.pop(def, 'DUCKED', '#8effc2'); }
+        return;
+      }
       this.strike(att, def, mv, wb, hb, null);
     }
     /** the shared hit resolution (block, carapace, damage, stun, knockback): a melee hitbox or a projectile (proj = {dir, id}) ends up here */
@@ -420,6 +432,7 @@
         const cost = read ? 0 : dmgBase * 1.5 + 4 + (mv.guardDmg || 0);
         def.guardWindow = 0; def.pressure = 0;
         def.state = 'blockstun'; def.stun = mv.blockstun; def.setAnim(def.blockLow && !def.def.noCrouch ? 'lowblock' : 'block'); def.vx = dir * mv.kb * 0.55; if (!proj) att.vx = 0;
+        if (!proj && att.side === 1 && !read) this.openUp(att, mv);
         if (!proj && (def.x <= this.bounds.l + 20 || def.x >= this.bounds.r - 20)) att.move(-dir * 6);     // cornered: the attacker is pushed back instead
         def.hp = Math.max(1, def.hp - dmgBase * 0.1); def.st = Math.max(0, def.st - cost); def.bio = Math.min(def.stats.bio, def.bio + 3);
         S[def.side].blocks++; S[att.side].dealt += dmgBase * 0.1; S[def.side].taken += dmgBase * 0.1;
@@ -496,7 +509,7 @@
         if (!dead && def && def.state !== 'ko' && !(def.invuln > 0)) {
           const wb = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }, hb = def.hurts.map(h => ({ x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 })).find(h => overlap(wb, h));
           const ph = def.state === 'move' && def.moveDef && def.moveDef.phase && def.seq >= def.moveDef.phase[0] && def.seq <= def.moveDef.phase[1];
-          if (hb && !ph) { const was = def.state; this.strike(p.owner, def, p.mv, wb, hb, p); this.splash(p.x, p.y, true); dead = true; }
+          if (hb && !ph && !this.ducked(def, p.level)) { const was = def.state; this.strike(p.owner, def, p.mv, wb, hb, p); this.splash(p.x, p.y, true); dead = true; }
         }
         if (!dead) keep.push(p);
       }

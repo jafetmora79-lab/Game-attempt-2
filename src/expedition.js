@@ -172,6 +172,7 @@
       this.robot = { x: w.spawn.x, y: w.spawn.y, vx: 0, vy: 0, hull: this.S.hull, battery: this.S.battery, pulseCd: 0, hurt: 0, face: 0, moving: false };
       this.cargo = {}; Object.keys(X.resources).forEach(k => { this.cargo[k] = 0; }); this.trophy = {}; this.eggs = []; this.bossDown = false; this.lures = this.S.lures || 0; this.decoy = null; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0, frames: 0, culled: 0, bossFrames: 0 };
       this.seen = new Uint8Array(w.cols * w.rows); this.vis = new Uint8Array(w.cols * w.rows); this.seenVer = 0; this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
+      this.floorNo = o.floor || 1; this.trapped = false; this.trapDoors = [];
       this.boss = o.noEnemies || o.noBoss ? null : this.spawnBoss();
       this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false; this.carryRelays = o.chain ? (o.chain.relays || 0) : 0;      // relays already started on the floors above
       if (o.cells) this.placeCells(); if (o.locks && this.boss) this.placeLock(); else if (o.locks && o.relayHere && !o.noEnemies) this.placeRelay(o.floor || 1);
@@ -212,11 +213,24 @@
       const r = this.reachable(), list = this.sideRooms(r.rooms);
       for (let i = 0; i < X.cells.count && list.length; i++) { const a = list[(i * 2 + 1) % list.length]; this.cells.push(Object.assign({ id: i, taken: false }, this.spotIn(r.rooms[a.id]))); }
     }
+    /** the open tiles on the edge of the boss's lair: its doorways */
+    lairDoors() {
+      const w = this.world, a = w.rooms[w.bossRoom], C = w.cols, doors = [];
+      for (let y = a.oy; y < a.oy + RH; y++) for (let x = a.ox; x < a.ox + RW; x++) { const edge = x === a.ox || y === a.oy || x === a.ox + RW - 1 || y === a.oy + RH - 1, c = y * C + x; if (edge && w.tile[c] !== WALL && w.tile[c] !== BLOCK) doors.push(c); }
+      return doors;
+    }
+    /** the lair shuts behind the drone once it is well inside (and able to cut the boss): nobody leaves until the boss is down. The doors open again when it dies. */
+    stepTrap() {
+      const b = this.boss; if (!b || b.dead || this.trapped || !this.saw || this.tutorial) return;
+      const q = b.box, r = this.robot, m = T * 1.5;
+      if (r.x > q.x0 + m && r.x < q.x1 - m && r.y > q.y0 + m && r.y < q.y1 - m) {
+        this.trapped = true; this.trapDoors = this.lairDoors().filter(c => !this.sealed.has(c)); this.trapDoors.forEach(c => this.sealed.add(c)); this.emit('lock', 'trap'); this.emit('sfx', 'clank');
+      }
+    }
     /** seal the lair's doorways and put what opens them somewhere that can still be reached */
     placeLock() {
       const w = this.world, need = X.levels[w.level].lock; if (!need) return;
-      const a = w.rooms[w.bossRoom], C = w.cols, doors = [];
-      for (let y = a.oy; y < a.oy + RH; y++) for (let x = a.ox; x < a.ox + RW; x++) { const edge = x === a.ox || y === a.oy || x === a.ox + RW - 1 || y === a.oy + RH - 1, c = y * C + x; if (edge && w.tile[c] !== WALL && w.tile[c] !== BLOCK) doors.push(c); }
+      const doors = this.lairDoors();
       doors.forEach(c => this.sealed.add(c));
       const r = this.reachable(), list = this.sideRooms(r.rooms);
       if (!list.length) { this.sealed.clear(); return; }                    // a layout with nowhere to put the key stays open
@@ -261,8 +275,13 @@
       const k = this.lock; if (!k || k.open || this.relaysAll() < k.relays || (k.elite && !this.code)) return;
       k.open = true; this.sealed.clear(); this.emit('lock', 'open'); this.emit('sfx', 'clank');
     }
+    /** a deeper floor sharpens the boss: every number in the floor's `boss` table multiplies the same number of its definition */
+    scaledBoss(def) {
+      const f = ((X.descent && X.descent.floor) || [])[this.floorNo || 1], m = f && f.boss; if (!m) return def;
+      const out = Object.assign({}, def); Object.keys(m).forEach(k => { if (typeof out[k] === 'number') out[k] = Math.round(out[k] * m[k] * 1000) / 1000; }); return out;
+    }
     spawnBoss() {
-      const w = this.world, a = w.rooms[w.bossRoom], key = X.levels[w.level].boss, def = X.boss[key], x = (a.ox + RW / 2) * T, y = (a.oy + 3) * T;
+      const w = this.world, a = w.rooms[w.bossRoom], key = X.levels[w.level].boss, def = this.scaledBoss(X.boss[key]), x = (a.ox + RW / 2) * T, y = (a.oy + 3) * T;
       return { key, def, room: a.id, x, y, hx: x, hy: y, state: 'sleep', t: 0, plates: def.plates, dx: 0, dy: 1, run: 0, dead: false, box: { x0: (a.ox + 1) * T, y0: (a.oy + 1) * T, x1: (a.ox + RW - 1) * T, y1: (a.oy + RH - 1) * T } };
     }
     /** the boss body is blocked by rock and by the edge of its lair (it never follows through the door) */
@@ -311,6 +330,7 @@
     finishBoss() {
       const b = this.boss; if (!b || b.dead) return;
       b.dead = true; b.state = 'dead'; b.t = 0; b.plates = 0; this.eggs = []; this.bossDown = true;
+      if (this.trapped) { this.trapDoors.forEach(c => this.sealed.delete(c)); this.trapped = false; this.emit('lock', 'open'); }      // the lair lets the drone out again
       Object.keys(b.def.core).forEach(k => { this.trophy[k] = (this.trophy[k] || 0) + b.def.core[k]; });
       this.emit('boss', 'dead'); this.emit('sfx', 'clank');
       if (X.levels[this.world.level].lock && X.levels[this.world.level].lock.alarm && this.lock) { this.alarm = true; this.emit('lock', 'alarm'); }
@@ -423,7 +443,7 @@
       if (inp.pulse) this.firePulse();
       this.stepHarvest(inp); this.stepExtract(inp);
       if (this.tutorial) { r.battery = Math.max(r.battery, 40); r.hull = Math.max(r.hull, 20); this.stepAmbush(); }
-      this.enemies.forEach(e => { if (!e.dead) this.stepEnemy(e); }); this.stepBoss(); this.stepEggs();
+      this.enemies.forEach(e => { if (!e.dead) this.stepEnemy(e); }); this.stepBoss(); this.stepEggs(); this.stepTrap();
       if (this.tileAt(r.x, r.y) === TOXIC) { r.hull = Math.max(0, r.hull - X.hazard.dps / 60); this.hazardT = (this.hazardT || 0) + 1; if (this.hazardT % 40 === 1) this.emit('sfx', 'hit'); }
       if (this.status !== 'run') return;
       if (r.hull <= 0) this.end('failed', 'hull'); else if (r.battery <= 0) this.end('failed', 'battery');

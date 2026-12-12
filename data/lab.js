@@ -26,11 +26,18 @@ BTK.LAB = {
     2: { growth: 22, mats: { muscle: 4, bone: 3 }, beat: 'leech', invest: 2 },
     3: { growth: 40, mats: { bone: 6, neural: 4 }, beat: 'butcher', invest: 3 },
     4: { growth: 60, mats: { muscle: 5, neural: 7 }, beat: 'vesper', invest: 3 },
-    5: { growth: 80, mats: { neural: 5, rare: 4 }, beat: 'ravager', invest: 4 } },
+    5: { growth: 80, mats: { neural: 5, rare: 4 }, beat: 'ravager', invest: 4 } },      // = the DEVOURER line (balanced); the other lineages override these three stages below
+  // LINEAGE REQUIREMENTS (stage N -> N+1, Stages III onward; the Stage II -> III step is shared because the lineage is chosen there). Only the fields given replace the Devourer row above;
+  // the opponent that must be beaten and the number of genetic purchases stay the same. Juggernaut is slow and bone-hungry (more growth); Nightmare grows fast but is neural-hungry (level 2 farming).
+  evolveBy: {
+    juggernaut: { 3: { growth: 44, mats: { bone: 10, neural: 2 } }, 4: { growth: 66, mats: { bone: 8, muscle: 5, neural: 3 } }, 5: { growth: 88, mats: { bone: 8, neural: 3, rare: 4 } } },
+    nightmare: { 3: { growth: 36, mats: { neural: 6, muscle: 2 } }, 4: { growth: 54, mats: { neural: 10, muscle: 2 } }, 5: { growth: 72, mats: { neural: 8, rare: 5 } } } },
   splice: { unstableMul: 0.7, fixPerLevel: 20, refund: 0.5, perfect: 0.3, tries: 3, fixZoneMul: 1.5, tighten: 0.93, quicken: 1.06,
     // one row per level of a stat: how many hits in a row it takes, the width of the green zone and the needle speed. Each further hit is tighter and faster (above)
     ladder: [{ hits: 1, zone: 0.3, speed: 0.014 }, { hits: 2, zone: 0.23, speed: 0.017 }, { hits: 3, zone: 0.17, speed: 0.02 }] },      // the gene splice minigame (src/splice.js)
-  adaptCap: [0, 1, 3, 6, 9, 13, 18],                                      // the most upgrade levels (all attributes together) a body of each stage can carry
+  // From Stage III on each lineage has two SPECIALTY attributes that can reach level 3; every other attribute stops at `offLevel`. With the body limit below (12 at Stage VI) nobody can max everything.
+  specialty: { juggernaut: ['regen', 'carapace'], nightmare: ['reflex', 'muscle'], devourer: ['metab', 'tendril'] }, offLevel: 2,
+  adaptCap: [0, 1, 3, 5, 8, 10, 12],                                      // the most upgrade levels (all attributes together) a body of each stage can carry
   evolveTicks: 20,                                                           // per frame of the 13-frame transformation (13 x 20 = ~4.3 s)
   medical: { basicFloor: 0.6, completeCostPerStage: 12 },                    // basic recovery is free and raises health to this share; complete recovery costs this x stage
   // GENETIC ATTRIBUTES (the six permanent upgrades bought at the genetic analysis station with harvested materials and money). Each has three levels; val = effect per level, cost = price of each level.

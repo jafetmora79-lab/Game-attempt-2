@@ -40,6 +40,9 @@ ok(old({ stage: 3, beaten: ['leech'], wins: 1 }).beaten.join() === 'leech', 'new
 B.Save.reset(); d = B.Save.data; const items = []; let stage = 1;
 while (C.evolve[stage]) { const q = C.evolve[stage]; if (q.beat && !C.champ.find(e => e.id === q.beat).available) break; stage++; }
 ok(stage === 6, 'every requirement up to the final form is reachable (stops at ' + stage + ')');
+Object.keys(C.evolveBy).forEach(lin => { [3, 4, 5].forEach(st => { const q = B.Lab.evoReq(st, lin); ok(!!C.evolveBy[lin][st] && q.beat === C.evolve[st].beat && q.invest === C.evolve[st].invest && Object.keys(q.mats).every(x => B.MATERIALS[x] && B.SECTORS.find(z => z.open).resources.includes(x)), lin + ' Stage ' + (st + 1) + ': own growth and materials, same opponent and purchases, every material drops in an open sector'); }); });
+ok(B.Lab.evoReq(3, 'juggernaut').mats.bone > B.Lab.evoReq(3, 'devourer').mats.bone && B.Lab.evoReq(3, 'nightmare').mats.neural > B.Lab.evoReq(3, 'devourer').mats.neural, 'the lineages really ask for different things');
+
 Object.keys(C.evolve).forEach(k => { const q = C.evolve[k]; ok(Object.keys(q.mats || {}).every(x => B.MATERIALS[x] && B.SECTORS.find(s => s.open).resources.includes(x)), 'Stage ' + (+k + 1) + ' materials all drop in an open sector'); });
 ok(C.levels.every((l, i) => !i || !l.cost || Object.keys(l.cost.mats).every(x => B.SECTORS[0].resources.includes(x))), 'lab upgrade materials all drop in an open sector');
 ok(B.CONTRACTS.every(c => c.kind !== 'cargo' || ['biomass', 'bone', 'scrap'].includes(c.type)), 'every drone order asks for something Cold Storage yields');

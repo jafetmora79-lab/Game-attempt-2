@@ -300,7 +300,7 @@
     }
     if (g.state === 'exped' && (g.expBag || (g.expLift && !g.expLift.intro))) {
       let r = null;
-      if (g.expBag) r = (g.expBag.hits || []).find(q => q.slot && q.slot === g.expBag.sel);
+      if (g.expBag) r = (g.expBag.hits || []).find(q => g.expBag.focus === 'btn' ? q.act === g.expBag.act : q.slot && q.slot === g.expBag.sel);
       else { const sel = g.liftItems()[g.expLift.sel]; r = (g.expLift.hits || []).find(q => q.sel === sel && !q.adj); }
       if (r) selector(c, g, r, false);
     }

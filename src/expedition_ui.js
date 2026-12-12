@@ -669,7 +669,7 @@
   const BAG = { x: 62, y: 28, w: 356, h: 214, slot: 44, n: 4 };
   G.openBag = function (target) {
     const here = target && (target.type === 'node' || target.type === 'creature') ? target : null;
-    this.expBag = { here, sel: null, hits: [], note: '' }; const list = this.bagSlots(); this.expBag.sel = here ? 'here' : list[0] || null; B.sound('ui');
+    this.expBag = { here, sel: null, focus: 'slot', act: null, hits: [], note: '' }; const list = this.bagSlots(); this.expBag.sel = here ? 'here' : list[0] || null; B.sound('ui');
   };
   G.closeBag = function () { this.expBag = null; this.expHold = true; B.sound('ui'); };
   G.bagSlots = function () { return ITEMS.filter(k => this.exp.cargo[k] > 0); };
@@ -683,18 +683,29 @@
     if (run.drop(k, act === 'all' ? 999 : 1)) { bag.note = ''; B.sound('ui'); if (!run.cargo[k]) bag.sel = bag.here ? 'here' : this.bagSlots()[0] || null; }
   };
   G.stepBag = function (inp, arrows, tab) {
-    if (inp.pause || inp.pressed.sp2 || tab) return this.closeBag();
-    const bag = this.expBag, all = this.bagSlots().concat(bag.here ? ['here'] : []), move = inp.pressed.right || arrows.right ? 1 : inp.pressed.left || arrows.left ? -1 : 0;
+    if (inp.pause || inp.pressed.sp2 || inp.pressed.block || tab) return this.closeBag();      // (the pulse button is also "back" here, so a controller can always leave)
+    const bag = this.expBag, all = this.bagSlots().concat(bag.here ? ['here'] : []), move = inp.pressed.right || arrows.right ? 1 : inp.pressed.left || arrows.left ? -1 : 0, up = inp.pressed.jump || arrows.up, down = inp.pressed.crouch || arrows.down, go = inp.pressed.evolve || inp.pressed.atk || arrows.ok;
+    const btns = this.bagButtons();
+    if (bag.focus === 'btn') {      // the row of buttons: left and right choose, up goes back to the squares, the confirm key presses the chosen one
+      if (btns.indexOf(bag.act) < 0) bag.act = btns[0];
+      if (up) { bag.focus = 'slot'; B.sound('ui'); }
+      else if (move) { bag.act = btns[(btns.indexOf(bag.act) + move + btns.length) % btns.length]; B.sound('ui'); }
+      else if (go) this.bagAct(bag.act);
+      return;
+    }
     if (move && all.length) { const i = all.indexOf(bag.sel); bag.sel = all[((i < 0 ? 0 : i + move) + all.length) % all.length]; B.sound('ui'); }
-    if (inp.pressed.evolve || inp.pressed.atk || arrows.ok) this.bagAct(bag.sel === 'here' ? 'take' : 'one');
+    if (down) { bag.focus = 'btn'; bag.act = btns[0]; B.sound('ui'); return; }      // down from the squares drops onto the buttons: DROP ONE, DROP ALL, CLOSE
+    if (go) this.bagAct(bag.sel === 'here' ? 'take' : 'one');
   };
+  /** the buttons the open bay shows right now, left to right */
+  G.bagButtons = function () { const bag = this.expBag, out = []; if (bag.sel === 'here') { if (this.bagHere()) out.push('take'); } else if (bag.sel) out.push('one', 'all'); out.push('close'); return out; };
   /** a click or tap during the expedition: the buttons of the open bay, or the cargo list that opens it */
   G.expTap = function (x, y) {
     if (!this.exp || this.expOut || this.expIn) return;
     if (this.expLift) return this.liftTap(x, y);
     if (!this.expBag) { if (x < 136 && (y > H - 24 || y < 46)) this.openBag(null); return; }
     const q = this.expBag.hits.find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (!q) return;
-    if (q.slot) { this.expBag.sel = q.slot; this.expBag.note = ''; B.sound('ui'); } else this.bagAct(q.act);
+    if (q.slot) { this.expBag.sel = q.slot; this.expBag.focus = 'slot'; this.expBag.note = ''; B.sound('ui'); } else this.bagAct(q.act);
   };
   const wrap = (s, max) => s.split(' ').reduce((a, word) => { const l = a[a.length - 1], j = l ? l + ' ' + word : word; if (R.textW(j) <= max) a[a.length - 1] = j; else a.push(word); return a; }, ['']);
   /** what a resource is for, from the lab's own numbers */
@@ -716,11 +727,11 @@
     if (k) { const rs = X.resources[k]; R.text(ctx, rs.name, X0, dy, rs.col, { shadow: false }); R.text(ctx, 'EACH TAKES ' + rs.weight + ' SPACE', BAG.x + BAG.w - 18, dy, C.dim, { align: 'right', shadow: false }); wrap(purpose(k), BAG.w - 36).slice(0, 4).forEach((l, i) => R.text(ctx, l, X0, dy + 13 + i * 10, C.txt, { shadow: false })); }
     else R.text(ctx, 'The bay is empty.', X0, dy, C.dim, { shadow: false });
     if (bag.note) R.text(ctx, bag.note, W / 2, BAG.y + BAG.h - 52, C.bad, { align: 'center', shadow: false });
-    const by = BAG.y + BAG.h - 42, btn = (x, w, label, act, on) => { R.panel(ctx, x, by, w, 17, on ? 'sel' : undefined); R.text(ctx, label, x + w / 2, by + 5, on ? '#ffe08a' : '#6a5a48', { align: 'center', shadow: false }); if (on) bag.hits.push({ x, y: by, w, h: 17, act }); };
+    const by = BAG.y + BAG.h - 42, btn = (x, w, label, act, on) => { R.panel(ctx, x, by, w, 17, on ? 'sel' : undefined); R.text(ctx, label, x + w / 2, by + 5, on ? '#ffe08a' : '#6a5a48', { align: 'center', shadow: false }); if (on) bag.hits.push({ x, y: by, w, h: 17, act }); if (on && bag.focus === 'btn' && bag.act === act) { ctx.strokeStyle = '#ffe08a'; ctx.strokeRect(x - 1.5, by - 1.5, w + 3, 20); } };
     const carried = !!bag.sel && bag.sel !== 'here';
     if (bag.sel === 'here') btn(X0, 100, 'TAKE IT', 'take', !!here); else { btn(X0, 76, 'DROP ONE', 'one', carried); btn(X0 + 82, 76, 'DROP ALL', 'all', carried); }
     btn(BAG.x + BAG.w - 18 - 76, 76, 'CLOSE', 'close', true);
-    R.text(ctx, '[' + key('left') + '/' + key('right') + '] SELECT   [' + key('evolve') + '] ' + (bag.sel === 'here' ? 'TAKE' : 'DROP ONE') + '   [' + key('sp2') + '] CLOSE', W / 2, BAG.y + BAG.h - 17, C.dim, { align: 'center', shadow: false });
+    R.text(ctx, bag.focus === 'btn' ? '[' + key('left') + '/' + key('right') + '] CHOOSE   [' + key('jump') + '] BACK   [' + key('evolve') + '] PRESS   [' + key('sp2') + '] CLOSE' : '[' + key('left') + '/' + key('right') + '] SELECT   [' + key('crouch') + '] BUTTONS   [' + key('evolve') + '] ' + (bag.sel === 'here' ? 'TAKE' : 'DROP ONE') + '   [' + key('sp2') + '] CLOSE', W / 2, BAG.y + BAG.h - 17, C.dim, { align: 'center', shadow: false });
   };
 
 

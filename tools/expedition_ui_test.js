@@ -71,4 +71,14 @@ g.startExpedition({ level: 1, seed: 7 }); ok(!g.expIn, 'tools and tests start wi
   ok(dd.inv.bone >= 2 && ch.xfer[1] === 1, 'the package reached the lab inventory at once'); const invAfter = JSON.stringify(dd.inv); ok(g.expIn && g.expIn.short, 'the transition between floors is the short lift'); g.expIn = null;      // headless: the art never loads, so the real wait cannot finish here
   g.exp.cargo.bone = 1; g.exp.end('failed', 'hull'); tick(2); ok(g.state === 'expsum' && g.sum.res.floors === 2 && g.sum.res.secured.length > 0 && JSON.stringify(dd.inv) === invAfter, 'destroyed on floor 2: the sent materials stay, the bay is lost, nothing is duplicated');
   err = null; try { for (let i = 0; i < 20; i++) { g.sum.t++; drawAll(); } } catch (e) { err = e; } ok(!err, 'the multi-floor failure screen draws' + (err ? err.stack : '')); }
+// the cargo bay with a controller: the d-pad (jump / crouch / left / right actions) must reach the DROP buttons, and pause must not leave the bay open under the menu
+{ const dd = B.Save.data; dd.tut = { on: false }; g.startExpedition({ seed: 31, noEnemies: true, single: true }); g.expIn = null; g.exp.cargo = { biomass: 4, muscle: 2, bone: 1, genetic: 0, sample: 0, scrap: 1 }; g.openBag(null); drawAll();
+  const pad = a => { In.touchEdge.add(a); tick(); In.touchEdge.delete(a); };
+  ok(g.expBag.focus === 'slot' && g.expBag.sel === 'biomass', 'the bay opens on the first square');
+  pad('crouch'); ok(g.expBag.focus === 'btn' && g.expBag.act === 'one', 'down on the d-pad moves to the buttons (DROP ONE first)'); drawAll();
+  pad('right'); ok(g.expBag.act === 'all', 'right chooses DROP ALL'); pad('right'); ok(g.expBag.act === 'close', 'and then CLOSE'); pad('left'); pad('left'); ok(g.expBag.act === 'one', 'left goes back along the buttons');
+  pad('evolve'); ok(g.exp.cargo.biomass === 3 && g.expBag, 'the confirm key presses DROP ONE'); pad('right'); pad('evolve'); ok(g.exp.cargo.biomass === 0, 'and DROP ALL empties the square');
+  ok(g.expBag.sel !== 'biomass' && g.bagButtons().indexOf(g.expBag.act) >= 0, 'the focus stays on a real button afterwards'); drawAll();
+  pad('jump'); ok(g.expBag.focus === 'slot', 'up goes back to the squares'); pad('crouch'); pad('block'); ok(!g.expBag, 'the pulse button closes the bay from anywhere');
+  g.openBag(null); g.pause(); ok(!g.expBag && g.state === 'pause', 'pausing closes the bay instead of drawing the menu over it'); g.menuSel = 0; g.menuKey('ok'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);

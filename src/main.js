@@ -96,7 +96,7 @@
     launchFight(entry) {
       const d = this.S(), L = B.Lab; this.fightEntry = entry; if (entry.id === 'leech' && B.Tutorial && !B.PREVIEW) B.Tutorial.mark(d, 'briefed');
       const go = () => { this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
-        this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele(); };
+        this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele(); if (this.ai.setChampion) this.ai.setChampion(entry.id, this.ai.level); };      // each champion fights at its own level (src/ai.js B.CHAMPION)
       if (entry.arena && B.Arena) B.Arena.use(entry.arena).then(go); else go();      // an entry with its own arena (data/arenas.js) loads it before the fight starts
     }
     storyEnd() {

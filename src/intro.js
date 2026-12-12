@@ -8,7 +8,7 @@
   G.beginIntro = function (entry) { this.intro = { entry, t: 0, done: false }; this.state = 'intro'; this.menuSel = 0; B.sound('door'); };
   G.skipIntro = function () { const i = this.intro; if (!i || i.done) return; i.done = true; (this.introSeen = this.introSeen || {})[i.entry.id] = true; this.launchFight(i.entry); };
   G.stepIntro = function () {
-    const i = this.intro; if (!i || i.done) return; const it = i.entry.intro; if (it.stage) { if (it.kind === 'vesper') { if (i.t === 30) B.sound('pressure'); if (i.t === 110) B.sound('spasm'); if (i.t === 176) B.sound('screech'); } else { if (i.t === 40 || i.t === 150 || i.t === 250) B.sound('bubbles'); if (i.t === 90) B.sound('sacs'); } } else if (it.arena) { if (it.kind === 'vesper') { if (i.t === 24) B.sound('pressure'); if (i.t === 100) { B.sound('spasm'); if (B.Arena && B.Arena.ready) B.Arena.event('hit', 3, 600); } if (i.t === 176) B.sound('screech'); } else { if (i.t === 50) B.sound('sacs'); if (i.t === 176) B.sound('screech'); if (i.t === 236) B.sound('sacs'); } }
+    const i = this.intro; if (!i || i.done) return; const it = i.entry.intro; if (it.stage) { if (it.art) {} else if (it.kind === 'vesper') { if (i.t === 30) B.sound('pressure'); if (i.t === 110) B.sound('spasm'); if (i.t === 176) B.sound('screech'); } else { if (i.t === 40 || i.t === 150 || i.t === 250) B.sound('bubbles'); if (i.t === 90) B.sound('sacs'); } } else if (it.arena) { if (it.kind === 'vesper') { if (i.t === 24) B.sound('pressure'); if (i.t === 100) { B.sound('spasm'); if (B.Arena && B.Arena.ready) B.Arena.event('hit', 3, 600); } if (i.t === 176) B.sound('screech'); } else { if (i.t === 50) B.sound('sacs'); if (i.t === 176) B.sound('screech'); if (i.t === 236) B.sound('sacs'); } }
     if (++i.t >= TOTAL) this.skipIntro();
   };
   /** an introduction staged INSIDE the opponent's arena (data/lab.js intro.arena): the arena lights come up and its tanks are already bubbling, the opponent fades in as an animated idle, swells its sacs,
@@ -62,22 +62,24 @@
     ctx.fillStyle = 'rgba(8,4,6,0.34)'; ctx.fillRect(0, 0, 232, K.H);                           // local dark band behind the text only, never a global darkening
     const band = ctx.createLinearGradient(232, 0, 252, 0); band.addColorStop(0, 'rgba(8,4,6,0.34)'); band.addColorStop(1, 'rgba(8,4,6,0)'); ctx.fillStyle = band; ctx.fillRect(232, 0, 20, K.H);
     // the creature: real idle frames (vesper: its wings-folded -> unfurled 'intro' strip first). 1x, feet on the floor of the room, never clipped
-    const [cw, ch] = def.cell, [ax, ay] = def.anchor, fx = V ? 372 : 366, fy = V ? 238 : 240, slide = ease((t - 30) / 60);
+    const art = it.art && R.img[it.art], [cw, ch] = def.cell, [ax, ay] = def.anchor, fx = V ? 372 : 366, fy = V ? 238 : 240, slide = ease((t - 30) / 60);
     let sheet = def.sheets.idle, fr = Math.floor(t / 7) % def.anims.idle.frames;
     if (V && def.sheets.intro && t < 190) { sheet = def.sheets.intro; fr = t < 60 ? 0 : Math.min(def.anims.intro.frames - 1, Math.floor((t - 60) / 22)); }
-    if (slide > 0 && sheet) { ctx.fillStyle = 'rgba(8,4,6,0.55)'; ctx.fillRect(fx - 78, fy + 1, 156, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = slide; const flip = def.nativeFacing === 1;      // the creature faces the information panel (left)
+    if (art) { const x = Math.round(K.W - art.width - 8 + (1 - slide) * (art.width + 30)), y = 172 - (art.height >> 1); ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(x + 28, y + art.height - 8, art.width - 60, 6); ctx.drawImage(art, x, y); }      // a champion with its own painted portrait keeps it
+    else if (slide > 0 && sheet) { ctx.fillStyle = 'rgba(8,4,6,0.55)'; ctx.fillRect(fx - 78, fy + 1, 156, 4); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = slide; const flip = def.nativeFacing === 1;      // the creature faces the information panel (left)
       ctx.translate(Math.round(fx + (1 - slide) * 40), fy); if (flip) ctx.scale(-1, 1); ctx.drawImage(sheet, fr * cw, 0, cw, ch, -ax, -ay, cw, ch); ctx.restore(); }
-    const type = (s, t0, cps) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps))), x0 = 16, wrap = (s, w, t0, cps, y, col) => { const L = U.wrapLines(s, w), shown = type(s, t0, cps).length; let used = 0; L.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, y + n * 9, col, { shadow: false }); }); return y + L.length * 9; };
+    const type = (s, t0, cps) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps))), x0 = 16, wrap = (s, w, t0, cps, y, col) => { const L = String(s).split('\n').reduce((a, part) => a.concat(U.wrapLines(part, w)), []), shown = type(s, t0, cps).length; let used = 0; L.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, y + n * 9, col, { shadow: false }); }); return y + L.length * 9; };
     T(type(it.round, 24, 1.0), x0, 12, '#b09a6a', { shadow: false });
     T(type(it.name, 40, 0.6), x0, 23, '#ffe08a', { font: 'font_big', outline: true });
     if (t > 40) { ctx.fillStyle = '#f5b53a'; ctx.fillRect(x0, 40, Math.min(196, (t - 40) * 4), 1); }
     if (it.sub) T(type(it.sub, 60, 0.7), x0, 44, '#d8b414', { shadow: false });
-    const ab = it.abilities || [], plan = cmp => { const wd = cmp ? 226 : 204; let y = 58 + U.wrapLines(it.desc, wd).length * 9 + 6; const yi = y; y += 10 + U.wrapLines(it.intel, wd).length * 9 + 6; const ya = y; y += 10 + (cmp ? Math.ceil(ab.length / 2) : ab.length) * 9 + 5; return { wd, yi, ya, yr: y, end: y + (cmp ? 20 : 40) }; };
-    let P = plan(false); const cmp = P.end > 254; if (cmp) P = plan(true);       // long approved descriptions: wider text, abilities and ratings in two columns
-    wrap(it.desc, P.wd, 70, 2.2, 58, '#ece2c8');
-    if (t > 130) { T('COMBAT INTELLIGENCE', x0, P.yi, '#b09a6a', { shadow: false }); wrap(it.intel, P.wd, 136, 2.2, P.yi + 10, '#c8e0c0'); }
-    if (t > 200) { T('SIGNATURE ABILITIES', x0, P.ya, '#b09a6a', { shadow: false }); ab.forEach((a, n) => { const s = type(a, 206 + n * 10, 1.4); if (s) T('- ' + s, x0 + 4 + (cmp ? (n % 2) * 112 : 0), P.ya + 10 + (cmp ? n >> 1 : n) * 9, '#f5b53a', { shadow: false }); }); }
-    if (t > 250) ROWS.forEach(([lab, k], n) => { const bx = x0 + (cmp ? (n % 2) * 112 : 0), yy = P.yr + (cmp ? n >> 1 : n) * 10, shown = Math.min(5, Math.floor((t - 250 - n * 10) / 6)); T(lab, bx, yy + 1, '#b09a6a', { shadow: false }); for (let q = 0; q < Math.max(0, shown); q++) star(ctx, bx + (cmp ? 58 : 76) + q * (cmp ? 8 : 9), yy, q < i.entry.ratings[k]); });
+    // ONE layout for all eight: description and intelligence across the panel, then SIGNATURE ABILITIES and RATINGS as two top-to-bottom lists side by side
+    const ab = it.abilities || [], wd = 224, lines = (s, w) => String(s).split('\n').reduce((a, part) => a.concat(U.wrapLines(part, w)), []), top = it.motto ? 67 : 58, yi = top + lines(it.desc, wd).length * 9 + 4, ya = yi + 10 + lines(it.intel, wd).length * 9 + 4, rx = x0 + 116;
+    if (it.motto) T(type(it.motto, 66, 1.2), x0, 53, '#b09a6a', { shadow: false });
+    wrap(it.desc, wd, 70, 2.2, top, '#ece2c8');
+    if (t > 130) { T('WEAKNESS', x0, yi, '#b09a6a', { shadow: false }); wrap(it.intel, wd, 136, 2.2, yi + 10, '#c8e0c0'); }
+    if (t > 200 && ab.length) { T('SIGNATURE ABILITIES', x0, ya, '#b09a6a', { shadow: false }); ab.forEach((a, n) => { const s = type(a, 206 + n * 10, 1.4); if (s) T(s, x0, ya + 10 + n * 9, '#f5b53a', { shadow: false }); }); }
+    if (t > 250) ROWS.forEach(([lab, k], n) => { const yy = ya + 10 + n * 9, shown = Math.min(5, Math.floor((t - 250 - n * 10) / 6)); T(lab, rx, yy, '#b09a6a', { shadow: false }); for (let q = 0; q < Math.max(0, shown); q++) star(ctx, rx + 58 + q * 8, yy, q < i.entry.ratings[k]); });
     if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 260, '#8a7660', { align: 'center', shadow: false });
     if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); } if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
   };

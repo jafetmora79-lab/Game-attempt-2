@@ -373,7 +373,7 @@
         R.text(ctx, tag, 240, 96, '#d8b878', { align: 'center', outline: true });
         if (Math.floor(T / 30) % 2 === 0) R.text(ctx, 'PRESS ANY KEY', 240, 168, '#ffe08a', { align: 'center', outline: true });
       } else if (this.tsub === 'credits') {
-        const L = ['BRED TO KILL', '', 'PIXEL ART AND ANIMATION: PIXELLAB (AI-ASSISTED)', 'SKELETON ANIMATION, ENVIRONMENTS, CROWD: PIXELLAB', 'ENGINE: PLAIN HTML5 CANVAS, NO DEPENDENCIES', 'SOUND AND MUSIC: SYNTHESIZED IN-ENGINE, NO SAMPLES', '', 'THANK YOU FOR PLAYING'];
+        const L = ['BRED TO KILL', '', 'SPRITE ART: CHATGPT IMAGE GENERATION (AI)', 'BACKGROUND ASSETS: PIXELLAB (AI)', 'ENGINE: PLAIN HTML5 CANVAS, NO DEPENDENCIES', 'SOUND AND MUSIC: SYNTHESIZED IN-ENGINE, NO SAMPLES', '', 'THANK YOU FOR PLAYING'];
         L.forEach((s, i) => R.text(ctx, s, 240, 104 + i * 12, i === 0 ? '#f5b53a' : '#e8e0d0', { align: 'center', outline: true })); R.text(ctx, 'ENTER / ESC  BACK', 240, 236, '#a89478', { align: 'center', outline: true });
       } else {
         const it = this.items(), opt = this.tsub === 'options', w = opt ? 168 : 136, h = 17, gap = it.length > 5 ? 19 : 20, top = 110, x = 240 - w / 2;
@@ -395,7 +395,7 @@
       const say = (s, y, col) => R.text(ctx, s, 239, y, col, { align: 'center' });
       if (this.tsub === 'splash') { if (typed > 0) R.text(ctx, tag.slice(0, typed), 239 - Math.round(R.textW(tag) / 2), 126, '#d8b878'); if (age > 110 && Math.floor(T / 30) % 2 === 0) say('PRESS ANY KEY', 156, '#ffe08a'); }
       else if (this.tsub === 'credits') {
-        ['ART & ANIMATION: PIXELLAB (AI)', 'ENVIRONMENTS & CROWD: PIXELLAB', 'PLAIN HTML5 CANVAS ENGINE', 'SYNTHESIZED SOUND AND MUSIC', 'THANK YOU FOR PLAYING'].forEach((s, i) => say(s, 114 + i * 11, i === 4 ? '#f5b53a' : '#e8e0d0')); say('ENTER / ESC  BACK', 184, '#a89478');
+        ['SPRITE ART: CHATGPT IMAGES (AI)', 'BACKGROUND ASSETS: PIXELLAB (AI)', 'PLAIN HTML5 CANVAS ENGINE', 'SYNTHESIZED SOUND AND MUSIC', 'THANK YOU FOR PLAYING'].forEach((s, i) => say(s, 114 + i * 11, i === 4 ? '#f5b53a' : '#e8e0d0')); say('ENTER / ESC  BACK', 184, '#a89478');
       } else {
         const it = this.items(), rh = it.length > 5 ? 14 : 15, top = 114;
         it.forEach((s, i) => { if (typed < i * 3) return; const y = top + i * rh, sel = i === this.menuSel; this.hits.push({ x: SX, y: y - 3, w: SW, h: rh - 1, i }); if (sel) { ctx.fillStyle = 'rgba(245,181,58,0.20)'; ctx.fillRect(SX, y - 3, SW, rh - 2); ctx.fillStyle = '#f5b53a'; ctx.fillRect(SX, y - 3, 1, rh - 2); }

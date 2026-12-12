@@ -711,7 +711,7 @@
   /** what a resource is for, from the lab's own numbers */
   function purpose(k) {
     const rs = X.resources[k], m = rs.lab, lab = B.LAB, M = (B.MATERIALS || {})[m], out = [rs.use];
-    if (lab && lab.growth[m]) { const at = Object.keys(lab.evolve).filter(n => (lab.evolve[n].mats || {})[m]).map(n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][+n + 1]); out.push('Feeds growth +' + lab.growth[m] + (M ? ', sells for $' + M.price : '') + '.' + (at.length ? ' Needed to reach stage ' + at.join(', ') + '.' : '')); }
+    if (lab && lab.growth[m]) { const at = Object.keys(lab.evolve).filter(n => ((B.Lab.evoReq(+n) || lab.evolve[n]).mats || {})[m]).map(n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI'][+n + 1]); out.push('Feeds growth +' + lab.growth[m] + (M ? ', sells for $' + M.price : '') + '.' + (at.length ? ' Needed to reach stage ' + at.join(', ') + '.' : '')); }
     return out.join(' ');
   }
   G.drawBag = function (ctx) {
@@ -738,7 +738,7 @@
   // ------------------------------------------------------------------ THE LIFT (multi-floor expeditions)
   /** what the next evolution is still short of, by lab material (the lift's AUTO button sends those first) */
   G.liftNeed = function () {
-    const lab = B.Lab, out = {}; if (!lab || !this.S() || !B.LAB) return out; const req = B.LAB.evolve[lab.stage()]; if (!req || !req.mats) return out; const inv = lab.inv();
+    const lab = B.Lab, out = {}; if (!lab || !this.S() || !B.LAB) return out; const req = lab.evoReq(lab.stage()); if (!req || !req.mats) return out; const inv = lab.inv();
     Object.keys(req.mats).forEach(m => { const miss = req.mats[m] - (inv[m] || 0); if (miss > 0) out[m] = miss; }); return out;
   };
   G.openLift = function () {

@@ -80,8 +80,12 @@
     // ------------------------------------------------------------ chamber: feeding
     feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; if (B.Lineage) B.Lineage.fed(); this.save(); return g; },
     // ------------------------------------------------------------ evolution
+    /** the requirements of stage st -> st+1 for a lineage (default: the specimen's own): the Devourer table, with the lineage's overrides laid over it */
+    evoReq(st, lin) {
+      const base = C.evolve[st], d = this.d(); lin = lin || d.lineage || (st >= 3 ? 'devourer' : null); const o = lin && C.evolveBy && C.evolveBy[lin] && C.evolveBy[lin][st]; return base && o ? Object.assign({}, base, o) : base;
+    },
     evoStatus() {
-      const st = this.stage(), d = this.d(), lab = this.lab(), req = C.evolve[st]; if (!req || !B.STAGES[st + 1]) return { final: true, ok: false, items: [], later: !!req };
+      const st = this.stage(), d = this.d(), lab = this.lab(), req = this.evoReq(st); if (!req || !B.STAGES[st + 1]) return { final: true, ok: false, items: [], later: !!req };
       const inv = this.inv(), items = [];
       items.push({ label: 'GROWTH', have: Math.floor(lab.growth), need: req.growth, ok: lab.growth >= req.growth });
       if (req.invest) { const have = this.stageInvest(st); items.push({ label: 'GENETIC DEVELOPMENT', gene: true, have: Math.min(have, req.invest), need: req.invest, ok: have >= req.invest }); }
@@ -109,7 +113,7 @@
     /** the nearest genetic upgrade from where the player stands: 'buy' it now, 'sell' spare tissue for the missing money, or 'gather' more.
         Spare = not needed by that upgrade and not needed as catalyst for the next evolution */
     genePlan() {
-      const d = this.d(), inv = this.inv(), req = C.evolve[this.stage()], keep = (req && req.mats) || {}, price = m => B.MATERIALS[m].price; let best = null;
+      const d = this.d(), inv = this.inv(), req = this.evoReq(this.stage()), keep = (req && req.mats) || {}, price = m => B.MATERIALS[m].price; let best = null;
       C.adapt.forEach(a => {
         const s = this.adaptState(a); if (s.s !== 'buy') return;
         const mats = s.cost.mats, lack = {}, spare = {}; let lackValue = 0, spareValue = 0;

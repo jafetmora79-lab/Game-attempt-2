@@ -497,7 +497,7 @@
       const last = this.result || { winner: -1 }, w = last.winner; if (w >= 0) this.rwin[w]++; else { this.rwin[0]++; this.rwin[1]++; }
       const need = Math.floor(N / 2) + 1, done = this.rwin[0] >= need || this.rwin[1] >= need || this.round >= N;
       if (done) { const fw = this.rwin[0] === this.rwin[1] ? -1 : (this.rwin[0] > this.rwin[1] ? 0 : 1); this.result = Object.assign({}, last, { winner: fw, rounds: this.rwin.slice() }); this.phase = 'over'; return; }
-      this.round++; this.fighters.forEach((f, i) => { f.reset(); f.hp = f.stats.hp * this.startHp[i]; });
+      this.round++; this.order = 1; this.fighters.forEach((f, i) => { f.reset(); f.hp = f.stats.hp * this.startHp[i]; });      // order = +1: fighter 0 starts on the left again (a round that ended with the two crossed over left it at -1, and the push-apart then slammed them together in the middle)
       Object.assign(this, { phase: 'count', pt: 100, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], projectiles: [], koT: 0, result: null }); this.sfx('bell');
     }
     finish() {

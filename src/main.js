@@ -88,12 +88,23 @@
     /** championship fight: load the opponent on demand, play its introduction once per visit to the lab, then launch */
     startFight(entry) {
       const L = B.Lab; entry = entry || B.LAB.champ[0]; if (!L.canEnter(entry) || this.loadingOpp) return; const def = B.creatures[entry.creature];
+      if (this.healthGate(entry)) return;
       if (!def._loaded && def.lazy) { this.loadingOpp = true; B.Lab.say('Loading opponent...'); R.loadOpponent(def, entry).then(() => { this.loadingOpp = false; this.startFight(entry); }).catch(err => { this.loadingOpp = false; console.error(err); B.Lab.say('Opponent failed to load. Select FIGHT to retry.'); }); return; }
       const pre = Promise.all([entry.arena && B.Arena ? B.Arena.use(entry.arena) : null, R.loadIntroArt(entry)]).catch(() => {});      // the arena is loaded first: the introduction is staged inside it
       if (entry.intro && !(this.introSeen || {})[entry.id]) { this.introSeen = this.introSeen || {}; this.loadingOpp = true; pre.then(() => { this.loadingOpp = false; this.beginIntro(entry); }); return; }
       this.launchFight(entry);
     }
+    /** an injured specimen is stopped (critical) or asked about (wounded, low health) before any championship fight, rematches included */
+    healthGate(entry) {
+      const L = B.Lab, ok = L.canFight(); if (ok && (!L.atRisk() || this.riskTaken)) return false;
+      if (this.state !== 'lab') this.toLab(); const mx = L.bred(B.STAGES[L.stage()]).stats.hp, hp = Math.round(L.hp() * mx) + '/' + mx;
+      const medical = () => { L.ui.open = 'medical'; B.sound('door'); };
+      L.ui.confirm = !ok ? { title: 'CANNOT FIGHT', text: 'Your specimen is critically injured. Treat it at the medical station before it can fight again.', ok: 'MEDICAL', fn: medical }
+        : { title: L.injury() ? 'WOUNDED SPECIMEN' : 'LOW HEALTH', text: 'Health ' + hp + '. ' + (L.injury() ? 'Lose again and it cannot fight until it is treated. Complete recovery clears the wound.' : 'It starts the fight this hurt.'), ok: 'FIGHT ANYWAY', fn: () => { this.riskTaken = true; this.startFight(entry); } };
+      B.sound('ui'); return true;
+    }
     launchFight(entry) {
+      this.riskTaken = false;
       const d = this.S(), L = B.Lab; this.fightEntry = entry; if (entry.id === 'leech' && B.Tutorial && !B.PREVIEW) B.Tutorial.mark(d, 'briefed');
       const go = () => { this.mode = 'story'; this.player = this.heroDef(d.stage); this.enemy = B.creatures[entry.creature]; this.newMatch({ story: true }); this.back = 'match';
         this.match.fighters[0].hp = this.match.fighters[0].stats.hp * L.hp(); this.tele = L.newTele(); if (this.ai.setChampion) this.ai.setChampion(entry.id, this.ai.level); };      // each champion fights at its own level (src/ai.js B.CHAMPION)
@@ -105,8 +116,8 @@
       if (L.beaten(e.id)) Object.keys(T).forEach(k => { T[k] = Math.floor(T[k] * 0.5); });      // a rematch teaches half as much: no farming the same opponent
       this.coach = won ? [] : B.Coach.analyze(m, 0, { lab: L });
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = [];
-      if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); }
-      else { d.losses++; this.reward = 0; L.setHp(0.3); }
+      if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); L.lab().injury = 0; }
+      else { d.losses++; this.reward = 0; L.recordDefeat(); }
       if (B.Endings) B.Endings.addRun(d, m);      // running totals for the fighting-style grade
       if (won && e.final && !d.ending && L.stage() >= 6) {      // the ending only plays for a fully evolved branch (the Sovereign cannot even be entered below Stage VI)
        d.ending = 1; if (B.Endings) B.Endings.finish(d); this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)
@@ -195,7 +206,7 @@
       if (this.state === 'pause' && this.mode === 'prologue' && this.back === 'match') return ['RESUME', 'CONTROLS', 'BACK TO THE LAB'];
       if (this.state === 'pause') return this.mode === 'practice' && this.back === 'match' ? ['RESUME', 'CONTROLS', 'BACK TO THE LAB'] : this.back === 'training' || this.back === 'hunt' ? ['RESUME', 'CONTROLS'].concat(B.Tutorial && B.Tutorial.active(this.S()) ? ['SKIP TUTORIAL'] : [], ['QUIT TO TITLE']) : ['RESUME', 'REMATCH', 'CONTROLS', 'QUIT TO TITLE'];
       if (this.state === 'end' && this.mode === 'prologue') return ['CONTINUE', 'REMATCH'];
-      if (this.state === 'end') return this.mode === 'story' ? ['REMATCH', 'BACK TO THE LAB', 'QUIT TO TITLE'] : ['REMATCH', 'QUIT TO TITLE'];
+      if (this.state === 'end') return this.mode === 'story' ? (B.Lab.canFight() ? ['REMATCH'] : []).concat(['BACK TO THE LAB', 'QUIT TO TITLE']) : ['REMATCH', 'QUIT TO TITLE'];
       if (this.state === 'card') return ['BEGIN THE FIRST FIGHT'];
       return [];
     }

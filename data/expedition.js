@@ -76,10 +76,10 @@ BTK.EXPEDITION = {
     frostback: { name: 'THE FROSTBACK', title: 'WHAT THE FREEZERS KEPT', plates: 3, size: 22, stalkSpeed: 0.55, windup: 48, chargeSpeed: 3.3, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12, chill: 1.5,      // CHILL: the battery drains 1.5x inside its lair while it is awake
       plate: { bone: 2, muscle: 1 }, core: { muscle: 3, bone: 2 }, first: { rare: 1, money: 150 } },
     /* THE BROOD MOTHER: the same fight, plus eggs. While awake she lays one every `every` ticks; an egg left alone hatches into a small predator after `hatch` ticks. A pulse crushes the eggs in range. */
-    broodmother: { name: 'THE BROOD MOTHER', title: 'SHE NEVER STOPPED BREEDING', plates: 3, size: 22, stalkSpeed: 0.6, windup: 44, chargeSpeed: 3.4, stun: 170, minCharge: 28, recover: 50, damage: 22, touch: 10, cutTime: 70, rage: 0.12,
-      eggs: { every: 200, hatch: 300, max: 3, bite: 7, yolk: 6 }, plate: { neural: 1, biomass: 2 }, core: { neural: 3 }, first: { rare: 1, money: 250 } },
+    broodmother: { name: 'THE BROOD MOTHER', title: 'SHE NEVER STOPPED BREEDING', plates: 3, size: 22, stalkSpeed: 0.64, windup: 40, chargeSpeed: 3.6, stun: 140, minCharge: 28, recover: 42, damage: 26, touch: 11, cutTime: 70, rage: 0.16,
+      eggs: { every: 150, hatch: 240, max: 4, bite: 8, yolk: 6 }, plate: { neural: 1, biomass: 2 }, core: { neural: 3 }, first: { rare: 1, money: 250 } },
     // THE WARDEN: the plain charge fight, faster and harder hitting; its three power cores are what gets cut
-    warden: { name: 'THE WARDEN', title: "VOSS'S LAST LOCK", plates: 3, size: 22, stalkSpeed: 0.65, windup: 42, chargeSpeed: 3.6, stun: 160, minCharge: 28, recover: 46, damage: 26, touch: 12, cutTime: 70, rage: 0.14, double: 1,      // OVERLOAD: with one power core left it charges twice in a row
+    warden: { name: 'THE WARDEN', title: "VOSS'S LAST LOCK", plates: 3, size: 22, stalkSpeed: 0.74, windup: 36, chargeSpeed: 3.9, stun: 118, minCharge: 28, recover: 36, damage: 31, touch: 14, cutTime: 70, rage: 0.2, double: 2,      // OVERLOAD: with one power core left it charges twice in a row
       plate: { biomass: 3 }, core: { rare: 1 }, first: { rare: 3, money: 500 } }
   },
   // MULTI-FLOOR EXPEDITIONS: after the first evolution a lift at the end of each floor offers EXTRACT or DESCEND. All tuning is here; set enabled:false for the old single-floor trips.
@@ -89,7 +89,7 @@ BTK.EXPEDITION = {
     battery: 0.15,                           // share of the maximum battery the lift restores on each descent (no hull repair)
     names: [null, ['STORAGE SECTOR', 'FROZEN CONTAINMENT', 'DEEP FREEZE'], ['INCUBATION SECTOR', 'EXPERIMENTAL HATCHERY', 'BREEDING CHAMBER'], ['SECURITY SECTOR', 'RESTRICTED RESEARCH', 'CLASSIFIED CONTAINMENT']],
     // per floor (index = floor): threat = extra hunters (share of the floor's own count), mat = material amount multiplier, rare = share of ordinary nodes turned into the level's best material, drain = battery drain multiplier, dark = extra fog
-    floor: [null, { threat: 1, mat: 1, rare: 0, drain: 1 }, { threat: 1.15, mat: 1.25, rare: 0.15, drain: 1.08 }, { threat: 1.35, mat: 1.5, rare: 0.3, drain: 1.18 }],
+    floor: [null, { threat: 1, mat: 1, rare: 0, drain: 1 }, { threat: 1.15, mat: 1.25, rare: 0.15, drain: 1.08, boss: { windup: 0.94, chargeSpeed: 1.05, damage: 1.1 } }, { threat: 1.35, mat: 1.5, rare: 0.3, drain: 1.18, boss: { windup: 0.88, chargeSpeed: 1.1, damage: 1.2, stalkSpeed: 1.08 } }],
     best: [null, 'bone', 'genetic', 'sample'],   // the level's richest ordinary material
     danger: [null, 'LOW', 'MODERATE', 'HIGH'], reward: [null, 'STANDARD', 'RICHER', 'RICHEST']
   },

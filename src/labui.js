@@ -530,12 +530,12 @@
         U.btn(ctx, x0 + w - 56, y, 56, 18, 'ALL x' + n, () => { ui.confirm = { title: 'SELL', text: 'Sell all ' + n + ' ' + NAMES[m].toLowerCase() + ' for $' + n * price + '?', ok: 'SELL', fn: () => { const v = L.sell(m, 9999); if (v) { B.sound('loot'); U.notify('Sold ' + B.MATERIALS[m].short.toLowerCase() + ' for $' + v, UC.amb, m); } } }; B.sound('ui'); }, { on: n > 0, why: 'You have none to sell.' });
         y += 24; });
     } else if (tab === 'contracts') {
-      T(ctx, 'Contracts pay cash. One at a time, filled in a single run.', x0 + 5, y, UC.dim, { shadow: false }); y += 13; const list = L.contractList();
+      T(ctx, 'One at a time, one run. Log back in for new orders.', x0 + 5, y, UC.dim, { shadow: false }); y += 13; const list = L.contractList();
       list.forEach(c => {
         const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 25, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 3, 18, done);
         T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 13, UC.dim, { shadow: false });
         ctx.drawImage(U.icon('money'), x0 + 177, y + 8); T(ctx, '$' + c.bonus, x0 + 190, y + 9, done ? UC.mute : UC.amb);
-        const tag = { open: 'Open', active: 'Active', ready: 'Done', done: 'Claimed' }[st]; T(ctx, tag, x0 + 222, y + 9, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
+        const tag = { open: 'Open', active: 'Active', ready: 'Ready', done: 'Done' }[st]; T(ctx, tag, x0 + 222, y + 9, st === 'ready' ? UC.hi : st === 'active' ? UC.grn : UC.mute);
         if (st === 'open') U.btn(ctx, x0 + w - 56, y + 3, 52, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !L.activeContract(), why: 'Finish your active contract first.', id: 'accept:' + c.id });
         else if (st === 'ready') U.btn(ctx, x0 + w - 56, y + 3, 52, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary', id: 'claim:' + c.id });
         else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 8); }

@@ -149,10 +149,25 @@
     completeHeal() { const lab = this.lab(), d = this.d(), c = this.completeCost(); if (lab.hp >= 0.999 || d.money < c) return false; d.money -= c; lab.hp = 1; this.save(); return true; },
     // ------------------------------------------------------------ research contracts (the existing B.CONTRACTS list)
     claimable() { return (this.d().claim || []).filter(id => B.CONTRACTS.some(c => c.id === id)); },      // saves can still hold orders from the old hunt
-    contractList() { const st = this.stage(); return B.CONTRACTS.filter(c => c.minStage <= st && (c.needs || []).every(a => (B.FORM_ABILITIES[st] || []).includes(a))); },
-    contractState(c) { const d = this.d(); return (d.claim || []).includes(c.id) ? 'ready' : d.contract === c.id ? 'active' : (d.contractsDone || []).includes(c.id) ? 'done' : 'open'; },
-    accept(id) { const d = this.d(); if (this.activeContract()) return false; d.contract = id; this.save(); return true; },
-    claim(id) { const d = this.d(), c = B.CONTRACTS.find(x => x.id === id); if (!c || !(d.claim || []).includes(id)) return 0; d.claim = d.claim.filter(x => x !== id); d.money += c.bonus; this.save(); return c.bonus; },
+    /** may this order be offered to the specimen and drone as they are now? (data/contracts.js gates) */
+    canOffer(c) { const st = this.stage(), X = B.EXPEDITION; if (st < c.minStage || st > (c.maxStage || 99)) return false; if (c.saw && !this.drone().saw) return false; return !c.level || (X ? !this.levelWhy(X.levels[c.level]) : c.level === 1); },
+    /** the order board. A login (a freshly loaded save) takes the claimed orders down, drops open ones the specimen has outgrown and fills the gaps with others; during a session the board holds still and a claimed order stays on it as DONE. */
+    contractList() {
+      const d = this.d(), find = id => B.CONTRACTS.find(c => c.id === id);
+      if (this.boardFor !== d || !d.board) {
+        this.boardFor = d; const b = d.board = d.board || { ids: [], claimed: {}, seen: {}, turn: 0 }, mine = (d.claim || []).concat(d.contract || []).filter(find), gone = {};
+        b.ids = b.ids.filter(id => { const c = find(id), keep = c && (mine.includes(id) || (!b.claimed[id] && this.canOffer(c))); if (!keep) gone[id] = 1; return keep; }); b.claimed = {};
+        mine.forEach(id => { if (!b.ids.includes(id)) b.ids.unshift(id); });
+        // the orders that have waited longest come first, so a login brings different ones than the ones just taken down
+        const pool = B.CONTRACTS.filter(c => !b.ids.includes(c.id) && this.canOffer(c)).sort((p, q) => (gone[p.id] ? 1 : 0) - (gone[q.id] ? 1 : 0) || (b.seen[p.id] || 0) - (b.seen[q.id] || 0));
+        while (b.ids.length < B.BOARD_SIZE && pool.length) { const c = pool.shift(); b.ids.push(c.id); b.seen[c.id] = ++b.turn; }
+        this.save();
+      }
+      return d.board.ids.map(find).filter(Boolean);
+    },
+    contractState(c) { const d = this.d(); return (d.claim || []).includes(c.id) ? 'ready' : d.contract === c.id ? 'active' : d.board && d.board.claimed[c.id] ? 'done' : 'open'; },
+    accept(id) { const d = this.d(); const c = B.CONTRACTS.find(x => x.id === id); if (!c || this.activeContract() || this.contractState(c) !== 'open') return false; d.contract = id; this.save(); return true; },
+    claim(id) { const d = this.d(), c = B.CONTRACTS.find(x => x.id === id); if (!c || !(d.claim || []).includes(id)) return 0; d.claim = d.claim.filter(x => x !== id); d.money += c.bonus; this.contractList(); d.board.claimed[id] = 1; this.save(); return c.bonus; },
     activeContract() { const id = this.d().contract; return id ? B.CONTRACTS.find(c => c.id === id) || null : null; },
     // ------------------------------------------------------------ championship
     champEntries() { return C.champ; },

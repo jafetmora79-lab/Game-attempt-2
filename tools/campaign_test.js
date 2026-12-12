@@ -45,7 +45,7 @@ ok(B.Lab.evoReq(3, 'juggernaut').mats.bone > B.Lab.evoReq(3, 'devourer').mats.bo
 
 Object.keys(C.evolve).forEach(k => { const q = C.evolve[k]; ok(Object.keys(q.mats || {}).every(x => B.MATERIALS[x] && B.SECTORS.find(s => s.open).resources.includes(x)), 'Stage ' + (+k + 1) + ' materials all drop in an open sector'); });
 ok(C.levels.every((l, i) => !i || !l.cost || Object.keys(l.cost.mats).every(x => B.SECTORS[0].resources.includes(x))), 'lab upgrade materials all drop in an open sector');
-ok(B.CONTRACTS.every(c => c.kind !== 'cargo' || ['biomass', 'bone', 'scrap'].includes(c.type)), 'every drone order asks for something Cold Storage yields');
+require('../data/expedition.js'); ok(B.CONTRACTS.every(c => c.kind !== 'cargo' || (B.EXPEDITION.levels[c.level || 1].yields || ['biomass', 'muscle', 'bone', 'scrap'].concat((c.level || 1) > 1 ? ['genetic'] : [], (c.level || 1) > 2 ? ['sample'] : [])).includes(c.type)), 'every drone order asks for something its sector yields');
 ok(L.contractList().length > 0 && B.Save.data.contract === null, 'a Stage I player always has a contract available');
 // ---- 5 chambers
 ok([1, 2, 3].every(l => C.chambers[C.levels[l].chamber]), 'each lab level names a chamber module');

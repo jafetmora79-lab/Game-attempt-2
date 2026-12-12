@@ -170,7 +170,7 @@
       o = o || {}; this.seed = (o.seed == null ? Math.floor(Math.random() * 2147483647) : o.seed) | 0; this.world = generate(this.seed, o.level); this.rng = rngOf(this.seed ^ 0x5bd1e995);
       const S = X.robot, w = this.world; this.S = Object.assign({}, S, o.robot || {}); this.P = Object.assign({}, X.predator, X.levels[w.level].predator); /* a level can sharpen its predators */ this.on_ = {}; this.frame = 0; this.status = 'run'; this.reason = ''; this.settled = false;
       this.robot = { x: w.spawn.x, y: w.spawn.y, vx: 0, vy: 0, hull: this.S.hull, battery: this.S.battery, pulseCd: 0, hurt: 0, face: 0, moving: false };
-      this.cargo = {}; Object.keys(X.resources).forEach(k => { this.cargo[k] = 0; }); this.trophy = {}; this.eggs = []; this.bossDown = false; this.lures = this.S.lures || 0; this.decoy = null; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0 };
+      this.cargo = {}; Object.keys(X.resources).forEach(k => { this.cargo[k] = 0; }); this.trophy = {}; this.eggs = []; this.bossDown = false; this.lures = this.S.lures || 0; this.decoy = null; this.harvest = { target: null, p: 0 }; this.extract = 0; this.pulseFx = 0; this.visited = { [w.rooms[0].id]: 1 }; this.stat = { harvested: 0, hits: 0, pulses: 0, stunned: 0, distance: 0, frames: 0, culled: 0, bossFrames: 0 };
       this.seen = new Uint8Array(w.cols * w.rows); this.vis = new Uint8Array(w.cols * w.rows); this.seenVer = 0; this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
       this.boss = o.noEnemies || o.noBoss ? null : this.spawnBoss();
       this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false; this.carryRelays = o.chain ? (o.chain.relays || 0) : 0;      // relays already started on the floors above
@@ -272,7 +272,7 @@
       const b = this.boss; if (!b) return; if (b.dead) { b.t++; return; }      // t keeps counting for the crash animation
       if (b.state === 'lastwind' || b.state === 'lastcharge') { this.stepLastCharge(); return; }
       const D = b.def, r = this.robot, q = b.box, here = r.x > q.x0 && r.x < q.x1 && r.y > q.y0 && r.y < q.y1, rage = 1 + (D.plates - b.plates) * D.rage, d = dist(b, r), aim = () => { const l = d || 1; b.dx = (r.x - b.x) / l; b.dy = (r.y - b.y) / l; };
-      b.t++;
+      b.t++; if (b.state !== 'sleep') this.stat.bossFrames = (this.stat.bossFrames || 0) + 1;      // time spent fighting it (boss trials)
       // she lays while she is up and about (eggs + living hatchlings never exceed the cap)
       if (D.eggs && b.state !== 'sleep' && b.state !== 'stunned' && (b.eggT = (b.eggT || 0) + 1) >= D.eggs.every && this.eggs.length + this.enemies.filter(e => e.hatched && !e.dead).length < D.eggs.max) { b.eggT = 0; this.eggs.push({ x: b.x, y: b.y, t: 0 }); this.emit('boss', 'egg'); }
       if (!here && b.state !== 'sleep' && b.state !== 'stunned' && b.state !== 'charge') { b.state = 'sleep'; b.t = 0; }
@@ -405,7 +405,7 @@
     }
     // ---- one tick
     step(inp) {
-      if (this.status !== 'run') return; inp = inp || {}; const S = this.S, r = this.robot; this.frame++;
+      if (this.status !== 'run') return; inp = inp || {}; const S = this.S, r = this.robot; this.frame++;  this.stat.frames++;
       // movement: eight directions, diagonals normalised, accelerate towards the wanted velocity, brake when released
       let ax = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), ay = (inp.down ? 1 : 0) - (inp.up ? 1 : 0); const al = Math.hypot(ax, ay); if (al) { ax /= al; ay /= al; }
       const wx = ax * S.speed, wy = ay * S.speed, dvx = wx - r.vx, dvy = wy - r.vy, dl = Math.hypot(dvx, dvy), along = al && (r.vx * ax + r.vy * ay) >= 0, rate = al && along ? S.accel : S.decel;
@@ -459,7 +459,7 @@
       if (t.type === 'code') { this.code = true; this.emit('lock', 'code'); this.emit('sfx', 'loot'); this.tryOpen(); return; }
       const free = this.cargoFree(); let kind, units;
       if (t.type === 'node') { const n = t.ref; kind = n.kind; units = Math.min(n.amount, Math.floor(free / X.resources[kind].weight)); if (units > 0) { n.amount -= units; if (n.amount <= 0) { n.amount = 0; n.depleted = true; } } }
-      else { const e = t.ref; kind = 'biomass'; units = Math.min(X.scavenger.biomass, Math.floor(free / X.resources.biomass.weight)); if (units > 0) { e.dead = true; e.harvested = true; } }
+      else { const e = t.ref; kind = 'biomass'; units = Math.min(X.scavenger.biomass, Math.floor(free / X.resources.biomass.weight)); if (units > 0) { e.dead = true; e.harvested = true; this.stat.culled = (this.stat.culled || 0) + units; } }
       if (units <= 0) { this.emit('full', { kind, target: t }); this.emit('sfx', 'block'); return; }
       if (t.type === 'node' && t.ref.cache) { this.enemies.forEach(e => { if (!e.dead && e.kind === 'predator' && e.stun <= 0 && dist(e, t.ref) < X.cache.noise) { e.state = 'chase'; e.stuck = 0; e.hx = t.ref.x; e.hy = t.ref.y; e.calm = 0; } }); this.emit('lock', 'cache'); this.emit('sfx', 'growl'); }
       this.cargo[kind] += units; this.stat.harvested += units; this.emit('harvest', { kind, units, from: t.type }); this.emit('sfx', 'loot');
@@ -540,6 +540,20 @@
     const c = run.chain; if (!Expedition.canDescend(run)) return null; c.busy = true; c.floor++; const r = run.robot;
     return { seed: Expedition.floorSeed(c, c.floor), floor: c.floor, chain: c, carry: { hull: r.hull, battery: Math.min(run.S.battery, r.battery + run.S.battery * DS().battery), cargo: Object.assign({}, run.cargo), lures: run.lures, stat: Object.assign({}, run.stat) } };
   };
+  /** was the drone order filled by this run? Cargo already sent up by the lift counts too, and the run statistics carry across the floors */
+  Expedition.judge = function (job, run) {
+    const up = (run.chain && run.chain.secured) || {}, have = k => (run.cargo[k] || 0) + (up[k] || 0), items = Object.keys(X.resources).reduce((n, k) => n + have(k), 0), s = run.stat;
+    switch (job.kind) {
+      case 'cargo': return have(job.type) >= job.n;
+      case 'clean': return s.hits === 0 && items >= job.n;
+      case 'cull': return (s.culled || 0) >= job.n;
+      case 'swift': return items >= job.n && s.frames <= job.secs * 60;
+      case 'deep': return (run.floor || 1) >= job.n && items >= job.items;
+      case 'boss': return Object.keys(run.trophy).length > 0;
+      case 'bosstime': return run.bossDown && run.world.level === job.level && (s.bossFrames || 0) <= job.secs * 60;
+      default: return false;
+    }
+  };
   /** move the contents of a finished run into the persistent lab. Success only, once only. Returns what was banked (the rows the summary shows). */
   Expedition.settle = function (d, run) {
     if (run.settled) return run.result; run.settled = true; const ex = d.expedition = Object.assign({ runs: 0, ok: 0, failed: 0 }, d.expedition || {}); ex.runs++;
@@ -551,7 +565,7 @@
       res.lost = {};
       // the active drone order, judged on what came up
       const job = d.contract && window.BTK.CONTRACTS && window.BTK.CONTRACTS.find(c => c.id === d.contract);
-      if (job && (job.kind === 'cargo' ? (run.cargo[job.type] || 0) >= job.n : job.kind === 'clean' ? run.stat.hits === 0 && res.units >= job.n : Object.keys(run.trophy).length > 0)) { (d.contractsDone = d.contractsDone || []).push(job.id); (d.claim = d.claim || []).push(job.id); d.contract = null; res.contract = job; }
+      if (job && Expedition.judge(job, run)) { (d.contractsDone = d.contractsDone || []).push(job.id); (d.claim = d.claim || []).push(job.id); d.contract = null; res.contract = job; }
       // what was cut from the boss, and the once-only reward for clearing the level
       const bank = (k, n) => { if (k === 'money') { res.money += n; d.money += n; } else d.inv[k] = (d.inv[k] || 0) + n; res.units += k === 'money' ? 0 : n; };
       const again = !!(ex.cleared && ex.cleared[run.world.level]); res.trophy = {}; Object.keys(run.trophy).forEach(k => { const n = again ? Math.floor(run.trophy[k] * X.repeatPay) : run.trophy[k]; if (n) res.trophy[k] = n; }); Object.keys(res.trophy).forEach(k => bank(k, res.trophy[k]));

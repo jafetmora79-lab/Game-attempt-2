@@ -221,7 +221,28 @@
       // aerial attack: a jump-in, best against a crouching guard, a retreating or recovering opponent
       if (startAir() && !F.opAir && cd('aerial') && dx > 50 && dx < (inf('attack').far + 70)) opts.push({ id: 'aerial', s: (0.2 + (o.crouch || o.blockLow ? 0.5 : 0) + (F.opRec > 14 ? 0.4 : 0) + A.mixup * 0.3 - A.antiAir * 1.1) * W.aerial * (0.4 + aggr), ttl: 60, commit: false });
       if (P.zoner) this.zone(F, opts, pay, near, hits); if (P.flyer) this.fly(F, opts, pay, near, hits);
+      this.finishing(F, opts, pay, near);      // it only re-weighs the legal actions above: the same weighted pick still decides
       return this.pick(opts, F, 'neutral') || { id: 'hold', s: 0, ttl: 10, t: 0, t0: this.t };
+    }
+    // ------------------------------------------------------------------ FINISHING INSTINCT: what would end the round, judged from the delayed view
+    /** would this move knock the opponent out if it landed now? Public numbers only: my own move data and their visible health bar. A guard that stops it means no */
+    lethal(F, id) {
+      const i = this.info(F.me.def, id); if (!i) return false; const o = F.o, c = this.m.cfg;
+      if (F.opBlock && (i.level === 'mid' || (i.level === 'high') === !o.blockLow)) return false;
+      return i.dmg * (c.dmgMul || 1) * (c.sideDmg ? c.sideDmg[this.side] : 1) * (1 - (F.op.stats.armor || 0)) >= o.hp * F.op.stats.hp;      // one hit only: a second strike is a bonus, not counted on
+    }
+    finishing(F, opts, pay, near) {
+      const { me, r, D, dx } = F, def = me.def, ids = ['attack', 'high', 'low', 'special1', 'special2'].filter(id => def.moves[id] && pay(id) && this.lethal(F, id));
+      if (!ids.length || r() >= 0.35 + 0.6 * D.combo) return;      // nothing that kills, or it did not see it (weaker fighters often do not)
+      const reachable = x => x.mv && ids.includes(x.mv) && (near(x.mv) || !!def.moves[x.mv].proj), now = opts.filter(reachable), free = now.some(x => !this.info(def, x.mv).bc);
+      const open = id => F.opStun || (F.opRec > 0 && !F.opAir && F.opRec - D.reaction >= this.info(def, id).su);      // a punish window: stunned, or still recovering after my delay
+      now.forEach(x => {
+        const bc = this.info(def, x.mv).bc; if (bc && free) return;      // a free hit does the job: keep the BIO
+        x.s *= 1 + (open(x.mv) ? 1.3 : 0.4) * (bc ? 1 - 0.4 * Math.min(1, bc / def.stats.bio) : 1);
+      });
+      // the killing special is affordable but not there yet: do not spend its BIO on something that will not finish
+      const keep = ids.map(id => this.info(def, id)).filter(i => i.bc && dx < i.far + 90);
+      if (keep.length && !now.length) { const need = Math.min.apply(null, keep.map(i => i.bc)); opts.forEach(x => { if (!x.mv || ids.includes(x.mv)) return; const i = this.info(def, x.mv); if (i && i.bc && me.bio - i.bc < need) x.s *= 0.35; }); }
     }
     /** FLYER personality (Vesper): grounded blade work at a close, varied tempo; a wing-borne dive and a crossover glide used sparingly (own cooldowns, bio and stamina costs, long landing recovery).
         She recognises an exposed opponent (recovering from a missed heavy, stunned, blocking) and dives onto it; she crosses over to escape a corner or to re-spawn pressure; she never leaves the fight

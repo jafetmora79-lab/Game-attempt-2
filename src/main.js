@@ -165,7 +165,9 @@
       } else if (this.state === 'intro') { In.poll(); this.stepIntro();
       } else if (this.state === 'cine') { In.poll(); this.stepCine(); }
       else if (this.state === 'match') {
+        const frozen = !this.paused && B.Finisher && B.Finisher.tick(this);      // the match finisher's hit freeze (ticked first: its words keep moving through any slow motion)
         if (B.SpecialFX && !this.paused && B.SpecialFX.holds(this)) return;      // the special moment: presses made during it stay queued
+        if (frozen) return;
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
         const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
@@ -297,8 +299,8 @@
     drawScene(ctx, m, hud) {
       if (B.Arena) B.Arena.paused = this.state === 'pause';
       let ox = 0, oy = 0; if (m.shakeT > 0 && m.shakeAmp) { ox = ((m.frame * 7) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; oy = ((m.frame * 5) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; }
-      const cx = this.cam.ix, FX = B.SpecialFX; if (FX) { const [sx, sy] = FX.shake(m); ox += sx; oy += sy; } ctx.save(); if (FX) FX.zoom(ctx, m, cx); ctx.translate(ox, oy);
-      R.arena(ctx, cx, 0, 5); if (FX) FX.dim(ctx, m);
+      const cx = this.cam.ix, FX = B.SpecialFX; if (FX) { const [sx, sy] = FX.shake(m); ox += sx; oy += sy; } const FN = B.Finisher; if (FN) { const [sx, sy] = FN.shake(m); ox += sx; oy += sy; } ctx.save(); if (FX) FX.zoom(ctx, m, cx); ctx.translate(ox, oy);
+      R.arena(ctx, cx, 0, 5); if (FX) FX.dim(ctx, m); if (FN) FN.dim(ctx, m);
       ctx.save(); ctx.translate(-cx, 0); R.stains(ctx, m);
       const order = m.fighters.slice().sort((a, b) => (a.state === 'ko' ? -1 : 0) - (b.state === 'ko' ? -1 : 0) || (a.state === 'move' ? 1 : 0) - (b.state === 'move' ? 1 : 0));
       if (FX) FX.behind(ctx, m); order.forEach(f => R.fighter(ctx, FX ? FX.pose(f, m) : f)); R.fx(ctx, m); if (FX) FX.world(ctx, m); ctx.restore();
@@ -365,7 +367,8 @@
       } else if (m.phase === 'fight' && this.mode === 'prologue' && m.fightFrames < 1500) {      // the controls strip belongs to the very first fight only
         const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], ['BACK', 'Block'], ['DOWN+BACK', 'Low block'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, ((this.mode === 'prologue' ? 1500 : 420) - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
-        R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
+        if (m.finisher && B.Finisher) B.Finisher.draw(ctx, m);      // DOMINANCE / NATURAL SELECTION take the K.O.'s place
+        else R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
       }
     }
     drawTitle(ctx) {

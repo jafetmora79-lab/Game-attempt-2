@@ -88,6 +88,9 @@
     return st;
   }
   FX.state = () => st;
+  FX.isUltimate = (def, name) => !!(defOf(def, name) || {}).ult;
+  /** a volley ultimate whose hits are still arriving */
+  FX.volleying = m => !!(st && st.m === m && st.impact && st.impact.d.kind === 'storm' && st.impact.t < st.impact.d.hold);
   FX.reset = () => { st = null; };
 
   /** the delay the freeze adds before a move's blow, so its recording still lands on the strike (src/voices.js) */
@@ -683,6 +686,7 @@
     }
     const p = s.impact; if (!p) return;
     const flash = u => { if (u >= 0 && u < 6) { ctx.fillStyle = u < 3 ? 'rgba(255,240,235,' + (p.d.ult && p.d.aura ? 0.85 : p.d.ult ? 0.3 : 0.55) + ')' : 'rgba(200,20,40,0.35)'; ctx.fillRect(0, 0, W, H); } };
+    if (m.finisher) return;      // a match finisher brings its own single flash (src/finisher.js)
     if (p.d.kind === 'storm') flash(p.t - p.d.hold); else if (p.t < 4) flash(p.t * 1.5);
   };
   /** extra screen shake */

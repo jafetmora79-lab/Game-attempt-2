@@ -304,7 +304,7 @@
     sfx(n, v) { this.emit('sfx', n, v); }
     restart() {
       this.order = 1; this.fighters.forEach(f => f.reset());
-      Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], projectiles: [], result: null, koT: 0,
+      Object.assign(this, { round: 1, rwin: [0, 0], startHp: null, phase: 'intro', pt: 0, frame: 0, fightFrames: 0, hitstop: 0, shakeT: 0, shakeAmp: 0, particles: [], stains: [], pops: [], projectiles: [], result: null, finisher: null, koT: 0,
         stats: [0, 1].map(() => ({ punishes: 0, moves: 0, specials: 0, aerials: 0, jumps: 0, airHit: 0, tired: 0, exhaustT: 0, whiffs: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, hits: { atk: 0, high: 0, low: 0, special: 0, aerial: 0 }, blocks: 0, perfectBlocks: 0, evades: 0, guardBreaks: 0, dealt: 0, taken: 0, healed: 0, counters: 0, combo: 0, comboDmg: 0, comboHits: 0, toxinApplications: 0, toxinDamage: 0, braces: 0, precisionCancels: 0 })), cmb: [0, 1].map(() => ({ n: 0, dmg: 0, hold: 0, bump: 0, hi: 0 })), call: null, ready: [false, false] });
     }
     whiff(side, id) { const w = this.stats[side].whiffs, k = id === 'attack' ? 'atk' : id === 'high' ? 'high' : id === 'low' ? 'low' : id === 'aerial' ? 'aerial' : 'special'; w[k]++; }
@@ -456,7 +456,7 @@
         const damage = Math.min(def.hp, Math.max(1, dmgBase * (1 - brace.reduction))); def.hp -= damage; def.braceUsed = true; def.flash = 2;
         S[att.side].hits[kind]++; S[att.side].dealt += damage; S[def.side].taken += damage; S[def.side].braces++;
         this.hitstop = Math.max(2, Math.round(mv.hitstop * 0.5)); this.pop(def, 'BRACED', '#d8c090'); this.sfx('brace'); this.burst(cx, cy, dir, 6, '#d8c090', 1);
-        if (def.hp <= 0) this.ko(def, att); return;
+        if (def.hp <= 0) this.ko(def, att, id, mv); return;
       }
       if (!proj && mv.stamina) att.st = Math.min(att.stats.stamina, att.st + att.cost(mv.stamina) * K.ST.refund);      // a landed blow keeps the pressure going
       const interrupted = def.state === 'move' && def.moveDef && def.moveDef.active && def.seq < def.moveDef.active[0];      // hit during its startup: a counter hit
@@ -490,7 +490,7 @@
       this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
       this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : K.POLISH.enabled && kind === 'high' ? 'hitheavy' : K.POLISH.enabled && kind === 'low' ? 'hitlow' : 'hit'); this.sfx('v/hit/' + att.def.id + '/' + def.def.id + '/' + (kind === 'special' || kind === 'high' ? 1 : 0)); this.spill(att, def, cx, cy, dir, kind, !!proj); this.burst(cx, cy, dir, K.POLISH.enabled ? (kind === 'special' ? 14 : kind === 'high' ? 11 : 8) : (kind === 'special' ? 16 : 9), K.POLISH.enabled && kind === 'special' ? '#a2cc6e' : '#9c1c1c', 2);
       if (K.POLISH.enabled && kind === 'low') this.burst(cx, def.ground - 3, dir, 5, '#8a7a6a', 1);
-      if (def.hp <= 0) this.ko(def, att);
+      if (def.hp <= 0) this.ko(def, att, id, mv);
     }
     /** PROJECTILES: a separate engine-controlled effect, spawned by a move's `spawn` list on its release frame (never part of the body sprite).
         sp = {seq, x, y (mouth, from the feet, facing right), vx, vy, g, w, h, level?, life?}. It flies on its own, hits once, is blocked by a guard of the right height and splashes on the floor. */
@@ -506,7 +506,7 @@
         if (p.age % 3 === 0) this.particles.push({ x: p.x - p.dir * 3, y: p.y + 2, vx: -p.dir * 0.2, vy: 0.3, life: 14, col: p.age % 6 ? '#a88a0c' : '#d8b414', s: 1, acid: 1 });
         const def = this.fighters[1 - p.side];
         if (!dead && p.y >= K.GROUND - 1) { dead = true; this.splash(p.x, K.GROUND); }
-        if (!dead && def && def.state !== 'ko' && !(def.invuln > 0)) {
+        if (!dead && this.phase === 'fight' && def && def.state !== 'ko' && !(def.invuln > 0)) {      // once the fight is decided, a glob still in the air hurts nobody
           const wb = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h }, hb = def.hurts.map(h => ({ x: h.x0, y: h.y0, w: h.x1 - h.x0, h: h.y1 - h.y0 })).find(h => overlap(wb, h));
           const ph = def.state === 'move' && def.moveDef && def.moveDef.phase && def.seq >= def.moveDef.phase[0] && def.seq <= def.moveDef.phase[1];
           if (hb && !ph && !this.ducked(def, p.level)) { const was = def.state; this.strike(p.owner, def, p.mv, wb, hb, p); this.splash(p.x, p.y, true); dead = true; }
@@ -516,7 +516,15 @@
       this.projectiles = keep;
     }
     splash(x, y, air) { for (let i = 0; i < (air ? 7 : 10); i++) this.particles.push({ x, y: y - 1, vx: (Math.random() - 0.5) * 3, vy: -(Math.random() * 2.2 + 0.4), life: 16 + Math.random() * 14, col: ['#d8b414', '#a88a0c', '#ffe85a', '#7a8a1a'][i & 3], s: Math.random() < 0.3 ? 2 : 1, acid: 1 }); if (!air) { this.stains.push({ x: Math.round(x) - 5, y: K.GROUND - 1, w: 6, life: Infinity, wet: Match.FLUID.spitter }); if (this.stains.length > 60) this.stains.shift(); } }
-    ko(def, att) {
+    /** is the knockout about to happen the one that wins `side` the whole match? */
+    winsMatch(side) {
+      const N = this.cfg.rounds || 1; if (N <= 1) return true;
+      const need = Math.floor(N / 2) + 1, r = this.rwin.slice(); r[side]++;
+      return (r[0] >= need || r[1] >= need || this.round >= N) && r[side] > r[1 - side];
+    }
+    ko(def, att, id, mv) {
+      // the player's special or ultimate took the match: the K.O. gives way to a finisher announcement (src/finisher.js)
+      if (att.side === 0 && (id === 'special1' || id === 'special2') && this.winsMatch(att.side)) this.finisher = { side: att.side, name: mv.name, t: -1 };
       { const N = this.cfg.rounds || 1, need = Math.floor(N / 2) + 1; def.finalKo = N <= 1 || this.rwin[att.side] + 1 >= need || this.round >= N; }      // a creature with a `down` animation falls into it when only a round is lost; `ko` is the final defeat
       def.state = 'ko'; def.setAnim('hit'); def.animT = 6; def.vx = att.facing * 3.3; def.vy = -4.4; def.koFly = true; def.koBounce = 0; def.lift = 0; def.moveId = null; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
       this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.sfx('v/death/' + def.def.id); this.sfx('v/win/' + att.def.id + '/-/1200'); this.shake(4); if (K.POLISH.enabled) this.burst(def.x, def.y - 42, att.facing, 10, '#b53029', 2); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);

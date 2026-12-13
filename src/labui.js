@@ -674,6 +674,7 @@
   L.showHaul = function (res, level) {
     const have = {}; (res.rows || []).concat(res.secured || []).forEach(q => { have[q.lab] = (have[q.lab] || 0) + q.n; }); Object.keys(res.trophy || {}).forEach(k => { have[k] = (have[k] || 0) + res.trophy[k]; });
     const notes = [], say = (s, col) => notes.push([s, col]), X = B.EXPEDITION;
+    if (res.note) say(res.note, AMB);
     if (res.adapt && res.adapt.length) say('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), '#7affb0');
     if (res.first) { const n = res.first.rare || 0; say('FIRST KILL: ' + n + ' RARE SAMPLE' + (n === 1 ? '' : 'S') + (res.first.money ? ' + $' + res.first.money : ''), '#7affb0'); say(X && X.levels[level + 1] ? 'KEYCARD FOUND: LEVEL ' + (level + 1) + ' (NEEDS ' + X.drones[level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", '#ffe08a'); }
     if (res.contract) say('ORDER FILLED: CLAIM $' + res.contract.bonus + ' AT THE TERMINAL', AMB);

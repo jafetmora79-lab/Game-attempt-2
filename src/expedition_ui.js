@@ -83,8 +83,11 @@
   };
   G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
   /** the run ended (extracted, hull lost, battery empty or abandoned): settle it once and show the result */
+  // an unfixed relay leaves the lift nowhere to go but home: no lift screen, the lab says why
+  const NO_RELAY = "CAN'T GO DEEPER: THE RELAY WASN'T FIXED";
+  const relayDead = run => !!(run.chain && run.chain.floor < run.chain.floors && !run.tutorial && X.descent.enabled && run.relays.some(q => !q.on));
   G.finishExpedition = function () {
-    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Lab && d.lab) B.Lab.commit(B.Lab.newTele(), { alive: true, extracted: true }); if (res.ok && B.Lab && d.lab && !res.adapt) res.adapt = B.Lab.commitHaul(res.rows.concat(res.secured || [])); if (res.ok && B.Tutorial && B.Tutorial.active(d) && !d.tut.pkg) { d.tut.pkg = 1; const inv = B.Lab.inv(); d.money = (d.money || 0) + 60; inv.biomass = (inv.biomass || 0) + 14; inv.muscle = (inv.muscle || 0) + 2; inv.bone = (inv.bone || 0) + 6; res.pkg = true; } if (res.ok && B.Lab && d.lab) res.overflow = B.Lab.stash();      // jam pacing: the first practice run pays for the first upgrade and evolution, so one run closes the loop
+    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && relayDead(run)) res.note = NO_RELAY; if (res.ok && B.Lab && d.lab) B.Lab.commit(B.Lab.newTele(), { alive: true, extracted: true }); if (res.ok && B.Lab && d.lab && !res.adapt) res.adapt = B.Lab.commitHaul(res.rows.concat(res.secured || [])); if (res.ok && B.Tutorial && B.Tutorial.active(d) && !d.tut.pkg) { d.tut.pkg = 1; const inv = B.Lab.inv(); d.money = (d.money || 0) + 60; inv.biomass = (inv.biomass || 0) + 14; inv.muscle = (inv.muscle || 0) + 2; inv.bone = (inv.bone || 0) + 6; res.pkg = true; } if (res.ok && B.Lab && d.lab) res.overflow = B.Lab.stash();      // jam pacing: the first practice run pays for the first upgrade and evolution, so one run closes the loop
     if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason, floors: run.chain ? run.chain.floors : 1 };
     this.menuSel = 0; this.exp = null; B.sound(res.ok ? 'extract' : 'defeat');
     if (res.ok) { this.toLab(); if (B.Lab && B.Lab.showHaul) B.Lab.showHaul(res, this.sum.level); return; }      // success: straight home, the haul pops up in the lab
@@ -107,7 +110,7 @@
     if (run.tutorial && B.Tutorial && B.Tutorial.active(this.S())) { const d = this.S(), f = d.tut.f; if (!f.moved && Math.hypot(run.robot.x - run.world.spawn.x, run.robot.y - run.world.spawn.y) > 28) B.Tutorial.mark(d, 'moved'); if (!f.pulsed && run.amb && run.amb.st === 'done') B.Tutorial.mark(d, 'pulsed'); } if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
     this.trackBot(run); this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
     this.stepTool(run);
-    if (run.status === 'success') { if (run.chain && run.chain.floor < run.chain.floors && !run.tutorial && X.descent.enabled) this.openLift(); else { this.expOut = { t: 0 }; B.sound('power'); } } else if (run.status !== 'run') this.finishExpedition();
+    if (run.status === 'success') { if (run.chain && run.chain.floor < run.chain.floors && !run.tutorial && X.descent.enabled && !relayDead(run)) this.openLift(); else { this.expOut = { t: 0 }; B.sound('power'); if (relayDead(run)) this.expMsg(NO_RELAY, C.warn); } } else if (run.status !== 'run') this.finishExpedition();
   };
   /* MEETING THE BOSS (once per run, the first time it wakes): the camera leaves the drone for it, it roars, its name comes up, and the camera returns. Harvest / pulse skips. */
   const BOSS_IN = { pan: 34, roar: 48, back: 168, len: 202 };

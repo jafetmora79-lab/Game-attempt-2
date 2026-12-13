@@ -19,7 +19,7 @@
     async boot() {
       In.load(); In.attach(window); applyVol();
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
-      this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); B.Lineage.move(x, y); });
+      this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); B.Lineage.move(x, y); if (e.buttons & 1 && this.state === 'lab' && B.Lab.drag) B.Lab.drag(x, y); });
       this.canvas.addEventListener('wheel', e => { if (this.state === 'lab' && B.Lab.scroll && B.Lab.scroll(e.deltaY > 0 ? 1 : -1)) e.preventDefault(); }, { passive: false });
       this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); if (this.loadError) { location.reload(); return; } A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve') this.advanceEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.cineTap(x, y); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
@@ -170,13 +170,13 @@
         if (frozen) return;
         const inp = In.poll(); if (inp.pause) { this.pause(); return; }
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
-        const m = this.match; if (m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout
+        const m = this.match, slow = B.Finisher ? B.Finisher.slow(m) : 0; if (slow ? this.t % slow : m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout (slower, and longer, for a finisher)
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
         const round = m.round; m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other);
         if (m.round !== round || (m.phase === 'count' && m.pt <= 1)) this.cam.snap(m.fighters); else this.cam.update(m.fighters);      // every round (and the count that opens it) starts with the camera already on the fighters
         if (B.SpecialFX) B.SpecialFX.after(this);
         if (this.mode === 'practice') B.Practice.tick(this);
-        if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') this.storyEnd(); }
+        if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') { this.storyEnd(); if (this.pendingEnding) this.toLab(); } }      // the final victory goes straight into the ending: no rematch, no stop in the lab
       }
     }
     /** one ambience scene per screen; the music/ambience duck while the game is paused */
@@ -299,7 +299,7 @@
     drawScene(ctx, m, hud) {
       if (B.Arena) B.Arena.paused = this.state === 'pause';
       let ox = 0, oy = 0; if (m.shakeT > 0 && m.shakeAmp) { ox = ((m.frame * 7) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; oy = ((m.frame * 5) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; }
-      const cx = this.cam.ix, FX = B.SpecialFX; if (FX) { const [sx, sy] = FX.shake(m); ox += sx; oy += sy; } const FN = B.Finisher; if (FN) { const [sx, sy] = FN.shake(m); ox += sx; oy += sy; } ctx.save(); if (FX) FX.zoom(ctx, m, cx); ctx.translate(ox, oy);
+      const cx = this.cam.ix, FX = B.SpecialFX; if (FX) { const [sx, sy] = FX.shake(m); ox += sx; oy += sy; } const FN = B.Finisher; if (FN) { const [sx, sy] = FN.shake(m); ox += sx; oy += sy; } ctx.save(); if (FX) FX.zoom(ctx, m, cx); if (FN) FN.zoom(ctx, m, cx); ctx.translate(ox, oy);
       R.arena(ctx, cx, 0, 5); if (FX) FX.dim(ctx, m); if (FN) FN.dim(ctx, m);
       ctx.save(); ctx.translate(-cx, 0); R.stains(ctx, m);
       const order = m.fighters.slice().sort((a, b) => (a.state === 'ko' ? -1 : 0) - (b.state === 'ko' ? -1 : 0) || (a.state === 'move' ? 1 : 0) - (b.state === 'move' ? 1 : 0));

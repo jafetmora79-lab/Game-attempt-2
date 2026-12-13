@@ -131,6 +131,7 @@
         case 'comboFinish': this.tone(200, 70, 0.2, 'sawtooth', 0.2); break;
         case 'block': this.noise(0.1, 0.85, 430, 0, 0.9, 'sfx', 'lowpass'); this.tone(132, 58, 0.14, 'sine', 0.6); this.noise(0.045, 0.34, 900, 0, 2); this.tone(88, 66, 0.1, 'triangle', 0.22); break;
         case 'swing': this.noise(0.12, 0.25, 1800, 0, 1.4); break;
+        case 'batlow': this.tone(880, 880, 0.14, 'square', 0.16); this.tone(590, 590, 0.2, 'square', 0.16, 0.18); this.tone(880, 880, 0.14, 'square', 0.16, 0.46); this.tone(590, 590, 0.2, 'square', 0.16, 0.64); break;
         case 'spit': this.noise(0.2, 0.45, 1400, 0, 2.2); this.tone(380, 140, 0.18, 'sawtooth', 0.14); this.tone(90, 60, 0.2, 'square', 0.1); break;
         case 'sacs': this.noise(0.3, 0.2, 500, 0, 1.2); this.tone(70, 110, 0.35, 'sine', 0.2); break;
         case 'screech': this.tone(520, 180, 0.5, 'sawtooth', 0.16); this.tone(260, 90, 0.55, 'square', 0.1); this.noise(0.4, 0.2, 2400, 0, 2); break;

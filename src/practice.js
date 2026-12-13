@@ -23,7 +23,8 @@
   P.moveList = def => {
     const M = def.moves, out = [];
     ['attack', 'high', 'low', 'special1', 'special2'].forEach(k => { if (M[k]) out.push({ text: M[k].name || SHORT[k], keys: key(ACT[k]) }); });
-    (M.attack.cancel || []).forEach(k => out.push({ text: 'COMBO: ATTACK, ' + SHORT[k], keys: key('atk') + ' ' + key(ACT[k]) }));
+    const sp = ['special1', 'special2'].filter(k => M[k] && !M[k].utility && !M[k].air);      // the player's specials link from any landed attack
+    (M.attack.cancel || []).filter(k => !sp.includes(k)).concat(sp).forEach(k => out.push({ text: 'COMBO: ATTACK, ' + SHORT[k], keys: key('atk') + ' ' + key(ACT[k]) }));
     return out;
   };
   /** the worm: stays put, holds its guard, or crawls into reach and strikes every couple of seconds (two bites, then a lash) */

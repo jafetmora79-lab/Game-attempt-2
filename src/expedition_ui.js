@@ -2,7 +2,7 @@
    into the laboratory (Expedition.settle, success only). Everything is drawn with plain rectangles: no art is required and none of the fighting sprites is touched.
    Controls reuse the player's existing key bindings: move = the left / right / jump / crouch keys (and the arrow keys), harvest and extract = INTERACT (E), pulse = BLOCK. */
 (function () {
-  const B = window.BTK, K = B.K, R = B.Render, In = B.Input, X = B.EXPEDITION, E = B.Expedition, G = B.Game.prototype, T = X.tile;
+  const B = window.BTK, K = B.K, R = B.Render, In = B.Input, X = B.EXPEDITION, E = B.Expedition, G = B.Game.prototype, T = X.tile, TOXIC = E.TILE.TOXIC;
   const W = K.W, H = K.H, TL = E.TILE, RW = X.room.w, RH = X.room.h;
   /* Art was authored at 2 source pixels per world pixel. Camera zoom is independent
      so widening the view shrinks props and creatures together; HUD stays fixed. */
@@ -110,6 +110,7 @@
     if (run.tutorial && B.Tutorial && B.Tutorial.active(this.S())) { const d = this.S(), f = d.tut.f; if (!f.moved && Math.hypot(run.robot.x - run.world.spawn.x, run.robot.y - run.world.spawn.y) > 28) B.Tutorial.mark(d, 'moved'); if (!f.pulsed && run.amb && run.amb.st === 'done') B.Tutorial.mark(d, 'pulsed'); } if (this.expHint > 0) this.expHint--; if (this.expShake > 0) this.expShake--;
     this.trackBot(run); this.expMsgs.forEach(m => m.t++); this.expMsgs = this.expMsgs.filter(m => m.t < 100); this.followExpCam(false);
     this.stepTool(run);
+    this.batteryWatch(run);
     if (run.status === 'success') { if (run.chain && run.chain.floor < run.chain.floors && !run.tutorial && X.descent.enabled && !relayDead(run)) this.openLift(); else { this.expOut = { t: 0 }; B.sound('power'); if (relayDead(run)) this.expMsg(NO_RELAY, C.warn); } } else if (run.status !== 'run') this.finishExpedition();
   };
   /* MEETING THE BOSS (once per run, the first time it wakes): the camera leaves the drone for it, it roars, its name comes up, and the camera returns. Harvest / pulse skips. */
@@ -184,6 +185,13 @@
     list.push({ y: at.y + 0.3, f: () => art(cut => { cut(0, 0, 108, 11); cut(0, 11, 11, 41); cut(97, 11, 11, 41); cut(11, 48, 86, 4); }) });
   }
   /** the work beam: which one is on, for how long, and the noise it makes */
+  /* LOW BATTERY: a two-tone alarm and a banner when it drops under a third, again (faster) under 15 percent */
+  G.batteryWatch = function (run) {
+    if (run.tutorial) return; const k = run.robot.battery / run.S.battery, lvl = k < 0.15 ? 2 : k < 0.33 ? 1 : 0;
+    if (lvl > (run.batLvl || 0)) { run.batAt = this.t; if (!this.muteSfx) B.sound('batlow'); }
+    else if (lvl === 2 && !this.muteSfx && this.t % 150 === 0) B.sound('batlow');
+    run.batLvl = lvl;
+  };
   G.stepTool = function (run) {
     const h = run.harvest, kind = h.target && h.p > 0 ? F.toolFor(h.target, run.saw) : null, a = this.expTool || (this.expTool = { kind: null, t: 0 });
     if (kind) { if (a.kind !== kind) a.t = 0; a.kind = kind; a.target = h.target; a.t++; a.p = h.p; if (!this.muteSfx && a.t > 8 && (kind === 'cut' ? a.t % 12 === 0 : a.t % 34 === 0)) B.sound(kind === 'cut' ? 'hit' : 'bubbles'); }
@@ -192,9 +200,29 @@
   /** which way the robot drives and how far it really moved this tick (blocked = no movement = no animation, no turning) */
   G.trackBot = function (run) {
     const b = this.expBot, r = run.robot, dx = r.x - b.lx, dy = r.y - b.ly, mv = Math.hypot(dx, dy); b.lx = r.x; b.ly = r.y;
-    if (mv > 0.12) { b.idle = 0; b.dist += mv; b.hx += (dx / mv - b.hx) * 0.3; b.hy += (dy / mv - b.hy) * 0.3; if (Math.hypot(b.hx, b.hy) > 0.3) b.dir = pickDir(b.dir, b.hx, b.hy); } else b.idle++;
+    if (mv > 0.12) { b.idle = 0; b.dist += mv; b.hx += (dx / mv - b.hx) * 0.3; b.hy += (dy / mv - b.hy) * 0.3; if (Math.hypot(b.hx, b.hy) > 0.3) b.dir = pickDir(b.dir, b.hx, b.hy); if (this.leaveTracks) this.leaveTracks(run, dx, dy, mv); } else b.idle++;
     const h = run.harvest; if (h.target && h.p > 0) { const q = h.target.ref; b.dir = pickDir(null, q.x - r.x, q.y - r.y); }      // it turns to face what it is working on
   };
+  /* TREAD MARKS: two ruts behind the drone. Driving through acid or a spill stains the treads; the colour then prints for a while and fades. */
+  const WET = 90;
+  G.leaveTracks = function (run, dx, dy, mv) {
+    const r = run.robot, b = this.expBot, list = run.tracks || (run.tracks = []), w = run.world;
+    if (w.tile[Math.floor(r.y / T) * w.cols + Math.floor(r.x / T)] === TOXIC) { b.wet = WET; b.stain = '120,230,60'; }
+    else { const c = puddleAt(run, r.x, r.y); if (c) { b.wet = WET; b.stain = c; } }
+    b.step = (b.step || 0) + mv; if (b.step < 4) return; b.step = 0; b.wet = Math.max(0, (b.wet || 0) - 4);
+    list.push({ x: r.x, y: r.y, nx: -dy / mv, ny: dx / mv, rgb: b.wet ? b.stain : '10,8,8', a: b.wet ? 0.3 + 0.5 * b.wet / WET : 0.34, born: run.frame }); if (list.length > 160) list.shift();
+  };
+  /* the painted spills (by level: the same sprites are recoloured). Only spills you can see stain: the faint floor grime does not */
+  const SPILL = [null, { oResidue: '185,75,225', orgStain: '170,40,120' }, { oResidue: '215,175,50', orgStain: '215,175,50' }, { oResidue: '90,125,185', orgStain: '90,125,185' }];
+  function puddleAt(run, x, y) {
+    const w = run.world, dc = run.decor || (run.decor = D.build(w, run.seed)), col = SPILL[w.level] || SPILL[1];
+    for (const q of dc.decals) if (col[q.k] && Math.abs(q.x + T / 2 - x) < 8 && Math.abs(q.y + T / 2 - y) < 8) return col[q.k];
+    return null;
+  }
+  function drawTracks(ctx, run, ox, oy) {
+    (run.tracks || []).forEach(q => { const age = run.frame - q.born, k = Math.min(1, (900 - age) / 300); if (k <= 0 || q.x < ox - 8 || q.x > ox + VW + 8 || q.y < oy - 8 || q.y > oy + VH + 8) return;
+      ctx.fillStyle = 'rgba(' + q.rgb + ',' + (q.a * k).toFixed(2) + ')'; [-4, 4].forEach(s => ctx.fillRect(Math.round(q.x - ox + q.nx * s) - 1, Math.round(q.y - oy + q.ny * s) - 1, 2, 2)); });
+  }
   G.snapExpCam = function () { this.followExpCam(true); };
   /** smooth follow with a little look-ahead in the direction of travel, clamped to the map */
   G.followExpCam = function (snap) {
@@ -450,6 +478,7 @@
     ctx.drawImage(L.img, Math.round(ox * LK), Math.round(oy * LK), Math.round(VW * LK), Math.round(VH * LK), 0, 0, VW, VH);
     const tg = run.findTarget(), w = run.world, dc = run.decor || (run.decor = D.build(w, run.seed)), p = w.pad, pr = ART.r.padLit;
     drawPoolLife(ctx, L, ox, oy, t);
+    drawTracks(ctx, run, ox, oy);
     // the extraction pad: the lit ring + chevrons pulse; brighter while extracting
     if (pr && run.seen[Math.floor(p.y / T) * w.cols + Math.floor(p.x / T)] && p.x > ox - 40 && p.x < ox + VW + 40 && p.y > oy - 30 && p.y < oy + VH + 30) { const pulse = 0.5 + 0.5 * Math.sin(t / 14), on = run.onPad(); ctx.globalAlpha = Math.min(1, 0.32 + 0.3 * pulse + (on ? 0.3 : 0) + run.extract * 0.4); spr(ctx, 'padLit', p.x - ox - pr[2] / ART_SCALE / 2, p.y - oy - pr[3] / ART_SCALE / 2, { tl: true }); ctx.globalAlpha = 1; glow(ctx, p.x - ox, p.y - oy, 20, '90,230,230', 0.05 + 0.05 * pulse + run.extract * 0.1); if (run.extract > 0.01 && !this.expOut) bar(ctx, p.x - ox - 14, p.y - oy - 22, 28, 3, run.extract, C.ok); }
     /* everything that stands in the world is drawn in one depth-sorted pass (by the y of its feet): props, nodes, creatures and the robot */
@@ -625,7 +654,7 @@
     const base = ctx.globalAlpha;
     // top-left: hull / battery / cargo (label | bar | value, nothing overlaps)
     clear('stats', 3, 3, 134, 62); box(ctx, 3, 3, 134, 50);
-    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + ''], ['BATTERY', r.battery / S.battery, r.battery < 25 && (t >> 3) % 2 ? C.bad : C.bat, Math.ceil(r.battery) + ''], ['CARGO', used / S.cargo, used >= S.cargo ? C.bad : C.cargo, used + '/' + S.cargo]].forEach((q, i) => { const y = 12 + i * 11; R.text(ctx, q[0], 13, y, C.dim, { shadow: false }); bar(ctx, 57, y + 2, 36, 5, q[1], q[2]); R.text(ctx, q[3], 127, y, C.txt, { align: 'right', shadow: false }); });
+    [['HULL', r.hull / S.hull, C.hull, Math.ceil(r.hull) + ''], ['BATTERY', r.battery / S.battery, r.battery / S.battery < 0.33 && (t >> 3) % 2 ? C.bad : C.bat, Math.ceil(r.battery) + ''], ['CARGO', used / S.cargo, used >= S.cargo ? C.bad : C.cargo, used + '/' + S.cargo]].forEach((q, i) => { const y = 12 + i * 11; R.text(ctx, q[0], 13, y, C.dim, { shadow: false }); bar(ctx, 57, y + 2, 36, 5, q[1], q[2]); R.text(ctx, q[3], 127, y, C.txt, { align: 'right', shadow: false }); });
     if (run.chain && run.chain.floors > 1) R.text(ctx, 'FLOOR ' + run.floor + '/' + run.chain.floors, 70, 56, C.warn, { align: 'center', shadow: true });
     // top-right: sector, time and the minimap (rooms seen so far, the robot, the pad once its room is known)
     const ord = rm ? run.world.depth[rm.id] || 0 : 0, TYPE = { entrance: 'ENTRANCE', resource: 'RESOURCE BAY', standard: 'CORRIDOR', hazard: 'HAZARD ZONE', hostile: 'HOSTILE ZONE', extraction: 'EXTRACTION', boss: 'THE LAIR' };
@@ -646,8 +675,9 @@
     { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 146, x = Math.round(W / 2 - w / 2) - 12; box(ctx, x, 3, w, 36); R.text(ctx, b.def.name, x + w / 2, 11, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 14 + i * 38, 25, 34, 4, i < b.plates ? 1 : 0, b.key === 'frostback' ? '#5ad0e8' : '#b8d4e0'); } }
     // what still stands between the drone and the boss
     { const k = run.lock, b = run.boss; let s = ''; if (k && !k.open) s = 'LAIR SEALED:' + (k.relays ? ' RELAYS ' + run.relaysAll() + '/' + k.relays : '') + (k.elite && !run.code ? (k.relays ? ',' : '') + ' TAKE THE CODE FROM THE MARKED HUNTER' : ''); else if (!k && run.relays.length && run.relays.some(q => !q.on)) s = 'START THIS FLOOR\'S RELAY TO OPEN THE LIFT';
-      else if (b && !b.dead && !run.saw) s = 'NO BONE SAW: NOTHING CAN BE CUT';
+      else if (b && !b.dead && !run.saw) s = 'BUY IT IN THE LAB: TERMINAL, MODULES';
       if (run.alarm) s = 'ALARM: GET TO THE PAD'; if (this.expGoal !== s) { this.expGoal = s; this.expGoalAt = t; } const show = run.alarm ? 1 : Math.max(0, Math.min(1, (360 - (t - this.expGoalAt)) / 60));      // the objective is announced for six seconds when it changes, then leaves the floor clear
+      if (!run.saw && !run.tutorial && !run.alarm && run.boss && !run.boss.dead && run.frame < 360) { ctx.globalAlpha = base * Math.min(1, (360 - run.frame) / 60); R.text(ctx, 'NO BONE SAW: THE BOSS CANNOT BE BEATEN', 8, 83, C.bad, { outline: true }); ctx.globalAlpha = base; }      // only on the lair's floor, for six seconds
       if (s && show > 0) { ctx.globalAlpha = base * show; R.text(ctx, s, 8, 72, run.alarm ? C.bad : C.warn, { outline: true }); ctx.globalAlpha = base; } }
     // the first expedition: one instruction at a time, read from what has happened in this run
     if (run.tutorial) { const moved = Math.hypot(r.x - run.world.spawn.x, r.y - run.world.spawn.y) > 28 || used > 0, T2 = B.Tutorial;
@@ -668,12 +698,14 @@
     else if (tg && tg.type === 'boss') { const got = cutGain(run, run.trophy, tg.ref.def.plate); line = 'HOLD [' + key('evolve') + '] TO CUT' + (got ? ' (' + got + ')' : ''); col = C.warn; }
     else if (tg) { const rs = tg.type === 'node' ? X.resources[tg.ref.kind] : X.resources.biomass; line = run.tutorial ? 'HOLD [' + key('evolve') + '] TO HARVEST ' + (tg.type === 'node' ? rs.name + ' x' + tg.ref.amount : 'SCAVENGER (BIOMASS)') : ''; col = C.warn; if (tg.type === 'node' && run.cargoFree() < rs.weight) { line = 'CARGO FULL: [' + key('evolve') + '] TO SWAP'; col = C.bad; } }
     else if (run.boss && !run.boss.dead && /^(last)?(wind|windup|charge)$/.test(run.boss.state)) { line = 'GET OUT OF ITS WAY'; col = C.bad; }
-    else if (r.battery < 25) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
+    else if (r.battery / S.battery < 0.33) { line = 'LOW BATTERY: HEAD FOR THE PAD'; col = (t >> 4) % 2 ? C.bad : C.warn; } else if (r.hull < 30) { line = 'HULL CRITICAL'; col = (t >> 4) % 2 ? C.bad : C.warn; }
     if (line) { const w = R.textW(line) + 32, px = Math.round(W / 2 - w / 2), py = run.tutorial && this.tutH ? this.tutH + 7 : px < 142 || px + w > W - 91 ? H - 48 : H - 28; box(ctx, px, py, w, 25); R.text(ctx, line, W / 2, py + 9, col, { align: 'center', shadow: false }); }
     // short control reminder at the start of the run
     if (this.expHint > 0 && !run.tutorial) { const a = Math.min(1, this.expHint / 40); ctx.globalAlpha = a; const l1 = 'MOVE [' + (B.Pad && B.Pad.active ? 'STICK' : key('jump') + key('left') + key('crouch') + key('right')) + ']   PULSE [' + key('block') + ']', l2 = 'HARVEST [' + key('evolve') + ']   CARGO [' + key('sp2') + ']', w = Math.max(R.textW(l1), R.textW(l2)) + 32, hx = Math.round(W / 2 - w / 2 + 6); box(ctx, hx, 3, w, 38); R.text(ctx, l1, hx + w / 2, 11, C.txt, { align: 'center', shadow: false }); R.text(ctx, l2, hx + w / 2, 23, C.txt, { align: 'center', shadow: false }); ctx.globalAlpha = 1; }
     // pick-up messages
     (this.expMsgs || []).forEach((m, i) => { const y = 100 + i * 11 - Math.min(m.t, 40) * 0.2; ctx.globalAlpha = Math.max(0, Math.min(1, (100 - m.t) / 30)); R.text(ctx, m.text, W / 2, y, m.col, { align: 'center', outline: true }); ctx.globalAlpha = 1; });
+    if (run.batLvl && t - run.batAt < 150) { const on = (t >> 3) % 2; ctx.strokeStyle = 'rgba(255,90,40,' + (on ? 0.9 : 0.4) + ')'; ctx.lineWidth = 3; ctx.strokeRect(1.5, 1.5, W - 3, H - 3);
+      const s = run.batLvl > 1 ? 'BATTERY CRITICAL' : 'BATTERY LOW'; ctx.save(); ctx.translate(W / 2, 106); ctx.scale(2, 2); R.text(ctx, s, 0, 0, on ? '#ffe08a' : '#ff6a40', { align: 'center', outline: true }); ctx.restore(); }
     if (r.hurt > 30) { rect(ctx, 'rgba(200,30,20,0.22)', 0, 0, W, H); }
   };
 

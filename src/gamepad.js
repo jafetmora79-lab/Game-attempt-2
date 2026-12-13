@@ -184,7 +184,14 @@
     if (g.state === 'lab' && ui.droneUp) { if (fresh(OK) || fresh(BACK)) press('ok'); return; }
     if (g.state === 'lab' && ui.splice && !['ready', 'done', 'result'].includes(ui.splice.ph)) { if (fresh(OK)) press('ok'); if (fresh(BACK)) press('back'); return; }      // the timing game: the press is the shot
     const list = this.targets(g); keep(g, list);
-    ['left', 'right', 'up', 'down'].forEach(d => { if (nav(d)) step(list, d); });
+    ['left', 'right', 'up', 'down'].forEach(d => {
+      if (!nav(d)) return; const before = focus, w = ui.wheel; step(list, d);
+      // at the foot (or head) of a long list the direction scrolls it instead of leaving it
+      const inside = t => t && w && centre(t)[1] >= w.y && centre(t)[1] < w.y + w.h;
+      if ((d === 'up' || d === 'down') && inside(before) && (!inside(focus) || focus === before) && L.scroll && L.scroll(d === 'down' ? 1 : -1)) focus = before;
+    });
+    // the right stick scrolls a long list from anywhere on the screen
+    if (ui.wheel && Math.abs(this.rstick) > 0.5) { if (!(this.rsT++ % 9) && L.scroll) L.scroll(this.rstick > 0 ? 1 : -1); } else this.rsT = 0;
     if (list.length && (fresh(4) || fresh(5))) { const order = list.slice().sort((a, b) => a.y - b.y || a.x - b.x), i = order.indexOf(focus); focus = order[(i + (fresh(5) ? 1 : order.length - 1)) % order.length]; B.sound('ui'); }
     hover(g);
     if (ui.mailOpen && Math.abs(this.rstick) > 0.3) ui.mailScroll = (ui.mailScroll || 0) + Math.round(this.rstick * 4);

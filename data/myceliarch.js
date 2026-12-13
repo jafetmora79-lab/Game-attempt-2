@@ -8,7 +8,8 @@ window.BTK = window.BTK || {};
 BTK.creatures.myceliarch = {
   name: 'ROTMAW', short: 'ROTMAW', dir: 'assets/sprites/myceliarch/', nativeFacing: 1, cell: [260, 150], anchor: [130, 138], lazy: true,
  
-  portrait: 'assets/ui/portrait_myceliarch.png', shadow: 60, bright: 1.1, arena: 'labzero',
+  portrait: 'assets/ui/portrait_myceliarch.png', shadow: 60, grade: 'brightness(0.84) saturate(0.6) sepia(0.18) contrast(1.06)',   // toned into the arena's dim brown-violet light
+   arena: 'labzero',
   ai: { aggression: 0.1, block: 0.25, think: 5 },
   // DESIGN targets: vitality very high, strength high, armor medium, agility low, endurance high, metabolism exceptional
   stats: { hp: 195, stamina: 120, bio: 100, bioStart: 40, speed: 0.9, backSpeed: 0.8, jumpV: 4.6, gravity: 0.4, jumpCost: 14, staminaRegen: 0.18, blockDrain: 0.07 },

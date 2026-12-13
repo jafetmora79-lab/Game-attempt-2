@@ -44,13 +44,11 @@
   };
   F.draw = function (ctx, m) {
     const a = live(m); if (!a) return;
-    const d = a.d, t = a.t, R = B.Render;
+    const d = a.d, t = a.t;
     if (d.flash && t < 12) { ctx.fillStyle = 'rgba(' + d.flash.join(',') + ',' + (0.4 * (1 - t / 12)).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }      // one flash, once
     const k = clamp(t / d.grow), s = d.from + (1 - d.from) * (1 - Math.pow(1 - k, 3));
     ctx.save(); ctx.globalAlpha = Math.min(clamp((t + 2) / 6), clamp((d.len - t) / d.fade)); ctx.translate(W / 2, Y); ctx.scale(s, s);
-    const word = B.BloodFont && B.BloodFont.word(d.text, d.metal);      // the blood lettering, the blood starting to run once the words have landed
-    if (word) { const x = -Math.round(word.w / 2), y = -Math.round(word.h / 2); ctx.drawImage(word.c, x, y); B.BloodFont.drips(ctx, word, x, y, t, clamp((t - d.grow) / 45)); }
-    else R.text(ctx, d.text, 0, -6, '#e8dcc0', { font: 'font_big', align: 'center', outline: true });
+    B.TitleArt.steel(ctx, d.text, 0, -17, 3, d.metal);      // the title logo's own lettering, at the logo's size
     ctx.restore();
   };
 })();

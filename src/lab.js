@@ -83,6 +83,10 @@
     storeCap(m) { const c = C.storage && C.storage[this.level()]; return c && c[m] != null ? c[m] : Infinity; },
     /** sell whatever is over the storage limit (call after anything is banked); returns { money, units } */
     stash() { const inv = this.inv(), out = { money: 0, units: 0 }; B.MAT_ORDER.forEach(m => { const over = (inv[m] || 0) - this.storeCap(m); if (over > 0) { out.units += over; out.money += over * B.MATERIALS[m].price; inv[m] -= over; this.d().money += over * B.MATERIALS[m].price; } }); if (out.units) this.save(); return out; },
+    /** what a win over this opponent pays in tissue (null before the third evolution) */
+    spoils(e) { const s = C.spoils; return s && this.stage() >= s.stage ? s.by[e.id] || null : null; },
+    /** bank it; anything over the storage limit is sold. Returns { mats, money } or null */
+    paySpoils(e) { const mats = this.spoils(e); if (!mats) return null; const inv = this.inv(); Object.keys(mats).forEach(k => { inv[k] = (inv[k] || 0) + mats[k]; }); const sold = this.stash(); this.save(); return { mats, money: sold.money }; },
     /** the specimen only takes in as much growth as its next evolution asks for */
     growthFull() { const s = this.evoStatus(); return !s.final && this.lab().growth >= s.req.growth; },
     feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1 || this.growthFull()) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; if (B.Lineage) B.Lineage.fed(); this.save(); return g; },

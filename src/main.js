@@ -115,9 +115,10 @@
       const m = this.match, d = this.S(), L = B.Lab, won = m.result && m.result.winner === 0; if (this.rewarded) return; this.rewarded = true;
       const e = this.fightEntry || B.LAB.champ[0], st = m.stats[0], f = m.fighters[0], kinds = ['atk', 'high', 'low', 'special', 'aerial'].filter(k => st.hits[k] > 0).length, T = { block: st.blocks, regular: st.hits.atk + st.hits.aerial, special: st.hits.special, evade: st.evades, taken: st.taken, guardBreak: st.guardBreaks, heavy: st.hits.high + st.hits.low, aerial: st.hits.aerial, punish: st.punishes, varied: kinds >= 2 ? kinds : 0 };
       if (L.beaten(e.id)) Object.keys(T).forEach(k => { T[k] = Math.floor(T[k] * 0.5); });      // a rematch teaches half as much: no farming the same opponent
+      this.spoils = null;
       this.coach = won ? [] : B.Coach.analyze(m, 0, { lab: L });
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = [];
-      if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); L.lab().injury = 0; }
+      if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); L.lab().injury = 0; this.spoils = L.paySpoils(e); }
       else { d.losses++; this.reward = 0; L.recordDefeat(); }
       if (B.Endings) B.Endings.addRun(d, m);      // running totals for the fighting-style grade
       if (won && e.final && !d.ending && L.stage() >= 6) {      // the ending only plays for a fully evolved branch (the Sovereign cannot even be entered below Stage VI)

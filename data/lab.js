@@ -82,3 +82,10 @@ BTK.LAB = {
       intro: { round: 'CHAMPIONSHIP - FIGHT 08', name: 'THE SOVEREIGN', sub: 'THE PERFECT ORGANISM', stage: true, bg: 'assets/ui/intro_bg.png', motto: 'The pursuit of perfection', desc: 'The Sovereign is the culmination of everything the Pit\'s most accomplished breeders have learned. Strength, speed, resilience and intelligence, engineered into a single organism. It observes its opponents, recognizes their habits and dismantles their advantages.\nFor years, breeders have tried to create something better.\nTonight, the reigning champion faces something different.\nAn organism that was never designed to be finished.', intel: 'Predictability is a death sentence.', abilities: ['Precision Strike', 'Double Execution', 'Extinction Protocol', 'Core Discharge'], style: 'Adaptive' } }]
 };
 BTK.LAB.future = [];      // every one of the eight positions is now a real fight
+
+// From the third evolution on, a championship win (first or rematch) also pays tissue, so the specimen can be raised by fighting instead of foraging.
+// Stronger opponents pay more; no scrap, so the drone and saw are still paid for on expeditions.
+BTK.LAB.spoils = { stage: 4, by: {
+  leech: { biomass: 4, muscle: 1 }, spitter: { biomass: 4, muscle: 2 }, butcher: { biomass: 2, muscle: 2, bone: 3 },
+  vesper: { biomass: 4, muscle: 5, bone: 5, neural: 4, rare: 1 }, bastion: { muscle: 4, bone: 7, neural: 5, rare: 2 }, ravager: { biomass: 4, muscle: 5, bone: 4, neural: 6, rare: 2 },
+  myceliarch: { muscle: 4, bone: 4, neural: 7, rare: 3 }, sovereign: { muscle: 5, bone: 5, neural: 7, rare: 3 } } };

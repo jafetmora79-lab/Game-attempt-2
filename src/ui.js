@@ -245,10 +245,20 @@
   // ---------------------------------------------------------------- confirmation dialog: owner keeps ui.confirm = { text, ok, fn }
   U.confirm = function (ctx, ui) {
     const c = ui.confirm; if (!c) return; ui.btns.length = 0; ctx.fillStyle = 'rgba(6,3,4,0.62)'; ctx.fillRect(0, 0, K.W, K.H);
+    if (c.note) return note(ctx, ui, c);
     const w = 220, lines = U.wrapLines(c.text, w - 24), h = 52 + lines.length * 10, x = (K.W - w) >> 1, y = (K.H - h) >> 1;
     R.panel(ctx, x, y, w, h); T(ctx, c.title || 'CONFIRM', x + w / 2, y + 9, C.amb, { align: 'center' }); lines.forEach((l, i) => T(ctx, l, x + w / 2, y + 24 + i * 10, C.txt, { align: 'center' }));
     U.btn(ctx, x + 14, y + h - 22, 92, 15, c.ok || 'CONFIRM', () => { const f = c.fn; ui.confirm = null; f(); }, { kind: 'primary' }); U.btn(ctx, x + w - 106, y + h - 22, 92, 15, 'CANCEL', () => { ui.confirm = null; B.sound('ui'); });
   };
+  /** a message to the player themselves (not part of the story): heading, one line, two routes, a closing line and a single button */
+  function note(ctx, ui, c) {
+    const w = 280, inner = w - 32, routes = c.routes.map(r => [r[0], U.wrapLines(r[1], inner)]), tail = U.wrapLines(c.text, inner);
+    const h = 70 + routes.reduce((a, r) => a + 15 + r[1].length * 10, 0) + tail.length * 10, x = (K.W - w) >> 1, y = (K.H - h) >> 1; let cy = y + 10;
+    R.panel(ctx, x, y, w, h); T(ctx, c.title, x + w / 2, cy, C.amb, { align: 'center' }); cy += 16; T(ctx, c.intro, x + w / 2, cy, C.txt, { align: 'center' }); cy += 16;
+    routes.forEach(([name, lines]) => { T(ctx, name, x + w / 2, cy, C.hi, { align: 'center' }); cy += 11; lines.forEach(l => { T(ctx, l, x + w / 2, cy, C.txt, { align: 'center' }); cy += 10; }); cy += 4; });
+    tail.forEach(l => { T(ctx, l, x + w / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 10; });
+    U.btn(ctx, x + (w - 92 >> 1), y + h - 22, 92, 15, c.ok, () => { ui.confirm = null; c.fn(); }, { kind: 'primary' });
+  }
   // ---------------------------------------------------------------- pips (difficulty / levels)
   U.pips = function (ctx, x, y, n, of, col) { for (let i = 0; i < of; i++) { ctx.fillStyle = C.ink; ctx.fillRect(x + i * 7, y, 6, 6); ctx.fillStyle = i < n ? col || C.amb : '#2e211e'; ctx.fillRect(x + i * 7 + 1, y + 1, 4, 4); } };
   /** a lazily-loaded image (environment previews); returns the Image once ready, else null */

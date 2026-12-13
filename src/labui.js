@@ -722,6 +722,8 @@
     U.coachRect = null; ui.gate = ui.guide && !ui.confirm ? B.Tutorial.coach(ctx, g, ui, ST) : null;
     U.notePos = ui.open === 'terminal' ? { x: 392, y: null, max: 168 } : null;      // beside the terminal's LOG OFF plate; otherwise every notice (mail, tutorial, purchases, claims, rewards) rides along the bottom edge, clear of the top HUD, the objective box and the open panels
     if (ui.splice && B.Splice) { ui.gate = null; B.Splice.draw(ctx, g, ui); }
+    // the note to the player, once, when the second route opens (third evolution): it speaks outside the story and stays until it is closed
+    if (B.LAB.spoils && L.stage() >= B.LAB.spoils.stage && !L.lab().pitTold && !ui.confirm && !ui.naming && !ui.briefing && !ui.droneUp && !ui.splice) ui.confirm = { note: true, title: 'A NOTE TO THE PLAYER', intro: 'From here, how you play is up to you.', routes: [['EXPLORE', 'Keep gathering materials on expeditions.'], ['FIGHT', 'Win matches and rematches to earn materials and evolve sooner.']], text: 'Mix both, and switch whenever you like. Drone and saw upgrades still need scrap from expeditions.', ok: 'GOT IT', fn: () => { L.lab().pitTold = 1; L.save(); B.sound('ok'); } };
     // the health lesson, once, the first time the specimen comes back hurt
     if (L.injury() && !ui.confirm && !ui.naming && !ui.briefing && !ui.droneUp && !(L.d().seen || {}).health) { const d = L.d(); d.seen = d.seen || {}; d.seen.health = 1; L.save(); ui.confirm = { title: 'SPECIMEN HEALTH', text: 'Wounds stay after a fight. One defeat leaves it WOUNDED. A second, untreated, leaves it CRITICAL and it cannot fight. Basic recovery is free. Complete recovery costs money and clears every wound.', ok: 'MEDICAL', fn: () => { ui.open = 'medical'; B.sound('door'); } }; }
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);
@@ -781,5 +783,5 @@
     const id = Object.keys(ST).find(k => { const s = ST[k]; return x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h; }); if (id) { ui.open = id; B.sound('door'); } else ui.open = null;
   };
   L.move = (x, y) => { ui.mx = x; ui.my = y; };
-  L.key = function (g, k) { if (ui.droneUp) { B.DroneUp.press(ui); return; } if (ui.splice) { B.Splice.key(k); return; } if (ui.naming) return; if (ui.briefing && k !== 'back') { B.Tutorial.closeBriefing(L.d(), ui); return; } if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
+  L.key = function (g, k) { if (ui.droneUp) { B.DroneUp.press(ui); return; } if (ui.splice) { B.Splice.key(k); return; } if (ui.naming) return; if (ui.briefing && k !== 'back') { B.Tutorial.closeBriefing(L.d(), ui); return; } if (ui.confirm && ui.confirm.note) { if (k === 'ok' || k === 'back') { const f = ui.confirm.fn; ui.confirm = null; f(); } return; } if (k === 'back') { if (ui.confirm) { ui.confirm = null; B.sound('ui'); } else if (ui.open) { closePanel(); } else { ui.open = 'menu'; B.sound('ui'); } } };
 })();

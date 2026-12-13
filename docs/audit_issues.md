@@ -27,3 +27,11 @@ Nothing here is fixed yet. Add new ones at the bottom with the next number.
 Waiting for art (prompts in work/prompts): Rotmaw arena background, Devourer defeat animation.
 - Final Devourer form did not match the tone of the earlier forms (repainted with Stage IV and V colours).
 - Juggernaut and Nightmare forms repainted to the same tone.
+
+## Bug and balance pass, 2026-12-13 (on V287)
+
+Checked, no fault: 419 sprite sheets (size and frame numbers), 457 picture paths, all 24 lineage/champion matchups drawn in the browser, every evolution of the three lineages reachable (`tools/pacing_sim.js`, plus the progression tests). The 404s for `arena/*/bodies.png` are expected: that layer is optional.
+
+3. **Exploring takes far longer than fighting.** `node tools/pacing_sim.js` (assumes 2.5 min per expedition run, not measured): about 90-100 min exploring against about 27 min of championship matches per lineage. Owner chose instead: from Stage IV, championship wins and rematches pay tissue (data/lab.js `spoils`), local V288. Model from Stage IV: forage 48-54 min or about 9 rematch wins (8 min). Not published.
+4. **Uneven champion difficulty** (scripted player, Normal, best of 3): Vesper 97%, Spitter 100%, Butcher 17%, Bastion 13%, Myceliarch 20%. A real player will not match the bot, so judge by playing.
+5. Issue 1 (Stage III HIGH hitbox): the proposed box (y -78, h 28) takes the bot's Butcher win rate from 38% to 100%. Not applied.

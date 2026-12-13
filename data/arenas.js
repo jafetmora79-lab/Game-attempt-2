@@ -38,8 +38,18 @@ window.BTK = window.BTK || {};
       lights: both([{ x: 45, y: 205, col: [255, 140, 40], mode: 'flicker' }, { x: 305, y: 195, col: [255, 120, 30], mode: 'flicker' }]) },
     cage: { id: 'cage', name: 'THE BROKEN CAGE', dir: 'assets/arena/cage/', tanks: [], steam: [], drips: [],
       lights: both([{ x: 60, y: 98, col: [255, 40, 30], mode: 'blink' }, { x: 380, y: 52, col: [255, 40, 30], mode: 'blink2' }, { x: 175, y: 28, col: [255, 40, 30], mode: 'flicker' }]) },
-    labzero: { id: 'labzero', name: 'LABORATORY ZERO', dir: 'assets/arena/labzero/', fluid: [120, 220, 170], tanks: [], steam: [],
-      drips: both([{ x: 213, y: 14, fall: 40 }, { x: 306, y: 40, fall: 30 }]),
-      lights: both([{ x: 233, y: 182, col: [255, 170, 60], mode: 'flicker' }, { x: 448, y: 184, col: [255, 170, 60], mode: 'blink2' }, { x: 40, y: 150, col: [120, 255, 190], mode: 'flicker' }]) },
+    // Rotmaw's overgrown room: three ChatGPT panels joined by tools/build_labzero.py. Not mirrored; lamps, tank glow, spores, drips and floor mist move.
+    labzero: { id: 'labzero', name: 'LABORATORY ZERO', dir: 'assets/arena/labzero/', fluid: [150, 110, 190], tanks: [], steam: [],
+      drips: [{ x: 92, y: 62, fall: 92 }, { x: 131, y: 72, fall: 84 }, { x: 384, y: 68, fall: 88 }, { x: 968, y: 66, fall: 88 }, { x: 1083, y: 42, fall: 112 }],
+      lights: [{ x: 393, y: 79, col: [255, 170, 70], mode: 'flicker' }, { x: 805, y: 79, col: [255, 170, 70], mode: 'flicker' }, { x: 503, y: 67, col: [255, 150, 60], mode: 'blink2' }, { x: 693, y: 67, col: [255, 150, 60], mode: 'flicker' }],
+      // soft additive light: a = strength, amp = how much it breathes, per = breathing period in ticks, flick = an old bulb's stutter
+      glows: [{ x: 134, y: 22, rx: 24, ry: 20, col: [255, 160, 60], a: 0.28, flick: 1 }, { x: 454, y: 22, rx: 24, ry: 20, col: [255, 160, 60], a: 0.26, flick: 1 }, { x: 747, y: 22, rx: 24, ry: 20, col: [255, 160, 60], a: 0.26, flick: 1 },
+        { x: 557, y: 14, rx: 14, ry: 14, col: [255, 170, 70], a: 0.3, flick: 1 }, { x: 644, y: 14, rx: 14, ry: 14, col: [255, 170, 70], a: 0.3, flick: 1 },
+        { x: 601, y: 68, rx: 46, ry: 58, col: [120, 215, 165], a: 0.14, amp: 0.11, per: 230 }, { x: 601, y: 94, rx: 34, ry: 16, col: [170, 255, 190], a: 0.16, amp: 0.12, per: 150 },
+        { x: 283, y: 130, rx: 18, ry: 26, col: [180, 140, 230], a: 0.12, amp: 0.1, per: 190 }, { x: 945, y: 115, rx: 16, ry: 22, col: [255, 140, 120], a: 0.14, amp: 0.1, per: 170 }, { x: 974, y: 108, rx: 16, ry: 26, col: [255, 140, 120], a: 0.14, amp: 0.1, per: 210 }, { x: 1004, y: 115, rx: 16, ry: 22, col: [255, 140, 120], a: 0.14, amp: 0.1, per: 185 },
+        { x: 1125, y: 61, rx: 8, ry: 20, col: [255, 190, 80], a: 0.2, amp: 0.18, per: 120 }, { x: 1125, y: 137, rx: 8, ry: 20, col: [255, 190, 80], a: 0.2, amp: 0.18, per: 120 }],
+      // mushroom clusters shedding spores: [x, y]
+      spores: { col: [214, 196, 255], at: [[108, 56], [60, 122], [72, 136], [40, 156], [260, 136], [314, 154], [576, 88], [646, 66], [622, 120], [516, 116], [684, 118], [921, 130], [1062, 44], [1040, 96], [1046, 144], [1170, 130]] },
+      mist: { y: 156, col: [150, 125, 185] } },
   };
 })();

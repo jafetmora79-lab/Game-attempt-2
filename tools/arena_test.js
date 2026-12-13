@@ -2,7 +2,7 @@
 // Regression for the Slaughterhouse bug (V261): arenas with `drips` but no `fluid` threw inside Arena.draw mid-fight, left save() unbalanced and blanked the screen.
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 global.window = global; global.performance = { now: () => Date.now() };
-global.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {}, putImageData() {}, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h) * 4).fill(60) }) }) }) };
+global.document = { createElement: () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {}, fillRect() {}, createRadialGradient: () => ({ addColorStop() {} }), putImageData() {}, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h) * 4).fill(60) }) }) }) };
 global.Image = function () { setTimeout(() => this.onload && this.onload(this)); Object.defineProperty(this, 'src', { set() {} }); this.width = 1200; this.height = 270; };
 require(path.join(root, 'data/arenas.js')); require(path.join(root, 'src/arena.js'));
 const B = window.BTK, A = B.Arena; let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };

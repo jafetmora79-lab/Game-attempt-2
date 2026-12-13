@@ -192,6 +192,7 @@
 
   // ------------------------------------------------------------------ HUD
   const ramp = (c, lo, mid, hi) => ({ lo, mid, hi });
+  const hpShown = f => Math.min(f.stats.hp, f.hp + (f.fxHeld || 0));      // a special's damage drains hit by hit (src/specialfx.js)
   const COL = { hp: ['#6a1d1f', '#b8402e', '#e0643c'], st: ['#8f6a10', '#f0c030', '#ffe08a'], bio: ['#1f6a46', '#3fbf80', '#9cf0c4'], drain: '#ffe08a' };
   function bar(ctx, x, y, w, h, frac, cols, rtl, ghost) {
     frac = Math.max(0, Math.min(1, frac)); const fw = Math.round(w * frac), gw = Math.round(w * Math.max(frac, ghost == null ? frac : ghost));
@@ -214,7 +215,7 @@
   };
   R.hud = function (ctx, g) {
     const m = g.match, F = m.fighters, t = g.t;
-    g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = f.hp / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
+    g.ghost = g.ghost || [1, 1]; F.forEach((f, i) => { const fr = hpShown(f) / f.stats.hp; g.ghost[i] = fr < g.ghost[i] ? Math.max(fr, g.ghost[i] - 0.004) : fr; });
     [0, 1].forEach(i => {      // the generated fighter plate (assets/ui/hud_l / hud_r, 188 x 72): portrait socket, a name channel, the long health channel and two short ones (STA, BIO) with their labels baked in
       const f = F[i], d = f.def, left = i === 0, X0 = left ? 2 : 290, im = R.img[left ? 'hud_l' : 'hud_r'];
       if (!im) return;
@@ -226,7 +227,7 @@
         if (ghost > frac) { const gn = Math.round(w * Math.min(1, ghost)); ctx.fillStyle = 'rgba(255,255,255,0.9)'; if (left) ctx.fillRect(x + n, y, gn - n, h); else ctx.fillRect(x + w - gn, y, gn - n, h); }
         if (n > 0) { if (left) ctx.drawImage(img, 0, 0, n, h, x, y, n, h); else ctx.drawImage(img, w - n, 0, n, h, x + w - n, y, n, h); }
       };
-      fill(R.img.hud_fill_hp, left ? 66 : 15, 34, f.hp / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);
+      fill(R.img.hud_fill_hp, left ? 66 : 15, 34, hpShown(f) / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);
       const nm = left && B.specName && /^STAGE |^SPECIMEN 007$/.test(d.name) ? B.specName() : d.name, short = nm.split(' - ')[0].replace(/\s+\(.*$/, ''), noThe = short.replace(/^THE /, ''), MAXW = 60;      // name channel: local x 67..129 (left plate) / 58..120 (right plate), text centred with a few px each side
       const FITW = 52, label = [nm, short, noThe].find(s => R.textW(s) <= FITW) || noThe, tight = R.textW(label) > FITW;      // every name is white; a name that would touch the channel's corners loses its letter gap (still crisp), then is cut
       const col = '#e8e0d0', cx = X0 + (left ? 98 : 89);
@@ -267,7 +268,7 @@
   };
   R.huntHud = function (ctx, g) {
     const h = g.hunt, f = h.f, d = f.def; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);
-    R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, f.hp / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
+    R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, hpShown(f) / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
     const canBlock = (B.FORM_ABILITIES[h.stage] || []).includes('block'); bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, canBlock ? 'STA' : 'STA', 160, 29, '#a8905a', { shadow: false });
     R.text(ctx, h.zoneName, 474, 3, '#a8905a', { align: 'right' });
     // carried materials (lost partly on a knockout until banked)
@@ -300,7 +301,7 @@
   };
   R.trainHud = function (ctx, g) {
     const tr = g.train, f = tr.f, d = f.def, T = B.TRAIN; R.portrait(ctx, d, 8, 8); ctx.drawImage(R.img.portrait_frame, 4, 4);
-    R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, f.hp / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
+    R.text(ctx, d.name, 46, 3, '#f5b53a'); bar(ctx, 50, 18, 142, 6, hpShown(f) / f.stats.hp, COL.hp); ctx.drawImage(R.img.bar_hp, 46, 14);
     bar(ctx, 49, 33, 104, 4, f.st / f.stats.stamina, COL.st); ctx.drawImage(R.img.bar_small, 46, 30); R.text(ctx, 'STA', 160, 29, '#a8905a', { shadow: false });
     const frac = tr.biomass / T.goal; R.text(ctx, 'BIOMASS  ' + Math.floor(tr.biomass) + ' / ' + T.goal, 330, 3, tr.ready ? '#9cf0c4' : '#3fbf80', { align: 'center' });
     ctx.fillStyle = '#0a0608'; ctx.fillRect(238, 13, 184, 12); bar(ctx, 241, 16, 178, 6, frac, COL.bio); ctx.strokeStyle = '#524034'; ctx.strokeRect(238.5, 13.5, 183, 11);

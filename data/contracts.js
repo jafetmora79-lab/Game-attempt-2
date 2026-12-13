@@ -1,7 +1,7 @@
 /* Lightweight data-driven research contracts + the first evolution requirement. Respect the current form: `needs` lists abilities the form must have. */
 window.BTK = window.BTK || {};
 /* drone orders: the terminal shows a BOARD of five from this pool (src/lab.js refreshBoard), judged when an expedition extracts (src/expedition.js judge).
-   kind: cargo (type, n) | clean (no hits, n items) | cull (n biomass cut from creatures) | swift (n items within `secs`) | deep (extract from floor n with `items`) | boss (bring up an organ) | bosstime (kill the boss of `level` within `secs`).
+   kind: cargo (type, n) | clean (no hits, n items) | cull (n biomass cut from creatures) | swift (n items within `secs`) | deep (extract from floor n with `items`) | boss (bring up something cut off a boss) | bosstime (kill the boss of `level` within `secs`).
    GATES: minStage / maxStage retire cheap orders as the specimen grows, `level` needs that sector open to the drone, `saw` needs the bone saw. Pay is per run (one order at a time) and stays low before Stage IV. */
 BTK.CONTRACTS = [
   // early (Stages I-II): $50-110
@@ -11,7 +11,7 @@ BTK.CONTRACTS = [
   { id: 'marrow', name: 'MARROW ORDER', text: 'EXTRACT WITH 4 BONE', kind: 'cargo', type: 'bone', n: 4, bonus: 70, minStage: 1, maxStage: 2 },
   { id: 'cull', name: 'LIVE SAMPLES', text: '2 BIOMASS FROM CREATURES', kind: 'cull', n: 2, bonus: 70, minStage: 1, maxStage: 2 },
   { id: 'swift', name: 'QUICK TURNAROUND', text: '6 ITEMS OUT IN 2 MINUTES', kind: 'swift', n: 6, secs: 120, bonus: 75, minStage: 1, maxStage: 2 },
-  { id: 'organ', name: 'ORGAN ORDER', text: 'BRING UP A BOSS ORGAN', kind: 'boss', n: 1, bonus: 110, minStage: 2, maxStage: 2, saw: true },
+  { id: 'organ', name: 'BOSS ORDER', text: 'CUT A PIECE OFF A BOSS', kind: 'boss', n: 1, bonus: 110, minStage: 2, maxStage: 2, saw: true },
   // middle (Stage III): $90-160
   { id: 'bulk', name: 'BULK PROTEIN', text: 'EXTRACT WITH 12 BIOMASS', kind: 'cargo', type: 'biomass', n: 12, bonus: 90, minStage: 3, maxStage: 3 },
   { id: 'tissue', name: 'MUSCLE ORDER', text: 'EXTRACT WITH 4 MUSCLE', kind: 'cargo', type: 'muscle', n: 4, bonus: 110, minStage: 3, maxStage: 3 },

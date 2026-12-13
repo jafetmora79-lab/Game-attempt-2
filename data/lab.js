@@ -37,7 +37,7 @@ BTK.LAB = {
     ladder: [{ hits: 1, zone: 0.3, speed: 0.014 }, { hits: 2, zone: 0.23, speed: 0.017 }, { hits: 3, zone: 0.17, speed: 0.02 }] },      // the gene splice minigame (src/splice.js)
   // From Stage III on each lineage has two SPECIALTY attributes that can reach level 3; every other attribute stops at `offLevel`. With the body limit below (12 at Stage VI) nobody can max everything.
   specialty: { juggernaut: ['regen', 'carapace'], nightmare: ['reflex', 'muscle'], devourer: ['metab', 'tendril'] }, offLevel: 2,
-  adaptCap: [0, 1, 3, 5, 8, 10, 12],                                      // the most upgrade levels (all attributes together) a body of each stage can carry
+  adaptCap: [0, 1, 3, 5, 8, 10, 12],                                      // the most upgrade levels (all attributes together) a body of each stage can carry; upgrades the current evolution still requires are always allowed (src/lab.js owesInvest)
   evolveTicks: 20,                                                           // per frame of the 13-frame transformation (13 x 20 = ~4.3 s)
   medical: { basicFloor: 0.6, completeCostPerStage: 12, defeatHp: 0.3, criticalHp: 0.15, warnBelow: 0.5 },                    // basic recovery is free and raises health to this share; complete recovery costs this x stage
   // GENETIC ATTRIBUTES (the six permanent upgrades bought at the genetic analysis station with harvested materials and money). Each has three levels; val = effect per level, cost = price of each level.

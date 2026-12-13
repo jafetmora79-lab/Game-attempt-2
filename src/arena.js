@@ -84,7 +84,7 @@
     S.mon.forEach(m => { if (--m.next <= 0) { m.mode = (m.mode + 1) % 3; m.next = 260 + R() * 500; } m.flick = R() < 0.03 ? 3 : Math.max(0, m.flick - 1); });
     S.gauge.forEach(g => { if (--g.next <= 0) { g.tv = 0.2 + R() * 0.7; g.next = 80 + R() * 260; } g.v += (g.tv - g.v) * 0.04; });
   }
-  A.draw = function (ctx, camX) {
+  function drawArena(ctx, camX) {
     if (!A.ready) { ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); return; }
     advance(); const S = A.s, d = A.def, t = A.t, cx = Math.round(camX), sh = A.show; ctx.save();
     if (sh.world) ctx.drawImage(A.img.world, -cx, 0); else { ctx.fillStyle = '#101010'; ctx.fillRect(0, 0, W, H); }
@@ -117,10 +117,17 @@
         ctx.fillStyle = 'rgba(0,0,0,0.2)'; for (let y = m.y + 1; y < m.y + m.h; y += 2) ctx.fillRect(m.x, y, m.w, 1); if (M.flick) { ctx.fillStyle = 'rgba(255,200,120,0.15)'; ctx.fillRect(m.x, m.y, m.w, m.h); } });
       S.gauge.forEach(G => { const g = G.g; if (!vis(g.x - 6, 12)) return; const f = G.face; ctx.fillStyle = `rgb(${f[0]},${f[1]},${f[2]})`; for (let y = -3; y <= 3; y++) for (let x = -3; x <= 3; x++) if (x * x + y * y <= 10) ctx.fillRect(g.x + x, g.y + y, 1, 1);
         const a = Math.PI * (0.85 + 1.3 * G.v) + (S.sway > 0.3 ? Math.sin(t * 0.7) * 0.15 : 0); ctx.fillStyle = '#2a1408'; for (let n = 0; n <= 4; n++) ctx.fillRect(Math.round(g.x + Math.cos(a) * n * 0.95), Math.round(g.y + Math.sin(a) * n * 0.95), 1, 1); ctx.fillStyle = '#6a3a18'; ctx.fillRect(g.x, g.y, 1, 1); });
-      S.drips.forEach(dr => { const p = dr.p; if (!vis(p.x, 4)) return; const c = d.fluid; if (dr.y >= 0) { ctx.fillStyle = rgba(c, 0.9); ctx.fillRect(p.x, p.y + Math.round(dr.y), 1, 2); } if (dr.splash > 0) { ctx.fillStyle = rgba(c, 0.7); ctx.fillRect(p.x - 1, p.y + p.fall, 3, 1); if (dr.splash > 4) ctx.fillRect(p.x, p.y + p.fall - 1, 1, 1); } });
+      S.drips.forEach(dr => { const p = dr.p; if (!vis(p.x, 4)) return; const c = d.fluid || [150, 20, 20]; if (dr.y >= 0) { ctx.fillStyle = rgba(c, 0.9); ctx.fillRect(p.x, p.y + Math.round(dr.y), 1, 2); } if (dr.splash > 0) { ctx.fillStyle = rgba(c, 0.7); ctx.fillRect(p.x - 1, p.y + p.fall, 3, 1); if (dr.splash > 4) ctx.fillRect(p.x, p.y + p.fall - 1, 1, 1); } });
     }
     if (sh.steam) S.puffs.forEach(p => { if (p.delay > 0 || !vis(p.x - 4, 8)) return; const c = d.id === 'hollow' ? '200,160,150' : '220,214,190', s = Math.max(1, Math.round(p.s)); ctx.fillStyle = `rgba(${c},${(0.3 * p.a).toFixed(3)})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); if (p.a > 0.4) { ctx.fillStyle = `rgba(${c},${(0.18 * p.a).toFixed(3)})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) + 1, s + 2, s); } });
     S.dust.forEach(p => { ctx.fillStyle = `rgba(150,130,110,${(0.5 * p.a).toFixed(3)})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); });
+    ctx.restore();
+  }
+  /** a failure in one arena effect must never take the picture down with it: the canvas state is put back and the error is reported once (the V262 slaughterhouse drip bug left save() unbalanced and every later frame drew off screen) */
+  A.draw = function (ctx, camX) {
+    ctx.save();
+    try { drawArena(ctx, camX); }
+    catch (e) { ctx.restore(); if (!A.errored) { A.errored = true; console.error('Arena draw failed (' + A.id + '):', e); } }
     ctx.restore();
   };
   // chain placement metadata comes from tools/build_arena_layers.py (tanks.json); the five numbers are small and fixed, so they live here

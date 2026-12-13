@@ -39,13 +39,14 @@ BTK.EXPEDITION = {
     { name: 'MK III', hull: 150, battery: 200, cargo: 20, cost: { money: 800, scrap: 20 } }],
   // DRONE MODULES (bought in the drone bay with money and scrap, three levels each; level N needs the MK N drone). They stack on the MK tier. add = flat bonus, mul = multiplier.
   modules: [
-    { id: 'arm', name: 'HARVESTER ARM', key: 'harvestSpeed', mul: [1.25, 1.5, 1.75], fmt: 'HARVEST SPEED', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }, { money: 450, scrap: 24 }] },
-    { id: 'rack', name: 'CARGO RACK', key: 'cargo', add: [3, 6, 10], fmt: 'CARGO', cost: [{ money: 100, scrap: 5 }, { money: 240, scrap: 12 }, { money: 420, scrap: 22 }] },
-    { id: 'cap', name: 'CAPACITOR', key: 'battery', add: [20, 40, 60], fmt: 'BATTERY', cost: [{ money: 110, scrap: 6 }, { money: 250, scrap: 13 }, { money: 430, scrap: 23 }] },
-    { id: 'coil', name: 'PULSE COIL', key: 'pulseCooldown', mul: [0.8, 0.65, 0.5], fmt: 'PULSE RECHARGE', cost: [{ money: 130, scrap: 7 }, { money: 270, scrap: 15 }, { money: 470, scrap: 26 }] },
-    { id: 'scan', name: 'SCANNER', key: 'vision', add: [1, 2, 3], fmt: 'VIEW RANGE', cost: [{ money: 140, scrap: 8 }, { money: 280, scrap: 16 }, { money: 480, scrap: 28 }] },
-    { id: 'lure', name: 'DECOY LURE', key: 'lures', add: [1, 2, 3], fmt: 'DECOYS PER RUN', cost: [{ money: 150, scrap: 8 }, { money: 300, scrap: 16 }, { money: 500, scrap: 26 }] },     // a new ACTION: drop a noisy beacon that draws hunters away from you
-    { id: 'plate', name: 'HULL PLATING', key: 'hull', add: [15, 30, 50], fmt: 'HULL', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }, { money: 440, scrap: 24 }] }],
+    { id: 'arm', desc: 'Harvests faster', name: 'HARVESTER ARM', key: 'harvestSpeed', mul: [1.25, 1.5, 1.75], fmt: 'HARVEST SPEED', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }, { money: 450, scrap: 24 }] },
+    { id: 'rack', desc: 'Carries more loot per run', name: 'CARGO RACK', key: 'cargo', add: [3, 6, 10], fmt: 'CARGO', cost: [{ money: 100, scrap: 5 }, { money: 240, scrap: 12 }, { money: 420, scrap: 22 }] },
+    { id: 'cap', desc: 'Bigger battery, so you stay out longer', name: 'CAPACITOR', key: 'battery', add: [20, 40, 60], fmt: 'BATTERY', cost: [{ money: 110, scrap: 6 }, { money: 250, scrap: 13 }, { money: 430, scrap: 23 }] },
+    { id: 'coil', desc: 'Your pulse is ready again sooner', name: 'PULSE COIL', key: 'pulseCooldown', mul: [0.8, 0.65, 0.5], fmt: 'PULSE RECHARGE', cost: [{ money: 130, scrap: 7 }, { money: 270, scrap: 15 }, { money: 470, scrap: 26 }] },
+    { id: 'scan', desc: 'See farther in the dark', name: 'SCANNER', key: 'vision', add: [1, 2, 3], fmt: 'VIEW RANGE', cost: [{ money: 140, scrap: 8 }, { money: 280, scrap: 16 }, { money: 480, scrap: 28 }] },
+    { id: 'lure', desc: 'Drops a beacon that draws hunters away', name: 'DECOY LURE', key: 'lures', add: [1, 2, 3], fmt: 'DECOYS PER RUN', cost: [{ money: 150, scrap: 8 }, { money: 300, scrap: 16 }, { money: 500, scrap: 26 }] },     // a new ACTION: drop a noisy beacon that draws hunters away from you
+    { id: 'plate', desc: 'The drone survives more damage', name: 'HULL PLATING', key: 'hull', add: [15, 30, 50], fmt: 'HULL', cost: [{ money: 120, scrap: 6 }, { money: 260, scrap: 14 }, { money: 440, scrap: 24 }] }],
+  extractor: { name: 'TISSUE EXTRACTOR', cost: { money: 200, scrap: 10 } },      // cut one muscle or bone from a hunter the pulse has stunned
   saw: { name: 'BONE SAW', cost: { money: 150, scrap: 5 } },          // without it nothing can be cut from a boss
   lure: { cost: 4, time: 420, radius: 150, speed: 1.15 },               // the decoy: battery to drop it, ticks it lasts, how far its noise carries, how fast hunters go to it
   cache: { extra: 2, noise: 300 },                                       // the TRAPPED CACHE: one extra-rich pod in one chamber per level; cracking it sets off every hunter this close

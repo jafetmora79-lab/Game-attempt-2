@@ -174,7 +174,7 @@
       this.seen = new Uint8Array(w.cols * w.rows); this.vis = new Uint8Array(w.cols * w.rows); this.seenVer = 0; this.nodes = w.nodes.map(n => Object.assign({}, n)); this.enemies = o.noEnemies ? [] : w.enemies.map(e => this.spawn(e));
       this.floorNo = o.floor || 1; this.trapped = false; this.trapDoors = [];
       this.boss = o.noEnemies || o.noBoss ? null : this.spawnBoss();
-      this.saw = o.saw !== false; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false; this.carryRelays = o.chain ? (o.chain.relays || 0) : 0;      // relays already started on the floors above
+      this.saw = o.saw !== false; this.extractor = !!o.extractor; this.sealed = new Set(); this.relays = []; this.cells = []; this.elite = null; this.code = false; this.lock = null; this.alarm = false; this.carryRelays = o.chain ? (o.chain.relays || 0) : 0;      // relays already started on the floors above
       if (o.cells) this.placeCells(); if (o.locks && this.boss) this.placeLock(); else if (o.locks && o.relayHere && !o.noEnemies) this.placeRelay(o.floor || 1);
       this.tutorial = !!o.tutorial; if (this.tutorial) this.setupTutorial();
       this.floor = o.floor || 1; this.chain = o.chain || null; this.fdrain = 1; if (o.carry) this.carryIn(o.carry); if (this.floor > 1) this.applyFloor();
@@ -422,6 +422,8 @@
       const r = this.robot, reach = this.S.harvestReach; let best = null, bd = 1e9;
       this.nodes.forEach(n => { if (n.depleted) return; const d = dist(r, n), s = n.dropped ? d + 1000 : d; if (d <= reach && s < bd) { bd = s; best = { type: 'node', ref: n }; } });      // what the drone put down itself comes last, or it would be picked straight back up
       this.enemies.forEach(e => { if (e.dead || e.kind !== 'scavenger' || !(e.stun > 0 || e.cornered >= 30)) return; const d = dist(r, e); if (d <= reach && d < bd) { bd = d; best = { type: 'creature', ref: e }; } });
+      // TISSUE EXTRACTOR: a stunned hunter gives once. Not the hatchlings (the mother lays for ever), and not the code carrier before its code is taken
+      if (this.extractor) this.enemies.forEach(e => { if (e.dead || e.kind !== 'predator' || !(e.stun > 0) || e.milked || e.hatched || (e === this.elite && !this.code)) return; const d = dist(r, e); if (d <= reach && d < bd) { bd = d; best = { type: 'hunter', ref: e }; } });
       const b = this.boss; if (b && !b.dead && b.state === 'stunned') { const d = dist(r, b) - b.def.size / 2; if (d <= reach && d < bd) { bd = d; best = { type: 'boss', ref: b }; } }
       this.eggs.forEach(g => { const d = dist(r, g); if (d <= reach && d < bd) { bd = d; best = { type: 'egg', ref: g }; } });
       this.relays.forEach(n => { if (n.on) return; const d = dist(r, n); if (d <= reach && d < bd) { bd = d; best = { type: 'relay', ref: n }; } });
@@ -485,6 +487,7 @@
       if (t.type === 'code') { this.code = true; this.emit('lock', 'code'); this.emit('sfx', 'loot'); this.tryOpen(); return; }
       const free = this.cargoFree(); let kind, units;
       if (t.type === 'node') { const n = t.ref; kind = n.kind; units = Math.min(n.amount, Math.floor(free / X.resources[kind].weight)); if (units > 0) { n.amount -= units; if (n.amount <= 0) { n.amount = 0; n.depleted = true; } } }
+      else if (t.type === 'hunter') { kind = t.ref.tissue || (t.ref.tissue = this.rng() < 0.5 ? 'muscle' : 'bone'); units = free >= X.resources[kind].weight ? 1 : 0; if (units) t.ref.milked = true; }
       else { const e = t.ref; kind = 'biomass'; units = Math.min(X.scavenger.biomass, Math.floor(free / X.resources.biomass.weight)); if (units > 0) { e.dead = true; e.harvested = true; this.stat.culled = (this.stat.culled || 0) + units; } }
       if (units <= 0) { this.emit('full', { kind, target: t }); this.emit('sfx', 'block'); return; }
       if (t.type === 'node' && t.ref.cache) { this.enemies.forEach(e => { if (!e.dead && e.kind === 'predator' && e.stun <= 0 && dist(e, t.ref) < X.cache.noise) { e.state = 'chase'; e.stuck = 0; e.hx = t.ref.x; e.hy = t.ref.y; e.calm = 0; } }); this.emit('lock', 'cache'); this.emit('sfx', 'growl'); }

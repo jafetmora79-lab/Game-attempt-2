@@ -78,7 +78,13 @@
     /** a slain boss is only back after another win in The Pit */
     bossHome(level) { const s = ((this.d().expedition || {}).slain || {})[level]; return s == null || (this.d().wins || 0) > s; },
     // ------------------------------------------------------------ chamber: feeding
-    feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; if (B.Lineage) B.Lineage.fed(); this.save(); return g; },
+    /** the most of one material this laboratory can store */
+    storeCap(m) { const c = C.storage && C.storage[this.level()]; return c && c[m] != null ? c[m] : Infinity; },
+    /** sell whatever is over the storage limit (call after anything is banked); returns { money, units } */
+    stash() { const inv = this.inv(), out = { money: 0, units: 0 }; B.MAT_ORDER.forEach(m => { const over = (inv[m] || 0) - this.storeCap(m); if (over > 0) { out.units += over; out.money += over * B.MATERIALS[m].price; inv[m] -= over; this.d().money += over * B.MATERIALS[m].price; } }); if (out.units) this.save(); return out; },
+    /** the specimen only takes in as much growth as its next evolution asks for */
+    growthFull() { const s = this.evoStatus(); return !s.final && this.lab().growth >= s.req.growth; },
+    feed(m) { const inv = this.inv(); if ((inv[m] || 0) < 1 || this.growthFull()) return 0; inv[m]--; const g = Math.round(C.growth[m] * this.growthMul() * 10) / 10; this.lab().growth = Math.round((this.lab().growth + g) * 10) / 10; if (B.Lineage) B.Lineage.fed(); this.save(); return g; },
     // ------------------------------------------------------------ evolution
     /** the requirements of stage st -> st+1 for a lineage (default: the specimen's own): the Devourer table, with the lineage's overrides laid over it */
     evoReq(st, lin) {

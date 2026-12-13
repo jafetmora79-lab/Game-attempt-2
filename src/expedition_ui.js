@@ -77,7 +77,7 @@
   G.expMsg = function (text, col) { (this.expMsgs = this.expMsgs || []).push({ text, col, t: 0 }); if (this.expMsgs.length > 4) this.expMsgs.shift(); };
   /** the run ended (extracted, hull lost, battery empty or abandoned): settle it once and show the result */
   G.finishExpedition = function () {
-    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Lab && d.lab) B.Lab.commit(B.Lab.newTele(), { alive: true, extracted: true }); if (res.ok && B.Lab && d.lab && !res.adapt) res.adapt = B.Lab.commitHaul(res.rows.concat(res.secured || [])); if (res.ok && B.Tutorial && B.Tutorial.active(d) && !d.tut.pkg) { d.tut.pkg = 1; const inv = B.Lab.inv(); d.money = (d.money || 0) + 60; inv.biomass = (inv.biomass || 0) + 14; inv.muscle = (inv.muscle || 0) + 2; inv.bone = (inv.bone || 0) + 6; res.pkg = true; }      // jam pacing: the first practice run pays for the first upgrade and evolution, so one run closes the loop
+    const run = this.exp, d = this.S(), res = E.settle(d, run); if (res.ok && B.Lab && d.lab) B.Lab.commit(B.Lab.newTele(), { alive: true, extracted: true }); if (res.ok && B.Lab && d.lab && !res.adapt) res.adapt = B.Lab.commitHaul(res.rows.concat(res.secured || [])); if (res.ok && B.Tutorial && B.Tutorial.active(d) && !d.tut.pkg) { d.tut.pkg = 1; const inv = B.Lab.inv(); d.money = (d.money || 0) + 60; inv.biomass = (inv.biomass || 0) + 14; inv.muscle = (inv.muscle || 0) + 2; inv.bone = (inv.bone || 0) + 6; res.pkg = true; } if (res.ok && B.Lab && d.lab) res.overflow = B.Lab.stash();      // jam pacing: the first practice run pays for the first upgrade and evolution, so one run closes the loop
     if (res.ok && B.Tutorial && B.Tutorial.active(d)) ['collected', 'extracted'].forEach(k => B.Tutorial.mark(d, k)); B.Save.save(); this.sum = { res, t: 0, sel: 0, seed: run.seed, level: run.world.level, reason: run.reason, floors: run.chain ? run.chain.floors : 1 };
     this.menuSel = 0; this.exp = null; B.sound(res.ok ? 'extract' : 'defeat');
     if (res.ok) { this.toLab(); if (B.Lab && B.Lab.showHaul) B.Lab.showHaul(res, this.sum.level); return; }      // success: straight home, the haul pops up in the lab
@@ -492,7 +492,7 @@
   }
   function lairDoors(ctx, run, ox, oy, t, near, list) {
     loadImg(DOORS); if (!DOORS.ok) return;
-    if (run.sealed.size && (!run.doorArt || run.doorArt.n !== run.sealed.size)) run.doorArt = { n: run.sealed.size, doors: doorList(run), at: null };
+    if (run.sealed.size && (!run.doorArt || run.doorArt.n !== run.sealed.size || run.doorArt.at != null)) run.doorArt = { n: run.sealed.size, doors: doorList(run), at: null };
     const A = run.doorArt; if (!A) return; if (!run.sealed.size && A.at == null) A.at = t;
     A.over = [];
     const open = A.at == null ? 0 : Math.min(1, (t - A.at) / 50); if (open >= 1) return;
@@ -876,7 +876,7 @@
   /** the result screen: what was banked into the laboratory, or what was lost */
   G.drawExpSum = function (ctx) {
     this.dnaRect = null; const u = this.sum, res = u.res, t = u.t, a = Math.min(1, t / 12); ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); ctx.fillStyle = '#12100e'; for (let y = 0; y < H; y += 6) ctx.fillRect(0, y, W, 1);
-    ctx.globalAlpha = a; const w = 270, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) + (res.contract ? 12 : 0) + (res.adapt && res.adapt.length ? 12 : 0) + (res.pkg ? 12 : 0) : 0, h = 148 + (res.ok ? rows * 12 : 14) + extra + ((res.secured || []).length ? 12 + res.secured.length * 12 : 0) + (this.sum && this.sum.floors > 1 ? 11 : 0), y = Math.max(2, Math.min(18, (H - h) >> 1)); box(ctx, x, y, w, h);
+    ctx.globalAlpha = a; const w = 270, x = (W - w) >> 1, rows = Math.max(1, res.rows.length), extra = res.ok ? Object.keys(res.trophy || {}).length * 12 + (res.first ? 24 : 0) + (res.contract ? 12 : 0) + (res.adapt && res.adapt.length ? 12 : 0) + (res.pkg ? 12 : 0) + (res.overflow && res.overflow.units ? 12 : 0) : 0, h = 148 + (res.ok ? rows * 12 : 14) + extra + ((res.secured || []).length ? 12 + res.secured.length * 12 : 0) + (this.sum && this.sum.floors > 1 ? 11 : 0), y = Math.max(2, Math.min(18, (H - h) >> 1)); box(ctx, x, y, w, h);
     const why = { hull: 'HULL INTEGRITY LOST', battery: 'BATTERY EMPTY', abandoned: 'EXPEDITION ABANDONED' }[res.reason];
     R.text(ctx, res.ok ? 'EXTRACTION COMPLETE' : 'EXPEDITION FAILED', W / 2, y + 13, res.ok ? '#f5b53a' : C.bad, { align: 'center' }); let cy = y + 32;
     if (res.ok) {
@@ -885,6 +885,7 @@
       res.rows.forEach(q => { const n = Math.min(q.n, Math.floor(t / 4)), lab = q.lab === 'scrap' ? 'SCRAP (DRONE BAY)' : B.MATERIALS[q.lab].short; rect(ctx, q.col, x + 18, cy + 1, 6, 6); R.text(ctx, q.name, x + 28, cy, C.txt, { shadow: false }); R.text(ctx, 'x' + n + '  >  ' + lab, x + w - 16, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
       Object.keys(res.trophy || {}).forEach(k => { rect(ctx, B.MATERIALS[k].col, x + 18, cy + 1, 6, 6); R.text(ctx, 'BOSS HAUL', x + 28, cy, '#bfe4f8', { shadow: false }); R.text(ctx, 'x' + res.trophy[k] + '  >  ' + B.MATERIALS[k].short, x + w - 16, cy, '#e8dcc0', { align: 'right', shadow: false }); cy += 12; });
       if (res.contract) { R.text(ctx, 'ORDER FILLED: CLAIM $' + res.contract.bonus + ' AT THE TERMINAL', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
+      if (res.overflow && res.overflow.units) { R.text(ctx, 'STORAGE FULL: EXTRA SOLD +$' + res.overflow.money, W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
       if (res.pkg) { R.text(ctx, 'LAB CARE PACKAGE: +$60 AND SUPPLIES', W / 2, cy, C.warn, { align: 'center', shadow: false }); cy += 12; }
       if (res.adapt && res.adapt.length) { R.text(ctx, (B.UI && B.UI.fitText ? B.UI.fitText.bind(B.UI) : (t => t))('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), w - 36), W / 2, cy, C.ok, { align: 'center', shadow: false }); this.dnaRect = { x: x + 10, y: cy - 2, w: w - 20, h: 11 }; cy += 12; if (B.Tutorial && B.Tutorial.active(this.S())) { R.text(ctx, 'DNA = GENE PROGRESS FROM THE TISSUE YOU BANK', W / 2, cy, C.dim, { align: 'center', shadow: false }); cy += 12; } } else this.dnaRect = null;
       if (res.first) { R.text(ctx, 'FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; R.text(ctx, X.levels[this.sum.level + 1] ? 'KEYCARD FOUND: LEVEL ' + (this.sum.level + 1) + ' (NEEDS ' + X.drones[this.sum.level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", W / 2, cy, C.ok, { align: 'center', shadow: false }); cy += 12; }

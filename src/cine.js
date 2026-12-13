@@ -6,7 +6,7 @@
      text     [ {t0, t1, s, y, col, font, cps} ]  typed in, faded out at t1 (screen space, wrapped, centered)
      sfx      [ {t, n} ]  sound events fired once at scene tick t  (n is any B.sound / Audio.play name)
      top      optional fn(ctx,t,p,g) drawn above everything, screen space (reports, flashes)
-   Any key or click skips the whole thing at once. A definition may instead set hires + draw(ctx, cine, game, scale) and audio {cue, stop} (the opening does).
+   A key or click moves on one line at a time (scene.beats = [{ at, full }]: when a line starts and when it is completely shown); Esc, or the SKIP corner, leaves at once. A definition may instead set hires + draw(ctx, cine, game, scale) and audio {cue, stop} (the opening does).
    The pictures named in `preload` are decoded before the timeline starts. */
 (function () {
   const B = window.BTK, R = B.Render, K = B.K, G = B.Game.prototype, U = B.UI, C = B.Cine = { defs: {}, imgs: {} };
@@ -34,6 +34,16 @@
     const cv = this.canvas; if (cv && (cv.width !== K.W || cv.height !== K.H)) { cv.width = K.W; cv.height = K.H; if (this.ctx) this.ctx.imageSmoothingEnabled = false; }
   };
   G.skipCine = function () { const c = this.cine; if (!c || c.done) return; this.endCine(); if (c.onDone) c.onDone(true); };
+  /** move on: finish the line being typed, else start the next one, else the next scene */
+  G.advanceCine = function () {
+    const c = this.cine; if (!c || c.done || !c.ready) return; const sc = c.def.scenes[c.i], beats = sc.beats || (sc.text || []).map(x => ({ at: x.t0, full: x.t0 + Math.ceil(x.s.length / (x.cps || 0.9)) }));
+    let cur = null, next = null; for (const b of beats) { if (b.at <= c.t) cur = b; else { next = b; break; } }
+    const to = cur && c.t < cur.full - 1 ? cur.full : next ? next.at + 1 : null;
+    if (to != null && to < sc.dur - 1) { c.t = Math.round(to); return; }
+    c.t = 0; if (++c.i >= c.def.scenes.length) { this.endCine(); if (c.onDone) c.onDone(false); }
+  };
+  /** where the SKIP corner is, in game pixels */
+  G.cineTap = function (x, y) { const c = this.cine; if (!c) return; if (x > 330 && (c.def.hires ? y < 24 : y > 244)) this.skipCine(); else this.advanceCine(); };
   G.stepCine = function () {
     const c = this.cine; if (!c || c.done) return;
     if (!c.ready) { if (((c.def.preload || []).some(p => !C.imgs[p].settled) || (c.def.waiting && c.def.waiting())) && ++c.waited < 600) return; c.ready = true; }      // the timeline does not start until the pictures are decoded
@@ -48,7 +58,7 @@
     if (cv && cv.width !== K.W * k) { cv.width = K.W * k; cv.height = K.H * k; }
     ctx.setTransform(k, 0, 0, k, 0, 0); ctx.imageSmoothingEnabled = false;
     if (c.ready) c.def.draw(ctx, c, this, k); else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, K.W, K.H); }
-    if (c.gt > 40) R.text(ctx, (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP  SKIP' : 'ANY KEY  SKIP', 470, 9, 'rgba(160,140,110,0.5)', { align: 'right', shadow: false });
+    if (c.gt > 40) R.text(ctx, C.hint(), 470, 9, 'rgba(160,140,110,0.6)', { align: 'right', shadow: false });
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   };
   G.drawCine = function (ctx) {
@@ -70,8 +80,9 @@
     });
     const fi = sc.fadeIn == null ? 24 : sc.fadeIn, fo = sc.fadeOut == null ? 24 : sc.fadeOut, k = Math.max(t < fi ? 1 - t / fi : 0, sc.dur - t < fo ? 1 - (sc.dur - t) / fo : 0);
     if (k > 0) { ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, k) + ')'; ctx.fillRect(0, 0, K.W, K.H); }
-    if (c.gt > 40) R.text(ctx, 'ANY KEY  SKIP', 474, 258, 'rgba(160,140,110,0.55)', { align: 'right', shadow: false });
+    if (c.gt > 40) R.text(ctx, C.hint(), 474, 258, 'rgba(160,140,110,0.6)', { align: 'right', shadow: false });
   };
+  C.hint = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP  NEXT     SKIP >>' : 'ENTER  NEXT     ESC  SKIP';
   /** film finish: letterbox bars slide in, a stepped vignette, grain, and a rare projector flicker */
   C.cinema = function (ctx, c, sc, t) {
     const bar = Math.round(20 * Math.min(1, c.gt / 60) * (sc.noBars ? 0 : 1));

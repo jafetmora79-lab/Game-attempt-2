@@ -348,7 +348,7 @@
     const ws = spare >= 0 ? need.map((n, i) => n + Math.floor(spare / list.length) + (i === list.length - 1 ? spare % list.length : 0)) : list.map(() => Math.floor((width - (list.length - 1) * gap) / list.length));
     list.forEach(([id, lab], i) => { U.tab(ctx, x, y, ws[i], 13, lab, cur === id, () => { set(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id); x += ws[i] + gap; });
   };
-  const feed = (g, m, n) => { let got = 0, used = 0; for (let i = 0; i < n && (L.inv()[m] || 0) > 0; i++) { got += L.feed(m); used++; } if (!used) return; if (B.Tutorial) B.Tutorial.mark(L.d(), 'fed'); got = Math.round(got * 10) / 10; B.sound('feed'); setTimeout(() => B.sound('grow'), 260); ui.flash = 18; ui.pulse.feed = 90; ui.fx.push({ txt: '+' + got + ' GROWTH', x: 245, y: 118, t: 0 }); U.notify('Fed ' + used + ' ' + B.MATERIALS[m].short.toLowerCase() + ': +' + got + ' growth', UC.grn, m); for (let i = 0; i < 8; i++) bubble(); };
+  const feed = (g, m, n) => { let got = 0, used = 0; for (let i = 0; i < n && (L.inv()[m] || 0) > 0 && !L.growthFull(); i++) { got += L.feed(m); used++; } if (!used) return; if (B.Tutorial) B.Tutorial.mark(L.d(), 'fed'); got = Math.round(got * 10) / 10; B.sound('feed'); setTimeout(() => B.sound('grow'), 260); ui.flash = 18; ui.pulse.feed = 90; ui.fx.push({ txt: '+' + got + ' GROWTH', x: 245, y: 118, t: 0 }); U.notify('Fed ' + used + ' ' + B.MATERIALS[m].short.toLowerCase() + ': +' + got + ' growth', UC.grn, m); for (let i = 0; i < 8; i++) bubble(); };
   const nice = n => n.split(' ').map(cap1).join(' ');
   const hintFor = it => it.gene ? 'Buy at the analyzer. Sell spares for money.' : it.unavailable ? 'This opponent is not built yet.' : it.beat ? 'Win the championship fight at the terminal.' : it.lab ? 'Upgrade the lab (lab station).' : it.label === 'GROWTH' ? 'Feed the specimen (Feed tab).' : 'Need ' + (it.need - it.have) + ' more: send the drone exploring.';
   const reqLabel = it => it.gene ? 'Genetic development' : it.beat ? 'Defeat ' + nice(L.champ(it.beat).name) : it.lab ? 'Lab supports next stage' : it.label === 'GROWTH' ? 'Growth' : (NAMES[it.mat] || it.label);
@@ -377,9 +377,9 @@
       T(ctx, 'MATERIAL', x + 6, y, UC.dim); T(ctx, 'OWNED', x + 188, y, UC.dim); T(ctx, 'GROWTH', x + 232, y, UC.dim); y += 12;
       let preview = 0;
       B.MAT_ORDER.forEach(m => { const n = L.inv()[m] || 0, gv = Math.round(C.growth[m] * L.growthMul() * 10) / 10;
-        U.inset(ctx, x, y, w, 21, n ? '#241a16' : '#1a1210'); U.socket(ctx, m, x + 4, y + 2, 18, !n); T(ctx, U.fitText(NAMES[m], 148), x + 27, y + 7, n ? UC.txt : UC.mute); T(ctx, 'x' + n, x + 218, y + 7, n ? UC.hi : UC.mute, { align: 'right' }); T(ctx, '+' + gv, x + 280, y + 7, n ? UC.grn : UC.mute, { align: 'right' }); U.tipAt(x, y, 172, 24, matTip(m));
+        U.inset(ctx, x, y, w, 21, n ? '#241a16' : '#1a1210'); U.socket(ctx, m, x + 4, y + 2, 18, !n); T(ctx, U.fitText(NAMES[m], 148), x + 27, y + 7, n ? UC.txt : UC.mute); T(ctx, n + '/' + L.storeCap(m), x + 218, y + 7, n >= L.storeCap(m) ? UC.amb : n ? UC.hi : UC.mute, { align: 'right' }); T(ctx, '+' + gv, x + 280, y + 7, n ? UC.grn : UC.mute, { align: 'right' }); U.tipAt(x, y, 172, 24, matTip(m));
         const b1 = x + w - 120, b2 = x + w - 60; if (n && U.hover(b1, y + 2, 56, 18)) preview = gv; if (n && U.hover(b2, y + 2, 56, 18)) preview = gv * n;
-        U.btn(ctx, b1, y + 2, 56, 18, 'FEED 1', () => feed(g, m, 1), { on: n > 0, kind: 'primary', why: 'No material available.', id: 'feed' }); U.btn(ctx, b2, y + 2, 56, 18, 'FEED ALL', () => feed(g, m, 999), { on: n > 0, why: 'No material available.', id: 'fall:' + m }); y += 22; });
+        U.btn(ctx, b1, y + 2, 56, 18, 'FEED 1', () => feed(g, m, 1), { on: n > 0 && !L.growthFull(), kind: 'primary', why: n > 0 ? 'Growth is full. Evolve.' : 'No material available.', id: 'feed' }); U.btn(ctx, b2, y + 2, 56, 18, 'FEED ALL', () => feed(g, m, 999), { on: n > 0 && !L.growthFull(), why: n > 0 ? 'Growth is full. Evolve.' : 'No material available.', id: 'fall:' + m }); y += 22; });
       y += 6; U.heading(ctx, 'GROWTH PROGRESS', x, y, w); y += 17; const val = ev.final ? 'MAX' : Math.floor(lab.growth) + ' / ' + goal, valueW = Math.max(55, R.textW(val) + 6);
       U.bar(ctx, x + 2, y + 2, w - valueW - 10, 9, ev.final ? 1 : lab.growth / goal, U.BLUE, { key: 'fdgrow', ghost: preview && !ev.final ? Math.min(1, (lab.growth + preview) / goal) : undefined }); T(ctx, val, x + w, y + 2, UC.txt, { align: 'right' });
       T(ctx, preview ? 'Preview +' + Math.min(preview, Math.max(0, goal - lab.growth)).toFixed(1) + ' growth' : 'Hover a button to preview.', x + w, y - 17, preview ? UC.grn : UC.dim, { align: 'right' });
@@ -395,7 +395,7 @@
   }
   // ------------------------------------------------------------------------------------------------ GENETIC ANALYZER
   // one line per attribute: what it is, what the next level gives, what it costs. Everything longer is on hover
-  const SHORT_LOCK = s => s.s === 'lab' ? 'Lab level ' + (L.level() + 1) : /LIMIT/.test(s.text) ? 'Evolve first' : s.text.replace('NEEDS STAGE', 'Stage');
+  const SHORT_LOCK = s => s.s === 'lab' ? 'Lab level ' + (L.level() + 1) : /LIMIT/.test(s.text) ? (B.STAGES[L.stage() + 1] ? 'Evolve first' : 'Body full') : s.text.replace('NEEDS STAGE', 'Stage');
   // Genetic Analyzer: the prototype for the final UI language. Dark recessed rows, restrained amber/teal accents, green only for stat gains.
   const TEAL = '#4cc2b0', BRASS = '#e0a030', BRASS_HI = '#f6cf70';
   function segs(ctx, x, y, n, of, col) {      // level indicator: big separate cells, filled ones glow brass (teal when maxed, red when unstable)
@@ -408,7 +408,7 @@
   const C_INK = '#0e0708';
   function pAnalyzer(ctx) {
     const p = frame(ctx, 'analyzer'), st = L.stage(), req = L.evoReq(st), x = p.x, w = p.w, rh = 23, pitch = 24, top = 68;
-    const COL = { name: 30, lvl: 126, ben: 214, req: 318 };
+    const COL = { name: 30, lvl: 108, ben: 188, req: 286 };
     T(ctx, 'ADAPTATION', x + COL.name, 56, UC.dim); T(ctx, 'LEVEL', x + COL.lvl, 56, UC.dim); T(ctx, 'NEXT BENEFIT', x + COL.ben, 56, UC.dim); T(ctx, 'REQUIREMENTS', x + COL.req, 56, UC.dim);
     C.adapt.forEach((a, i) => {
       const y = top + i * pitch, state = L.adaptState(a), l = L.lvl(a.id), n = a.val.length, max = state.s === 'max', locked = state.s !== 'buy' && !max, cost = state.cost, can = !!cost && L.afford(cost), unst = L.unstable(a.id), name = cap1(a.name.toLowerCase());
@@ -417,16 +417,16 @@
       segs(ctx, x + COL.lvl, y + 7, l, n, unst ? UC.red : max ? UC.amb : UC.grn);
       T(ctx, unst ? 'UNSTABLE' : l + '/' + n, x + COL.lvl + n * 10 + 3, y + 8, unst ? UC.red : max ? UC.amb : locked ? UC.mute : UC.txt);
       if (unst) U.tipAt(x + COL.lvl, y, 78, rh, 'UNSTABLE: the splice missed. The stat bonus works at 70% and the gene cannot be upgraded until you re-splice it. Combat traits still work. RE-SPLICE costs a fee per attempt; a miss just lets you try again.');
-      const bw = 98;
+      const bw = 94;
       if (max) T(ctx, 'Fully developed', x + COL.ben, y + 8, UC.amb);
       else if (a.combatTip) { T(ctx, U.fitText('+' + Math.round(a.val[l] * 100) + '% ' + (a.combatStat || a.fx), bw), x + COL.ben, y + 4, locked ? UC.mute : UC.grn); T(ctx, U.fitText(a.combatTip, bw), x + COL.ben, y + 12, l >= 2 ? UC.grn : UC.dim); U.tipAt(x + COL.ben, y, 100, rh, a.combatDetail); }
       else U.wrapLines('+' + Math.round(a.val[l] * 100) + '% ' + a.fx.toLowerCase(), bw).slice(0, 2).forEach((line, j) => T(ctx, line, x + COL.ben, y + (j ? 12 : 4), j ? UC.dim : locked ? UC.mute : UC.grn));
-      const cx = x + COL.req, bx = x + w - 54, fix = () => { if (B.Splice) B.Splice.begin(a.id, true); else if (L.stabilize(a.id)) { B.sound('ok'); ui.flash = 10; } };
+      const cx = x + COL.req, bx = x + w - 46, fix = () => { if (B.Splice) B.Splice.begin(a.id, true); else if (L.stabilize(a.id)) { B.sound('ok'); ui.flash = 10; } };
       if (unst) U.btn(ctx, x + w - 94, y + 1, 88, 21, 'RE-SPLICE $' + L.stabilizeCost(a.id).money, fix, { on: L.d().money >= L.stabilizeCost(a.id).money, kind: 'primary', why: 'Not enough money.', id: 'fix', art: true });
       else if (max) { ctx.drawImage(U.icon('check'), cx, y + 5); T(ctx, 'MAX', cx + 15, y + 8, UC.amb); }
       else if (locked) { ctx.drawImage(U.icon('lock'), cx, y + 5); T(ctx, U.fitText(SHORT_LOCK(state), x + w - 10 - cx - 14), cx + 14, y + 8, UC.mute); }
-      else { const mats = Object.keys(cost.mats); let tx = cx; ctx.drawImage(U.icon('money'), tx, y + 5); tx += 12; T(ctx, String(cost.money), tx, y + 8, d_(cost.money, L.d().money)); tx += R.textW(String(cost.money)) + 6; mats.forEach(k => { ctx.drawImage(U.icon(k), tx, y + 5); tx += 12; T(ctx, String(cost.mats[k]), tx, y + 8, d_(cost.mats[k], L.inv()[k] || 0)); tx += R.textW(String(cost.mats[k])) + 6; });
-        U.btn(ctx, bx, y + 1, 46, 21, 'BUY', () => { if (can) { if (B.Splice) B.Splice.begin(a.id); else if (L.buyAdapt(a.id)) { B.sound('ok'); ui.flash = 14; } } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy', art: true }); }
+      else { const mats = Object.keys(cost.mats); let tx = cx; ctx.drawImage(U.icon('money'), tx, y + 5); tx += 12; T(ctx, String(cost.money), tx, y + 8, d_(cost.money, L.d().money)); tx += R.textW(String(cost.money)) + 4; mats.forEach(k => { ctx.drawImage(U.icon(k), tx, y + 5); tx += 12; T(ctx, String(cost.mats[k]), tx, y + 8, d_(cost.mats[k], L.inv()[k] || 0)); tx += R.textW(String(cost.mats[k])) + 4; });
+        U.btn(ctx, bx, y + 1, 40, 21, 'BUY', () => { if (can) { if (B.Splice) B.Splice.begin(a.id); else if (L.buyAdapt(a.id)) { B.sound('ok'); ui.flash = 14; } } else B.sound('ui'); }, { on: can, kind: 'primary', id: 'buy', art: true }); }
     });
     // evolution readiness: its own footer panel (the milestone the whole screen builds toward)
     const fy = top + C.adapt.length * pitch + 2, fh = 46; U.plateBox(ctx, x, fy, w, fh);      // evolution readiness: its own plate in the header's style
@@ -510,17 +510,30 @@
     [35, 246, 295, [4,3,2,1,1,1,0,0,0,0,1,1,1,2,4,4]],
     [35, 308, 357, [4,2,2,1,1,1,1,0,0,0,0,0,1,2,3,4]],
     [35, 371, 420, [4,2,1,0,0,0,0,0,0,0,0,0,1,1,3,4]]];
+  const VIEW_BOTTOM = 236;      // the last row of pixels of the terminal's screen
+  function scrollList(ctx, key, x, y, w, h, rows, focus) {
+    const tall = (a, b) => rows.slice(a, b).reduce((n, r) => n + r.h, 0), all = tall(0, rows.length) <= h, S = ui.scroll || (ui.scroll = {});
+    let maxTop = 0; if (!all) while (maxTop < rows.length - 1 && tall(maxTop, rows.length) > h) maxTop++;
+    if (S[key] == null) { let top = focus || 0; while (top > 0 && tall(top - 1, (focus || 0) + 1) <= h) top--; S[key] = top; }      // first look: the row that matters is in view, with as many before it as fit
+    const top = S[key] = Math.max(0, Math.min(maxTop, S[key])); ui.wheel = all ? null : { key, max: maxTop };
+    const rw = all ? w : w - 17; let yy = y, end = top; while (end < rows.length && yy - y + rows[end].h <= h) { rows[end].draw(yy, rw); yy += rows[end].h; end++; }
+    if (all) return;
+    const bx = x + w - 14, arrow = (ay, dir, on, id) => { U.btn(ctx, bx, ay, 14, 16, '', () => { S[key] = top + dir; B.sound('ui'); }, { on, id }); ctx.fillStyle = on ? UC.hi : UC.mute; for (let i = 0; i < 4; i++) ctx.fillRect(bx + 6 - i, ay + (dir < 0 ? 6 + i : 9 - i), 2 + i * 2, 1); };
+    arrow(y, -1, top > 0, 'up'); arrow(y + h - 16, 1, top < maxTop, 'down');
+    const t0 = y + 18, th = h - 36; ctx.fillStyle = '#140d0c'; ctx.fillRect(bx + 4, t0, 6, th); const size = Math.max(8, Math.round(th * (end - top) / rows.length)); ctx.fillStyle = BRASS; ctx.fillRect(bx + 4, t0 + Math.round((th - size) * (maxTop ? top / maxTop : 0)), 6, size);
+  }
+  L.scroll = dir => { const w = ui.wheel; if (!w || ui.open !== 'terminal' || ui.confirm) return false; const S = ui.scroll || (ui.scroll = {}); S[w.key] = Math.max(0, Math.min(w.max, (S[w.key] || 0) + dir)); return true; };
   function pTerminal(ctx, g) {      // on the bezel the content area is inset 7 px from the screen edge
     const inset = R.img.term_lab ? 12 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
     try { termBody(ctx, g); } finally { IN.x = sx; IN.w = sw; }
   }
   function termBody(ctx, g) {
-    const TB = R.img.term_lab, tl = [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], setTab = id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; };
+    const TB = R.img.term_lab, tl = [['market', 'MARKET'], ['contracts', 'CONTRACTS'], ['hunt', 'EXPLORE'], ['champ', 'THE PIT'], ['train', 'TRAINING'], ['msgs', B.Msgs && B.Msgs.unread(L.d()) ? 'MAIL *' : 'MAIL']], setTab = id => { ui.tab.terminal = id; ui.mailOpen = null; ui.mailTop = 0; ui.scroll = {}; };
     let p; if (TB) {      // the generated terminal: tabs in its slots, content on its screen (x 66..411, y 69..236)
       ctx.drawImage(TB, 0, 23); labLife(ctx); tl.forEach(([id, lab], i) => { const [a, b] = TERM_SLOTS[i]; U.slotTab(ctx, a, 33, b - a, 19, lab, ui.tab.terminal === id, () => { setTab(id); B.sound('ui'); ui.confirm = null; }, 'tab:' + id, TERM_FACES[i]); });
       U.btn(ctx, 196, 247, 88, 20, 'LOG OFF', closePanel, { art: true, id: 'close' }); p = { x: IN.x, w: IN.w, top: IN.y, done: () => {} };
     } else { p = frame(ctx, 'terminal'); tabs(ctx, tl, ui.tab.terminal, setTab); }
-    const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 9 : 0);
+    const x0 = IN.x, w = IN.w, tab = ui.tab.terminal, d = L.d(); let y = IN.y + (TB ? 9 : 0); ui.wheel = null;
     if (tab === 'market') {
       // the market only buys: everything the specimen needs has to be brought up by the drone or won in The Pit
       const total = B.MAT_ORDER.reduce((a, m) => a + (L.inv()[m] || 0) * B.MATERIALS[m].price, 0);
@@ -534,7 +547,7 @@
         y += 24; });
     } else if (tab === 'contracts') {
       T(ctx, 'One at a time, one run. Log back in for new orders.', x0 + 5, y, UC.dim, { shadow: false }); y += 13; const list = L.contractList();
-      list.forEach(c => {
+      scrollList(ctx, 'contracts', x0, y, w, VIEW_BOTTOM - y, list.map(c => ({ h: 27, draw: (y, w) => {
         const st = L.contractState(c), done = st === 'done'; U.inset(ctx, x0, y, w, 25, st === 'ready' ? '#2a2410' : st === 'active' ? '#142418' : '#201614'); U.socket(ctx, c.kind === 'block' ? 'carapace' : c.kind === 'survive' ? 'regen' : 'kill', x0 + 4, y + 3, 18, done);
         T(ctx, sentence(c.text.replace('DEFEAT', 'Defeat').replace('BLOCK', 'Block').replace('SURVIVE', 'Survive')), x0 + 28, y + 3, done ? UC.mute : UC.txt); T(ctx, c.name.charAt(0) + c.name.slice(1).toLowerCase(), x0 + 28, y + 13, UC.dim, { shadow: false });
         ctx.drawImage(U.icon('money'), x0 + 177, y + 8); T(ctx, '$' + c.bonus, x0 + 190, y + 9, done ? UC.mute : UC.amb);
@@ -542,7 +555,7 @@
         if (st === 'open') U.btn(ctx, x0 + w - 56, y + 3, 52, 18, 'ACCEPT', () => { if (L.accept(c.id)) { B.sound('ok'); U.notify('Contract accepted: ' + c.name.toLowerCase(), UC.grn, 'kill'); } }, { on: !L.activeContract(), why: 'Finish your active contract first.', id: 'accept:' + c.id });
         else if (st === 'ready') U.btn(ctx, x0 + w - 56, y + 3, 52, 18, 'CLAIM', () => { const v = L.claim(c.id); if (v) { B.sound('bell'); U.notify('Claimed $' + v, UC.amb, 'money'); } }, { kind: 'primary', id: 'claim:' + c.id });
         else if (st === 'active') { ctx.drawImage(U.icon('check'), x0 + w - 24, y + 8); }
-        y += 27; });
+      } })));
       if (!list.length) T(ctx, 'No contracts available for this form.', x0, y, UC.mute);
     } else if (tab === 'hunt') {
       // the lab's field run is the drone expedition (007 stays in the tank): the drone bay on top, one card per level under it
@@ -588,26 +601,28 @@
       } else
       X.levels.slice(1).forEach(LV => {
         const why = L.levelWhy(LV), home = L.bossHome(LV.id);
-        U.inset(ctx, x0, y, w, why ? 30 : 45, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
-        if (why) { ctx.drawImage(U.icon('lock'), rx, y + 17); T(ctx, why, rx + 18, y + 20, UC.mute, { shadow: false }); y += 32; return; }
-        Object.keys(LV.mix).map(k => X.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 17); U.tipAt(rx + i * 14, y + 17, 10, 10, m === 'scrap' ? 'Scrap: builds drone upgrades' : B.MATERIALS[m].name); });
-        T(ctx, 'Danger', rx + 70, y + 19, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 20, LV.danger, 5, UC.red);
-        T(ctx, home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 32, home ? UC.dim : UC.mute, { shadow: false });
-        U.btn(ctx, x0 + w - 136, y + 20, 128, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id, intro: true }), { kind: 'primary', id: 'send' + LV.id }); y += 47;
+        U.inset(ctx, x0, y, w, why ? 28 : 41, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
+        if (why) { ctx.drawImage(U.icon('lock'), rx, y + 15); T(ctx, why, rx + 18, y + 18, UC.mute, { shadow: false }); y += 29; return; }
+        Object.keys(LV.mix).map(k => X.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 14); U.tipAt(rx + i * 14, y + 14, 10, 10, m === 'scrap' ? 'Scrap: builds drone upgrades' : B.MATERIALS[m].name); });
+        T(ctx, 'Danger', rx + 70, y + 16, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 17, LV.danger, 5, UC.red);
+        T(ctx, home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 29, home ? UC.dim : UC.mute, { shadow: false });
+        U.btn(ctx, x0 + w - 136, y + 17, 128, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id, intro: true }), { kind: 'primary', id: 'send' + LV.id }); y += 42;
       });
     } else if (tab === 'champ') {
       const slots = L.champEntries().slice(0, 4).concat(B.LAB.future, L.champEntries().slice(4)), nextIdx = slots.findIndex(e => !e.future && !L.beaten(e.id));      // eight positions; the two unbuilt middle fights are data hooks only
-      slots.merged = 0; slots.forEach((e, idx) => {
+      const rows = []; let focus = 0, merged = false; slots.forEach((e, idx) => {
         const ok = !e.future && L.canEnter(e), won = !e.future && L.beaten(e.id), num = 'FIGHT 0' + (idx + 1), cls = e.future || !e.available || (!won && !ok && idx > nextIdx), nm = cls ? 'CLASSIFIED' : e.name.split(' ').map(cap1).join(' '), why = cls ? '' : L.why(e);
-        if (won && idx < nextIdx) { U.inset(ctx, x0, y, w, 22, '#1a1412'); ctx.drawImage(U.icon('check'), x0 + 8, y + 7); T(ctx, num + '  ' + nm, x0 + 24, y + 3, UC.txt); T(ctx, 'Defeated' + '  ' + (e.ratings ? '' : ''), x0 + 24, y + 12, UC.grn, { shadow: false }); U.btn(ctx, x0 + w - 70, y + 2, 64, 18, 'REMATCH', () => g.startFight(e)); y += 24; return; }
-        if (cls && idx > nextIdx && slots.slice(idx).every(q => q.future || !q.available || !L.beaten(q.id))) { if (!slots.merged) { slots.merged = 1; U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, 'FIGHT 0' + (idx + 1) + ' - 0' + slots.length + '  CLASSIFIED', x0 + 28, y + 3, UC.mute); T(ctx, 'OPPONENT DATA CLASSIFIED', x0 + 28, y + 14, UC.mute, { shadow: false }); y += 27; } return; }
-        if (cls || (!ok && !won)) { U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, num + '  ' + nm, x0 + 28, y + 3, UC.mute); T(ctx, cls ? 'OPPONENT DATA CLASSIFIED' : why + '.', x0 + 28, y + 14, UC.mute, { shadow: false }); y += 27; return; }
-        U.inset(ctx, x0, y, w, 52, '#201614'); const pi = R.face(e.creature === 'leechFirst' ? 'leech' : e.id); ctx.fillStyle = UC.ink; ctx.fillRect(x0 + 4, y + 4, 44, 44); if (pi) ctx.drawImage(pi, 0, 0, 32, 32, x0 + 10, y + 10, 32, 32);
+        if (idx === nextIdx) focus = rows.length;
+        if (won && idx < nextIdx) { rows.push({ h: 24, draw: (y, w) => { U.inset(ctx, x0, y, w, 22, '#1a1412'); ctx.drawImage(U.icon('check'), x0 + 8, y + 7); T(ctx, num + '  ' + nm, x0 + 24, y + 3, UC.txt); T(ctx, 'Defeated' + '  ' + (e.ratings ? '' : ''), x0 + 24, y + 12, UC.grn, { shadow: false }); U.btn(ctx, x0 + w - 70, y + 2, 64, 18, 'REMATCH', () => g.startFight(e)); } }); return; }
+        if (cls && idx > nextIdx && slots.slice(idx).every(q => q.future || !q.available || !L.beaten(q.id))) { if (!merged) { merged = true; rows.push({ h: 27, draw: (y, w) => { U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, 'FIGHT 0' + (idx + 1) + ' - 0' + slots.length + '  CLASSIFIED', x0 + 28, y + 3, UC.mute); T(ctx, 'OPPONENT DATA CLASSIFIED', x0 + 28, y + 14, UC.mute, { shadow: false }); } }); } return; }
+        if (cls || (!ok && !won)) { rows.push({ h: 27, draw: (y, w) => { U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, num + '  ' + nm, x0 + 28, y + 3, UC.mute); T(ctx, cls ? 'OPPONENT DATA CLASSIFIED' : why + '.', x0 + 28, y + 14, UC.mute, { shadow: false }); } }); return; }
+        rows.push({ h: 55, draw: (y, w) => { U.inset(ctx, x0, y, w, 52, '#201614'); const pi = R.face(e.creature === 'leechFirst' ? 'leech' : e.id); ctx.fillStyle = UC.ink; ctx.fillRect(x0 + 4, y + 4, 44, 44); if (pi) ctx.drawImage(pi, 0, 0, 32, 32, x0 + 10, y + 10, 32, 32);
         T(ctx, num + '  ' + nm, x0 + 56, y + 5, UC.txt); T(ctx, 'Difficulty', x0 + 56, y + 17, UC.mute, { shadow: false }); U.pips(ctx, x0 + 112, y + 18, (e.ratings || {}).diff || 2, 5, UC.red); T(ctx, 'Entry $' + e.fee, x0 + 160, y + 17, UC.dim, { shadow: false });
         T(ctx, 'Prize $' + L.prize(e) + (won ? ' (rematch)' : ' on first win'), x0 + 56, y + 30, UC.amb, { shadow: false }); if (won) { ctx.drawImage(U.icon('check'), x0 + 56, y + 40); T(ctx, 'Defeated: counts once', x0 + 70, y + 41, UC.grn, { shadow: false }); }
         U.btn(ctx, x0 + w - 70, y + 16, 64, 20, won ? 'REMATCH' : 'FIGHT', () => g.startFight(e), { kind: 'primary', id: 'fight:' + e.id });
-        y += 55; });
-      T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, y + 2, UC.dim);
+      } }); });
+      scrollList(ctx, 'champ', x0, y, w, VIEW_BOTTOM - 10 - y, rows, focus);
+      T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, VIEW_BOTTOM - 8, UC.dim);
     } else if (tab === 'train') { trainingTab(ctx, g, y);
     } else if (tab === 'msgs') {
       if (B.MailUI) B.MailUI.draw(ctx, d, ui, x0, y, w, LIMIT - 14 - y, (station, t) => { ui.open = station; if (t) ui.tab[station] = t; B.sound('door'); });

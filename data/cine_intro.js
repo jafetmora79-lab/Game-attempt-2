@@ -368,6 +368,7 @@
     scene.dur = SHOT[index];
     const scale = scene.dur / oldDur;
     scene.lines = NARRATION[index];
+    scene.beats = scene.lines.map(([, t0]) => ({ at: t0, full: t0 + 24 }));
     scene.sfx = scene.sfx.map(cue => ({ ...cue, t: Math.min(scene.dur - 1, Math.round(cue.t * scale)) }));
     if (index === 0) scene.art = (ctx, t, dur) => arena(ctx, t / scale, oldDur);
     if (index === 1) scene.art = (ctx, t, dur, k, game) => money(ctx, t / scale, oldDur, k, game);

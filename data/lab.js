@@ -19,6 +19,9 @@ BTK.LAB = {
     tank1: { name: 'STANDARD TANK', stages: [1, 3], interior: { w: 115, h: 122 }, art: 'tank_painted_v2', status: 'built' },
     tank2: { name: 'LARGE TANK', stages: [4, 5], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' },      // upgraded laboratory (assets/lab/lab_bg2.png, generated from the user's concept, see tools/build_lab_stage2.py)
     tank3: { name: 'GRAND TANK', stages: [6, 6], interior: { w: 202, h: 134 }, scene: 2, art: 'lab_bg2', status: 'built' } },      // same painted tank: the widest Stage VI wings touch the glass edge
+  // STORAGE per laboratory level: the most of each material the lab can hold. Anything over is sold at once, so nothing can be hoarded for a later stage.
+  // Every row covers the dearest single purchase reachable at that laboratory level (tools/economy_test.js checks it).
+  storage: [null, { biomass: 16, muscle: 10, bone: 12, neural: 8, rare: 3 }, { biomass: 24, muscle: 16, bone: 18, neural: 14, rare: 7 }, { biomass: 32, muscle: 24, bone: 24, neural: 20, rare: 10 }],
   growth: { biomass: 1, muscle: 3, bone: 2, neural: 4, rare: 8 },            // growth points per unit fed
   // evolution from stage N to N+1: growth consumed, catalyst materials consumed, the unique championship opponent that must have been beaten (rematches never count)
   evolve: {

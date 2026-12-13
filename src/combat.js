@@ -12,7 +12,7 @@
     AIR_PEND: 30 };  // a jump + attack gesture keeps its aerial attack pending this long
   K.POLISH = { enabled: true, bioCancelCost: 20, extendedComboLimit: 6, perfectBlockWindow: 5, perfectBlockRearm: 18, perfectBlockRefund: 4, perfectBlockCounterStun: 11 };
   /** LAUNCHER (Phase D): a clean opening heavy from an advanced form pops the opponent up once per combo; the follow-up is an ordinary aerial and counts against the combo budget */
-  K.LAUNCH = { enabled: true, minStage: 4, move: 'high', vy: 7.4, vx: 0.9, landInvuln: 18, maxAir: 110, float: 0.25, maxHits: 4, pop: 3.8, hop: 3.6, leap: 7.4 };      // float: share of gravity a launched body ignores; pop/hop: the bounce an air hit gives target and attacker
+  K.LAUNCH = { enabled: true, minStage: 4, move: 'high', vy: 7.4, vx: 0.9, landInvuln: 18, maxAir: 110, float: 0.25, maxHits: 4, pop: 3.8, hop: 3.6, leap: 7.4, getUp: 32, again: 420 };      // getUp: protected ticks after landing from a launch; again: ticks before the same body can be launched a second time      // float: share of gravity a launched body ignores; pop/hop: the bounce an air hit gives target and attacker
   /** BREAK FREE: the combo cap alone resets whenever stun ends, so re-hitting at once could pin a fighter forever. Clean hits also add up across combos until the victim blocks,
       strikes back or gets `calm` ticks of peace; at `hits` the next recovery shoves the attacker off and makes the victim untouchable for a moment. Same rule for both sides. */
   K.BREAK = { hits: 5, calm: 40, invuln: 36, stagger: 18, push: 4.2, breath: 0.45 };      // breath: share of stamina handed back after a guard break, so an empty fighter is not broken again at once
@@ -75,7 +75,7 @@
       Object.assign(this, { x: this.side === 0 ? c - sp : c + sp, y: K.GROUND, vx: 0, vy: 0, facing: this.side === 0 ? 1 : -1, state: 'intro',
         anim: 'idle', animT: 0, hp: S.hp, st: S.stamina, bio: S.bioStart, moveId: null, seq: 0, tick: 0, moveHit: false, moveNear: false,
         stun: 0, blockLow: false, combo: 0, pressure: 0, calm: 0, winded: false, invuln: 0, flash: 0, buffer: [], lift: 0, airUsed: false, airQ: null, running: false, tapT: 0, tapDir: 0,
-        launched: false, airT: 0, bioCancelUsed: false, guardWindow: 0, guardRearm: 0, guardHeld: false, braceUsed: false, toxin: null, airCancel: false, airChain: false, launching: false, cued: false, sameId: null, sameN: 0, sameT: 0 });
+        launched: false, launchAt: null, airT: 0, bioCancelUsed: false, guardWindow: 0, guardRearm: 0, guardHeld: false, braceUsed: false, toxin: null, airCancel: false, airChain: false, launching: false, cued: false, sameId: null, sameN: 0, sameT: 0 });
     }
     get crouching() { return !this.def.noCrouch && (this.state === 'crouch' || ((this.state === 'block' || this.state === 'blockstun') && this.blockLow)); }      // noCrouch: a body too big to duck (it can still guard low, standing)
     /** feet off the ground in the jump or in an aerial attack (the pushbox vault and the AI both use this) */
@@ -167,12 +167,12 @@
     fall() { const g = this.ground; this.y += this.vy; this.vy += this.stats.gravity; if (this.vy >= 0 && this.y >= g) { this.y = g; this.vy = 0; } }
     endStun(inp) {
       const was = this.state; this.vx = 0;
-      if (was === 'hit' && (this.combo >= K.COMBO_LIMIT || this.launched)) { const rise = K.POLISH.enabled && this.def.combatGenes && this.def.combatGenes.rise; this.invuln = Math.max(this.invuln, K.LAUNCH.landInvuln) + (rise ? rise.invuln : 0); }      // a combo can never run forever
+      if (was === 'hit' && (this.combo >= K.COMBO_LIMIT || this.launched)) { const rise = K.POLISH.enabled && this.def.combatGenes && this.def.combatGenes.rise; this.invuln = Math.max(this.invuln, this.launched ? K.LAUNCH.getUp : K.LAUNCH.landInvuln) + (rise ? rise.invuln : 0); }      // a combo can never run forever
       if (was === 'guardbreak') this.invuln = 12;
       if (this.winded) { this.winded = false; this.st = Math.max(this.st, this.stats.stamina * K.BREAK.breath); }      // first recovery after a guard break, however it ended
       this.launched = false; this.airT = 0;
       this.combo = 0; this.state = (was === 'blockstun' && inp.block) ? 'block' : 'idle'; this.buffer = [];
-      if (was === 'hit' && this.pressure >= K.BREAK.hits) this.breakFree();
+      if (was === 'hit' && this.pressure >= (this.m.cfg.breakHits && this.m.cfg.breakHits[this.side] || K.BREAK.hits)) this.breakFree();      // later champions break out sooner (src/ai.js)
     }
     breakFree() {
       const o = this.m.fighters[1 - this.side], dir = o.x >= this.x ? 1 : -1; this.pressure = 0; this.invuln = Math.max(this.invuln, K.BREAK.invuln);
@@ -474,8 +474,8 @@
       def.state = 'hit'; def.stun = Math.max(10, Math.round(mv.hitstun * Math.pow(0.82, def.combo - 1))); if (cfg.stun && cfg.stun[def.side] < 1) def.stun = Math.max(8, Math.round(def.stun * cfg.stun[def.side])); def.setAnim('hit');
       def.vx = dir * mv.kb * (def.combo >= limit ? 1.8 : 1); def.flash = 3; def.moveId = null; def.lift = 0; def.airQ = null; def.buffer = [];
       const stagger = K.POLISH.enabled && !proj && id === 'high' && def.combo <= 2 && att.def.combatGenes && att.def.combatGenes.stagger; if (stagger) { def.stun += stagger.stun; S[att.side].staggers = (S[att.side].staggers || 0) + 1; }
-      if (K.LAUNCH.enabled && !proj && id === K.LAUNCH.move && ((att.def.stage || att.def.stageNo || 0) >= K.LAUNCH.minStage || (cfg.launch && cfg.launch[att.side])) && def.combo === 1 && !def.launched && def.hp > 0 && def.y >= def.ground - 1) {
-        att.launching = true; Object.assign(def, { launched: true, cued: false, airT: 0, vy: -K.LAUNCH.vy, vx: dir * K.LAUNCH.vx, y: def.ground - 1 }); def.stun = Math.max(def.stun, 20); S[att.side].launches = (S[att.side].launches || 0) + 1; this.callout('LAUNCH', '#9cd0ff', 2);
+      if (K.LAUNCH.enabled && !proj && id === K.LAUNCH.move && ((att.def.stage || att.def.stageNo || 0) >= K.LAUNCH.minStage || (cfg.launch && cfg.launch[att.side])) && def.combo === 1 && !def.launched && !def.def.heavy && (def.launchAt == null || this.frame - def.launchAt > K.LAUNCH.again) && def.hp > 0 && def.y >= def.ground - 1) {
+        att.launching = true; Object.assign(def, { launched: true, launchAt: this.frame, cued: false, airT: 0, vy: -K.LAUNCH.vy, vx: dir * K.LAUNCH.vx, y: def.ground - 1 }); def.stun = Math.max(def.stun, 20); S[att.side].launches = (S[att.side].launches || 0) + 1; this.callout('LAUNCH', '#9cd0ff', 2);
       }
       else if (def.launched && id === 'aerial' && !proj && def.combo < limit) {      // juggle: the target bounces, the attacker hops and may strike again
         def.vy = -K.LAUNCH.pop; def.vx = dir * 1.1; def.stun = Math.max(def.stun, 24); def.airT = 0; att.airCancel = true; att.airChain = true; att.vy = -K.LAUNCH.hop; att.vx = dir * 1.1; this.pop(att, 'AGAIN!', '#9cd0ff');

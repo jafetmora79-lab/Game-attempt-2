@@ -32,13 +32,13 @@ window.BTK = window.BTK || {};
     // Static rooms (one world image; only lights, drips and steam move). Ascension / Slaughterhouse / Foundry / Cage: ChatGPT and PixelLab panels joined in tools/extend_arena.py and by hand.
     ascension: { id: 'ascension', name: 'THE ASCENSION CHAMBER', dir: 'assets/arena/ascension/', tanks: [], steam: [], drips: [],
       lights: [{ x: 600, y: 90, col: [255, 214, 120], mode: 'flicker' }] },
-    slaughter: { id: 'slaughter', name: 'THE SLAUGHTERHOUSE', dir: 'assets/arena/slaughter/', tanks: [], steam: [], drips: both([{ x: 150, y: 120, fall: 60 }]),
+    slaughter: { id: 'slaughter', name: 'THE SLAUGHTERHOUSE', dir: 'assets/arena/slaughter/', fluid: [150, 20, 20], tanks: [], steam: [], drips: both([{ x: 150, y: 120, fall: 60 }]),
       lights: both([{ x: 166, y: 50, col: [255, 150, 60], mode: 'flicker' }, { x: 520, y: 94, col: [255, 50, 40], mode: 'blink' }]) },
     foundry: { id: 'foundry', name: 'THE FOUNDRY', dir: 'assets/arena/foundry/', tanks: [], steam: [], drips: [],
       lights: both([{ x: 45, y: 205, col: [255, 140, 40], mode: 'flicker' }, { x: 305, y: 195, col: [255, 120, 30], mode: 'flicker' }]) },
     cage: { id: 'cage', name: 'THE BROKEN CAGE', dir: 'assets/arena/cage/', tanks: [], steam: [], drips: [],
       lights: both([{ x: 60, y: 98, col: [255, 40, 30], mode: 'blink' }, { x: 380, y: 52, col: [255, 40, 30], mode: 'blink2' }, { x: 175, y: 28, col: [255, 40, 30], mode: 'flicker' }]) },
-    labzero: { id: 'labzero', name: 'LABORATORY ZERO', dir: 'assets/arena/labzero/', tanks: [], steam: [],
+    labzero: { id: 'labzero', name: 'LABORATORY ZERO', dir: 'assets/arena/labzero/', fluid: [120, 220, 170], tanks: [], steam: [],
       drips: both([{ x: 213, y: 14, fall: 40 }, { x: 306, y: 40, fall: 30 }]),
       lights: both([{ x: 233, y: 182, col: [255, 170, 60], mode: 'flicker' }, { x: 448, y: 184, col: [255, 170, 60], mode: 'blink2' }, { x: 40, y: 150, col: [120, 255, 190], mode: 'flicker' }]) },
   };

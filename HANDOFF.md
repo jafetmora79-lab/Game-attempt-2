@@ -95,3 +95,6 @@ Key: **never print, commit or paste it.** Scripts read it from the file named in
 
 ## Session 2026-12-13 (build v262) - Slaughterhouse blackout fix
 Players reported the picture vanishing mid-fight in Championship Fight 03 (the Butcher) while sound and the fight continued. Cause: arena `slaughter` (and `labzero`) had `drips` but no `fluid` colour, so `Arena.draw` threw on a visible drip and skipped `ctx.restore()`, corrupting the canvas for every later frame. Fixed in data (fluid colours), in `src/arena.js` (fallback colour, and `A.draw` now contains any effect error and restores the canvas), and `launchFight` now has `.catch(go)` for a failed arena load. New guard: `node tools/arena_test.js` (all 7 arenas, 20k frames each, data checks). Full write-up: `docs/ARENA_FIX_REPORT.md`. Not yet played in a real browser: play Fight 03 once after publishing.
+
+## V262 addendum - evolution deadlock
+The body limit (`adaptCap`) could be full before the upgrades an evolution requires were bought (Stage III after the Butcher, and Stage V), so the specimen could never evolve. Required upgrades now ignore the limit (`Lab.owesInvest`, test `tools/evo_deadlock_test.js`). Before publishing also run `tools/browser_sweep.js` in a real browser.

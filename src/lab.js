@@ -100,6 +100,8 @@
     nextCost(a) { const l = this.lvl(a.id); return l >= a.val.length ? null : a.cost[l]; },
     /** points of genetic development bought while the specimen was in this stage (the only thing that counts toward that stage's evolution) */
     stageInvest(st) { const v = this.lab().invest; return (v && v[st == null ? this.stage() : st]) || 0; },
+    /** true while this stage's evolution still asks for upgrades: the body limit never blocks those (a body filled in the last stage could otherwise never evolve again) */
+    owesInvest() { const st = this.stage(), req = this.evoReq(st); return !!(req && req.invest && B.STAGES[st + 1] && this.stageInvest(st) < req.invest); },
     /** every purchased level, all stages */
     totalInvest() { return C.adapt.reduce((s, a) => s + this.lvl(a.id), 0); },
     /** the highest level of an attribute this specimen can reach: all three before it has a lineage, then three for the lineage's two specialties and `offLevel` for the rest */
@@ -110,7 +112,7 @@
       if (l >= a.val.length) return { s: 'max', text: 'FULLY DEVELOPED' };
       if (l >= this.maxLvl(a)) return { s: 'cap', text: 'LINEAGE MAX' };
       if (l >= C.levels[this.level()].adaptMax) return { s: 'lab', text: 'NEEDS LAB LEVEL ' + (this.level() + 1) };
-      if (this.totalInvest() >= C.adaptCap[st]) return { s: 'form', text: 'BODY AT ITS LIMIT. EVOLVE.' };
+      if (this.totalInvest() >= C.adaptCap[st] && !this.owesInvest()) return { s: 'form', text: 'BODY AT ITS LIMIT. EVOLVE.' };
       return { s: 'buy', cost: a.cost[l] };
     },
     /** the nearest genetic upgrade from where the player stands: 'buy' it now, 'sell' spare tissue for the missing money, or 'gather' more.

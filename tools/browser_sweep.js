@@ -19,7 +19,7 @@ window.SW = { done: false, at: '', errs: {}, ran: [] };
       for (const f of mine) {
         S.at = 'fight ' + e.id + ' as stage ' + f[0] + ' ' + (f[1] || ''); const d = fresh(f[0], f[1]);
         g.loadingOpp = false; g.startFight(e); for (let i = 0; i < 100 && (g.loadingOpp || (g.state !== 'match' && g.state !== 'intro')); i++) await wait(100);
-        for (let i = 0; i < 1500 && g.state === 'intro'; i++) await step(); for (let i = 0; i < 100 && g.state !== 'match'; i++) await wait(100);
+        for (let i = 0; i < 1500 && g.state === 'intro'; i++) { if (i % 60 === 59) g.nextIntro(); await step(); } for (let i = 0; i < 100 && g.state !== 'match'; i++) await wait(100);
         if (g.state !== 'match') { note('fight never started, state ' + g.state); continue; }
         const m = g.match, ai0 = new B.AI(m, 0, 'hard'); g.hooks.input = () => ai0.input(); S.ran.push(S.at + ' [' + (B.Arena && B.Arena.id || 'default') + ']');
         for (let i = 0; i < 2400 && g.state === 'match'; i++) { const [a, b] = m.fighters; a.hp = Math.max(a.hp, a.stats.hp * 0.5); b.hp = Math.max(b.hp, b.stats.hp * 0.5);

@@ -82,7 +82,7 @@
     if (k > 0) { ctx.fillStyle = 'rgba(0,0,0,' + Math.min(1, k) + ')'; ctx.fillRect(0, 0, K.W, K.H); }
     if (c.gt > 40) R.text(ctx, C.hint(), 474, 258, 'rgba(160,140,110,0.6)', { align: 'right', shadow: false });
   };
-  C.hint = () => (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP  NEXT     SKIP >>' : 'ENTER  NEXT     ESC  SKIP';
+  C.hint = () => (B.Pad && B.Pad.active) ? '[' + B.Pad.name(B.Pad.ok) + ']  NEXT     [' + B.Pad.name(B.Pad.back) + ']  SKIP' : (window.matchMedia && matchMedia('(pointer: coarse)').matches) ? 'TAP  NEXT     SKIP >>' : 'ENTER  NEXT     ESC  SKIP';
   /** film finish: letterbox bars slide in, a stepped vignette, grain, and a rare projector flicker */
   C.cinema = function (ctx, c, sc, t) {
     const bar = Math.round(20 * Math.min(1, c.gt / 60) * (sc.noBars ? 0 : 1));

@@ -84,6 +84,17 @@
     S.mon.forEach(m => { if (--m.next <= 0) { m.mode = (m.mode + 1) % 3; m.next = 260 + R() * 500; } m.flick = R() < 0.03 ? 3 : Math.max(0, m.flick - 1); });
     S.gauge.forEach(g => { if (--g.next <= 0) { g.tv = 0.2 + R() * 0.7; g.next = 80 + R() * 260; } g.v += (g.tv - g.v) * 0.04; });
   }
+  const sprites = {};                                                        // one soft round light per colour, drawn stretched
+  function soft(col) { const key = col.join(); if (!sprites[key]) { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), q = g.createRadialGradient(32, 32, 0, 32, 32, 32); q.addColorStop(0, rgba(col, 1)); q.addColorStop(0.5, rgba(col, 0.4)); q.addColorStop(1, rgba(col, 0)); g.fillStyle = q; g.fillRect(0, 0, 64, 64); sprites[key] = c; } return sprites[key]; }
+  /** breathing glows, drifting floor mist and spores (data: glows, mist, spores). Everything is worked out from the tick, nothing is stored */
+  function living(ctx, d, S, t, vis, sh) {
+    ctx.save();
+    if (d.mist) { const im = soft(d.mist.col); for (let i = 0; i < 22; i++) { const w = 70 + hash(i) * 90, x = ((hash(i + 40) * 1360 + t * (0.05 + hash(i + 7) * 0.12) * (i % 2 ? 1 : -1)) % 1360 + 1360) % 1360 - 80, y = d.mist.y + (hash(i + 3) - 0.5) * 12 + Math.sin(t * 0.012 + i) * 2, h = 12 + hash(i + 9) * 10; if (!vis(x - w / 2, w)) continue; ctx.globalAlpha = 0.1 + 0.06 * Math.sin(t * 0.009 + i * 2.1); ctx.drawImage(im, x - w / 2, y - h / 2, w, h); } }
+    ctx.globalCompositeOperation = 'lighter';
+    (d.glows || []).forEach((g, i) => { if (!vis(g.x - g.rx, g.rx * 2)) return; let a = g.a + (g.amp ? g.amp * Math.sin(t / g.per * Math.PI * 2 + i * 1.3) : 0); if (g.flick) a *= hash(Math.floor(t / 4) + i * 31) > 0.93 ? 0.45 : 0.92 + 0.08 * Math.sin(t * 0.07 + i); ctx.globalAlpha = clamp(a + S.flare * 0.12, 0, 1); ctx.drawImage(soft(g.col), g.x - g.rx, g.y - g.ry, g.rx * 2, g.ry * 2); });
+    if (sh.fx && d.spores) { const c = d.spores.col; d.spores.at.forEach((p, i) => { if (!vis(p[0] - 14, 28)) return; for (let k = 0; k < 5; k++) { const life = 260 + hash(i * 7 + k) * 200, age = (t * (1 + S.sway * 0.8) + hash(i * 13 + k * 5) * life) % life, f = age / life; const x = p[0] + (hash(i + k * 11) - 0.5) * 14 + Math.sin(age * 0.028 + k + i) * 4 * f + (hash(k + i * 3) - 0.5) * 12 * f, y = p[1] - f * (20 + hash(i + k) * 26); ctx.globalAlpha = 0.75 * Math.sin(f * Math.PI); ctx.fillStyle = rgba(c, 1); ctx.fillRect(Math.round(x), Math.round(y), 1, 1); if (k === 0) { ctx.globalAlpha *= 0.35; ctx.drawImage(soft(c), x - 3, y - 3, 7, 7); } } }); }
+    ctx.restore();
+  }
   function drawArena(ctx, camX) {
     if (!A.ready) { ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); return; }
     advance(); const S = A.s, d = A.def, t = A.t, cx = Math.round(camX), sh = A.show; ctx.save();
@@ -105,6 +116,7 @@
       ctx.fillStyle = 'rgba(255,255,255,0.09)'; ctx.fillRect(k.x + 3, k.y + 3, 2, k.h - 7);                                         // glass reflection
       const sg = (t - T.sheen) / 40; if (sg >= 0 && sg < 1) { ctx.fillStyle = `rgba(255,255,255,${(0.2 * Math.sin(sg * Math.PI)).toFixed(3)})`; ctx.fillRect(k.x + 7 + Math.round(sg * (k.w - 16)), k.y + 4, 1, k.h - 9); }   // a glint crossing the glass now and then
     });
+    if (sh.lights && (d.glows || d.spores || d.mist)) living(ctx, d, S, t, vis, sh);
     // lights and screens
     if (sh.lights) { (d.lights || []).forEach((l, i) => { if (!vis(l.x - 8, 16)) return; let a = l.mode === 'blink' ? ((t + i * 37) % 110 < 14 ? 1 : 0.18) : l.mode === 'blink2' ? ((t + i * 53) % 170 < 22 ? 1 : 0.15) : (hash(Math.floor(t / 3) + i * 9) > 0.86 ? 0.35 : 0.9); a = Math.min(1, a + S.flare * 0.6); const g = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 10); g.addColorStop(0, rgba(l.col, 0.5 * a)); g.addColorStop(1, rgba(l.col, 0)); ctx.fillStyle = g; ctx.fillRect(l.x - 10, l.y - 10, 20, 20); ctx.fillStyle = rgba(l.col, a); ctx.fillRect(l.x, l.y, 1, 1); });
       if (d.ring) { const r = d.ring, a = 0.07 + 0.06 * Math.sin(t * 0.04) + S.flare * 0.12 + (S.tanks.some(T => T.agit > 0.9 && T.k.central) ? 0.05 : 0); if (vis(r.x - r.rx, r.rx * 2)) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.translate(r.x, r.y); ctx.scale(1, r.ry / r.rx); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r.rx); g.addColorStop(0, rgba(r.col, a)); g.addColorStop(1, rgba(r.col, 0)); ctx.fillStyle = g; ctx.fillRect(-r.rx, -r.rx, r.rx * 2, r.rx * 2); ctx.restore(); } }

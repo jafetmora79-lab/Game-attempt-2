@@ -72,6 +72,7 @@
     /** the drone's run stats: its MK tier plus every installed module */
     droneStats() { const X = B.EXPEDITION, dr = this.drone(), t = X.drones[dr.tier], o = { hull: t.hull, battery: t.battery, cargo: t.cargo, harvestSpeed: X.robot.harvestSpeed, pulseCooldown: X.robot.pulseCooldown, vision: X.vision.radius, lures: 0 };
       X.modules.forEach(m => { const l = this.modLevel(m.id); if (!l) return; if (m.add) o[m.key] += m.add[l - 1]; else o[m.key] = Math.round(o[m.key] * (m.mul[l - 1]) * 100) / 100; }); return o; },
+    buyExtractor() { const c = B.EXPEDITION.extractor.cost, r = this.drone(); if (r.tissue || !this.canPay(c)) return false; this.spend(c); r.tissue = true; this.save(); return true; },
     buySaw() { const c = B.EXPEDITION.saw.cost, r = this.drone(); if (r.saw || !this.canPay(c)) return false; this.spend(c); r.saw = true; this.save(); return true; },
     /** may the drone go down to this level? (null = yes) */
     levelWhy(LV) { const done = (this.d().expedition || {}).cleared || {}; if (LV.needs && !done[LV.needs]) return 'Needs the keycard from level ' + LV.needs + '.'; if (this.drone().tier < LV.id) return 'Needs the ' + B.EXPEDITION.drones[LV.id].name + ' drone.'; return null; },

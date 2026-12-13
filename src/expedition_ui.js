@@ -71,11 +71,11 @@
     const chain = o.chain || null, floor = o.floor || 1, cleared = !!(lab && ((this.S().expedition || {}).cleared || {})[level]), bossFloor = chain ? chain.floors : 1, relayHere = home && chain && floor < bossFloor && floor <= ((X.levels[level].lock || {}).relays || 0) ? 1 : 0;      // the boss waits on the last floor; the lair's relays are spread over the floors above it
     if (o.short) this.expHoldFrame = null;      // between floors the wait is plain black, never the old laboratory frame
     if (o.intro && !o.short && this.canvas && typeof document !== 'undefined') { const cv = document.createElement('canvas'); cv.width = this.canvas.width; cv.height = this.canvas.height; cv.getContext('2d').drawImage(this.canvas, 0, 0); this.expHoldFrame = cv; }
-    const run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies, tutorial: tut, robot: lab ? lab.droneStats() : { hull: T1.hull, battery: T1.battery, cargo: T1.cargo }, saw: dr.saw, locks: true, cells: true, relayHere, noBoss: !home || (!!chain && floor !== bossFloor), chain, floor, carry: o.carry });
+    const run = this.exp = new E({ seed: o.seed, level, noEnemies: o.noEnemies, tutorial: tut, robot: lab ? lab.droneStats() : { hull: T1.hull, battery: T1.battery, cargo: T1.cargo }, saw: dr.saw, extractor: dr.tissue, locks: true, cells: true, relayHere, noBoss: !home || (!!chain && floor !== bossFloor), chain, floor, carry: o.carry });
     run.on('sfx', n => { if (!this.muteSfx) B.sound(n); }); run.on('harvest', a => { if (B.Tutorial && this.S() && B.Tutorial.active(this.S())) B.Tutorial.mark(this.S(), 'collected'); this.expMsg('+' + a.units + ' ' + X.resources[a.kind].name, X.resources[a.kind].col); });
     run.on('full', e => this.openBag(e.target)); run.on('hit', () => { this.expShake = 8; }); run.on('weak', () => this.expMsg('BATTERY TOO LOW FOR A PULSE', C.bad)); run.on('boss', e => { if (e === 'wake') { if (!run.introDone) { run.introDone = true; this.expBoss = { t: 0, from: { x: this.expCam.x, y: this.expCam.y } }; } this.expMsg('IT IS AWAKE. MAKE IT CHARGE INTO SOMETHING.', C.bad); } else if (e === 'last') { this.expShake = 10; this.expMsgs = []; this.expMsg('CUT: ' + lastCut(run), C.ok); this.expMsg('IT HAS ONE CHARGE LEFT. STEP ASIDE!', C.bad); } else if (e === 'slam') { this.expShake = 14; this.expMsg('STUNNED! CUT IT NOW', C.warn); } else if (e === 'plate') this.expMsg('CUT: ' + lastCut(run), C.ok); else if (e === 'egg') this.expMsg('SHE LAID AN EGG. PULSE IT BEFORE IT HATCHES.', C.bad); else if (e === 'dead') { this.expShake = 26; this.expMsgs = []; this.expMsg('IT IS DOWN. CORE SECURED. GET IT HOME.', C.ok); } else if (e === 'chill') this.expMsg('THE COLD EATS THE BATTERY IN HERE.', C.warn); else if (e === 'double') this.expMsg('OVERLOADED. IT CHARGES TWICE NOW.', C.bad); }); run.on('lure', e => { if (e === 'drop') this.expMsg('DECOY DOWN. ' + run.lures + ' LEFT.', C.pulse); else if (e === 'end') this.expMsg('THE DECOY WENT QUIET', C.dim); });
     run.on('alert', () => { if (!this.muteSfx) B.sound('growl'); }); run.on('scare', () => { this.expShake = 26; this.scareT = 40; });
-    run.on('lock', e => { const k = run.lock; if (e === 'trap') { this.expMsg('THE DOORS SEAL BEHIND YOU. IT ENDS HERE.', C.bad); return; } if (e === 'relay') this.expMsg('RELAY ' + run.relaysAll() + '/' + (k ? k.relays : ((X.levels[run.world.level].lock || {}).relays || 1)) + ' ONLINE. THE NOISE CARRIES.' + (!k ? ' THE LIFT IS FREE.' : ''), C.warn); else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'egg') this.expMsg('EGG CRACKED. BATTERY +' + run.boss.def.eggs.yolk, C.ok); else if (e === 'cache') this.expMsg('TRAPPED! EVERYTHING NEARBY IS COMING.', C.bad); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
+    run.on('lock', e => { const k = run.lock; if (e === 'trap') { this.expMsg('THE DOORS SEAL BEHIND YOU. IT ENDS HERE.', C.bad); return; } if (e === 'relay') { const n = run.relaysAll(), of = k ? k.relays : ((X.levels[run.world.level].lock || {}).relays || 1); this.expMsg('RELAY ' + n + ' OF ' + of + ' ONLINE.' + (k ? ' THE NOISE CARRIES.' : n < of ? ' THE OTHER IS ON FLOOR ' + (run.floor + 1) + '.' : ' THE LIFT IS FREE.'), C.warn); } else if (e === 'cell') this.expMsg('BATTERY CELL +' + X.cells.charge, C.ok); else if (e === 'code') this.expMsg('DOOR CODE TAKEN', C.ok); else if (e === 'egg') this.expMsg('EGG CRACKED. BATTERY +' + run.boss.def.eggs.yolk, C.ok); else if (e === 'cache') this.expMsg('TRAPPED! EVERYTHING NEARBY IS COMING.', C.bad); else if (e === 'open') this.expMsg('THE LAIR IS OPEN', C.ok); else if (e === 'alarm') { this.expShake = 14; this.expMsg('ALARM. THE WHOLE FLOOR IS AWAKE. GET OUT.', C.bad); } });
     loadArt(level); if (B.ExpIntro) B.ExpIntro.preload(); loadImg(DOORS); loadImg(PROPS); ['cargo_items', 'cargo_world', 'cargo_hud', 'harvest_bodies'].forEach(uiArt); loadRobot(dr.tier); run.tier = dr.tier; if (chain) chain.busy = false; this.expOut = null; this.expIn = o.intro && B.ExpIntro ? { t: 0, waiting: true, short: !!o.short, floor, floors: chain ? chain.floors : 1, level, name: X.levels[level].name, danger: X.levels[level].danger, boss: home && !tut ? X.boss[X.levels[level].boss].name : '' } : null; this.expTool = { kind: null, t: 0 }; this.expEnter = null; this.expBoss = null; MS = loadMonsters(level); this.expBot = { dir: 4, dist: 0, idle: 99, lx: run.robot.x, ly: run.robot.y, hx: 0, hy: 1 }; this.expCam = { x: run.robot.x - VW / 2, y: run.robot.y - VH / 2 }; this.expMsgs = []; this.expShake = 0; this.expHint = tut ? 0 : 60 * 7; this.expBag = null; this.expHold = false; this.mode = 'expedition'; this.state = 'exped'; this.back = 'exped'; this.t = 0; this.menuSel = 0; this.match = null; this.hunt = null;
     this.snapExpCam(); const job = lab && lab.activeContract(); if (job && !tut) this.expMsg('ORDER: ' + job.text, C.warn); if (!home && !tut && floor === bossFloor) this.expMsg('THE LAIR IS EMPTY. WIN A PIT FIGHT AND IT RETURNS.', C.dim); this.expLift = null;
     if (B.Tutorial) { const d = this.S(); if (d && B.Tutorial.active(d)) B.Tutorial.mark(d, 'hunting'); }
@@ -392,7 +392,7 @@
     const text = R.text; SIL = true; R.text = () => {};
     try {
       if (tg.type === 'node') drawNode(g, q, ox, oy, t);
-      else if (tg.type === 'creature' || tg.type === 'code') { const look = q.look && Object.assign({}, q.look); drawEnemy(g, q, ox, oy, t, false, run.robot); if (look) q.look = look; }
+      else if (tg.type === 'creature' || tg.type === 'code' || tg.type === 'hunter') { const look = q.look && Object.assign({}, q.look); drawEnemy(g, q, ox, oy, t, false, run.robot); if (look) q.look = look; }
       else if (tg.type === 'boss') drawBoss(g, run, ox, oy, t);
       else if (tg.type === 'egg') spr(g, 'orgEggs', q.x - ox, q.y - oy + 6);
       else if (tg.type === 'relay' && PROPS.ok) prop(g, 0, 0, 50, x, y);
@@ -423,7 +423,7 @@
     if (G.expOutNow || G.expInNow || G.expEnterNow) return;
     const a = G.expToolNow, working = !!(a && a.kind), tg = working ? a.target : near; if (!tg) return;
     const sil = silhouette(run, tg, ox, oy, t); if (!sil) return;
-    const q = tg.ref, type = tg.type, col = type === 'node' ? X.resources[q.kind].col : type === 'creature' || type === 'boss' ? '#e0404a' : type === 'cell' ? '#60d8ff' : type === 'relay' || type === 'code' ? '#ffd060' : '#d8f0a0';
+    const q = tg.ref, type = tg.type, col = type === 'node' ? X.resources[q.kind].col : type === 'creature' || type === 'boss' || type === 'hunter' ? '#e0404a' : type === 'cell' ? '#60d8ff' : type === 'relay' || type === 'code' ? '#ffd060' : '#d8f0a0';
     const base = working && a.kind === 'cut' ? [255, 110, 80] : [170, 245, 255];
     outline(ctx, sil, base, hexRGB(col), working ? a.p : 0, working ? 1 : 0.55 + 0.25 * Math.sin(t / 8));
     if (!working) return;
@@ -640,7 +640,7 @@
     // the boss: name and the plates it still wears, while it is awake
     { const b = run.boss; if (b && !b.dead && b.state !== 'sleep') { const w = 146, x = Math.round(W / 2 - w / 2) - 12; box(ctx, x, 3, w, 36); R.text(ctx, b.def.name, x + w / 2, 11, '#bfe4f8', { align: 'center', shadow: false }); for (let i = 0; i < b.def.plates; i++) bar(ctx, x + 14 + i * 38, 25, 34, 4, i < b.plates ? 1 : 0, b.key === 'frostback' ? '#5ad0e8' : '#b8d4e0'); } }
     // what still stands between the drone and the boss
-    { const k = run.lock, b = run.boss; let s = ''; if (k && !k.open) s = 'LAIR SEALED:' + (k.relays ? ' RELAYS ' + run.relaysAll() + '/' + k.relays : '') + (k.elite && !run.code ? (k.relays ? ',' : '') + ' TAKE THE CODE FROM THE MARKED HUNTER' : ''); else if (!k && run.relays.length && run.relays.some(q => !q.on)) s = 'START THE RELAY TO FREE THE LIFT DOWN';
+    { const k = run.lock, b = run.boss; let s = ''; if (k && !k.open) s = 'LAIR SEALED:' + (k.relays ? ' RELAYS ' + run.relaysAll() + '/' + k.relays : '') + (k.elite && !run.code ? (k.relays ? ',' : '') + ' TAKE THE CODE FROM THE MARKED HUNTER' : ''); else if (!k && run.relays.length && run.relays.some(q => !q.on)) s = 'START THIS FLOOR\'S RELAY TO OPEN THE LIFT';
       else if (b && !b.dead && !run.saw) s = 'NO BONE SAW: NOTHING CAN BE CUT';
       if (run.alarm) s = 'ALARM: GET TO THE PAD'; if (this.expGoal !== s) { this.expGoal = s; this.expGoalAt = t; } const show = run.alarm ? 1 : Math.max(0, Math.min(1, (360 - (t - this.expGoalAt)) / 60));      // the objective is announced for six seconds when it changes, then leaves the floor clear
       if (s && show > 0) { ctx.globalAlpha = base * show; R.text(ctx, s, 8, 72, run.alarm ? C.bad : C.warn, { outline: true }); ctx.globalAlpha = base; } }
@@ -655,6 +655,7 @@
     // contextual prompt
     const on = run.onPad(), tg = on ? null : run.findTarget(); let line = '', col = C.txt;
     if (on) { line = 'HOLD [' + key('evolve') + '] TO EXTRACT  ' + Math.round(run.extract * 100) + '%'; col = C.ok; }
+    else if (tg && tg.type === 'hunter') { line = 'HOLD [' + key('evolve') + '] TO CUT TISSUE'; col = C.warn; }
     else if (tg && tg.type === 'egg') { line = 'HOLD [' + key('evolve') + '] TO CRACK THE EGG (+BATTERY)'; col = C.warn; }
     else if (tg && tg.type === 'node' && tg.ref.cache) { line = 'TRAPPED CACHE: HOLD [' + key('evolve') + '] (LOUD)'; col = C.bad; }
     else if (tg && tg.type === 'boss' && !run.saw) { line = 'YOU NEED A BONE SAW (EXPLORE > MODULES)'; col = C.bad; }
@@ -674,13 +675,13 @@
   // ------------------------------------------------------------------ the cargo bay: one square per kind carried, and what is being passed up from the floor when the bay is full
   const BAG = { x: 62, y: 28, w: 356, h: 214, slot: 44, n: 4 };
   G.openBag = function (target) {
-    const here = target && (target.type === 'node' || target.type === 'creature') ? target : null;
+    const here = target && (target.type === 'node' || target.type === 'creature' || target.type === 'hunter') ? target : null;
     this.expBag = { here, sel: null, focus: 'slot', act: null, hits: [], note: '' }; const list = this.bagSlots(); this.expBag.sel = here ? 'here' : list[0] || null; B.sound('ui');
   };
   G.closeBag = function () { this.expBag = null; this.expHold = true; B.sound('ui'); };
   G.bagSlots = function () { return ITEMS.filter(k => this.exp.cargo[k] > 0); };
   /** what the floor slot holds right now: [kind, amount] or null when it is used up */
-  G.bagHere = function () { const h = this.expBag.here; if (!h) return null; if (h.type === 'node') return h.ref.depleted ? null : [h.ref.kind, h.ref.amount]; return h.ref.dead ? null : ['biomass', X.scavenger.biomass]; };
+  G.bagHere = function () { const h = this.expBag.here; if (!h) return null; if (h.type === 'node') return h.ref.depleted ? null : [h.ref.kind, h.ref.amount]; if (h.type === 'hunter') return h.ref.milked || h.ref.dead ? null : [h.ref.tissue, 1]; return h.ref.dead ? null : ['biomass', X.scavenger.biomass]; };
   G.bagAct = function (act) {
     const bag = this.expBag, run = this.exp; if (!bag) return;
     if (act === 'close') return this.closeBag();

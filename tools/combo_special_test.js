@@ -19,4 +19,6 @@ for (const [id, def] of Object.entries(forms)) {
   }
 }
 ok(tried > 60, 'only ' + tried + ' links could be tried');
+// a full three-hit string still ends in the special (the fourth, finishing hit)
+for (const key of ['sp1', 'sp2']) { const m = new B.Match(B.creatures.stage5, B.creatures.butcher, { timer: 999 }); m.phase = 'fight'; const [a, b] = m.fighters; a.state = b.state = 'idle'; a.x = 500; b.x = 560; a.bio = a.stats.bio; b.hp = b.stats.hp = 9999; const seq = ['atk', 'low', 'atk', key]; let k = 0, best = 0, used = false; for (let t = 0; t < 220; t++) { m.step(k < 4 && t >= k * 12 ? press(seq[k++]) : idle(), idle()); best = Math.max(best, b.combo); if (/^special/.test(a.moveId || '')) used = true; } ok(used && best === 4, 'attack, low, attack, ' + key + ' ends in the special (' + best + ' hits)'); }
 console.log(fails ? fails + ' FAILURES' : 'ALL PASSED (' + tried + ' links)'); process.exit(fails ? 1 : 0);

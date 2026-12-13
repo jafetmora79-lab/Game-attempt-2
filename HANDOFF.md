@@ -19,7 +19,7 @@
 ```powershell
 python -m http.server 8123      # in the repo, then open http://localhost:8123/ and /dev.html
 node tools/sim_test.js; node tools/accept_test.js; node tools/lab_test.js; node tools/campaign_test.js
-node tools/butcher_test.js; node tools/ui_smoke.js; node tools/reach_test.js; node tools/hunt_test.js; node tools/narrative_test.js
+node tools/butcher_test.js; node tools/arena_test.js; node tools/ui_smoke.js; node tools/reach_test.js; node tools/hunt_test.js; node tools/narrative_test.js
 ```
 All headless (Node, no deps). Run them all before a release; each prints `ALL PASSED`.
 
@@ -92,3 +92,6 @@ Key: **never print, commit or paste it.** Scripts read it from the file named in
 - Test: `node tools/drain_check.js` (487 checks: attachments, reachability by simulated jumps, dry crossing of every water span, hazards, no KO, fall recovery, floor run to extraction, campaign isolation). Other suites unchanged and passing.
 - **Not verified:** all new sounds (nobody listened), full hand play, real touch. The painted "7. water and hazards / 9. middle background" sheet was only pasted inline and never reached disk, so the mid layer is built from sheet-1/2 sprites and water/steam are procedural; if that sheet is saved to the repo the painted layers can replace them.
 - Next (only when asked): Phase 6B monsters (aquatic parasite, armored patroller) using the `encounters` slots; then enabling S02 in the campaign (`open:true`, `needs` cleared, `minStage`).
+
+## Session 2026-12-13 (build v262) - Slaughterhouse blackout fix
+Players reported the picture vanishing mid-fight in Championship Fight 03 (the Butcher) while sound and the fight continued. Cause: arena `slaughter` (and `labzero`) had `drips` but no `fluid` colour, so `Arena.draw` threw on a visible drip and skipped `ctx.restore()`, corrupting the canvas for every later frame. Fixed in data (fluid colours), in `src/arena.js` (fallback colour, and `A.draw` now contains any effect error and restores the canvas), and `launchFight` now has `.catch(go)` for a failed arena load. New guard: `node tools/arena_test.js` (all 7 arenas, 20k frames each, data checks). Full write-up: `docs/ARENA_FIX_REPORT.md`. Not yet played in a real browser: play Fight 03 once after publishing.

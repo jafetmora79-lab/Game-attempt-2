@@ -84,7 +84,7 @@
     S.mon.forEach(m => { if (--m.next <= 0) { m.mode = (m.mode + 1) % 3; m.next = 260 + R() * 500; } m.flick = R() < 0.03 ? 3 : Math.max(0, m.flick - 1); });
     S.gauge.forEach(g => { if (--g.next <= 0) { g.tv = 0.2 + R() * 0.7; g.next = 80 + R() * 260; } g.v += (g.tv - g.v) * 0.04; });
   }
-  A.draw = function (ctx, camX) {
+  function drawArena(ctx, camX) {
     if (!A.ready) { ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, W, H); return; }
     advance(); const S = A.s, d = A.def, t = A.t, cx = Math.round(camX), sh = A.show; ctx.save();
     if (sh.world) ctx.drawImage(A.img.world, -cx, 0); else { ctx.fillStyle = '#101010'; ctx.fillRect(0, 0, W, H); }
@@ -121,6 +121,13 @@
     }
     if (sh.steam) S.puffs.forEach(p => { if (p.delay > 0 || !vis(p.x - 4, 8)) return; const c = d.id === 'hollow' ? '200,160,150' : '220,214,190', s = Math.max(1, Math.round(p.s)); ctx.fillStyle = `rgba(${c},${(0.3 * p.a).toFixed(3)})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), s, s); if (p.a > 0.4) { ctx.fillStyle = `rgba(${c},${(0.18 * p.a).toFixed(3)})`; ctx.fillRect(Math.round(p.x) - 1, Math.round(p.y) + 1, s + 2, s); } });
     S.dust.forEach(p => { ctx.fillStyle = `rgba(150,130,110,${(0.5 * p.a).toFixed(3)})`; ctx.fillRect(Math.round(p.x), Math.round(p.y), 1, 1); });
+    ctx.restore();
+  }
+  /** a failure in one arena effect must never take the picture down with it: the canvas state is put back and the error is reported once (the V262 slaughterhouse drip bug left save() unbalanced and every later frame drew off screen) */
+  A.draw = function (ctx, camX) {
+    ctx.save();
+    try { drawArena(ctx, camX); }
+    catch (e) { ctx.restore(); if (!A.errored) { A.errored = true; console.error('Arena draw failed (' + A.id + '):', e); } }
     ctx.restore();
   };
   // chain placement metadata comes from tools/build_arena_layers.py (tanks.json); the five numbers are small and fixed, so they live here

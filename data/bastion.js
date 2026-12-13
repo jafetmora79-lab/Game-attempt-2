@@ -8,7 +8,8 @@
 /* hp and damage were scaled after simulating the fight (tools/ladder_sim.js). */
 window.BTK = window.BTK || {};
 BTK.creatures.bastion = {
-  name: 'THE BASTION', short: 'BASTION', dir: 'assets/sprites/bastion/', nativeFacing: 1, cell: [280, 190], anchor: [140, 178], lazy: true,
+  name: 'THE BASTION', short: 'BASTION', heavy: true,      // too heavy to be thrown into the air
+  dir: 'assets/sprites/bastion/', nativeFacing: 1, cell: [280, 190], anchor: [140, 178], lazy: true,
   portrait: 'assets/ui/portrait_bastion.png', shadow: 70, bright: 1.1, arena: 'foundry',
   ai: { aggression: 0.05, block: 0.4, think: 6 },
   // DESIGN targets: vitality very high, strength high, agility very low, endurance exceptional

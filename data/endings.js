@@ -94,7 +94,7 @@
   const plan = lines => { let at = LEAD; return lines.map(([who, s, wait]) => { at += wait || 0; const o = { who, s, at, len: s.length }; at += Math.ceil(s.length / CPS) + HOLD(s.length); return o; }).concat([{ end: at + TAIL }]); };
   function dialogue(spec, tint) {
     const pl = plan(spec.lines), dur = pl[pl.length - 1].end, L = pl.slice(0, -1);
-    return { dur, fadeIn: 30, fadeOut: 24, noBars: false, cam: { z: 1 }, layers: backdrop(tint, spec.art), sfx: (spec.sfx || []).map(([t, n]) => ({ t, n })),
+    return { dur, beats: L.map(o => ({ at: o.at, full: o.at + Math.ceil(o.len / CPS) })), fadeIn: 30, fadeOut: 24, noBars: false, cam: { z: 1 }, layers: backdrop(tint, spec.art), sfx: (spec.sfx || []).map(([t, n]) => ({ t, n })),
       preload: spec.art ? ['assets/ending/' + spec.art + '.png'] : [],
       top: (ctx, t) => {
         let cur = null; for (let i = 0; i < L.length; i++) if (t >= L[i].at) cur = L[i]; if (!cur) return;
@@ -105,12 +105,12 @@
       } };
   }
   const card = (spec, tint) => { const STEP = 90, n = spec.card.length;
-    return { dur: 30 + n * STEP + 150, fadeIn: 30, fadeOut: 40, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 30, n: 'cineDrone' }],
+    return { dur: 30 + n * STEP + 150, beats: [{ at: 0, full: 30 + (n - 1) * STEP + 40 }], fadeIn: 30, fadeOut: 40, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 30, n: 'cineDrone' }],
       top: (ctx, t) => { const wr = spec.card.map(s => B.UI.wrapLines(sub(s), 380)), tot = wr.reduce((a, l) => a + l.length * 12 + 12, -12); let y = Math.round(135 - tot / 2); ctx.globalAlpha = clamp(t / 30); B.UI.plateBox(ctx, 30, y - 16, 420, tot + 32); B.UI.inset(ctx, 37, y - 9, 406, tot + 18, '#0c0a0a'); ctx.globalAlpha = 1;
         wr.forEach((ls, i) => { const a = clamp((t - 30 - i * STEP) / 40); if (a > 0) { ctx.globalAlpha = a; ls.forEach((ln, j) => R.text(ctx, ln, 240, y + j * 12, i === n - 1 ? '#ffe08a' : '#c8b088', { align: 'center', outline: true })); } y += ls.length * 12 + 12; }); ctx.globalAlpha = 1; } }; };
-  const open = (spec, tint) => ({ dur: 5 * S, fadeIn: 30, noBars: true, cam: { z: 1 }, layers: backdrop('#2a1808'), sfx: [{ t: 0, n: 'cineDrone' }, { t: 20, n: 'cineHit' }, { t: 80, n: 'evoReady' }],
+  const open = (spec, tint) => ({ dur: 5 * S, beats: [{ at: 0, full: 110 }], fadeIn: 30, noBars: true, cam: { z: 1 }, layers: backdrop('#2a1808'), sfx: [{ t: 0, n: 'cineDrone' }, { t: 20, n: 'cineHit' }, { t: 80, n: 'evoReady' }],
     top: (ctx, t) => { ctx.globalAlpha = clamp(t / 40); R.text(ctx, spec.open[0], 240, 108, '#ffb040', { font: 'font_big', align: 'center', outline: true }); if (t > 80) { ctx.globalAlpha = clamp((t - 80) / 30); R.text(ctx, sub(spec.open[1]), 240, 130, '#e8dcc0', { align: 'center' }); } ctx.globalAlpha = 1; } });
-  const closing = (spec, tint) => ({ dur: 7 * S, fadeOut: 60, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 20, n: 'cineRise' }, { t: 190, n: 'cineHit' }, { t: 195, n: 'cineGlitch' }],
+  const closing = (spec, tint) => ({ dur: 7 * S, beats: [{ at: 0, full: 220 }], fadeOut: 60, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 20, n: 'cineRise' }, { t: 190, n: 'cineHit' }, { t: 195, n: 'cineGlitch' }],
     top: (ctx, t) => {
       const a = k => clamp((t - k) / 30), n = spec.closing.length; ctx.globalAlpha = a(10); B.UI.plateBox(ctx, 90, 74, 300, 104); B.UI.inset(ctx, 97, 81, 286, 90, '#0c0a0a'); ctx.globalAlpha = 1;
       spec.closing.forEach((s, i) => { ctx.globalAlpha = a(20 + i * 80); R.text(ctx, s, 240, 92 + i * 16, i === n - 1 ? '#ffe08a' : '#c8b088', { align: 'center' }); });
@@ -125,7 +125,7 @@
     ctx.fillStyle = 'rgba(5,10,7,0.75)'; for (let k = 1; k < 10; k++) ctx.fillRect(x + Math.round(w * k / 10), y, 1, 7);
   };
   const LCOL = { juggernaut: '#9ab0b8', devourer: '#f5b53a', nightmare: '#e0584a' }, LNAME = { juggernaut: 'JUGGERNAUT', devourer: 'DEVOURER', nightmare: 'NIGHTMARE' };
-  const summary = (lin, tint) => ({ dur: 9 * S, fadeIn: 20, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 20, n: 'msg' }, { t: 120, n: 'evoReady' }],
+  const summary = (lin, tint) => ({ dur: 9 * S, beats: [{ at: 0, full: 260 }], fadeIn: 20, noBars: true, cam: { z: 1 }, layers: backdrop(tint), sfx: [{ t: 20, n: 'msg' }, { t: 120, n: 'evoReady' }],
     top: (ctx, t) => {
       const all = lin === 'all', d = (B.Save && B.Save.data) || {}, a = clamp((t - 10) / 30); ctx.globalAlpha = a; B.UI.plateBox(ctx, 70, 24, 340, 222); B.UI.inset(ctx, 77, 31, 326, 208, '#08140e');
       R.text(ctx, all ? 'THREE PATHS. ONE ORIGIN.' : 'CAMPAIGN SUMMARY', 240, 36, '#9affc4', { align: 'center', shadow: false });

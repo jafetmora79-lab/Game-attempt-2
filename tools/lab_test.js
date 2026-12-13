@@ -10,7 +10,7 @@ d.inv = { biomass: 12, bone: 3 }; ok(!L.evoStatus().ok, 'cannot evolve before fe
 ok(L.feed('biomass') === 1 && d.inv.biomass === 11, 'feeding consumes one material and adds its growth'); while ((d.inv.biomass || 0) > 0) L.feed('biomass');
 ok(L.lab().growth === 12 && L.evoStatus().items.find(i => i.label === 'GROWTH').need === 12, 'growth tracked toward the requirement');
 ok(L.evoStatus().items.filter(i => !i.ok).map(i => i.label).join() === 'GENETIC DEVELOPMENT', 'the introductory hunt yield (12 biomass + 3 bone) covers growth and catalyst; the first evolution also needs one genetic upgrade'); L.lab().invest = { 1: 1 };
-L.feed('bone'); ok(!L.evoStatus().ok, 'feeding a catalyst material can leave the evolution short (the panel shows have/need)');
+ok(L.feed('bone') === 0 && d.inv.bone === 3, 'a specimen with full growth takes no more food, so the catalyst cannot be eaten by mistake');
 d.inv.bone = 3; ok(L.evoStatus().ok, 'evolution available with growth and catalyst');
 ok(L.evolve() && L.lab().growth >= 0, 'evolve consumes growth and materials'); L.applyEvolution(2); ok(d.stage === 2 && B.STAGES[d.stage].stageNo === 2, 'stage updated to II');
 // sequential gating: cannot skip forms, championship wins and lab level required

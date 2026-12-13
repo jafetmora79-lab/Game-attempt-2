@@ -20,7 +20,8 @@
       In.load(); In.attach(window); applyVol();
       const pos = e => { const r = this.canvas.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) * K.W / r.width), Math.floor((e.clientY - r.top) * K.H / r.height)]; };
       this.canvas.addEventListener('pointermove', e => { const [x, y] = pos(e); B.Lab.move(x, y); B.Lineage.move(x, y); });
-      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); if (this.loadError) { location.reload(); return; } A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve') this.advanceEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.skipCine(); else this.tapMenu(x, y); });
+      this.canvas.addEventListener('wheel', e => { if (this.state === 'lab' && B.Lab.scroll && B.Lab.scroll(e.deltaY > 0 ? 1 : -1)) e.preventDefault(); }, { passive: false });
+      this.canvas.addEventListener('pointerdown', e => { if (e.timeStamp - (this._lastTap || -1e9) < 250) return; this._lastTap = e.timeStamp; e.preventDefault(); if (this.loadError) { location.reload(); return; } A.init(); const [x, y] = pos(e); if (this.state === 'lab') B.Lab.click(this, x, y); else if (this.state === 'mutate') B.Lineage.click(this, x, y); else if (this.state === 'evolve') this.advanceEvolve(); else if (this.state === 'exped') this.expTap(x, y); else if (this.state === 'intro') this.skipIntro(); else if (this.state === 'cine') this.cineTap(x, y); else this.tapMenu(x, y); });
       this.canvas.addEventListener('touchstart', () => A.init(), { passive: true });
       window.addEventListener('keydown', () => A.init(), { once: false });
       requestAnimationFrame(t => this.frame(t));
@@ -51,7 +52,7 @@
     }
     // ---- extraction: bank what the hunt carried, then the laboratory exchange
     extract() {
-      const h = this.hunt, d = this.S(), L = B.Lab, n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1;
+      const h = this.hunt, d = this.S(), L = B.Lab, n = h.heldCount; d.inv = d.inv || {}; B.MAT_ORDER.forEach(k => { d.inv[k] = (d.inv[k] || 0) + (h.held[k] || 0); }); d.hunts = (d.hunts || 0) + 1; d.extractions = (d.extractions || 0) + 1; if (L) L.stash();
       L.setHp(h.f.hp / h.f.stats.hp); const before = Object.assign({}, L.lab().prog), un = L.commit(h.tl, { alive: true, extracted: true }); B.Save.save(); const prog = [];
       const msg = (n ? 'EXTRACTED - ' + n + ' ITEMS BANKED' : 'EXTRACTED') + (un.length ? '.  ADAPTATION READY: ' + un[0] : '');
       this.sum = { msg, rows: B.MAT_ORDER.filter(k => h.held[k]).map(k => [B.MATERIALS[k].short, h.held[k], B.MATERIALS[k].col, k]), prog, contract: h.contractDone ? h.contract : null, sel: 0, value: h.heldValue, kills: h.stat.kills, smashed: h.stat.smashed, rare: h.stat.rare, time: Math.round(h.frame / 60), adapt: '', hp: Math.round(100 * h.f.hp / h.f.stats.hp), t: 0 };
@@ -69,7 +70,7 @@
       if (entry.arena && B.Arena) B.Arena.use(entry.arena).then(go).catch(go); else go();
     }
     finishPrologue() { const d = this.S(); d.prologue = 1; B.Save.save(); this.toLab(); if (B.Tutorial) B.Tutorial.enterLab(this); if (!this.S().named) B.Lab.beginNaming(true); }
-    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; this.dummy = null; this.practice = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => { if (B.Endings && B.Endings.trueDue()) this.beginCine('ending_true', () => { B.Endings.markTrue(); this.toLab(); }); else this.toLab(); }); } }      // the campaign ending plays once, on the way back to the lab after the final victory
+    toLab(msg) { if (B.Arena) B.Arena.stop(); this.match = null; this.train = null; this.hunt = null; this.dummy = null; this.practice = null; B.Lab.enter(this, msg); if (this.pendingEnding) { this.pendingEnding = false; this.beginCine('ending', () => { if (B.Endings && B.Endings.trueDue()) this.beginCine('ending_true', () => { B.Endings.markTrue(); this.toTitle(); }); else this.toTitle(); }); } }      // the campaign ending plays once, on the way back to the lab after the final victory
     toTitle() { if (B.Arena) B.Arena.stop(); this.state = 'title'; this.tsub = 'main'; this.menuSel = 0; this.match = null; this.train = null; this.hunt = null; this.cam.snap(this.title.fighters); }
     beginEvolution() {
       const L = B.Lab, from = L.stage(); if (B.Lineage.pending() && L.evoStatus().ok) { const lin = B.Lineage.resolve(); if (!B.Lineage.confirm(lin)) return; L.ui.open = null; B.Lineage.startMutation(this, lin); return; }      // the lineage is resolved from the purchased attributes, never chosen
@@ -147,7 +148,8 @@
     tick() {
       if (this.hooks.tick && this.hooks.tick()) return;
       if (this._ls !== this.state) { In.transition(this._ls, this.state); this._ls = this.state; }          // a screen change never leaks pending presses into the next screen
-      this.t++; this.titleAge = this.state === 'title' ? (this.titleAge || 0) + 1 : 0; this.audioTick(); let k; while ((k = In.menu())) this.menuKey(k);
+      this.t++; this.titleAge = this.state === 'title' ? (this.titleAge || 0) + 1 : 0; this.audioTick(); if (this.state === 'cine') In.menuQ.forEach((c, i) => { if (c === 'Space') In.menuQ[i] = 'Enter'; });
+      let k; while ((k = In.menu())) this.menuKey(k);
       if (this.state === 'title') { const m = this.title; m.step(B.emptyInput(), B.emptyInput()); if (m.phase !== 'intro') { m.phase = 'intro'; m.pt = 0; } }
       else if (this.state === 'training') {
         const inp = In.poll(); if (inp.pause) { this.pause(); return; } const tr = this.train; tr.step(inp); this.cam.update([tr.f]);
@@ -219,7 +221,7 @@
       if (this.state === 'extsum') { if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { this.sum.sel = 1 - (this.sum.sel | 0); B.sound('ui'); } else if (this.sum.t > 20 && (k === 'ok' || k === 'back')) { const feedNow = k === 'ok' && this.sum.sel === 1; this.toLab(this.sum.msg); if (feedNow) { B.Lab.ui.open = 'chamber'; B.Lab.ui.tab.chamber = 'feed'; } } return; }
       if (this.state === 'mutate') return B.Lineage.key(this, k);
       if (this.state === 'evolve') { if (k === 'ok' || k === 'back') this.advanceEvolve(); return; }
-      if (this.state === 'cine') { this.skipCine(); return; }
+      if (this.state === 'cine') { if (k === 'back') this.skipCine(); else this.advanceCine(); return; }
       if (this.state === 'intro') { this.skipIntro(); return; }
       if (this.state === 'title') {
         if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; this.titleAge = Math.max(this.titleAge || 0, 110); B.sound('ok'); return; }      // a key press skips the entrance
@@ -385,6 +387,12 @@
       ctx.fillStyle = '#050304'; ctx.fillRect(0, 0, W, 6); ctx.fillRect(0, H - 6, W, 6);
       if (this.t < 40) { ctx.fillStyle = 'rgba(0,0,0,' + (1 - this.t / 40) + ')'; ctx.fillRect(0, 0, W, H); }
     }
+    /** one star per lineage that has won the championship, in the lineage's colour (kept across new games) */
+    drawWinStars(ctx, right, y) {
+      const won = B.Endings ? B.Endings.cleared() : [], COL = { juggernaut: '#9ab0b8', devourer: '#f5b53a', nightmare: '#e0584a' };
+      const STAR = ['....#....', '...###...', '...###...', '#########', '.#######.', '..#####..', '..##.##..', '.##...##.', '.#.....#.'];
+      ['juggernaut', 'devourer', 'nightmare'].filter(k => won.includes(k)).forEach((k, i) => { const x = right - 9 - i * 12; STAR.forEach((row, j) => { for (let n = 0; n < 9; n++) if (row[n] === '#') { ctx.fillStyle = '#140a04'; ctx.fillRect(x + n + 1, y + j + 1, 1, 1); ctx.fillStyle = COL[k]; ctx.fillRect(x + n, y + j, 1, 1); } }); });
+    }
     drawTitleTerminal(ctx, WS, tag) {      // full-screen workstation image; its monitor screen is x 98..381, y 36..200
       const T = this.t, W = K.W, H = K.H, TA = B.TitleArt, SX = 102, SW = 276, age = this.titleAge || 0, shake = TA.shake(age), typed = Math.max(0, age - TA.SETTLED);
       ctx.save(); ctx.translate(0, shake); ctx.drawImage(WS, 0, 0);
@@ -393,6 +401,7 @@
       { const y = 36 + (T * 0.7) % 220 - 40; ctx.fillStyle = 'rgba(120,255,160,0.025)'; ctx.fillRect(98, Math.round(y), 284, 22); ctx.fillRect(98, Math.round(y) + 7, 284, 8); }      // the tube's refresh band
       if (age < TA.SETTLED) TA.logoIn(ctx, 40, age); else TA.logo(ctx, 40, T, TA.spotX(T), Math.min(1, typed / 50));
       ctx.restore();
+      if (age >= TA.SETTLED) this.drawWinStars(ctx, 374, 42);
       const say = (s, y, col) => R.text(ctx, s, 239, y, col, { align: 'center' });
       if (this.tsub === 'splash') { if (typed > 0) R.text(ctx, tag.slice(0, typed), 239 - Math.round(R.textW(tag) / 2), 126, '#d8b878'); if (age > 110 && Math.floor(T / 30) % 2 === 0) say('PRESS ANY KEY', 156, '#ffe08a'); }
       else if (this.tsub === 'credits') {

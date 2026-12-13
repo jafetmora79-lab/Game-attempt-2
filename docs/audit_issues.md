@@ -13,3 +13,17 @@ Nothing here is fixed yet. Add new ones at the bottom with the next number.
 - Files: `assets/sprites/sovereign/walk.png` (12 frames), `retreat.png`, `run.png`, `ko.png` (14 frames), all dated 2026-12-09; last changed by commit 861e480 (the Blender-rig pass for the champions). `tools/anim/sovereign.py` is the older local 2D rig that first produced them.
 - Proposed fix: re-animate walk/retreat/run and KO (steadier planted feet, no whole-body wobble, a proper collapse). Not done.
 - #2 status (2026-12-11): fixed locally, NOT published. New float strips (walk 12 frames, retreat = reversed, run) and a 12-frame final-defeat `ko` imported from the owner's sheets (`tools/anim/sov_strip_import.py`). `combat.js` now plays a `down` anim for a round-only loss when the creature defines one (the Sovereign's `down` sheet is still to come; until then he uses `ko`).
+
+## 2026-12-12 round (fixed in V263, not yet published)
+- Champions too easy; the Bastion could be launched.
+- Lab materials could be hoarded early.
+- Doors did not visibly close again for the Brood Mother and Warden fights.
+- Sector 3 too soft and too generous with rare samples.
+- Launched enemies could be juggled without end.
+- Analyzer requirements hidden behind BUY; Pit and Explore lists ran off the screen.
+- Cinematic text could not be skipped; the ending did not return to the title or show a win star.
+- Sovereign laser had a leftover beam outline; Devourer IV to VI legs lifted off the floor while walking; the final form also stood on one leg (three short legs lengthened).
+
+Waiting for art (prompts in work/prompts): Rotmaw arena background, Devourer defeat animation.
+- Final Devourer form did not match the tone of the earlier forms (repainted with Stage IV and V colours).
+- Juggernaut and Nightmare forms repainted to the same tone.

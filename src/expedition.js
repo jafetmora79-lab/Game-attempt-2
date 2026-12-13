@@ -178,6 +178,7 @@
       if (o.cells) this.placeCells(); if (o.locks && this.boss) this.placeLock(); else if (o.locks && o.relayHere && !o.noEnemies) this.placeRelay(o.floor || 1);
       this.tutorial = !!o.tutorial; if (this.tutorial) this.setupTutorial();
       this.floor = o.floor || 1; this.chain = o.chain || null; this.fdrain = 1; if (o.carry) this.carryIn(o.carry); if (this.floor > 1) this.applyFloor();
+      if (!o.noEnemies && !this.tutorial && X.levels[w.level].extraHunters) this.addHunters(X.levels[w.level].extraHunters);
       this.updateVision();
     }
     /** a deeper floor: the robot arrives with what the last floor left it (hull, battery, cargo, decoys, the tally of hits) */
@@ -186,8 +187,13 @@
     applyFloor() {
       const F = X.descent.floor[this.floor]; if (!F) return; const best = X.descent.best[this.world.level], rs = X.resources[best];
       this.fdrain = F.drain || 1;
-      this.nodes.forEach(n => { if (n.cache) { n.amount = Math.round(n.amount * F.mat); return; } if (n.kind === 'biomass' && rs && this.rng() < F.rare) { n.kind = best; n.amount = rint(this.rng, rs.amount[0], rs.amount[1]); } n.amount = Math.max(1, Math.round(n.amount * F.mat)); });
-      const np = this.enemies.filter(e => e.kind === 'predator').length, extra = Math.min(3, Math.ceil(np * (F.threat - 1) - 0.01)), reach = this.reachable(), w = this.world;
+      this.nodes.forEach(n => { if (n.cache) { n.amount = Math.round(n.amount * F.mat); return; } const share = (X.levels[this.world.level].rare || [])[this.floor]; if (n.kind === 'biomass' && rs && this.rng() < (share != null ? share : F.rare)) { n.kind = best; n.amount = rint(this.rng, rs.amount[0], rs.amount[1]); } n.amount = Math.max(1, Math.round(n.amount * F.mat)); });
+      const np = this.enemies.filter(e => e.kind === 'predator').length;
+      this.addHunters(Math.min(3, Math.ceil(np * (F.threat - 1) - 0.01)));
+    }
+    /** more predators, away from the entrance */
+    addHunters(extra) {
+      const reach = this.reachable(), w = this.world;
       const rooms = w.rooms.filter(a => (a.type === 'hostile' || a.type === 'standard' || a.type === 'resource') && reach.rooms[a.id]);
       for (let i = 0; i < extra && rooms.length; i++) { const a = rooms[(i * 2 + Math.floor(this.rng() * rooms.length)) % rooms.length], p = this.spotIn(reach.rooms[a.id]); if (Math.hypot(p.x - w.spawn.x, p.y - w.spawn.y) < 110) continue; this.enemies.push(this.spawn({ id: this.enemies.length, room: a.id, kind: 'predator', x: p.x, y: p.y })); }
     }

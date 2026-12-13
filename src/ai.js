@@ -15,10 +15,12 @@
     hard:   { reaction: 9,  think: 8,  aggression: 0.8,  block: 0.82, mistake: 0.05, sharp: 3.2, learn: 1.0,  predict: 1, combo: 0.85, anti: 0.9 }
   };
   /** THE LADDER: how well each champion fights, 0 (the first bout's level) to 1 (the champion of champions). The Options difficulty shifts the whole ladder, each new round adds a step
-      and a champion under 30% health rages. read = the n-th identical attack in a row gets parried; armor = a jab does not stop its heavy swing; launch = it can throw you up and follow. */
+      and a champion under 30% health rages. read = the n-th identical attack in a row gets parried; armor = a jab does not stop its heavy swing; launch = it can throw you up and follow.
+      hp / dmg = how much more health it has and how much harder it hits than its creature data (not on easy). The first and third fights need no help. */
   B.CHAMPION = {
-    leech: { t: 0, read: 4 }, spitter: { t: 0.2, read: 4 }, butcher: { t: 0.3, read: 3 }, vesper: { t: 0.45, read: 2, armor: true },
-    bastion: { t: 0.6, read: 3, armor: true }, ravager: { t: 0.7, read: 3, armor: true, launch: true }, myceliarch: { t: 0.85, read: 2, armor: true, launch: true }, sovereign: { t: 1, read: 2, armor: true, launch: true } };
+    leech: { t: 0, read: 4 }, spitter: { t: 0.2, read: 4, hp: 1.35, dmg: 1.3 }, butcher: { t: 0.3, read: 3 }, vesper: { t: 0.45, read: 2, armor: true, hp: 1.4, dmg: 1.3 },
+    bastion: { t: 0.6, read: 3, armor: true, hp: 1.45, dmg: 1.4 }, ravager: { t: 0.7, read: 3, armor: true, launch: true, hp: 1.35, dmg: 1.3 },
+    myceliarch: { t: 0.85, read: 2, armor: true, launch: true, hp: 1.5, dmg: 1.5 }, sovereign: { t: 1, read: 2, armor: true, launch: true, hp: 1.6, dmg: 1.6 } };
   B.LADDER = { shift: { easy: -0.35, normal: 0, hard: 0.35 }, perRound: 0.12, rage: 0.2, rageHp: 0.3,
     from: { reaction: 18, think: 14, aggression: 0.5, block: 0.5, mistake: 0.16, sharp: 1.8, learn: 0.5, predict: 0.4, combo: 0.4, anti: 0.5 },
     to:   { reaction: 8, think: 6, aggression: 0.8, block: 0.86, mistake: 0.03, sharp: 3.4, learn: 1, predict: 1, combo: 0.9, anti: 0.95 } };
@@ -46,7 +48,13 @@
     /** make this the championship opponent `id` (B.CHAMPION) at the Options difficulty: its skill and the rules that come with it */
     setChampion(id, level) {
       const c = B.CHAMPION[id]; if (!c) return false; this.level = level; this.ladder = { t: c.t + (B.LADDER.shift[level] || 0), raged: 0, rage: false };
-      const cfg = this.m.cfg, mine = v => [0, 1].map(i => (i === this.side ? v : 0)); cfg.read = mine(c.read + (level === 'easy' ? 1 : 0)); cfg.armor = mine(!!c.armor && level !== 'easy'); cfg.launch = mine(!!c.launch && level !== 'easy'); cfg.stun = [0, 1].map(i => (i === this.side && level !== 'easy' ? 1 - 0.3 * c.t : 1)); this.tune();      // later champions also shake a hit off sooner return true;
+      const cfg = this.m.cfg, mine = v => [0, 1].map(i => (i === this.side ? v : 0)); cfg.read = mine(c.read + (level === 'easy' ? 1 : 0)); cfg.armor = mine(!!c.armor && level !== 'easy'); cfg.launch = mine(!!c.launch && level !== 'easy'); cfg.stun = [0, 1].map(i => (i === this.side && level !== 'easy' ? 1 - 0.3 * c.t : 1)); cfg.breakHits = mine(c.t >= 0.45 && level !== 'easy' ? 4 : 0); this.tune(); this.toughen(c, level);      // later champions also shake a hit off sooner return true;
+    }
+    /** a champion's extra health and damage; safe to call again (both start from the untouched values) */
+    toughen(c, level) {
+      const cfg = this.m.cfg, f = this.m.fighters[this.side], on = level !== 'easy'; if (!f || !f.def) return;
+      this.baseDmg = this.baseDmg || cfg.sideDmg.slice(); cfg.sideDmg = this.baseDmg.slice(); cfg.sideDmg[this.side] *= on && c.dmg || 1;
+      f.stats.hp = Math.round(f.def.stats.hp * (on && c.hp || 1)); f.hp = f.stats.hp;
     }
     tune() { const L = this.ladder; if (L) this.p = B.ladderSkill(L.t + B.LADDER.perRound * ((this.m.round || 1) - 1) + (L.rage ? B.LADDER.rage : 0)); }
     /** round steps and the low-health rage (shown: a shout, a shake and sparks off the body) */

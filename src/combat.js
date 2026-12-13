@@ -114,7 +114,7 @@
       const t = d.ticks || 4, i = Math.floor(this.animT / t);
       return d.loop ? i % d.frames : Math.min(d.frames - 1, i);
     }
-    queue(inp) { for (const a of ['atk', 'high', 'low', 'sp1', 'sp2', 'jump']) if (inp.pressed[a]) { if (K.POLISH.enabled) { const old = this.buffer.findIndex(b => b.a === a); if (old >= 0) this.buffer.splice(old, 1); if (this.buffer.length >= 2) this.buffer.shift(); } this.buffer.push({ a, t: K.BUF, f: this.m.frame | 0 }); } }
+    queue(inp) { for (const a of ['atk', 'high', 'low', 'sp1', 'sp2', 'jump']) if (inp.pressed[a]) { if (K.POLISH.enabled) { const old = this.buffer.findIndex(b => b.a === a); if (old >= 0) this.buffer.splice(old, 1); if (this.buffer.length >= 2) this.buffer.shift(); } this.buffer.push({ a, t: this.side === 0 && this.state === 'move' && (a === 'sp1' || a === 'sp2') ? K.BUF * 4 : K.BUF, f: this.m.frame | 0 });      /* a special pressed early in a swing is remembered until it connects */  } }
     /** what an action costs in stamina, and paying it (which pauses the recovery for a moment) */
     cost(v) { return v * this.m.cfg.stMul * K.ST.cost; }
     spend(v) { this.st = Math.max(0, this.st - this.cost(v)); this.stRest = K.ST.rest; }
@@ -278,14 +278,17 @@
     cancelInto(mv) {
       const def = this.m.fighters && this.m.fighters[1 - this.side], extend = !!(K.POLISH.enabled && def && def.combo >= K.COMBO_LIMIT && !this.bioCancelUsed && def.state === 'hit');
       const precision = this.def.combatGenes && this.def.combatGenes.precision, cancelCost = precision ? precision.cancelCost : K.POLISH.bioCancelCost;
-      if (extend && (!mv.bioCancel || this.seq < mv.active[1] - (precision ? precision.windowBefore : 0) || this.seq > mv.active[1] + (precision ? precision.windowAfter : 1) || this.bio < cancelCost)) return null;
-      const link = extend ? [] : this.specialLinks(mv);
+      // the player's special is a FINISHER: it may follow a full three-hit string (one extra hit), no bio-cancel needed
+      const link = def && def.combo > K.COMBO_LIMIT ? [] : this.specialLinks(mv);
+      const can = extend && !!mv.bioCancel && this.seq >= mv.active[1] - (precision ? precision.windowBefore : 0) && this.seq <= mv.active[1] + (precision ? precision.windowAfter : 1) && this.bio >= cancelCost;
+      if (extend && !can && !link.length) return null;
       for (const a of ['sp1', 'sp2', 'high', 'low', 'atk']) {
-        const id = MOVE_OF[a], i = this.buffer.findIndex(b => b.a === a); if (i < 0 || (!K.POLISH.enabled && id === 'attack') || !(extend ? mv.bioCancel : (mv.cancel || []).concat(link)).includes(id)) continue;
-        const nm = this.def.moves[id]; if ((nm.bioCost || 0) + (extend ? cancelCost : 0) > this.bio || this.st < this.cost(nm.stamina)) continue;
+        const id = MOVE_OF[a], i = this.buffer.findIndex(b => b.a === a), linked = link.includes(id); if (i < 0 || (!K.POLISH.enabled && id === 'attack')) continue;
+        if (!linked && (extend ? !can || !mv.bioCancel.includes(id) : !(mv.cancel || []).includes(id))) continue;
+        const nm = this.def.moves[id]; if ((nm.bioCost || 0) + (extend && !linked ? cancelCost : 0) > this.bio || this.st < this.cost(nm.stamina)) continue;
         // a linked special must land as part of the combo, however long it winds up: the victim stays reeling until it arrives
         if (link.includes(id) && def && def.state === 'hit') { def.stun = Math.max(def.stun, startupOf(nm) + 2); def.vx = 0; if (def.launched) Object.assign(def, { launched: false, y: def.ground, vy: 0 }); }      // a special chosen over the air follow-up brings the victim back down
-        this.buffer.splice(i, 1); if (extend) { this.bio -= cancelCost; this.bioCancelUsed = true; if (precision) this.m.stats[this.side].precisionCancels++; this.m.callout(precision ? 'PRECISION CANCEL' : 'BIO CANCEL', '#8effc2', 3); this.m.burst(this.x + this.facing * 12, this.y - 42, this.facing, precision ? 9 : 6, precision ? '#9bf7dc' : '#5cd8a0', 1); this.m.sfx(precision ? 'precisionCancel' : 'bioCancel'); } return id;
+        this.buffer.splice(i, 1); if (extend && !linked) { this.bio -= cancelCost; this.bioCancelUsed = true; if (precision) this.m.stats[this.side].precisionCancels++; this.m.callout(precision ? 'PRECISION CANCEL' : 'BIO CANCEL', '#8effc2', 3); this.m.burst(this.x + this.facing * 12, this.y - 42, this.facing, precision ? 9 : 6, precision ? '#9bf7dc' : '#5cd8a0', 1); this.m.sfx(precision ? 'precisionCancel' : 'bioCancel'); } return id;
       }
       return null;
     }
@@ -473,7 +476,7 @@
       const interrupted = def.state === 'move' && def.moveDef && def.moveDef.active && def.seq < def.moveDef.active[0];      // hit during its startup: a counter hit
       if (def.airborne) S[def.side].airHit++;
       const punish = !def.activeNow && (def.state === 'land' || (def.state === 'move' && def.moveDef && def.moveDef.active && def.seq > def.moveDef.active[1])); if (punish) S[att.side].punishes++;      // hit while the opponent was recovering from its own move
-      let limit = K.POLISH.enabled && att.bioCancelUsed ? K.POLISH.extendedComboLimit : K.COMBO_LIMIT; if (def.launched) limit = Math.max(limit, K.LAUNCH.maxHits);      // an air combo may run one hit longer
+      let limit = K.POLISH.enabled && att.bioCancelUsed ? K.POLISH.extendedComboLimit : K.COMBO_LIMIT; if (def.launched) limit = Math.max(limit, K.LAUNCH.maxHits); if (att.side === 0 && (id === 'special1' || id === 'special2')) limit = Math.max(limit, K.COMBO_LIMIT + 1);      // an air combo may run one hit longer
       if (K.POLISH.enabled && def.combo >= limit && (def.state === 'hit' || def.state === 'guardbreak')) return;
       const scale = [1, 1, 0.85, 0.7, 0.55, 0.45, 0.4][Math.min(def.combo, 6)], dmg = Math.min(dmgBase * (special ? 1 : scale), def.hp);
       def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;

@@ -92,16 +92,19 @@
     .concat(art ? [{ kind: 'img', src: 'assets/ending/' + art + '.png', x: 0, y: 0 }, { kind: 'fn', draw: (ctx, t) => { if (B.EndingLife) B.EndingLife.draw(ctx, art, t); } }] : [])
     .concat([{ kind: 'fn', draw: (ctx, t) => { if (FX()) FX().scene(ctx, t, art, lin); } }, { kind: 'fn', draw: (ctx, t) => { if (FX()) FX().grade(ctx, t, lin); } }]); };
   const plan = lines => { let at = LEAD; return lines.map(([who, s, wait]) => { at += wait || 0; const o = { who, s, at, len: s.length }; at += Math.ceil(s.length / CPS) + HOLD(s.length); return o; }).concat([{ end: at + TAIL }]); };
+  const TALK_ON_TOP = { dev_1: true, jug_0: true, jug_3: true };
   function dialogue(spec, tint) {
     const pl = plan(spec.lines), dur = pl[pl.length - 1].end, L = pl.slice(0, -1);
     return { dur, beats: L.map(o => ({ at: o.at, full: o.at + Math.ceil(o.len / CPS) })), fadeIn: 30, fadeOut: 24, noBars: false, cam: { z: 1 }, layers: backdrop(tint, spec.art), sfx: (spec.sfx || []).map(([t, n]) => ({ t, n })),
       preload: spec.art ? ['assets/ending/' + spec.art + '.png'] : [],
       top: (ctx, t) => {
         let cur = null; for (let i = 0; i < L.length; i++) if (t >= L[i].at) cur = L[i]; if (!cur) return;
-        B.UI.plateBox(ctx, 16, 179, 448, 74); B.UI.inset(ctx, 24, 186, 432, 60, '#0c0a0a');      // the same metal plate as every other box in the game
-        R.text(ctx, cur.who[0], 30, 189, cur.who[1], { shadow: false });
+        // the plate is only as tall as this scene's longest line, and moves to the top where the creature stands low in the painting
+        const rows = Math.max.apply(null, L.map(o => B.UI.wrapLines(sub(o.s), 418).length)), h = 36 + rows * 12, y = TALK_ON_TOP[spec.art] ? 20 : 253 - h;
+        B.UI.plateBox(ctx, 16, y, 448, h); B.UI.inset(ctx, 24, y + 7, 432, h - 14, '#0c0a0a');      // the same metal plate as every other box in the game
+        R.text(ctx, cur.who[0], 30, y + 10, cur.who[1], { shadow: false });
         const full = sub(cur.s), shown = Math.min(full.length, Math.floor((t - cur.at) * CPS)); let used = 0;
-        B.UI.wrapLines(full, 418).forEach((ln, i) => { const part = ln.slice(0, Math.max(0, shown - used)); used += ln.length + 1; if (part) R.text(ctx, part, 30, 203 + i * 12, '#f0e6d0', { shadow: false }); });
+        B.UI.wrapLines(full, 418).forEach((ln, i) => { const part = ln.slice(0, Math.max(0, shown - used)); used += ln.length + 1; if (part) R.text(ctx, part, 30, y + 24 + i * 12, '#f0e6d0', { shadow: false }); });
       } };
   }
   const card = (spec, tint) => { const STEP = 90, n = spec.card.length;

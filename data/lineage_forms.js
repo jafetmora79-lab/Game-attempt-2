@@ -3376,3 +3376,5 @@ BTK.lineageForms = {
   Object.values(d.col.push).forEach(box); Object.values(d.col.hurt).forEach(list => list.forEach(box));
   Object.values(d.moves).forEach(m => { if (m.box) box(m.box); if (m.lift) m.lift = m.lift.map(up); });
 });
+/* Stage VI Juggernaut has its own backward walk (tools/anim/jug6_import.py). */
+BTK.lineageForms.jug6.anims.retreat = Object.assign({}, BTK.lineageForms.jug6.anims.walk);

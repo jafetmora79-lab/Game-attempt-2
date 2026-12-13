@@ -216,7 +216,9 @@
     }
     /** leaving a championship fight from the pause menu is a defeat: restarting or quitting must not dodge the injury */
     forfeits() { return this.mode === 'story' && this.back === 'match' && !!this.match && !this.rewarded; }
-    forfeit() { if (!this.forfeits()) return; const d = this.S(); this.rewarded = true; d.losses++; B.Lab.recordDefeat(); B.Save.save(); }
+    forfeit() { if (!this.forfeits()) return; const d = this.S(), f = this.match.fighters[0]; this.rewarded = true; d.losses++;
+      // walking out is a loss on the record, not a knockout: the specimen keeps the health it left with (never less than a defeat leaves) and takes no injury
+      B.Lab.setHp(Math.max(B.LAB.medical.defeatHp, f.hp / f.stats.hp)); B.Save.save(); }
     again() { if (this.mode === 'prologue') this.startPrologue(); else if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
     menuKey(k) {
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
@@ -368,7 +370,7 @@
         const tx = B.Input, hint = [[tx.label('atk'), 'Attack'], [tx.label('high'), 'High'], [tx.label('low'), 'Low'], ['BACK', 'Block'], ['DOWN+BACK', 'Low block'], ['DBL-TAP', 'Run']]; if (f[0].def.moves.special1) hint.push([tx.label('sp1') + tx.label('sp2'), 'Specials']); B.UI.keyRow(ctx, hint, f[0].def.moves.special1 ? 220 : 253, Math.min(1, ((this.mode === 'prologue' ? 1500 : 420) - m.fightFrames) / 60));
       } else if (m.phase === 'ko' || m.phase === 'over') {
         if (m.finisher && B.Finisher) B.Finisher.draw(ctx, m);      // DOMINANCE / NATURAL SELECTION take the K.O.'s place
-        else R.text(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 96, '#ff3a2a', { font: 'font_big', align: 'center', outline: true });
+        else B.TitleArt.word(ctx, m.result && m.result.timeout ? 'TIME!' : 'K.O.', 240, 72, 3, true);      // the same forged lettering as FIGHT!
       }
     }
     drawTitle(ctx) {

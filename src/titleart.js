@@ -124,7 +124,24 @@
     const at = s => R.textW(s, 'font_big') * K, words = [[0, at('BRED') + 4], [at('BRED '), at('BRED TO') + 4], [at('BRED TO '), L.w + 8]];
     return (FULL = { c, words });
   }
+  // the logo in the blood lettering sits where the forged one did: same centre line
+  const bloodAt = (BF, y) => { const L = LOGO || buildLogo(); return [Math.round(W / 2 - BF.w / 2), Math.round(y + (L.y0 + L.y1) / 2 - BF.h / 2)]; };
   A.logoIn = function (ctx, y, age) {
+    const BF = B.BloodFont && B.BloodFont.word(TEXT, 'title');
+    if (BF) {
+      const [x0, top] = bloodAt(BF, y);
+      BF.words.forEach(([a, b], i) => {
+        const u = (age - WORD_AT[i]) / SLAM; if (u <= 0) return;
+        const w = b - a, h = BF.h, cx = x0 + a + w / 2, cy = top + h / 2, k = u >= 1 ? 1 : 2.6 - 1.6 * u * u;
+        ctx.globalAlpha = Math.min(1, u * 1.6); ctx.drawImage(BF.c, a, 0, w, h, Math.round(cx - w * k / 2), Math.round(cy - h * k / 2), Math.round(w * k), Math.round(h * k)); ctx.globalAlpha = 1;
+        const hit = age - WORD_AT[i] - SLAM;
+        if (hit >= 0 && hit < 10) {      // white-hot on impact, sparks thrown off the bottom edge
+          ctx.globalAlpha = 0.85 * (1 - hit / 10); ctx.drawImage(BF.shine, a, 0, w, h, x0 + a, top, w, h); ctx.globalAlpha = 1;
+          for (let n = 0; n < 14; n++) { const vx = (rnd(n, i) - 0.5) * 5, vy = -rnd(n, i + 9) * 3; rect(ctx, n % 3 ? '#ffb040' : '#fff0c0', cx + (rnd(n, i + 3) - 0.5) * w + vx * hit, top + h - 3 + vy * hit + 0.22 * hit * hit, 2, 1); }
+        }
+      });
+      return;
+    }
     const L = LOGO || buildLogo(), F = FULL || fullLogo(), x0 = Math.round(W / 2 - L.w / 2) - 4, top = y - 3;
     F.words.forEach(([a, b], i) => {
       const u = (age - WORD_AT[i]) / SLAM; if (u <= 0) return;
@@ -141,7 +158,15 @@
   A.logo = function (ctx, y, t, lx, grow) {
     grow = grow == null ? 1 : grow;
     const L = LOGO || buildLogo(), x = Math.round(W / 2 - L.w / 2);
-    const g = ctx.createRadialGradient(W / 2, y + 34, 10, W / 2, y + 34, 200); g.addColorStop(0, 'rgba(180,30,20,' + (0.2 + 0.04 * Math.sin(t / 23)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(180,30,20,0)'); ctx.fillStyle = g; ctx.fillRect(W / 2 - 200, y + 34 - 200, 400, 400);
+    const g = ctx.createRadialGradient(W / 2, y + 34, 10, W / 2, y + 34, 200); g.addColorStop(0, 'rgba(180,30,20,' + (0.2 + 0.04 * Math.sin(t / 23)).toFixed(3) + ')'); g.addColorStop(1, 'rgba(180,30,20,0)'); ctx.fillStyle = g; const BF = B.BloodFont && B.BloodFont.word(TEXT, 'title');
+    ctx.fillRect(W / 2 - 200, y + 34 - 200, 400, 400);
+    if (BF) {
+      const [bx, by] = bloodAt(BF, y), gx = bx + ((lx - LEFT) / (RIGHT - LEFT)) * (BF.w - 20);
+      ctx.drawImage(BF.c, bx, by);
+      [[18, 0.12], [9, 0.18], [3, 0.3]].forEach(([half, a]) => { ctx.save(); ctx.beginPath(); ctx.moveTo(gx + 10 - half, by); ctx.lineTo(gx + 10 + half, by); ctx.lineTo(gx - 10 + half, by + BF.h); ctx.lineTo(gx - 10 - half, by + BF.h); ctx.closePath(); ctx.clip(); ctx.globalAlpha = a; ctx.drawImage(BF.shine, bx, by); ctx.restore(); });
+      B.BloodFont.drips(ctx, BF, bx, by, t, grow);
+      return;
+    }
     for (let dy = 5; dy >= 1; dy--) for (const dx of [-2, 2]) ctx.drawImage(L.dark, x + dx, y + dy + 2);
     for (let dy = 5; dy >= 1; dy--) ctx.drawImage(L.rust, x, y + dy);
     for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-2, -2], [2, -2]]) ctx.drawImage(L.dark, x + dx, y + dy);

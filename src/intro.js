@@ -1,15 +1,22 @@
 /* Reusable pre-fight opponent introduction. Everything it shows comes from the championship entry (data/lab.js `intro`: round, name, text, style, art, bg),
    so the next opponent only needs data and two images. Cheap canvas effects only: no deformation of the artwork, no per-frame allocation.
-   Timeline (60 Hz): 0-30 background fades in | 40-110 art slides in from the right | 110+ round, name, text and style are typed | 360 fight (any key or click skips). */
+   Timeline (60 Hz): 0-30 background fades in | 40-110 art slides in from the right | 110+ round, name, text and style are typed.
+   The page then stays until the player presses NEXT (any key, click or button); a press while it is still typing only completes the text. */
 (function () {
-  const B = window.BTK, R = B.Render, K = B.K, G = B.Game.prototype, U = B.UI, TOTAL = 480;
+  const B = window.BTK, R = B.Render, K = B.K, G = B.Game.prototype, U = B.UI, TOTAL = 420;      // by TOTAL every line is on the page
   const motes = []; for (let i = 0; i < 28; i++) motes.push({ x: (i * 97) % 480, y: (i * 61) % 270, s: 0.15 + (i % 5) * 0.05, a: 0.25 + (i % 4) * 0.12 });
   const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
   G.beginIntro = function (entry) { this.intro = { entry, t: 0, done: false }; this.state = 'intro'; this.menuSel = 0; B.sound('door'); };
+  /** the NEXT button under the page; it blinks once everything has been written out */
+  function nextButton(ctx, t) {
+    if (t <= 20) return; const s = (B.Pad && B.Pad.active) ? '[' + B.Pad.name(B.Pad.ok) + ']  NEXT' : 'NEXT  >>', w = R.textW(s) + 20, lit = t >= TOTAL && Math.floor(t / 30) % 2 === 0;
+    R.panel(ctx, (K.W - w) >> 1, 253, w, 16, lit ? 'sel' : undefined); R.text(ctx, s, K.W / 2, 258, lit ? '#ffe9b8' : '#c8b8a0', { align: 'center', shadow: false });
+  }
+  G.nextIntro = function () { const i = this.intro; if (!i || i.done) return; if (i.t < TOTAL) { i.t = TOTAL; B.sound('ui'); return; } B.sound('ok'); this.skipIntro(); };
   G.skipIntro = function () { const i = this.intro; if (!i || i.done) return; i.done = true; (this.introSeen = this.introSeen || {})[i.entry.id] = true; this.launchFight(i.entry); };
   G.stepIntro = function () {
     const i = this.intro; if (!i || i.done) return; const it = i.entry.intro; if (it.stage) { if (it.art) {} else if (it.kind === 'vesper') { if (i.t === 30) B.sound('pressure'); if (i.t === 110) B.sound('spasm'); if (i.t === 176) B.sound('screech'); } else { if (i.t === 40 || i.t === 150 || i.t === 250) B.sound('bubbles'); if (i.t === 90) B.sound('sacs'); } } else if (it.arena) { if (it.kind === 'vesper') { if (i.t === 24) B.sound('pressure'); if (i.t === 100) { B.sound('spasm'); if (B.Arena && B.Arena.ready) B.Arena.event('hit', 3, 600); } if (i.t === 176) B.sound('screech'); } else { if (i.t === 50) B.sound('sacs'); if (i.t === 176) B.sound('screech'); if (i.t === 236) B.sound('sacs'); } }
-    if (++i.t >= TOTAL) this.skipIntro();
+    i.t++;
   };
   /** an introduction staged INSIDE the opponent's arena (data/lab.js intro.arena): the arena lights come up and its tanks are already bubbling, the opponent fades in as an animated idle, swells its sacs,
       opens its jaw and screams, then the title and text appear. Every frame is a real animation frame of the creature (2x nearest-neighbour, no filtering). */
@@ -39,8 +46,8 @@
     const lines = U.wrapLines(it.text, 196), shown = type(it.text, 170, 1.9).length; let used = 0;
     lines.forEach((l, n) => { const part = l.slice(0, Math.max(0, shown - used)); used += l.length + 1; if (part) T(part, x0, 96 + n * 10, '#ece2c8', { shadow: false }); });
     if (t > 255) { T('FIGHTING STYLE', x0, 96 + lines.length * 10 + 12, '#b09a6a', { shadow: false }); T(type(it.style, 255, 0.6), x0, 96 + lines.length * 10 + 23, '#f5b53a'); }
-    if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 258, '#8a7660', { align: 'center', shadow: false });
-    if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); } if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
+    nextButton(ctx, t);
+    if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); }
   };
 
   /** PRESENTATION ROOM (data/lab.js intro.stage): an empty industrial room (it.bg) with the opponent's real animated idle at the right and everything else rendered here, never baked into the art:
@@ -80,19 +87,19 @@
     if (t > 130) { T('WEAKNESS', x0, yi, '#b09a6a', { shadow: false }); wrap(it.intel, wd, 136, 2.2, yi + 10, '#c8e0c0'); }
     if (t > 200 && ab.length) { T('SIGNATURE ABILITIES', x0, ya, '#b09a6a', { shadow: false }); ab.forEach((a, n) => { const s = type(a, 206 + n * 10, 1.4); if (s) T(s, x0, ya + 10 + n * 9, '#f5b53a', { shadow: false }); }); }
     if (t > 250) ROWS.forEach(([lab, k], n) => { const yy = ya + 10 + n * 9, shown = Math.min(5, Math.floor((t - 250 - n * 10) / 6)); T(lab, rx, yy, '#b09a6a', { shadow: false }); for (let q = 0; q < Math.max(0, shown); q++) star(ctx, rx + 58 + q * 8, yy, q < i.entry.ratings[k]); });
-    if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 260, '#8a7660', { align: 'center', shadow: false });
-    if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); } if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
+    nextButton(ctx, t);
+    if (t < 24) { ctx.fillStyle = `rgba(0,0,0,${1 - t / 24})`; ctx.fillRect(0, 0, K.W, K.H); }
   };
   G.drawIntro = function (ctx) {
     const i = this.intro; if (!i) return; if (i.entry.intro.stage) return this.drawIntroStage(ctx); if (i.entry.intro.arena) return this.drawIntroArena(ctx); const t = i.t, it = i.entry.intro, bg = R.img[it.bg], art = R.img[it.art], T = (s, x, y, c, o) => R.text(ctx, s, x, y, c, o);
     ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
-    const fade = Math.min(1, t / 30), drift = Math.round(-t * 0.02);          // background parallax: 7 px over the whole sequence
+    const fade = Math.min(1, t / 30), drift = Math.round(-Math.min(t, TOTAL) * 0.02);          // background parallax: 7 px over the whole sequence
     ctx.globalAlpha = fade; if (bg) { ctx.drawImage(bg, drift, 0); ctx.drawImage(bg, bg.width - 1, 0, 1, bg.height, bg.width + drift, 0, -drift + 1, bg.height); } ctx.globalAlpha = 1;
     // light flicker on the lamp side, dark band on the text side
     const fl = 0.05 + 0.03 * Math.sin(t * 0.37) + (t % 53 < 2 ? 0.05 : 0); ctx.fillStyle = `rgba(255,160,50,${fl * fade})`; ctx.fillRect(250, 0, 230, 150);
     ctx.fillStyle = 'rgba(8,4,6,0.52)'; ctx.fillRect(0, 0, 232, K.H); ctx.fillStyle = 'rgba(8,4,6,0.28)'; ctx.fillRect(232, 0, 8, K.H);
     // the creature art slides in on a smooth curve, then keeps creeping left
-    const fx = 480 - art.width - 8, slide = ease((t - 40) / 70), ax = Math.round(fx + (1 - slide) * (art.width + 30) - Math.max(0, t - 110) * 0.03), ay = 150 - (art.height >> 1) + 22;
+    const fx = 480 - art.width - 8, slide = ease((t - 40) / 70), ax = Math.round(fx + (1 - slide) * (art.width + 30) - Math.max(0, Math.min(t, TOTAL) - 110) * 0.03), ay = 150 - (art.height >> 1) + 22;
     ctx.fillStyle = 'rgba(8,4,6,0.5)'; ctx.fillRect(ax + 28, ay + art.height - 8, art.width - 60, 6);          // floor contact shadow
     ctx.drawImage(art, ax, ay);
     // floating dust
@@ -108,7 +115,6 @@
     let by = y0 + lines.length * 10 + 8;
     if (it.intel) { const il = U.wrapLines(it.intel, 196), n0 = 160 + Math.ceil(txt.length / 1.9) + 10; if (t > n0) { T('COMBAT INTELLIGENCE', x0, by, '#b09a6a', { shadow: false }); const sh = type(it.intel, n0 + 8, 1.9).length; let u2 = 0; il.forEach((l, n) => { const part = l.slice(0, Math.max(0, sh - u2)); u2 += l.length + 1; if (part) T(part, x0, by + 11 + n * 10, '#c8e0c0', { shadow: false }); }); } by += 12 + il.length * 10 + 6; }
     if (it.style && by < 238 && t > 330) { T('FIGHTING STYLE', x0, by, '#b09a6a', { shadow: false }); T(type(it.style, 330, 0.6), x0, by + 11, '#f5b53a'); }
-    if (t > 20 && Math.floor(t / 30) % 2 === 0) T('Press any key or click to skip', 240, 258, '#8a7660', { align: 'center', shadow: false });
-    if (t > TOTAL - 20) { ctx.fillStyle = `rgba(0,0,0,${(t - (TOTAL - 20)) / 20})`; ctx.fillRect(0, 0, K.W, K.H); }
+    nextButton(ctx, t);
   };
 })();

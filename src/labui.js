@@ -617,7 +617,7 @@
         if (cls && idx > nextIdx && slots.slice(idx).every(q => q.future || !q.available || !L.beaten(q.id))) { if (!merged) { merged = true; rows.push({ h: 27, draw: (y, w) => { U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, 'FIGHT 0' + (idx + 1) + ' - 0' + slots.length + '  CLASSIFIED', x0 + 28, y + 3, UC.mute); T(ctx, 'OPPONENT DATA CLASSIFIED', x0 + 28, y + 14, UC.mute, { shadow: false }); } }); } return; }
         if (cls || (!ok && !won)) { rows.push({ h: 27, draw: (y, w) => { U.inset(ctx, x0, y, w, 25, '#161010'); ctx.drawImage(U.icon('lock'), x0 + 8, y + 8); T(ctx, num + '  ' + nm, x0 + 28, y + 3, UC.mute); T(ctx, cls ? 'OPPONENT DATA CLASSIFIED' : why + '.', x0 + 28, y + 14, UC.mute, { shadow: false }); } }); return; }
         rows.push({ h: 55, draw: (y, w) => { U.inset(ctx, x0, y, w, 52, '#201614'); const pi = R.face(e.creature === 'leechFirst' ? 'leech' : e.id); ctx.fillStyle = UC.ink; ctx.fillRect(x0 + 4, y + 4, 44, 44); if (pi) ctx.drawImage(pi, 0, 0, 32, 32, x0 + 10, y + 10, 32, 32);
-        T(ctx, num + '  ' + nm, x0 + 56, y + 5, UC.txt); T(ctx, 'Difficulty', x0 + 56, y + 17, UC.mute, { shadow: false }); U.pips(ctx, x0 + 112, y + 18, (e.ratings || {}).diff || 2, 5, UC.red); T(ctx, 'Entry $' + e.fee, x0 + 160, y + 17, UC.dim, { shadow: false });
+        T(ctx, num + '  ' + nm, x0 + 56, y + 5, UC.txt); T(ctx, 'Difficulty', x0 + 56, y + 17, UC.mute, { shadow: false }); U.pips(ctx, x0 + 112, y + 18, (e.ratings || {}).diff || 2, 5, UC.red);
         T(ctx, 'Prize $' + L.prize(e) + (won ? ' (rematch)' : ' on first win'), x0 + 56, y + 30, UC.amb, { shadow: false }); if (won) { ctx.drawImage(U.icon('check'), x0 + 56, y + 40); T(ctx, 'Defeated: counts once', x0 + 70, y + 41, UC.grn, { shadow: false }); }
         U.btn(ctx, x0 + w - 70, y + 16, 64, 20, won ? 'REMATCH' : 'FIGHT', () => g.startFight(e), { kind: 'primary', id: 'fight:' + e.id });
       } }); });
@@ -668,6 +668,7 @@
     if (res.first) { say('FIRST KILL: ' + Object.keys(res.first).map(k => k === 'money' ? '$' + res.first[k] : res.first[k] + ' ' + B.MATERIALS[k].short).join(' + '), '#7affb0'); say(X && X.levels[level + 1] ? 'KEYCARD FOUND: LEVEL ' + (level + 1) + ' (NEEDS ' + X.drones[level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", '#ffe08a'); }
     if (res.contract) say('ORDER FILLED: CLAIM $' + res.contract.bonus + ' AT THE TERMINAL', AMB);
     if (res.pkg) say('LAB CARE PACKAGE: +$60 AND SUPPLIES', AMB);
+    if (res.overflow && res.overflow.units) say('STORAGE FULL: EXTRA SOLD +$' + res.overflow.money, AMB);
     ui.haul = { t: 0, items: Object.keys(have).filter(k => have[k] > 0).map(k => [k, have[k]]), notes };
   };
   function drawHaul(ctx) {

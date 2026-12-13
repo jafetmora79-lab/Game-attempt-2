@@ -164,7 +164,8 @@
       take('left', 'left'); take('right', 'right'); take('up', 'jump'); take('down', 'crouch');
       if (drone) DRONE.forEach(([a]) => take(map[a], DRONE_ACTION[a]));
       else { FIGHT.forEach(([a]) => take(map[a], a)); if (st !== 'match') { take(map.block, 'block'); if (!FIGHT.some(([a]) => map[a] === 7)) take(7, 'block'); }  /* fights guard by holding back; the hunt and training keep the button */ take(6, 'sprint'); if (st !== 'match') { take(map.work, 'evolve'); } }
-      take(map.pause, 'pause');
+      const scene = drone && (g.expIn || g.expEnter || g.expBoss);      // arriving, driving in, meeting the boss: B and START skip these too
+      if (scene && (fresh(BACK) || fresh(9))) In.touchEdge.add('evolve'); else take(map.pause, 'pause');
       mine.forEach(a => { if (!want.has(a)) { mine.delete(a); In.touchDown.delete(a); } });
       want.forEach(a => { mine.add(a); In.touchDown.add(a); });
       if (st === 'match' && g.mode === 'practice' && fresh(8) && B.Practice) B.Practice.cycle();
@@ -176,7 +177,7 @@
     if (nav('up') || (side && nav('left'))) In.menuQ.push('ArrowUp'); if (nav('down') || (side && nav('right'))) In.menuQ.push('ArrowDown');
     if (!side) { if (nav('left')) In.menuQ.push('ArrowLeft'); if (nav('right')) In.menuQ.push('ArrowRight'); }
     if (fresh(OK)) In.menuQ.push('Enter'); else if (fresh(BACK)) In.menuQ.push('Escape'); else if (fresh(3)) In.menuQ.push('KeyR');
-    if (fresh(9)) In.menuQ.push(st === 'pause' ? 'Escape' : 'Enter');
+    if (fresh(9)) In.menuQ.push(st === 'pause' || st === 'cine' ? 'Escape' : 'Enter');      // START also skips a cinematic
   };
   Pad.labInput = function (g, now, fresh, nav) {
     const ui = g.state === 'lab' ? L.ui : B.Lineage.ui, OK = this.ok, BACK = this.back, press = k => (g.state === 'mutate' ? B.Lineage.key(g, k) : L.key(g, k));
@@ -191,7 +192,8 @@
       if (!focus) press('ok'); else { const [x, y] = centre(focus); (g.state === 'mutate' ? B.Lineage : L).click(g, x, y); }
     } else if (fresh(BACK)) {
       if (ui.naming) { ui.naming.text = ui.naming.text.slice(0, -1); B.sound('ui'); } else press('back');
-    } else if (fresh(9) && g.state === 'lab') {
+    } else if (fresh(9) && g.state === 'mutate') press('back');      // START skips the mutation sequence too
+    else if (fresh(9) && g.state === 'lab') {
       if (ui.naming) { if (B.cleanName(ui.naming.text)) L.finishNaming(false); }
       else if (!ui.splice && !ui.confirm && !ui.briefing) { ui.open = ui.open === 'menu' ? null : 'menu'; B.sound('ui'); }
     }

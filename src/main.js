@@ -222,7 +222,7 @@
       if (this.state === 'mutate') return B.Lineage.key(this, k);
       if (this.state === 'evolve') { if (k === 'ok' || k === 'back') this.advanceEvolve(); return; }
       if (this.state === 'cine') { if (k === 'back') this.skipCine(); else this.advanceCine(); return; }
-      if (this.state === 'intro') { this.skipIntro(); return; }
+      if (this.state === 'intro') { this.nextIntro(); return; }
       if (this.state === 'title') {
         if (this.tsub === 'splash') { this.tsub = 'main'; this.menuSel = 0; this.titleAge = Math.max(this.titleAge || 0, 110); B.sound('ok'); return; }      // a key press skips the entrance
         if (this.tsub === 'credits') { if (k === 'ok' || k === 'back') { this.tsub = 'main'; this.menuSel = 0; B.sound('ui'); } return; }

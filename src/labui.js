@@ -159,8 +159,7 @@
     s = ST.medical; h = H('medical'); const M = SCN === 1 ? { bx: s.x + 6, by: s.y + 34, gx: s.x + 17, gy: s.y + 21 } : { bx: 114, by: 156, gx: 100, gy: 158 }; medicalTrace(ctx, t, ph, h, M);
     // CONTAINMENT CHAMBER: glass rim glow, side tubes pulse, extra bubbles; stronger while feeding or evolving
     h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
-    if (h > 0.02 && !(B.EvoFX && B.EvoFX.state)) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); glow(ctx, TCX, 122, 90, '90,255,180', 0.12 * h); }
-    if (!(B.EvoFX && B.EvoFX.state)) for (const tx of [r.x - 8, r.x + r.w + 7]) for (let y = r.y + 4; y < r.y + r.h - 2; y += 6) { const k = (Math.sin((y - t * (0.9 + 2 * h)) * 0.12) + 1) / 2; ctx.fillStyle = `rgba(90,255,170,${0.1 + 0.55 * k * (0.35 + 0.65 * h)})`; ctx.fillRect(tx, y, 2, 4); }
+    if (h > 0.02 && !(B.EvoFX && B.EvoFX.state)) glow(ctx, TCX, 122, 90, '90,255,180', 0.2 * h);      // no outline or side marks: the glass itself lights up
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 30) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 40), Math.round(130 - ((t * 0.8 + i * 20) % 70)), 1, 1); }
     // LAB UPGRADES: a piston and gear tick; the level lamps already show progress
@@ -211,7 +210,7 @@
     medicalTrace(ctx, t, ph, H('medical'), G.med);
     // CHAMBER: rim light, side tubes pulse, extra bubbles while feeding or evolving
     h = Math.max(H('chamber'), pf, evo ? 1 : 0); const r = tankRect;
-    if (h > 0.02 && !(B.EvoFX && B.EvoFX.state)) { ctx.fillStyle = `rgba(120,255,200,${0.1 + 0.3 * h})`; ctx.fillRect(r.x - 1, r.y - 1, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y + r.h, r.w + 2, 1); ctx.fillRect(r.x - 1, r.y, 1, r.h); ctx.fillRect(r.x + r.w, r.y, 1, r.h); tankGlow(ctx, 0.14 * h, '90,255,180'); }
+    if (h > 0.02 && !(B.EvoFX && B.EvoFX.state)) tankGlow(ctx, 0.24 * h, '90,255,180');
     if (Math.random() < 0.18 * H('chamber') + 0.3 * pf && ui.bub.length < 40) bubble();
     if (pf > 0.05) for (let i = 0; i < 4; i++) { const a = t * 0.1 + i * 1.6; ctx.fillStyle = `rgba(200,255,225,${pf})`; ctx.fillRect(Math.round(TCX + Math.cos(a) * 60), Math.round(150 - ((t * 0.8 + i * 20) % 90)), 1, 1); }
     // specimen name plate: SPECIMEN + the name the player gave it (or its registry number)
@@ -351,7 +350,8 @@
   const feed = (g, m, n) => { let got = 0, used = 0; for (let i = 0; i < n && (L.inv()[m] || 0) > 0 && !L.growthFull(); i++) { got += L.feed(m); used++; } if (!used) return; if (B.Tutorial) B.Tutorial.mark(L.d(), 'fed'); got = Math.round(got * 10) / 10; B.sound('feed'); setTimeout(() => B.sound('grow'), 260); ui.flash = 18; ui.pulse.feed = 90; ui.fx.push({ txt: '+' + got + ' GROWTH', x: 245, y: 118, t: 0 }); U.notify('Fed ' + used + ' ' + B.MATERIALS[m].short.toLowerCase() + ': +' + got + ' growth', UC.grn, m); for (let i = 0; i < 8; i++) bubble(); };
   const nice = n => n.split(' ').map(cap1).join(' ');
   const VAULT_HINT = 'Rare samples come from Voss\'s Vault.';
-  const hintFor = it => it.mat === 'rare' ? VAULT_HINT : it.gene ? 'Buy at the analyzer. Sell spares for money.' : it.unavailable ? 'This opponent is not built yet.' : it.beat ? 'Win the championship fight at the terminal.' : it.lab ? 'Upgrade the lab (lab station).' : it.label === 'GROWTH' ? 'Feed the specimen (Feed tab).' : 'Need ' + (it.need - it.have) + ' more: send the drone exploring.';
+  const NEURAL_HINT = 'Neural: Level 2. Needs bone saw, Level 1 boss, MK II.';
+  const hintFor = it => it.mat === 'rare' ? VAULT_HINT : it.mat === 'neural' ? NEURAL_HINT : it.gene ? 'Buy at the analyzer. Sell spares for money.' : it.unavailable ? 'This opponent is not built yet.' : it.beat ? 'Win the championship fight at the terminal.' : it.lab ? 'Upgrade the lab (lab station).' : it.label === 'GROWTH' ? 'Feed the specimen (Feed tab).' : 'Need ' + (it.need - it.have) + ' more: send the drone exploring.';
   const reqLabel = it => it.gene ? 'Genetic development' : it.beat ? 'Defeat ' + nice(L.champ(it.beat).name) : it.lab ? 'Lab supports next stage' : it.label === 'GROWTH' ? 'Growth' : (NAMES[it.mat] || it.label);
   // ------------------------------------------------------------------------------------------------ CONTAINMENT CHAMBER
   function pChamber(ctx, g) {
@@ -389,7 +389,7 @@
       const lw = 176, rx = x + lw + GRID.gap, rw = w - lw - GRID.gap; tankView(ctx, g, d, x, y0, lw, 120); T(ctx, U.fitText('CURRENT: STAGE ' + ROMAN[s] + ' ' + d.title, lw), x, y0 + 127, UC.txt); T(ctx, 'NEXT: STAGE ' + ROMAN[ev.next] + ' - UNKNOWN', x, y0 + 143, UC.amb); U.wrap(ctx, 'Its new form remains hidden until evolution.', x, y0 + 159, lw, UC.dim, 10);
       let y = y0; U.heading(ctx, 'EVOLUTION REQUIREMENTS', rx, y, rw); y += 17;
       ev.items.forEach(it => { const label = reqLabel(it), amount = it.lab || it.beat || it.gene ? '' : it.have + ' / ' + it.need; const amountW = amount ? R.textW(amount) + 8 : 0; ctx.drawImage(U.icon(it.ok ? 'check' : 'cross'), rx, y); T(ctx, U.fitText(label, rw - 22 - amountW), rx + 16, y + 2, it.ok ? UC.grn : UC.txt); if (amount) T(ctx, amount, rx + rw, y + 2, it.ok ? UC.grn : UC.red, { align: 'right' }); U.tipAt(rx, y, rw, 18, it.ok ? label + ': complete.' : hintFor(it)); y += 18; });
-      T(ctx, ev.ok ? 'All requirements met.' : ev.items.some(it => it.mat === 'rare' && !it.ok) ? VAULT_HINT : 'Complete missing requirements to evolve.', rx, Math.min(y + 4, 208), ev.ok ? UC.grn : UC.dim);
+      U.wrap(ctx, ev.ok ? 'All requirements met.' : ev.items.some(it => it.mat === 'rare' && !it.ok) ? VAULT_HINT : ev.items.some(it => it.mat === 'neural' && !it.ok) ? NEURAL_HINT : 'Complete missing requirements to evolve.', rx, Math.min(y + 4, 200), rw, ev.ok ? UC.grn : UC.amb, 10);
       U.btn(ctx, rx, GRID.footer - 5, rw, 20, ev.ok ? 'EVOLVE' : 'NOT READY', () => { ui.confirm = B.Lineage && B.Lineage.pending() ? { title: 'GENETIC STABILIZATION', text: 'PREDICTED: ' + B.Lineage.resolve().toUpperCase() + '. Your three analyzer upgrades decide this lineage, in any order. Mutation is irreversible; growth and materials are consumed.', ok: 'BEGIN', fn: () => g.beginEvolution() } : { title: 'EVOLVE', text: 'Evolve to Stage ' + ROMAN[ev.next] + '? The growth and materials listed are consumed.', ok: 'EVOLVE', fn: () => g.beginEvolution() }; B.sound('ui'); }, { on: ev.ok, kind: 'primary', why: 'Complete every requirement first.', id: 'evolve' });
     }
     p.done();
@@ -517,13 +517,15 @@
     const tall = (a, b) => rows.slice(a, b).reduce((n, r) => n + r.h, 0), all = tall(0, rows.length) <= h, S = ui.scroll || (ui.scroll = {});
     let maxTop = 0; if (!all) while (maxTop < rows.length - 1 && tall(maxTop, rows.length) > h) maxTop++;
     if (S[key] == null) { let top = focus || 0; while (top > 0 && tall(top - 1, (focus || 0) + 1) <= h) top--; S[key] = top; }      // first look: the row that matters is in view, with as many before it as fit
-    const top = S[key] = Math.max(0, Math.min(maxTop, S[key])); ui.wheel = all ? null : { key, max: maxTop };
+    const top = S[key] = Math.max(0, Math.min(maxTop, S[key])); ui.wheel = all ? null : { key, max: maxTop, y, h, bx: x + w - 14 };
     const rw = all ? w : w - 17; let yy = y, end = top; while (end < rows.length && yy - y + rows[end].h <= h) { rows[end].draw(yy, rw); yy += rows[end].h; end++; }
     if (all) return;
     const bx = x + w - 14, arrow = (ay, dir, on, id) => { U.btn(ctx, bx, ay, 14, 16, '', () => { S[key] = top + dir; B.sound('ui'); }, { on, id }); ctx.fillStyle = on ? UC.hi : UC.mute; for (let i = 0; i < 4; i++) ctx.fillRect(bx + 6 - i, ay + (dir < 0 ? 6 + i : 9 - i), 2 + i * 2, 1); };
     arrow(y, -1, top > 0, 'up'); arrow(y + h - 16, 1, top < maxTop, 'down');
     const t0 = y + 18, th = h - 36; ctx.fillStyle = '#140d0c'; ctx.fillRect(bx + 4, t0, 6, th); const size = Math.max(8, Math.round(th * (end - top) / rows.length)); ctx.fillStyle = BRASS; ctx.fillRect(bx + 4, t0 + Math.round((th - size) * (maxTop ? top / maxTop : 0)), 6, size);
   }
+  /** dragging the scroll bar (mouse or finger) */
+  L.drag = (x, y) => { const w = ui.wheel; if (!w || ui.open !== 'terminal' || ui.confirm || x < w.bx - 4 || x > w.bx + 18 || y < w.y + 16 || y > w.y + w.h - 16) return false; (ui.scroll || (ui.scroll = {}))[w.key] = Math.round(Math.max(0, Math.min(1, (y - w.y - 22) / Math.max(1, w.h - 44))) * w.max); return true; };
   L.scroll = dir => { const w = ui.wheel; if (!w || ui.open !== 'terminal' || ui.confirm) return false; const S = ui.scroll || (ui.scroll = {}); S[w.key] = Math.max(0, Math.min(w.max, (S[w.key] || 0) + dir)); return true; };
   function pTerminal(ctx, g) {      // on the bezel the content area is inset 7 px from the screen edge
     const inset = R.img.term_lab ? 12 : 0, sx = IN.x, sw = IN.w; IN.x += inset; IN.w -= 2 * inset;
@@ -611,11 +613,18 @@
       } else
       X.levels.slice(1).forEach(LV => {
         const why = L.levelWhy(LV), home = L.bossHome(LV.id);
-        U.inset(ctx, x0, y, w, why ? 28 : 41, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
+        // a locked level whose previous one is open shows what it holds and the three things still missing
+        const goal = why && LV.needs && !L.levelWhy(X.levels[LV.needs]);
+        U.inset(ctx, x0, y, w, why && !goal ? 28 : 41, !why ? '#12181c' : '#141010'); T(ctx, 'LEVEL ' + LV.id + '  ' + nice(LV.name), rx, y + 4, !why ? UC.amb : UC.mute); T(ctx, done[LV.id] ? 'Cleared' : '', x0 + w - 8, y + 4, UC.grn, { align: 'right', shadow: false });
+        if (goal) {
+          const m = X.resources[X.descent.best[LV.id]].lab; ctx.drawImage(U.icon(m), rx, y + 15); T(ctx, 'Only here: ' + B.MATERIALS[m].name.toLowerCase() + ', to evolve further.', rx + 14, y + 16, UC.amb, { shadow: false });
+          let cx = rx; [['Bone saw', dr.saw], ['Level ' + LV.needs + ' boss', !!done[LV.needs]], [X.drones[LV.id].name + ' drone', dr.tier >= LV.id]].forEach(([s, ok]) => { ctx.drawImage(U.icon(ok ? 'check' : 'cross'), cx, y + 27); T(ctx, s, cx + 13, y + 29, ok ? UC.grn : UC.txt, { shadow: false }); cx += R.textW(s) + 28; });
+          y += 42; return;
+        }
         if (why) { ctx.drawImage(U.icon('lock'), rx, y + 15); T(ctx, why, rx + 18, y + 18, UC.mute, { shadow: false }); y += 29; return; }
         Object.keys(LV.mix).map(k => X.resources[k].lab).forEach((m, i) => { ctx.drawImage(U.icon(m), rx + i * 14, y + 14); U.tipAt(rx + i * 14, y + 14, 10, 10, m === 'scrap' ? 'Scrap: builds drone upgrades' : B.MATERIALS[m].name); });
         T(ctx, 'Danger', rx + 70, y + 16, UC.mute, { shadow: false }); U.pips(ctx, rx + 110, y + 17, LV.danger, 5, UC.red);
-        T(ctx, home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 29, home ? UC.dim : UC.mute, { shadow: false });
+        const noSaw = !dr.saw && home && !done[LV.id]; T(ctx, noSaw ? 'Boss needs the BONE SAW: MODULES' : home ? 'Boss: ' + nice(X.boss[LV.boss].name) : 'Lair empty. Win a Pit fight.', rx, y + 29, noSaw ? UC.red : home ? UC.dim : UC.mute, { shadow: false });
         U.btn(ctx, x0 + w - 136, y + 17, 128, 20, 'SEND THE DRONE', () => g.startExpedition({ level: LV.id, intro: true }), { kind: 'primary', id: 'send' + LV.id }); y += 42;
       });
     } else if (tab === 'champ') {
@@ -631,8 +640,8 @@
         T(ctx, 'Prize $' + L.prize(e) + (won ? ' (rematch)' : ' on first win'), x0 + 56, y + 30, UC.amb, { shadow: false }); if (won) { ctx.drawImage(U.icon('check'), x0 + 56, y + 40); T(ctx, 'Defeated: counts once', x0 + 70, y + 41, UC.grn, { shadow: false }); }
         U.btn(ctx, x0 + w - 70, y + 16, 64, 20, won ? 'REMATCH' : 'FIGHT', () => g.startFight(e), { kind: 'primary', id: 'fight:' + e.id });
       } }); });
-      scrollList(ctx, 'champ', x0, y, w, VIEW_BOTTOM - 10 - y, rows, focus);
-      T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0, VIEW_BOTTOM - 8, UC.dim);
+      scrollList(ctx, 'champ', x0, y, w, VIEW_BOTTOM - 18 - y, rows, focus);
+      T(ctx, 'Opponents defeated ' + (d.beaten || []).length + '/' + slots.length + '    Record ' + (d.wins || 0) + 'W ' + (d.losses || 0) + 'L', x0 + 5, VIEW_BOTTOM - 15, UC.dim);
     } else if (tab === 'train') { trainingTab(ctx, g, y);
     } else if (tab === 'msgs') {
       if (B.MailUI) B.MailUI.draw(ctx, d, ui, x0, y, w, LIMIT - 14 - y, (station, t) => { ui.open = station; if (t) ui.tab[station] = t; B.sound('door'); });

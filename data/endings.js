@@ -89,7 +89,7 @@
   let LIN = 'true';      // the lineage of the ending being built (the shared finish leans toward it)
   /** every scene stacks the same way: dark tinted base, the painting (if any), its living light and particles, then the one shared finish */
   const backdrop = (tint, art) => { const lin = LIN, FX = () => B.EndingFX; return [{ kind: 'fn', draw: (ctx, t) => { ctx.fillStyle = '#050304'; ctx.fillRect(-40, -40, 560, 350); const g = ctx.createRadialGradient(240, 120, 10, 240, 120, 260); g.addColorStop(0, tint); g.addColorStop(1, '#050304'); ctx.fillStyle = g; ctx.fillRect(0, 0, 480, 270); } }]
-    .concat(art ? [{ kind: 'img', src: 'assets/ending/' + art + '.png', x: 0, y: 0 }] : [])
+    .concat(art ? [{ kind: 'img', src: 'assets/ending/' + art + '.png', x: 0, y: 0 }, { kind: 'fn', draw: (ctx, t) => { if (B.EndingLife) B.EndingLife.draw(ctx, art, t); } }] : [])
     .concat([{ kind: 'fn', draw: (ctx, t) => { if (FX()) FX().scene(ctx, t, art, lin); } }, { kind: 'fn', draw: (ctx, t) => { if (FX()) FX().grade(ctx, t, lin); } }]); };
   const plan = lines => { let at = LEAD; return lines.map(([who, s, wait]) => { at += wait || 0; const o = { who, s, at, len: s.length }; at += Math.ceil(s.length / CPS) + HOLD(s.length); return o; }).concat([{ end: at + TAIL }]); };
   function dialogue(spec, tint) {

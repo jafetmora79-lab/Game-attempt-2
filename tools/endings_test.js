@@ -37,6 +37,6 @@ ok(arts.every(a => FXs.FX[a]), 'every ending picture has its own living-light re
 ok(arts.every(a => FS.existsSync(__dirname + '/../assets/ending/' + a + '.png')), 'every picture the endings use exists on disk');
 ok(IDS.every(i => B.Cine.defs['ending_' + i].music === 'ending_' + i && B.MUSIC['ending_' + i] && B.MUSIC['ending_' + i].layers.every(l => l.pat.length === B.MUSIC['ending_' + i].layers[0].pat.length && l.pat.every(r => r.length === 16))), 'each ending has its own score (all bars 16 steps, layers the same length)');
 ok(IDS.every(i => B.Cine.defs['ending_' + i].smooth && B.Cine.defs['ending_' + i].ownAudio), 'endings use the smooth shared finish and their own audio');
-{ const L = B.Cine.defs.ending_devourer.scenes[1].layers; ok(L.length === 4 && L[1].kind === 'img' && L[3].kind === 'fn', 'a picture scene is stacked base, picture, living light, shared finish');
+{ const L = B.Cine.defs.ending_devourer.scenes[1].layers; ok(L.length === 5 && L[1].kind === 'img' && L[2].kind === 'fn' && L[4].kind === 'fn', 'a picture scene is stacked base, picture, living creature, living light, shared finish');
   const q = B.Cine.defs.ending_devourer.scenes[0].layers; ok(q.length === 3, 'a card scene gets the same finish without a picture'); }
 console.log(fails ? '\n' + fails + ' FAILED of ' + n : '\nALL PASSED (' + n + ' checks)'); process.exit(fails ? 1 : 0);

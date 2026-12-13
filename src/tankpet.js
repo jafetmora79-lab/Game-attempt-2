@@ -21,9 +21,12 @@
   const fresh = k => ({ key: k, x: 0, dir: -1, steps: [], sub: 0, wait: 150, clock: 0, bag: [], imp: [], morsel: null });
   const rnd = (a, b) => a + Math.random() * (b - a);
 
+  /** how much a specimen must shrink to sit inside the glass with a little liquid around it (1 = as painted) */
+  const fit = (G, M) => { const a = M.anims.tank_idle; return Math.min(1, (G.r.h - 9) / a.top, (G.r.w - 8) / (a.left + a.right)); };
+  const sized = (A, k) => k === 1 ? A : Object.assign({}, A, { left: A.left * k, right: A.right * k, top: A.top * k });
   /** where the feet may stand, as an offset from the tank centre, for an animation facing dir (-1 = left, as painted) */
   function span(G, M, a, dir) {
-    const A = M.anims[a], toL = dir < 0 ? A.left : A.right, toR = dir < 0 ? A.right : A.left;
+    const A = sized(M.anims[a], fit(G, M)), toL = dir < 0 ? A.left : A.right, toR = dir < 0 ? A.right : A.left;
     const lo = G.r.x + 2 + toL - G.cx, hi = G.r.x + G.r.w - 2 - toR - G.cx;
     return lo <= hi ? [lo, hi] : [(lo + hi) / 2, (lo + hi) / 2];
   }
@@ -52,7 +55,7 @@
 
   /** what an action does to the tank on the frame it lands */
   function event(G, P, M, name, ev, side) {
-    const A = M.anims[name], glass = side < 0 ? G.r.x + 3 : G.r.x + G.r.w - 3, mid = G.base - A.top * 0.45;
+    const A = sized(M.anims[name], fit(G, M)), glass = side < 0 ? G.r.x + 3 : G.r.x + G.r.w - 3, mid = G.base - A.top * 0.45;
     const front = G.cx + P.x + side * (A.left - 6);
     if (ev === 'impact') { ripple(G, P, glass, mid + rnd(-6, 6), side, 1); bubbles(G, glass - side * 6, mid, 7, 8); G.ui.flash = Math.max(G.ui.flash || 0, 7); sound('hit'); }
     else if (ev === 'tap' || ev === 'touch') { ripple(G, P, glass, mid + rnd(-12, 8), side, 0.5); bubbles(G, glass - side * 5, mid, 2, 5); }
@@ -111,7 +114,7 @@
     if (anim === 'tank_idle') x = clamp(x, span(G, M, anim, dir));
     const own = !!M.anims[anim], sh = own ? S[anim] : d.sheets[anim], [cw, ch] = own ? M.cell : d.cell, [ax, ay] = own ? M.anchor : d.anchor, px = Math.round(G.cx + x);
     const base = G.base - (key(d) === 'stage1' ? (anim === 'walk' ? 7 : 5) : 0);      // the hatchling stands clear of the curved glass floor (its walk frames hang 2 px lower)
-    if (dir > 0) { ctx.save(); ctx.translate(px, 0); ctx.scale(-1, 1); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, base - ay, cw, ch); ctx.restore(); } else ctx.drawImage(sh, fi * cw, 0, cw, ch, px - ax, base - ay, cw, ch);
+    const k = fit(G, M); ctx.save(); ctx.translate(px, base); ctx.scale(dir > 0 ? -k : k, k); ctx.drawImage(sh, fi * cw, 0, cw, ch, -ax, -ay, cw, ch); ctx.restore();
     if (P) effects(ctx, P);
     return true;
   };

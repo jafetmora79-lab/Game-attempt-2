@@ -44,8 +44,8 @@
     });
   };
   R.lift = function (defs) {       // one-time lift of the creature sheets so thin dark tendrils read against the dark arena (pixels are not resampled)
-    defs.forEach(d => { if (!d.bright) return; Object.keys(d.sheets).forEach(a => { const s = d.sheets[a], c = document.createElement('canvas'); c.width = s.width; c.height = s.height;
-      const g = c.getContext('2d'); g.filter = `brightness(${d.bright}) saturate(1.12)`; g.drawImage(s, 0, 0); d.sheets[a] = c; }); });
+    defs.forEach(d => { if (!d.bright && !d.grade) return; Object.keys(d.sheets).forEach(a => { const s = d.sheets[a], c = document.createElement('canvas'); c.width = s.width; c.height = s.height;
+      const g = c.getContext('2d'); g.filter = d.grade || `brightness(${d.bright}) saturate(1.12)`; g.drawImage(s, 0, 0); d.sheets[a] = c; }); });
   };
   const FONT = n => B.fontMeta[n];
   R.tinted = function (font, color) {
@@ -228,6 +228,7 @@
         if (n > 0) { if (left) ctx.drawImage(img, 0, 0, n, h, x, y, n, h); else ctx.drawImage(img, w - n, 0, n, h, x + w - n, y, n, h); }
       };
       fill(R.img.hud_fill_hp, left ? 66 : 15, 34, hpShown(f) / f.stats.hp, g.ghost[i]); fill(R.img.hud_fill_st, left ? 84 : 61, 50, f.st / f.stats.stamina); fill(R.img.hud_fill_bio, left ? 84 : 61, 60, f.bio / f.stats.bio);
+      { const im = R.img.hud_fill_bio; ctx.fillStyle = '#0b0807'; for (let i = 1; i < 10; i++) ctx.fillRect(X0 + (left ? 84 : 61) + Math.round(im.width * i / 10), 60, 1, im.height); }      // the BIO bar is ten gauges; a move's card shows how many it spends
       const nm = left && B.specName && /^STAGE |^SPECIMEN 007$/.test(d.name) ? B.specName() : d.name, short = nm.split(' - ')[0].replace(/\s+\(.*$/, ''), noThe = short.replace(/^THE /, ''), MAXW = 60;      // name channel: local x 67..129 (left plate) / 58..120 (right plate), text centred with a few px each side
       const FITW = 52, label = [nm, short, noThe].find(s => R.textW(s) <= FITW) || noThe, tight = R.textW(label) > FITW;      // every name is white; a name that would touch the channel's corners loses its letter gap (still crisp), then is cut
       const col = '#e8e0d0', cx = X0 + (left ? 98 : 89);

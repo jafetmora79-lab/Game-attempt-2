@@ -132,6 +132,32 @@
     plan.power.forEach(j => c.push([j.at, 'energize']));
     return c;
   }
+  /* THE ROOM IS ALIVE: small marks over the painted background (assets/expedition/dronebay_room.png), a pure function of the clock */
+  function roomLife(g, t) {
+    const dot = (c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w || 1, h || 1); };
+    const glow = (x, y, r, rgb, a) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); q.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+    const wave = (v, k) => 0.5 + 0.5 * Math.sin(t * v + k), rnd = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+    // the helix turns on its monitor
+    dot('#112b07', 19, 97, 20, 39);
+    for (let y = 98; y < 134; y++) { const a = y * 0.22 - t * 0.06, x = Math.sin(a) * 7, front = Math.cos(a) > 0; if (y % 4 === 0) dot('#3f7a18', 29 - Math.abs(x), y, Math.abs(x) * 2 + 1); dot(front ? '#c8ff5a' : '#5f9a22', 29 + x, y, 2); dot(front ? '#5f9a22' : '#c8ff5a', 29 - x, y, 2); }
+    // the trace scrolls across the second one
+    dot('#112b07', 57, 119, 28, 17);
+    for (let i = 0, last = null; i < 28; i++) { const n = Math.floor(t / 3) + i, spike = n % 9 === 0 ? -8 : n % 9 === 1 ? 6 : (rnd(n) - 0.5) * 4, y = Math.round(128 + spike); if (last != null) dot('#a8e840', 57 + i, Math.min(y, last), 1, Math.abs(y - last) + 1); last = y; }
+    // lines run down the console screen, its buttons and the red cells pulse
+    for (let i = 0; i < 4; i++) { const y = 153 + i * 2 + 1, w = 6 + Math.floor(rnd(Math.floor(t / 14) + i * 7) * 16); dot('rgba(30,70,10,0.75)', 24 + i, y, w); }
+    glow(103, 186, 14, '255,70,30', 0.16 + 0.22 * wave(0.07, 0));
+    [[423, 139], [430, 139], [426, 146]].forEach(([x, y], i) => { if ((Math.floor(t / 22) + i) % 3 === 0) { dot('#ffd060', x, y, 2, 2); glow(x + 1, y + 1, 6, '255,120,40', 0.4); } });
+    // bubbles climb the three tubes, which breathe
+    [[14, 34, 46, 73, '#efffb0', '190,255,60', 7], [47, 61, 68, 93, '#ffd0a0', '255,90,30', 5], [446, 478, 64, 148, '#f4ffc0', '170,255,60', 18]].forEach(([x0, x1, y0, y1, col, rgb, n], k) => {
+      glow((x0 + x1) / 2, (y0 + y1) / 2, (y1 - y0) * 0.75, rgb, 0.07 + 0.09 * wave(0.04, k * 2));
+      for (let i = 0; i < n; i++) { const sp = 0.25 + rnd(i + k * 31) * 0.45, h = y1 - y0, y = y1 - ((t * sp + rnd(i * 3 + k) * h) % h), x = x0 + 2 + rnd(i * 7 + k) * (x1 - x0 - 4) + Math.sin(y * 0.25 + i); dot(col, x, y, rnd(i + 5) < 0.3 ? 2 : 1, rnd(i + 5) < 0.3 ? 2 : 1); }
+    });
+    // the three lamps hum (now and then one stutters) and dust hangs in the middle cone
+    [[91, 32], [240, 14], [389, 32]].forEach(([x, y], k) => { const off = (t + k * 137) % 410 < 6 && t % 4 < 2; glow(x, y + 4, 30, '255,185,80', off ? 0 : 0.13 + 0.05 * wave(0.11, k * 3)); if (off) glow(x, y, 16, '10,4,2', 0.7); });
+    for (let i = 0; i < 22; i++) { const h = 110, y = 24 + ((t * (0.06 + rnd(i) * 0.1) + rnd(i + 40) * h) % h), spread = 8 + (y - 24) * 0.42, x = 240 + (rnd(i + 80) - 0.5) * 2 * spread + Math.sin(t * 0.02 + i) * 3; dot('rgba(255,220,150,' + (0.18 + 0.3 * wave(0.05, i)).toFixed(2) + ')', x, y); }
+    // a slow leak of steam from the pipes on the right
+    for (let i = 0; i < 7; i++) { const q = ((t + i * 13) % 180) / 90; if (q < 1) dot('rgba(215,205,195,' + (0.22 * (1 - q)).toFixed(2) + ')', 398 + q * 10 + Math.sin(i + t * 0.05) * 2, 126 - q * 34, q > 0.4 ? 3 : 2, q > 0.4 ? 3 : 2); }
+  }
   D.draw = function (ctx, ui) {
     const u = ui.droneUp, R = B.Render, X = B.EXPEDITION, U = B.UI; if (!u) return;
     const A = build(u.to); if (!A) { ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, 480, 270); return; }      // the clock starts once the art is here
@@ -146,6 +172,7 @@
     const glow = (x, y, r, rgb, a) => { if (a <= 0) return; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(' + rgb + ',' + a + ')'); q.addColorStop(1, 'rgba(' + rgb + ',0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
     // the room and the gantry, which wakes up first
     g.drawImage(A.room, 0, 0); g.fillStyle = 'rgba(8,4,6,0.12)'; g.fillRect(0, 0, 480, 270);      // a shade down, so the drone stays the brightest thing
+    roomLife(g, ui.t);
     g.setTransform(2, 0, 0, 2, 0, 0);
     piece('rail', CX - 90, RAIL_Y);
     [1, -1].forEach(m => { g.save(); if (m < 0) { g.translate(CX * 2, 0); g.scale(-1, 1); } const r = M.rail.r; for (let x = CX - 90 + 16 - 27; x > -27; x -= 27) g.drawImage(A.atlas, r[0] + 16, r[1], 27, r[3], x, RAIL_Y, 27, r[3]); g.restore(); });

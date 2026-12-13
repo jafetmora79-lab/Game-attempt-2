@@ -7,8 +7,8 @@
   const W = 480, H = 270, Y = 104;      // Y = the middle of the lettering
   // ticks at 60 Hz. freeze = the match holds still; len = the whole announcement; grow = the scale-in; fade = the fade-out at the end
   const KIND = F.KIND = {
-    dominance: { text: 'DOMINANCE', metal: 'gold', len: 90, freeze: 9, grow: 8, from: 1.4, fade: 24, dim: 0.26, shake: 2, sound: 'ramhit', flash: null },
-    selection: { text: 'NATURAL SELECTION', metal: 'crimson', len: 120, freeze: 15, grow: 18, from: 1.5, fade: 30, dim: 0.4, shake: 3, sound: 'quake', flash: [120, 8, 20] }
+    dominance: { text: 'DOMINANCE', metal: 'gold', len: 90, freeze: 9, grow: 8, from: 1.4, fade: 24, dim: 0.26, shake: 2, slow: 3, slowFor: 55, zoom: 0.18, spray: 7, sound: 'ramhit', flash: null },
+    selection: { text: 'NATURAL SELECTION', metal: 'crimson', len: 120, freeze: 15, grow: 18, from: 1.5, fade: 30, dim: 0.4, shake: 3, slow: 4, slowFor: 90, zoom: 0.34, spray: 4, sound: 'quake', flash: [120, 8, 20] }
   };
   const clamp = v => Math.max(0, Math.min(1, v));
   /** which announcement this match earned, or null. An ultimate is a move the game opens with its cut-in (src/specialfx.js) */
@@ -30,7 +30,20 @@
     }
     const d = KIND[F.kind(m)];
     if (q.t < d.len) q.t++;
+    // the takedown: blood trails off the thrown body, and every time it hits the floor the ground answers (harder for an ultimate)
+    const lo = m.fighters[1 - q.side];
+    if (m.burst && lo.koFly && q.t % d.spray === 0) m.burst(lo.x, lo.y - 34, -(lo.facing || 1), d.zoom > 0.3 ? 7 : 4, '#b53029', 2);
+    if (m.burst && lo.koBounce > (q.hits || 0)) { q.hits = lo.koBounce; const big = d.zoom > 0.3; m.burst(lo.x, lo.ground - 2, 0, big ? 24 : 12, '#8a7a6a', big ? 2 : 1); m.burst(lo.x, lo.ground - 8, 0, big ? 16 : 6, '#b53029', 2); if (m.shake) m.shake(big ? 6 : 3); }
     return q.t < d.freeze;
+  };
+  /** game ticks between match steps while the loser goes down (0 = normal speed) */
+  F.slow = m => { const q = m && m.finisher; if (!q || q.t < 0) return 0; const d = KIND[F.kind(m)]; return m.phase === 'ko' && m.koT < d.slowFor ? d.slow : 0; };
+  /** the camera closes on the loser; the pivot stays on screen so no edge is ever uncovered */
+  F.zoom = function (ctx, m, cx) {
+    const a = live(m); if (!a) return; const lo = m.fighters[1 - m.finisher.side];
+    const e = Math.min(clamp(a.t / 24), clamp((a.d.len - a.t) / a.d.fade)), z = 1 + a.d.zoom * e * e * (3 - 2 * e);
+    const px = Math.max(0, Math.min(W, lo.x - cx)), py = Math.max(0, Math.min(H, lo.y - 24));
+    ctx.translate(px, py); ctx.scale(z, z); ctx.translate(-px, -py);
   };
   F.shake = function (m) {
     const a = live(m); if (!a || a.t >= 16) return [0, 0];

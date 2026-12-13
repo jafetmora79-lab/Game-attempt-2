@@ -139,9 +139,10 @@
       const ix = x + 9, iy = my + 7;
       if (art >= 0 && R.img.abilities) ctx.drawImage(icon14(art), ix, iy); else if (R.img.icon_frame) { ctx.fillStyle = C.ink; ctx.fillRect(ix, iy, 14, 14); }
       if (!ready) { ctx.fillStyle = 'rgba(10,6,8,0.6)'; ctx.fillRect(ix, iy, 14, 14); }
-      const costCol = !okBio ? '#b8584a' : !okSt ? '#c8a050' : '#9cf0c4', cost = mv.bioCost + ' BIO';
-      if (compact) { T(ctx, cost, ix + 17, iy, costCol, { shadow: false }); miniKey(ctx, x + w - 9 - Math.max(11, R.textW(kl) + 5) - 1, my + 8, kl, ready); }
-      else { T(ctx, nm, x + 28, my + 5, ready ? '#f0d8a0' : C.mute, { shadow: false }); T(ctx, cost, x + 28, my + 15, costCol, { shadow: false }); const kw = Math.max(11, R.textW(kl) + 5); miniKey(ctx, x + w - 10 - kw, my + 8, kl, ready); }
+      const costCol = !okBio ? '#b8584a' : !okSt ? '#c8a050' : '#9cf0c4', bars = mv.bioCost / 10;
+      const pips = (px, py) => { for (let i = 0; i < Math.ceil(bars); i++) { const whole = i + 1 <= bars, have = f.bio >= (whole ? i + 1 : bars) * 10; ctx.fillStyle = '#0b0807'; ctx.fillRect(px + i * 5, py, 4, 7); ctx.fillStyle = have ? '#9cf0c4' : '#5a3a32'; ctx.fillRect(px + i * 5, py + (whole ? 0 : 3), 3, whole ? 7 : 4); } };
+      if (compact) { pips(ix + 17, iy); miniKey(ctx, x + w - 9 - Math.max(11, R.textW(kl) + 5) - 1, my + 8, kl, ready); }
+      else { T(ctx, nm, x + 28, my + 5, ready ? '#f0d8a0' : C.mute, { shadow: false }); pips(x + 28, my + 15); const kw = Math.max(11, R.textW(kl) + 5); miniKey(ctx, x + w - 10 - kw, my + 8, kl, ready); }
       if (ready && Math.floor(t / 30) % 2 === 0) { ctx.fillStyle = 'rgba(156,240,196,0.7)'; ctx.fillRect(ix, iy + 15, 14, 1); }
       if (live) { ctx.fillStyle = 'rgba(255,230,160,0.28)'; ctx.fillRect(x + 6, my + 5, w - 12, H - 10); }
       x += w + gap;

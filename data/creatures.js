@@ -1,7 +1,7 @@
 /* Creature manifests. The engine knows nothing about a specific creature: everything here is data.
    Box coordinates are in sprite pixels relative to the feet anchor, creature facing RIGHT (x forward, y up is negative).
    Moves: seq = animation frame indices in play order, ticks = 60 Hz ticks each, active = [first,last] seq indices that can damage. */
-window.BTK = window.BTK || {}; BTK.VERSION = 267;
+window.BTK = window.BTK || {}; BTK.VERSION = 268;
 BTK.creatures = {
   specimen007: {
     name: 'SPECIMEN 007', short: '007', dir: 'assets/sprites/specimen007/', nativeFacing: -1, cell: [263, 145], anchor: [131, 126],
@@ -30,7 +30,7 @@ BTK.creatures = {
       high:     { anim: 'high', level: 'high', seq: [0,1,2,3,4,5,6,7], ticks: [3,3,3,3,3,3,3,3], active: [2,4], vx: [0,0.2,0.8,1.0,0.5,0,0,0], box: { x: 16, y: -96, w: 114, h: 34 }, dmg: 9, hitstun: 20, blockstun: 13, kb: 3, hitstop: 7, stamina: 14, bio: 7, sfx: 'whip' },
       low:      { anim: 'low', level: 'low', seq: [0,1,2,3,4,5,6,7], ticks: [3,3,2,2,3,3,3,3], active: [2,3], vx: [0,0.2,0.9,1.0,0.4,0,0,0], box: { x: 16, y: -26, w: 111, h: 42 }, dmg: 8, hitstun: 18, blockstun: 12, kb: 3, hitstop: 6, stamina: 13, bio: 6, sfx: 'whip' },
       special1: { anim: 'special1', name: 'RAVENOUS BITE', icon: 'assets/ui/icon_bite.png', level: 'mid', seq: [0,1,2,3,4,5,6,7,8,9], ticks: [4,4,3,2,2,3,3,4,4,5], active: [4,6], vx: [0,0,0,1.2,2.2,2.2,1.0,0,0,0], box: { x: 16, y: -66, w: 114, h: 62 }, dmg: 14, heal: 7, hitstun: 24, blockstun: 16, kb: 4, hitstop: 9, stamina: 12, bioCost: 40, bio: 0, guardDmg: 8, sfx: 'chomp' },
-      special2: { anim: 'special2', name: 'TENDRIL LASH', icon: 'assets/ui/icon_lash.png', level: 'mid', seq: [0,1,2,3,4,5,6,7,8], ticks: [3,3,3,2,2,2,3,4,4], active: [3,5], box: { x: 16, y: -76, w: 114, h: 40 }, dmg: 11, hitstun: 20, blockstun: 13, kb: 4.5, hitstop: 8, stamina: 14, bioCost: 30, bio: 0, sfx: 'whip', trail: true }
+      special2: { anim: 'special2', name: 'TENDRIL LASH', icon: 'assets/ui/icon_lash.png', level: 'mid', seq: [0,1,2,3,4,5,6,7,8], ticks: [3,3,3,2,2,2,3,4,4], active: [3,5], box: { x: 16, y: -76, w: 114, h: 40 }, dmg: 15, hitstun: 20, blockstun: 13, kb: 4.5, hitstop: 8, stamina: 14, bioCost: 40, bio: 0, sfx: 'whip', trail: true }
     }
   },
   leech: {

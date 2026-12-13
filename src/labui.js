@@ -591,7 +591,7 @@
           }
           if (m.saw) {
             const c = X.saw.cost; U.inset(ctx, x0, y, w, 31, dr.saw ? '#1a2214' : '#201a14'); T(ctx, 'Bone saw', rx, y + 5, dr.saw ? UC.amb : UC.txt);
-            T(ctx, 'Cuts the organs out of a boss', rx, y + 18, dr.saw ? UC.grn : UC.mute, { shadow: false }); U.pips(ctx, x0 + 150, y + 7, dr.saw ? 1 : 0, 1, UC.grn);
+            T(ctx, 'Cuts material off a stunned boss', rx, y + 18, dr.saw ? UC.grn : UC.mute, { shadow: false }); U.pips(ctx, x0 + 150, y + 7, dr.saw ? 1 : 0, 1, UC.grn);
             if (dr.saw) { ctx.drawImage(U.icon('check'), x0 + w - 56, y + 11); T(ctx, 'FITTED', x0 + w - 42, y + 12, UC.amb); }
             else {
               const cx = x0 + w - 132; ctx.drawImage(U.icon('money'), cx, y + 5); T(ctx, String(c.money), cx + 12, y + 6, L.d().money >= c.money ? UC.amb : UC.red, { shadow: false }); ctx.drawImage(U.icon('scrap'), cx, y + 18); T(ctx, String(c.scrap), cx + 12, y + 19, L.scrap() >= c.scrap ? UC.txt : UC.red, { shadow: false });
@@ -675,7 +675,7 @@
     const have = {}; (res.rows || []).concat(res.secured || []).forEach(q => { have[q.lab] = (have[q.lab] || 0) + q.n; }); Object.keys(res.trophy || {}).forEach(k => { have[k] = (have[k] || 0) + res.trophy[k]; });
     const notes = [], say = (s, col) => notes.push([s, col]), X = B.EXPEDITION;
     if (res.adapt && res.adapt.length) say('DNA: ' + res.adapt.map(q => q.name + ' +' + q.gain + (q.ready ? ' READY' : '')).join('  '), '#7affb0');
-    if (res.first) { const n = res.first.rare || 0; say(X.levels[level].part + ' SECURED: ' + n + ' RARE SAMPLE' + (n === 1 ? '' : 'S') + (res.first.money ? ' + $' + res.first.money : ''), '#7affb0'); say(X && X.levels[level + 1] ? 'KEYCARD FOUND: LEVEL ' + (level + 1) + ' (NEEDS ' + X.drones[level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", '#ffe08a'); }
+    if (res.first) { const n = res.first.rare || 0; say('FIRST KILL: ' + n + ' RARE SAMPLE' + (n === 1 ? '' : 'S') + (res.first.money ? ' + $' + res.first.money : ''), '#7affb0'); say(X && X.levels[level + 1] ? 'KEYCARD FOUND: LEVEL ' + (level + 1) + ' (NEEDS ' + X.drones[level + 1].name + ')' : "VOSS'S CORE SECURED. THE VAULT IS YOURS.", '#ffe08a'); }
     if (res.contract) say('ORDER FILLED: CLAIM $' + res.contract.bonus + ' AT THE TERMINAL', AMB);
     if (res.pkg) say('LAB CARE PACKAGE: +$60 AND SUPPLIES', AMB);
     if (res.overflow && res.overflow.units) say('STORAGE FULL: EXTRA SOLD +$' + res.overflow.money, AMB);

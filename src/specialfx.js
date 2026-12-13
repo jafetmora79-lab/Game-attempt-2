@@ -77,9 +77,9 @@
   let st = null;      // everything that belongs to the running match
   function track(m) {
     if (st && st.m === m && st.round === m.round) return st;
-    st = { m, round: m.round, cast: null, impact: null, slow: 0, camX: 0, was: [null, null], hits: [0, 0], armed: [null, null], pend: [null, null], quake: [null, null], beams: {}, bm: [null, null], dg: null };
+    st = { m, round: m.round, cast: null, impact: null, slow: 0, camX: 0, was: [null, null], hits: [0, 0], armed: [null, null], pend: [null, null], quake: [null, null], beams: {}, bm: [null, null], dg: null, due: null, hp: m.fighters.map(f => f.hp) };
     m.fighters.forEach((f, i) => {
-      st.hits[i] = m.stats[i].hits.special;
+      st.hits[i] = m.stats[i].hits.special; f.fxHeld = 0;
       ['special1', 'special2'].forEach(k => {
         const mv = f.def.moves[k], d = mv && defOf(f.def, mv.name); if (!d) return;
         [f.def.dir + d.cast, d.fx, d.aura, d.cut, d.trail, d.head].forEach(p => { if (p) img(p); });
@@ -97,16 +97,54 @@
   };
 
   const roar = f => { if (B.Voices && B.Voices.roar) B.Voices.roar(f.def.id); };
+  /* HIT BY HIT. The match still takes a special's damage in one blow (balance, KO and the AI are untouched); what the player SEES is that same total dealt
+     over the hits of the impact animation: the bar drains and a number appears on each one. BEATS = the impact ticks at which each kind visibly connects. */
+  const BEATS = { bite: [2, 6, 12], lash: [2, 6, 11], lunge: [5, 12, 19, 26], charge: [1, 5, 11], dive: [1, 4, 9], crush: [1, 6, 12], spore: [1, 7, 13], tentacle: [1, 6, 12], dash: [1, 6], rend: [4, 8, 12], phantom: [1, 5, 10], breaker: [2, 5, 10], guard: [1, 8], slam: [1, 6, 12], barrage: [0] };
+  const BEAM = [0, 5, 10];      // a ray keeps burning; a thrown glob is one splash
+  /** [tick, weight] of each hit. A volley ends on its finisher, which is the biggest; everything else opens hardest and tails off */
+  const beatsOf = d => {
+    if (d.kind === 'storm') return [0, 2, 4, 6].map(k => [k * BEAT + 2, 1]).concat([[d.hold, 3.5]]);      // every other tendril counts, so no hit reads as a scratch
+    const at = d.beam ? BEAM : BEATS[d.kind] || [0];
+    return at.map((t, k) => [t, at.length - k * 0.5]);
+  };
+  /** whole numbers that add up to the total, never a zero hit */
+  const split = (total, beats) => {
+    const n = Math.max(1, Math.min(beats.length, total)), use = beats.slice(beats.length - n), sum = use.reduce((a, b) => a + b[1], 0);
+    let left = total;
+    return use.map((b, k) => { const v = k === n - 1 ? left : Math.max(1, Math.min(left - (n - 1 - k), Math.round(total * b[1] / sum))); left -= v; return { t: b[0], v }; });
+  };
+  const owed = (m, i) => { const f = m.fighters[i]; if (f) f.fxHeld = 0; return f; };
+  /** one hit of the split: give the health bar its share and float its number */
+  const land = (s, i, q) => {
+    const f = s.m.fighters[i]; f.fxHeld = Math.max(0, f.fxHeld - q.v); f.flash = 3;
+    const k = q.k; s.m.pops.push({ x: f.x + [-22, 14, -4, 28, -34, 8, -14, 34, -28][k % 9], y: f.y - 70 - (k % 3) * 11, text: String(q.v), col: q.v >= 5 ? '#f5b53a' : '#f0e8d0', life: 34, num: true });
+  };
+  const runBeats = (s, p) => {
+    const d = s.due; if (!d) return;
+    while (d.list.length && (!p || p.t >= d.list[0].t)) land(s, d.i, d.list.shift());
+    if (!d.list.length) { owed(s.m, d.i); s.due = null; }
+  };
+  /** a special connected: take back the single number the match floated and owe it in pieces */
+  const oweHits = (s, m, i, d, total) => {
+    runBeats(s, null);
+    const f = m.fighters[i], n = String(Math.round(total));
+    for (let k = m.pops.length - 1; k >= 0; k--) if (m.pops[k].num && m.pops[k].text === n) { m.pops.splice(k, 1); break; }
+    const list = split(Math.max(1, Math.round(total)), beatsOf(d)); list.forEach((q, k) => { q.k = k; });
+    f.fxHeld = total; s.due = { i, list };
+    const rest = list.reduce((a, q) => a + q.v, 0); s.due.list[list.length - 1].v += Math.max(0, Math.round(total) - rest);
+  };
+
   /** true = leave the match where it is this tick */
   FX.holds = function (game) {
     if (!game.match) return false;
     const s = track(game.match), p = s.impact;
     s.quake.forEach((q, i) => { if (q && ++q.t > 34) s.quake[i] = null; });
     if (p) {
-      p.t++;
+      p.t++; runBeats(s, p);
       if (p.d.kind === 'storm') { if (p.t % BEAT === 2 && p.t < p.d.hold - 3) B.sound(p.d.beat || 'lashcrack'); if (p.t === p.d.hold) B.sound('ultboom'); }
       if (p.t >= p.d.len) s.impact = null;
     }
+    if (!s.impact) runBeats(s, null);
     const c = s.cast;
     if (c) {
       c.t++;
@@ -173,10 +211,11 @@
       const n = m.stats[i].hits.special;
       if (n > s.hits[i] && s.armed[i]) {
         const o = m.fighters[1 - i], d = s.armed[i];
-        s.impact = { side: i, t: 0, d, x: o.x, y: o.y - o.lift - 44, floor: o.ground, face: f.facing }; s.slow = d.slow; if (d.kind !== 'barrage') s.armed[i] = null; else s.armed[i] = Object.assign({}, d, { slow: 0 });      // every glob splashes, only the first slows time
+        s.impact = { side: i, t: 0, d, x: o.x, y: o.y - o.lift - 44, floor: o.ground, face: f.facing }; const lost = (s.hp[1 - i] || 0) - o.hp; if (lost > 0) { oweHits(s, m, 1 - i, d, lost); runBeats(s, s.impact); } s.slow = d.slow; if (d.kind !== 'barrage') s.armed[i] = null; else s.armed[i] = Object.assign({}, d, { slow: 0 });      // every glob splashes, only the first slows time
         if (d.kind === 'lash') B.sound('lashcrack'); else if (d.kind === 'lunge') B.sound('crunch'); else if (d.kind === 'barrage') B.sound('spit'); else if (d.kind === 'charge' || d.kind === 'crush') B.sound('bonecrash'); else if (d.kind === 'dive') B.sound('bladex'); else if (d.kind === 'spore') B.sound('spit'); else if (d.kind === 'tentacle') B.sound('bonecrash'); else if (d.kind === 'guard') B.sound('bonecrash'); else if (d.kind === 'dash' || d.kind === 'rend' || d.kind === 'phantom') { B.sound('bladex'); if (d.ult) B.sound('ultboom'); } else if (d.kind === 'bite' || d.kind === 'breaker') { B.sound(d.kind === 'bite' ? 'crunch' : 'bonecrash'); if (d.ult) B.sound('ultboom'); }
       }
       s.hits[i] = n;
+      s.hp[1 - i] = m.fighters[1 - i].hp;
       if (!id && !(m.projectiles || []).some(q => q.side === i)) s.armed[i] = null;      // after the hit check: the last glob can land on the tick it disappears
     });
     m.fighters.forEach((f, i) => {      // a beam is born on the release frame, even when the target is so close that the glob hits on the same tick

@@ -48,7 +48,7 @@
     },
     draw(ctx, g) {
       const c = C.line(g); if (!c) return;      // over the ability card, which cannot be used yet: below both creatures
-      const w = R.textW(c.text) + 16; R.panel(ctx, (480 - w) >> 1, 249, w, 16); R.text(ctx, c.text, 240, 254, c.col, { align: 'center', shadow: false });
+      const w = R.textW(c.text) + 32; R.panel(ctx, (480 - w) >> 1, 244, w, 22); R.text(ctx, c.text, 240, 252, c.col, { align: 'center', shadow: false });
     }
   };
 })();

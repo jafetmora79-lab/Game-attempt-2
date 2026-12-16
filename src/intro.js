@@ -9,8 +9,8 @@
   G.beginIntro = function (entry) { this.intro = { entry, t: 0, done: false }; this.state = 'intro'; this.menuSel = 0; B.sound('door'); };
   /** the NEXT button under the page; it blinks once everything has been written out */
   function nextButton(ctx, t) {
-    if (t <= 20) return; const s = (B.Pad && B.Pad.active) ? '[' + B.Pad.name(B.Pad.ok) + ']  NEXT' : 'NEXT  >>', w = R.textW(s) + 20, lit = t >= TOTAL && Math.floor(t / 30) % 2 === 0;
-    R.panel(ctx, (K.W - w) >> 1, 253, w, 16, lit ? 'sel' : undefined); R.text(ctx, s, K.W / 2, 258, lit ? '#ffe9b8' : '#c8b8a0', { align: 'center', shadow: false });
+    if (t <= 20) return; const s = (B.Pad && B.Pad.active) ? '[' + B.Pad.name(B.Pad.ok) + ']  NEXT' : 'NEXT  >>', w = R.textW(s) + 32, lit = t >= TOTAL && Math.floor(t / 30) % 2 === 0;
+    R.panel(ctx, (K.W - w) >> 1, 246, w, 22, lit ? 'sel' : undefined); R.text(ctx, s, K.W / 2, 254, lit ? '#ffe9b8' : '#c8b8a0', { align: 'center', shadow: false });
   }
   G.nextIntro = function () { const i = this.intro; if (!i || i.done) return; if (i.t < TOTAL) { i.t = TOTAL; B.sound('ui'); return; } B.sound('ok'); this.skipIntro(); };
   G.skipIntro = function () { const i = this.intro; if (!i || i.done) return; i.done = true; (this.introSeen = this.introSeen || {})[i.entry.id] = true; this.launchFight(i.entry); };

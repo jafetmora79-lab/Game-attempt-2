@@ -50,7 +50,7 @@
         const x = Math.max(34, Math.min(446, Math.round(l.x - g.cam.ix))), y = Math.round(l.y - l.lift) - 108;
         R.text(ctx, c.strike, x, y, Math.floor(g.t / 6) % 2 ? '#fff0a0' : '#ffb040', { font: 'font_big', align: 'center', outline: true });
       }
-      if (c.lesson) { const w = R.textW(c.lesson) + 16, x = (480 - w) >> 1; R.panel(ctx, x, 251, w, 16); R.text(ctx, c.lesson, 240, 256, '#ffe9b8', { align: 'center', shadow: false }); }      // along the floor, under the fighters' feet
+      if (c.lesson) { const w = R.textW(c.lesson) + 32, x = (480 - w) >> 1; R.panel(ctx, x, 246, w, 22); R.text(ctx, c.lesson, 240, 254, '#ffe9b8', { align: 'center', shadow: false }); }      // along the floor, under the fighters' feet
     }
   };
 })();

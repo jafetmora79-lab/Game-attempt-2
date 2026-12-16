@@ -132,6 +132,7 @@
       if (this.invuln > 0) this.invuln--; if (this.flash > 0) this.flash--;
       if (this.pressure && this.state !== 'hit' && this.state !== 'guardbreak' && ++this.calm > K.BREAK.calm) this.pressure = 0;
       if (this.guardWindow > 0) this.guardWindow--; if (this.guardRearm > 0) this.guardRearm--;
+      if (this.braceT > 0) { this.braceT--; if (inp.block && this.state === 'move' && this.y >= this.ground - 0.5) { this.state = 'idle'; this.moveId = null; this.vx = 0; this.lift = 0; this.buffer = []; } }      // an opponent's special was just announced: holding back drops your own attack and guards
       if (!inp.block) this.guardHeld = false;
       if (cfg.infiniteSt[this.side]) this.st = this.stats.stamina; if (cfg.infiniteHp[this.side]) this.hp = this.stats.hp;
       this.buffer = this.buffer.filter(b => --b.t > 0);

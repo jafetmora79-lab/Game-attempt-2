@@ -175,7 +175,7 @@
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
         const round = m.round; m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other);
         if (m.round !== round || (m.phase === 'count' && m.pt <= 1)) this.cam.snap(m.fighters); else this.cam.update(m.fighters);      // every round (and the count that opens it) starts with the camera already on the fighters
-        if (B.SpecialFX) B.SpecialFX.after(this);
+        if (B.SpecialFX) { B.SpecialFX.after(this); const c = B.SpecialFX.state() && B.SpecialFX.state().cast; if (c && c.side === 1 && c.t === 0) m.fighters[0].braceT = 20; }      // the warning must be answerable, even mid-attack
         if (B.LeechLesson) B.LeechLesson.step(this);
         if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') { this.storyEnd(); if (this.pendingEnding) this.toLab(); } }      // the final victory goes straight into the ending: no rematch, no stop in the lab

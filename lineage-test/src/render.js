@@ -156,7 +156,14 @@
           else if (st.mode === 'ex') { if (++st.tt >= EXIT[st.q]) { st.q++; st.tt = 0; if (st.q >= 3) st.mode = 'idle'; } }
         }
       }
-    } else draw(ctx, x, y);
+    } else {
+      if (B.LineageCues && B.LineageCues.armored(f)) {      // JUGGERNAUT after a soak: an armoured rim round the body until its counter lands or ends
+        const fc = R.flash; if (fc.width !== Math.ceil(cw * G) + 4) { fc.width = Math.ceil(cw * G) + 4; fc.height = Math.ceil(ch * G) + 4; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, Math.round(ax * G) + 2, Math.round(ay * G) + 2);
+        g.globalCompositeOperation = 'source-atop'; g.fillStyle = Math.floor(f.animT / 4) % 2 ? '#ffe6a0' : '#ffb840'; g.fillRect(0, 0, fc.width, fc.height);
+        const ox = x - Math.round(ax * G) - 2, oy = y - Math.round(ay * G) - 2; [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([dx, dy]) => ctx.drawImage(fc, ox + dx, oy + dy));
+      }
+      draw(ctx, x, y);
+    }
     if (f.flash > 0) {      // hit flash: white silhouette of the current frame
       const fc = R.flash; if (fc.width !== Math.ceil(cw * G) + 4) { fc.width = Math.ceil(cw * G) + 4; fc.height = Math.ceil(ch * G) + 4; } const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, fc.width, fc.height); draw(g, Math.round(ax * G) + 2, Math.round(ay * G) + 2);
       g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#fff'; g.fillRect(0, 0, fc.width, fc.height);

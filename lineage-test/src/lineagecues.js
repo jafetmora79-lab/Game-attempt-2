@@ -32,10 +32,12 @@
   function track(m) {
     if (st && st.m === m) return st;
     const s = m.stats[0];
-    return st = { m, lin: lineageOf(m.fighters[0].def), hp: m.fighters[0].hp, special: s.hits.special, plain: s.hits.atk + s.hits.low + s.hits.high, healed: s.healed || 0, soaked: false, chain: false, now: false, fed: null };
+    return st = { m, lin: lineageOf(m.fighters[0].def), hp: m.fighters[0].hp, special: s.hits.special, plain: s.hits.atk + s.hits.low + s.hits.high, healed: s.healed || 0, soaked: false, chain: false, now: false, fed: null, hit: 0 };
   }
   const C = B.LineageCues = {
     lineageOf, state: () => st,
+    /** a soaked shell still on its way to the counter (combat.js sets f.soaked; spent when the counter lands, over when the move ends) */
+    armored: f => !!(f.side === 0 && f.soaked && f.state === 'move' && f.moveDef && f.moveDef.carapace),
     /** after every match step */
     step(g) {
       const m = g.match; if (!m || g.mode === 'practice') return; const t = track(m); if (!t.lin) return;
@@ -49,7 +51,7 @@
         const shell = mv && mv.carapace;
         if (!shell) t.soaked = false;
         else if (!t.soaked && p.hp < t.hp - 0.01 && p.seq >= mv.carapace[0] && p.seq <= mv.carapace[1]) { t.soaked = true; if (g.S) { const d = g.S(); d.soaks = (d.soaks || 0) + 1; if (B.Save) B.Save.save(); } m.callout('SOAKED!  AUTO COUNTER', '#e8d8a8', 3); m.sfx('brace'); m.shake(2); m.burst(p.x + p.facing * 20, p.y - 40, p.facing, 10, '#e8d8a8', 1); }
-        if (t.soaked && special > t.special) { t.soaked = false; m.callout('RETALIATION!  1.5X DAMAGE', '#ffb040', 4); m.sfx('counter'); m.shake(3); m.burst(l.x, l.y - 40, p.facing, 14, '#ffb040', 1); }
+        if (t.soaked && special > t.special) { t.soaked = false; t.hit = 10; m.callout('1.5X COUNTER!', '#ffb040', 4); m.sfx('counter'); m.shake(3); m.burst(l.x, l.y - 40, p.facing, 14, '#ffb040', 1); }
       } else if (t.lin === 'nightmare') {
         if (mv && mv.name === 'PREDATORY DASH' && special > t.special) { t.chain = true; m.callout('KEEP ATTACKING!', '#ff7a6a', 3); }
         else if (t.chain && plain > t.plain && l.combo >= 2) { t.chain = false; m.callout('FOLLOW-UP!', '#ffb0a0', 4); m.sfx('counter'); m.burst(l.x, l.y - 40, p.facing, 10, '#ff7a6a', 1); }
@@ -58,6 +60,7 @@
         const hp = p.stats.hp; t.fed = { from: Math.max(0, p.hp - (healed - t.healed)) / hp, to: p.hp / hp, t: 75 }; m.sfx('feed'); m.callout('FED  +' + Math.ceil(healed - t.healed) + ' HP', '#6ee8a0', 4); m.burst(p.x, p.y - 40, 0, 14, '#4ed08a', 1);
       }
       if (t.fed && --t.fed.t <= 0) t.fed = null;
+      if (t.hit > 0) t.hit--;
       t.hp = p.hp; t.special = special; t.plain = plain; t.healed = healed;
     },
     /** the opening line: during the introduction and the count, gone when the fight starts */
@@ -67,6 +70,8 @@
     },
     draw(ctx, g) {
       const m = g.match, t = m && st && st.m === m ? st : null;
+      if (t && t.hit > 0 && t.hit % 4 > 1) { ctx.fillStyle = 'rgba(255,200,90,0.22)'; ctx.fillRect(0, 0, 480, 270); }      // the counter lands: two gold blinks
+      if (t && C.armored(m.fighters[0])) { const on = Math.floor(g.t / 6) % 2; ctx.fillStyle = on ? '#ffc040' : '#8a6420'; ctx.fillRect(149, 57, 39, 12); ctx.fillStyle = '#140c08'; ctx.fillRect(150, 58, 37, 10); R.text(ctx, 'SOAKED', 169, 60, on ? '#fff0b0' : '#ffc040', { align: 'center', shadow: false }); }      // inside the player's plate, right of the BIO bar
       if (t && t.fed && t.fed.t % 16 > 4) {      // the health just eaten flashes on the bar (src/render.js R.hud: the player's health channel starts at x 68, y 34)
         const im = R.img && R.img.hud_fill_hp, w = im ? im.width : 140, x0 = 68 + Math.round(w * t.fed.from), x1 = 68 + Math.round(w * t.fed.to); ctx.fillStyle = '#7dffa8'; ctx.fillRect(x0, 34, Math.max(3, x1 - x0), im ? im.height : 8);
       }

@@ -652,7 +652,8 @@
     const H = R.img.term_handheld, pr = { x: 70, y: 40 };
     if (H) ctx.drawImage(H, pr.x, pr.y); else R.panel(ctx, 170, 72, 140, 118);
     const title = 'PAUSED'; T(ctx, title, Math.round(238.5 - R.textW(title) / 2), 88, UC.amb); ctx.fillStyle = 'rgba(224,160,48,0.45)'; ctx.fillRect(165, 100, 147, 1);
-    U.btn(ctx, 164, 108, 150, 20, 'RESUME', () => { ui.open = null; B.sound('ui'); }, { kind: 'primary', id: 'resume' }); U.btn(ctx, 164, 132, 150, 20, 'CONTROLS', () => { g.from = 'lab'; g.state = 'controls'; g.sel = 0; }); U.btn(ctx, 164, 156, 150, 20, 'QUIT TO TITLE', () => g.toTitle(), { kind: 'danger', art: true });
+    const skills = !!(B.Abilities && B.Abilities.list(B.STAGES[L.stage()]).length), row = i => skills ? 104 + i * 23 : 108 + i * 24;      // SKILLS appears once the form has a lineage ability
+    U.btn(ctx, 164, row(0), 150, 20, 'RESUME', () => { ui.open = null; B.sound('ui'); }, { kind: 'primary', id: 'resume' }); if (skills) U.btn(ctx, 164, row(1), 150, 20, 'SKILLS', () => g.openSkills(), { id: 'skills' }); U.btn(ctx, 164, row(skills ? 2 : 1), 150, 20, 'CONTROLS', () => { g.from = 'lab'; g.state = 'controls'; g.sel = 0; }); U.btn(ctx, 164, row(skills ? 3 : 2), 150, 20, 'QUIT TO TITLE', () => g.toTitle(), { kind: 'danger', art: true });
   }
   L.say = (s, col) => U.notify(sentence(s), col, null);
   // ---- naming: a typed name for the specimen. First time (after the intro) and again any time from the chamber (RENAME).
@@ -726,6 +727,8 @@
     if (B.LAB.spoils && L.stage() >= B.LAB.spoils.stage && !L.lab().pitTold && !ui.confirm && !ui.naming && !ui.briefing && !ui.droneUp && !ui.splice) ui.confirm = { note: true, title: 'A NOTE TO THE PLAYER', intro: 'From here, how you play is up to you.', routes: [['EXPLORE', 'Keep gathering materials on expeditions.'], ['FIGHT', 'Win matches and rematches to earn materials and evolve sooner.']], text: 'Mix both, and switch whenever you like. Drone and saw upgrades still need scrap from expeditions.', ok: 'GOT IT', fn: () => { L.lab().pitTold = 1; L.save(); B.sound('ok'); } };
     // the health lesson, once, the first time the specimen comes back hurt
     if (L.injury() && !ui.confirm && !ui.naming && !ui.briefing && !ui.droneUp && !(L.d().seen || {}).health) { const d = L.d(); d.seen = d.seen || {}; d.seen.health = 1; L.save(); ui.confirm = { title: 'SPECIMEN HEALTH', text: 'Wounds stay after a fight. One defeat leaves it WOUNDED. A second, untreated, leaves it CRITICAL and it cannot fight. Basic recovery is free. Complete recovery costs money and clears every wound.', ok: 'MEDICAL', fn: () => { ui.open = 'medical'; B.sound('door'); } }; }
+    // a new lineage ability, once, the first time the lab has the form that carries it
+    if (B.Abilities && !ui.confirm && !ui.naming && !ui.briefing && !ui.droneUp && !ui.splice && g.state === 'lab') { const c = B.Abilities.card(L.d(), B.STAGES[L.stage()]); if (c) ui.confirm = c; }
     U.confirm(ctx, ui); U.drawNotes(ctx); U.drawTips(ctx); nameModal(ctx); if (ui.briefing) B.Tutorial.drawBriefing(ctx, g, ui);
     if (ui.droneUp && B.DroneUp) { ui.btns = []; ui.gate = null; B.DroneUp.draw(ctx, ui); }      // the new drone being built covers the room
   };

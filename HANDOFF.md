@@ -98,3 +98,6 @@ Players reported the picture vanishing mid-fight in Championship Fight 03 (the B
 
 ## V262 addendum - evolution deadlock
 The body limit (`adaptCap`) could be full before the upgrades an evolution requires were bought (Stage III after the Butcher, and Stage V), so the specimen could never evolve. Required upgrades now ignore the limit (`Lab.owesInvest`, test `tools/evo_deadlock_test.js`). Before publishing also run `tools/browser_sweep.js` in a real browser.
+
+## Lineage lessons (branch feature/lineage-intro, V297, test build only)
+`src/abilities.js`: one card in the lab, one guided slow-motion moment in a championship fight (Carapace Guard, Predatory Dash; 3 missed tries at most), and a SKILLS sheet in both pause menus. Save flags `d.abil` (additive). The repeating overhead guard cue and the dash callouts from `src/lineagecues.js` are gone. Test: `node tools/abilities_test.js`. Not on the live game.

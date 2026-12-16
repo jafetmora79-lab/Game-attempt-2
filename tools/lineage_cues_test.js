@@ -28,8 +28,8 @@ const plain = counter(false), soaked = counter(true); ok(plain > 0 && Math.abs(s
 { const x = fight('juggernaut', 60); x.run(null, press('atk')); const seen = []; let hitAt = null; for (let t = 0; t < 70; t++) { const h = x.m.stats[0].hits.special; x.run(t === 3 ? press('sp1') : I()); if (x.m.stats[0].hits.special > h) hitAt = t; if (B.LineageCues.armored(x.p)) seen.push(t); }
   ok(seen.length > 0 && hitAt !== null && seen[seen.length - 1] < hitAt && seen.length === seen[seen.length - 1] - seen[0] + 1, 'SOAKED runs unbroken from the soak to the counter (' + seen[0] + '-' + seen[seen.length - 1] + ', hit ' + hitAt + ')'); }
 // Nightmare: dash, then the next button links
-f = fight('nightmare', 90); f.run(press('sp1')); for (let t = 1; t < 90; t++) f.run(t % 4 === 0 ? press('atk') : I());
-ok(f.said.includes('KEEP ATTACKING!') && f.said.includes('FOLLOW-UP!'), 'dash then follow-up: ' + f.said.join(' | '));
+f = fight('nightmare', 90); let combo = 0; f.run(press('sp1')); for (let t = 1; t < 90; t++) { f.run(t % 4 === 0 ? press('atk') : I()); combo = Math.max(combo, f.l.combo); }
+ok(f.m.stats[0].hits.special > 0 && combo >= 2 && !f.said.includes('KEEP ATTACKING!'), 'dash then follow-up: ' + f.said.join(' | '));
 // Devourer: the bite feeds
 f = fight('devourer', 70); f.p.hp = 40; f.run(press('sp1')); for (let t = 1; t < 70; t++) f.run(); ok(f.said.includes('FED  +5 HP') && f.p.hp === 45, 'the bite announces what it healed');
 f = fight('devourer', 70); f.run(press('sp1')); for (let t = 1; t < 70; t++) f.run(); ok(!f.said.some(s => /FED/.test(s)), 'no FED call at full health');

@@ -169,8 +169,9 @@
         const frozen = !this.paused && B.Finisher && B.Finisher.tick(this);      // the match finisher's hit freeze (ticked first: its words keep moving through any slow motion)
         if (B.SpecialFX && !this.paused && B.SpecialFX.holds(this)) return;      // the special moment: presses made during it stay queued
         if (frozen) return;
-        const inp = In.poll(); if (inp.pause) { this.pause(); return; }
+        const inp = In.poll(); if (inp.pause) { if (B.Abilities && B.Abilities.active()) B.Abilities.skip(this); else { this.pause(); return; } }
         if (this.paused && !this.stepOnce) return; this.stepOnce = false;
+        if (B.Abilities && B.Abilities.gate(this, inp)) return;      // the guided moment's slow motion (presses are kept)
         const m = this.match, slow = B.Finisher ? B.Finisher.slow(m) : 0; if (slow ? this.t % slow : m.phase === 'ko' && m.koT < 70 && this.t % 2) return;     // brief slow motion on the knockout (slower, and longer, for a finisher)
         const other = this.dummy ? this.dummy(m, 1) : this.ai.input();
         const round = m.round; m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other);
@@ -178,6 +179,7 @@
         if (B.SpecialFX) { B.SpecialFX.after(this); const c = B.SpecialFX.state() && B.SpecialFX.state().cast; if (c && c.side === 1 && c.t === 0) m.warn(0); }      // the warning must be answerable, even mid-attack
         if (B.LeechLesson) B.LeechLesson.step(this);
         if (B.LineageCues) B.LineageCues.step(this);
+        if (B.Abilities) B.Abilities.step(this);
         if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') { this.storyEnd(); if (this.pendingEnding) this.toLab(); } }      // the final victory goes straight into the ending: no rematch, no stop in the lab
       }
@@ -185,7 +187,7 @@
     /** one ambience scene per screen; the music/ambience duck while the game is paused */
     audioTick() {
       const st = this.state, S = { title: 'menu', lab: 'lab', extsum: 'lab', evolve: 'lab', diverge: 'lab', mutate: 'lab', card: 'lab', hunt: 'hunt', exped: 'hunt', expsum: 'lab', training: 'hunt', match: 'pit', end: 'pit', intro: 'pit', cine: 'cine', loading: 'none' };
-      const want = st === 'cine' && this.cine && this.cine.def.ownAudio ? 'none' : st === 'pause' ? (this.back === 'hunt' || this.back === 'training' || this.back === 'exped' ? 'hunt' : 'pit') : st === 'controls' ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
+      const want = st === 'cine' && this.cine && this.cine.def.ownAudio ? 'none' : st === 'pause' ? (this.back === 'hunt' || this.back === 'training' || this.back === 'exped' ? 'hunt' : 'pit') : (st === 'controls' || st === 'skills') ? (this.from === 'title' ? 'menu' : this.from === 'lab' ? 'lab' : 'pit') : (S[st] || 'none');
       const amb = B.Arena && B.Arena.ready && B.Arena.def && B.Arena.def.amb, wantA = want === 'pit' && amb ? amb : want;      // a championship arena has its own ambience scene
       if (A.want !== wantA) A.setScene(wantA); A.duck(st === 'pause'); A.update();
       if (B.Music) { B.Music.play(this.musicFor(st)); B.Music.update(); }
@@ -196,7 +198,7 @@
       const expTrack = () => { const l = this.exp && this.exp.world && this.exp.world.level, b = this.exp && this.exp.boss; if (b && !b.dead) { const k = (b.state !== 'sleep' || this.expBoss ? 'boss_' : 'lair_') + b.key; if (B.MUSIC && B.MUSIC[k]) return k; }      // the boss floor has its own score: a lurking one, and the fight
         return B.MUSIC && B.MUSIC['exp_' + l] ? 'exp_' + l : 'hunt'; };      // each expedition level has its own track
       const opp = () => ((this.fightEntry && this.fightEntry.id) || (this.enemy && this.enemy.short || '').toLowerCase() || 'leech');
-      if (st === 'pause' || st === 'controls') { const b = st === 'pause' ? this.back : this.from; return b === 'exped' ? expTrack() : b === 'hunt' || b === 'training' ? 'hunt' : b === 'match' || b === 'end' ? this.musicFor('match') : b === 'lab' ? 'lab' : b === 'title' ? 'menu' : null; }
+      if (st === 'pause' || st === 'controls' || st === 'skills') { const b = st === 'pause' ? this.back : this.from; return b === 'exped' ? expTrack() : b === 'hunt' || b === 'training' ? 'hunt' : b === 'match' || b === 'end' ? this.musicFor('match') : b === 'lab' ? 'lab' : b === 'title' ? 'menu' : null; }
       if (st === 'cine') return (this.cine && this.cine.def.music && B.MUSIC[this.cine.def.music]) ? this.cine.def.music : null;      // the ending cinematics carry their own score
       if (st === 'lab' && B.Lab && B.Lab.ui.droneUp && B.MUSIC.drone_refit) return 'drone_refit';      // a new drone being built has its own cue
       if (st === 'title') return 'menu'; if (st === 'evolve' || st === 'mutate') return 'evolution'; if (st === 'lab' || st === 'extsum' || st === 'expsum' || st === 'card' || st === 'diverge') return 'lab'; if (st === 'exped') return expTrack(); if (st === 'hunt' || st === 'training') return 'hunt';
@@ -206,7 +208,15 @@
       return null;
     }
     // ------------------------------------------------------------------ menus
+    /** the form whose abilities the Skills sheet shows: the one in the fight, else the one in the lab */
+    skillForm() { return (this.from === 'lab' || !this.match) ? B.STAGES[B.Lab.stage()] : this.match.fighters[0].def; }
+    openSkills() { this.from = this.state; this.state = 'skills'; }
     items() {
+      const list = this.menuItems(), at = list.indexOf('CONTROLS');
+      if (this.state === 'pause' && this.match && this.back === 'match' && at >= 0 && B.Abilities && B.Abilities.list(this.match.fighters[0].def).length) list.splice(at, 0, 'SKILLS');
+      return list;
+    }
+    menuItems() {
       if (this.state === 'title') { if (this.tsub === 'options') { const v = SETTINGS.vol, f = k => '  < ' + Math.round(v[k] * 10) + ' >'; return ['DIFFICULTY  < ' + SETTINGS.difficulty.toUpperCase() + ' >', 'MASTER' + f('master'), 'MUSIC' + f('music'), 'AMBIENCE' + f('amb'), 'EFFECTS' + f('sfx'), 'BACK']; } if (this.tsub !== 'main') return []; return (B.Save.has() ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME']).concat(['SETTINGS', 'CONTROLS', 'CREDITS']); }
       if (this.state === 'expsum') return B.Tutorial && this.sum && this.sum.res && this.sum.res.ok && B.Tutorial.labFirst(this.S()) ? ['RETURN TO THE LAB'] : ['ANOTHER EXPEDITION', 'RETURN TO THE LAB'];
       if (this.state === 'pause' && this.back === 'exped') return ['RESUME', 'CONTROLS', 'ABANDON EXPEDITION'];
@@ -224,6 +234,7 @@
       B.Lab.setHp(Math.max(B.LAB.medical.defeatHp, f.hp / f.stats.hp)); B.Save.save(); }
     again() { if (this.mode === 'prologue') this.startPrologue(); else if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
     menuKey(k) {
+      if (this.state === 'skills') { if (k === 'ok' || k === 'back') { this.state = this.from || 'title'; B.sound('ui'); } return; }
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
       if (this.state === 'extsum') { if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { this.sum.sel = 1 - (this.sum.sel | 0); B.sound('ui'); } else if (this.sum.t > 20 && (k === 'ok' || k === 'back')) { const feedNow = k === 'ok' && this.sum.sel === 1; this.toLab(this.sum.msg); if (feedNow) { B.Lab.ui.open = 'chamber'; B.Lab.ui.tab.chamber = 'feed'; } } return; }
       if (this.state === 'mutate') return B.Lineage.key(this, k);
@@ -257,6 +268,7 @@
         else if (s === 'SKIP TUTORIAL') { B.Tutorial.skip(this.S()); }
         else if (s === 'RESUME') { this.state = this.back || 'match'; }
         else if (s === 'CONTROLS') { this.from = this.state; this.state = 'controls'; this.sel = 0; }
+        else if (s === 'SKILLS') this.openSkills();
         else if (s === 'QUIT TO TITLE') this.toTitle();
         else this.expMenu(s);
       } else if (k === 'back') { if (this.state === 'pause') this.state = this.back || 'match'; else if (this.state === 'end') { this.state = 'title'; this.menuSel = 0; this.cam.snap(this.title.fighters); } }
@@ -264,6 +276,7 @@
     /** tap / click on a menu row: select it and confirm (also works with a mouse) */
     tapMenu(x, y) {
       const st = this.state; if (st === 'controls') { if (In.cap) { In.cancelCapture(); return; } const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) { this.sel = h.i; In.menuQ.push('Enter'); } return; }
+      if (st === 'skills') { In.menuQ.push('Enter'); return; }
       if (st === 'extsum') { const h = (this.hits || []).find(r => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h); if (h) this.sum.sel = h.i; In.menuQ.push('Enter'); return; }
       if (st === 'title' && (this.tsub === 'splash' || this.tsub === 'credits')) { In.menuQ.push('Enter'); return; }
       if (!['title', 'pause', 'end', 'card', 'expsum'].includes(st)) return;
@@ -285,6 +298,7 @@
       const ctx = this.ctx; ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#0a0608'; ctx.fillRect(0, 0, K.W, K.H);
       if (this.state === 'loading') { if (this.loadError) { if (R.img.font_small) { R.text(ctx, 'LOAD FAILED - TAP TO RETRY', 240, 128, '#ff8270', { align: 'center' }); R.text(ctx, this.loadError.slice(0, 54), 240, 148, '#f5b53a', { align: 'center' }); } else { ctx.fillStyle = '#ff8270'; ctx.font = '12px monospace'; ctx.textAlign = 'center'; ctx.fillText('LOAD FAILED - TAP TO RETRY', 240, 135); } return; } R.img.font_small ? R.text(ctx, 'LOADING ' + Math.round(this.progress * 100) + '%', 240, 130, '#f5b53a', { align: 'center' }) : null; ctx.fillStyle = '#f5b53a'; ctx.fillRect(140, 146, Math.round(200 * this.progress), 3); return; }
       this.hits = []; if (this.state === 'title') return this.drawTitle(ctx);
+      if (this.state === 'skills') { if (this.from === 'lab') B.Lab.draw(ctx, this); else this.drawScene(ctx, this.match, false); return B.Abilities.drawSheet(ctx, B.UI, this.skillForm()); }
       if (this.state === 'controls') { if (this.from === 'pause' && this.back === 'exped') this.drawExpedition(ctx); else if (this.from === 'pause' && this.back === 'hunt') this.drawHunt(ctx); else if (this.from === 'pause' && this.back === 'training') this.drawTraining(ctx); else if (this.from === 'pause' && this.match) this.drawScene(ctx, this.match, false); else this.drawScene(ctx, this.title, false); return this.drawControls(ctx); }
       if (this.state === 'exped') return this.drawExpedition(ctx); if (this.state === 'pause' && this.back === 'exped') return this.drawExpPause(ctx); if (this.state === 'expsum') return this.drawExpSum(ctx);
       if (this.state === 'hunt' || (this.state === 'pause' && this.back === 'hunt')) { this.drawHunt(ctx); if (this.state === 'pause') this.drawMenu(ctx, 'PAUSED', this.items(), 150, 90); return; }
@@ -304,7 +318,7 @@
     drawScene(ctx, m, hud) {
       if (B.Arena) B.Arena.paused = this.state === 'pause';
       let ox = 0, oy = 0; if (m.shakeT > 0 && m.shakeAmp) { ox = ((m.frame * 7) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; oy = ((m.frame * 5) % (m.shakeAmp * 2 + 1)) - m.shakeAmp; }
-      const cx = this.cam.ix, FX = B.SpecialFX; if (FX) { const [sx, sy] = FX.shake(m); ox += sx; oy += sy; } const FN = B.Finisher; if (FN) { const [sx, sy] = FN.shake(m); ox += sx; oy += sy; } ctx.save(); if (FX) FX.zoom(ctx, m, cx); if (FN) FN.zoom(ctx, m, cx); ctx.translate(ox, oy);
+      const cx = this.cam.ix, FX = B.SpecialFX; if (FX) { const [sx, sy] = FX.shake(m); ox += sx; oy += sy; } const FN = B.Finisher; if (FN) { const [sx, sy] = FN.shake(m); ox += sx; oy += sy; } ctx.save(); if (FX) FX.zoom(ctx, m, cx); if (FN) FN.zoom(ctx, m, cx); if (B.Abilities && m === this.match) B.Abilities.zoom(ctx, m, cx); ctx.translate(ox, oy);
       R.arena(ctx, cx, 0, 5); if (FX) FX.dim(ctx, m); if (FN) FN.dim(ctx, m);
       ctx.save(); ctx.translate(-cx, 0); R.stains(ctx, m);
       const order = m.fighters.slice().sort((a, b) => (a.state === 'ko' ? -1 : 0) - (b.state === 'ko' ? -1 : 0) || (a.state === 'move' ? 1 : 0) - (b.state === 'move' ? 1 : 0));
@@ -314,7 +328,7 @@
       ctx.restore();
       if (m.hitstop > 3 && m.shakeAmp >= 3) { ctx.fillStyle = 'rgba(255,230,200,0.08)'; ctx.fillRect(0, 0, K.W, K.H); }
       if (hud) { if (!(FX && FX.state() && FX.state().m === m && FX.state().cast)) { ctx.save(); ctx.translate(-cx, 0); R.pops(ctx, m); ctx.restore(); this.hudAndOverlay(ctx, m); } }
-      if (FX) FX.overlay(ctx, m); if (hud && B.LeechLesson && m === this.match) B.LeechLesson.draw(ctx, this); if (hud && B.LineageCues && m === this.match) B.LineageCues.draw(ctx, this);
+      if (FX) FX.overlay(ctx, m); if (hud && B.LeechLesson && m === this.match) B.LeechLesson.draw(ctx, this); if (hud && B.LineageCues && m === this.match) B.LineageCues.draw(ctx, this); if (hud && B.Abilities && m === this.match) B.Abilities.draw(ctx, this);
     }
     /** the three collision systems, drawn separately: PUSH blue, HURT green, HIT red (dim before/after the active frames) */
     drawDebug(ctx, fighters, m) {

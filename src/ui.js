@@ -245,11 +245,20 @@
   // ---------------------------------------------------------------- confirmation dialog: owner keeps ui.confirm = { text, ok, fn }
   U.confirm = function (ctx, ui) {
     const c = ui.confirm; if (!c) return; ui.btns.length = 0; ctx.fillStyle = 'rgba(6,3,4,0.62)'; ctx.fillRect(0, 0, K.W, K.H);
+    if (c.skill) return skill(ctx, ui, c);
     if (c.note) return note(ctx, ui, c);
     const w = 220, lines = U.wrapLines(c.text, w - 24), h = 52 + lines.length * 10, x = (K.W - w) >> 1, y = (K.H - h) >> 1;
     R.panel(ctx, x, y, w, h); T(ctx, c.title || 'CONFIRM', x + w / 2, y + 9, C.amb, { align: 'center' }); lines.forEach((l, i) => T(ctx, l, x + w / 2, y + 24 + i * 10, C.txt, { align: 'center' }));
     U.btn(ctx, x + 14, y + h - 22, 92, 15, c.ok || 'CONFIRM', () => { const f = c.fn; ui.confirm = null; f(); }, { kind: 'primary' }); U.btn(ctx, x + w - 106, y + h - 22, 92, 15, 'CANCEL', () => { ui.confirm = null; B.sound('ui'); });
   };
+  /** a new lineage ability (src/abilities.js): what it is, how to use it, and a way to skip the lesson */
+  function skill(ctx, ui, c) {
+    const w = 300, h = 144, x = (K.W - w) >> 1, y = (K.H - h) >> 1;
+    R.panel(ctx, x, y, w, h); T(ctx, c.title, x + w / 2, y + 9, C.amb, { align: 'center' });
+    B.Abilities.drawItem(ctx, U, c.item, x + 18, y + 24, w - 36); T(ctx, c.text, x + w / 2, y + h - 36, C.dim, { align: 'center', shadow: false });
+    U.btn(ctx, x + 18, y + h - 22, 100, 15, c.ok, () => { ui.confirm = null; c.fn(); }, { kind: 'primary', id: 'ok' });
+    U.btn(ctx, x + w - 128, y + h - 22, 110, 15, 'SKIP TUTORIAL', () => { ui.confirm = null; c.skip(); }, { id: 'skip' });
+  }
   /** a message to the player themselves (not part of the story): heading, one line, two routes, a closing line and a single button */
   function note(ctx, ui, c) {
     const w = 280, inner = w - 32, routes = c.routes.map(r => [r[0], U.wrapLines(r[1], inner)]), tail = U.wrapLines(c.text, inner);

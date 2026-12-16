@@ -35,3 +35,11 @@ Checked, no fault: 419 sprite sheets (size and frame numbers), 457 picture paths
 3. **Exploring takes far longer than fighting.** `node tools/pacing_sim.js` (assumes 2.5 min per expedition run, not measured): about 90-100 min exploring against about 27 min of championship matches per lineage. Owner chose instead: from Stage IV, championship wins and rematches pay tissue (data/lab.js `spoils`), local V288. Model from Stage IV: forage 48-54 min or about 9 rematch wins (8 min). Not published.
 4. **Uneven champion difficulty** (scripted player, Normal, best of 3): Vesper 97%, Spitter 100%, Butcher 17%, Bastion 13%, Myceliarch 20%. A real player will not match the bot, so judge by playing.
 5. Issue 1 (Stage III HIGH hitbox): the proposed box (y -78, h 28) takes the bot's Butcher win rate from 38% to 100%. Not applied.
+
+## Combat clarity pass (V289, branch feature/leech-clarity), findings for the follow-up
+Fixed here: the Leech's lunge now says BLOCK while announced and STRIKE while it recovers; a one-time lesson in the first fight. No combat numbers changed.
+
+6. **The Leech's bite and lash are hard to react to**: the bite can connect about 4 ticks (0.07 s) after it starts, and the lash hits low, so standing block (hold back) does not stop it. The lesson only says to hold back.
+7. **Leech punish window is generous**: after a blocked lunge 2-4 hits still land half a second late, against a still opponent. Good for a first fight; recheck if champions share it.
+8. **Lineage identity (follow-up)**: Juggernaut, Nightmare and Devourer share one input set and timing shape; differences are mostly numbers and specials. Candidates: Juggernaut armor on heavies, Nightmare movement and cancels, Devourer bio and drain. Needs design and playtesting.
+9. **Difficulty curve (follow-up)**: scripted player, Normal, best of 3: Spitter 100%, Vesper 97%, Butcher 17%, Bastion 13%, Ravager 20%, Myceliarch 20%, Sovereign 30%, first Leech about 30-50%. These are bot numbers, not human win rates; collect real playtests before tuning.

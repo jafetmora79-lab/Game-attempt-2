@@ -176,6 +176,7 @@
         const round = m.round; m.step(m.backGuardInput(this.hooks.input ? this.hooks.input(inp) : inp), other);
         if (m.round !== round || (m.phase === 'count' && m.pt <= 1)) this.cam.snap(m.fighters); else this.cam.update(m.fighters);      // every round (and the count that opens it) starts with the camera already on the fighters
         if (B.SpecialFX) B.SpecialFX.after(this);
+        if (B.LeechLesson) B.LeechLesson.step(this);
         if (this.mode === 'practice') B.Practice.tick(this);
         if (m.phase === 'over' && this.state === 'match') { this.state = 'end'; this.menuSel = 0; if (this.mode === 'story') { this.storyEnd(); if (this.pendingEnding) this.toLab(); } }      // the final victory goes straight into the ending: no rematch, no stop in the lab
       }
@@ -312,7 +313,7 @@
       ctx.restore();
       if (m.hitstop > 3 && m.shakeAmp >= 3) { ctx.fillStyle = 'rgba(255,230,200,0.08)'; ctx.fillRect(0, 0, K.W, K.H); }
       if (hud) { if (!(FX && FX.state() && FX.state().m === m && FX.state().cast)) { ctx.save(); ctx.translate(-cx, 0); R.pops(ctx, m); ctx.restore(); this.hudAndOverlay(ctx, m); } }
-      if (FX) FX.overlay(ctx, m);
+      if (FX) FX.overlay(ctx, m); if (hud && B.LeechLesson && m === this.match) B.LeechLesson.draw(ctx, this);
     }
     /** the three collision systems, drawn separately: PUSH blue, HURT green, HIT red (dim before/after the active frames) */
     drawDebug(ctx, fighters, m) {

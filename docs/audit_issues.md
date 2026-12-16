@@ -51,3 +51,7 @@ Done: one-line advantage/limitation before round 1; SOAKED / RETALIATION (Jugger
 11. **Ravenous Bite heals 5 of 80 HP** for 40 bio: visible now, but weak as a survival identity. Consider raising it in a balance pass.
 12. **Juggernaut Stage V has no Carapace Guard** (Seismic Slam and Bone Breaker), so it shows no line and no soak cue.
 13. **Ability card truncates names** ("Carapace gu...", "Predatory da...").
+
+## Readability review (V293)
+Done: GUARD NOW cue for the Juggernaut until it has soaked 3 times on a save; eaten health flashes green on the bar with the feed sound; the special-warning guard now only drops the attack already under way (it could drop a later attack against a normal swing, and a mashed attack could still beat it). No timing or heal change: an instant-reaction press already soaks the Spitter's bite and spit up close.
+14. **Heal stays small**: about 15-18 HP healed against 31-36 taken per scripted Spitter fight. Tune only after human play.

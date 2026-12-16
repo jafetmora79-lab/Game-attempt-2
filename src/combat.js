@@ -124,7 +124,7 @@
       const mv = this.def.moves[id], cfg = this.m.cfg; this.recoil = 0; this.overDuck = false;
       const chain = K.POLISH.enabled && this.chained && this.def.combatGenes && this.def.combatGenes.chain; this.chained = false;
       this.spend(chain ? Math.min(mv.stamina, Math.max(chain.min, mv.stamina * (1 - chain.discount))) : mv.stamina); this.bio -= mv.bioCost || 0;
-      Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
+      this.braceOk = false; Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
       this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) { this.m.tele(this.side, 'specials'); if (this.m.burst) this.m.burst(this.x + this.facing * 18, this.y - 44, 0, 5, '#f5e07a', 1); }       // a special announces itself
       this.m.sfx(mv.sfx === 'chomp' ? 'windup' : 'swing');
       const lead = mv.active ? mv.ticks.slice(0, mv.active[0]).reduce((a, n) => a + n, 0) : 12; this.m.sfx('v/move/' + this.def.id + '/' + (mv.name || '') + '/' + Math.round(lead * 1000 / 60));      // creature voice (src/voices.js)
@@ -134,7 +134,10 @@
       if (this.invuln > 0) this.invuln--; if (this.flash > 0) this.flash--;
       if (this.pressure && this.state !== 'hit' && this.state !== 'guardbreak' && ++this.calm > K.BREAK.calm) this.pressure = 0;
       if (this.guardWindow > 0) this.guardWindow--; if (this.guardRearm > 0) this.guardRearm--;
-      if (this.braceT > 0) { this.braceT--; if (inp.block && this.state === 'move' && this.y >= this.ground - 0.5) { this.state = 'idle'; this.moveId = null; this.vx = 0; this.lift = 0; this.buffer = []; } }      // an opponent's special was just announced: holding back drops your own attack and guards
+      if (this.braceT > 0) {      // an opponent's special was just announced: holding back guards. Only the attack already under way can be dropped
+        this.braceT--;
+        if (inp.block) { this.buffer = this.buffer.filter(b => b.a === 'sp1' || b.a === 'sp2'); if (this.braceOk && this.state === 'move' && this.y >= this.ground - 0.5) { this.state = 'idle'; this.moveId = null; this.vx = 0; this.lift = 0; } }
+      }
       if (!inp.block) this.guardHeld = false;
       if (cfg.infiniteSt[this.side]) this.st = this.stats.stamina; if (cfg.infiniteHp[this.side]) this.hp = this.stats.hp;
       this.buffer = this.buffer.filter(b => --b.t > 0);
@@ -347,6 +350,8 @@
     evaded(def) { if (def.state === 'ko') return; this.stats[def.side].evades++; this.pop(def, 'EVADED', '#d8d0c0'); }
     get timeLeft() { return Math.max(0, Math.ceil(this.cfg.timer - this.fightFrames / 60)); }
     /** Human fight controls: walk back normally, guard when an attack reaches the exchange. */
+    /** the opponent's special was announced to `side`: a short window in which holding back beats your own attack */
+    warn(side) { const f = this.fighters[side]; f.braceT = 20; f.braceOk = f.state === 'move'; }
     backGuardInput(inp) {
       if (inp.block || (inp.pressed && inp.pressed.block)) inp = Object.assign({}, inp, { block: false, pressed: Object.assign({}, inp.pressed, { block: false }) });      // fights have no block button any more: the old key, pad button and touch button do nothing here
       const me = this.fighters[0], foe = this.fighters[1], away = foe.x >= me.x ? 'left' : 'right';

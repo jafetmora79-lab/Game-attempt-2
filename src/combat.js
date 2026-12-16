@@ -45,6 +45,7 @@
   B.tuneDef = def => {
     if (def._tuned) return def; def._tuned = true;
     const T = B.FORM_TRADEOFF[def.id]; if (T) { Object.assign(def.stats, T.stats); Object.keys(T.moveStamina || {}).forEach(k => { if (def.moves[k]) def.moves[k].stamina += T.moveStamina[k]; }); def.tradeoff = T.tag; }
+    Object.values(def.moves).forEach(mv => { if (mv.carapace) mv.carapace = [0, mv.carapace[1]]; });      // JUGGERNAUT: the shell closes on the press, so a committed guard beats a hit already on its way
     const M = def.moves, a = M.attack; if (!a || !M.high || !M.low || !def.anims.jump) return def;
     let tk = a.ticks.slice(); const tot = tk.reduce((x, y) => x + y, 0), cap = tot > 30 ? 28 : 24;
     if (tot > cap) tk = tk.map(t => Math.max(1, Math.round(t * cap / tot)));
@@ -54,6 +55,7 @@
     M.low.cancel = ['attack', 'special1', 'special2'].filter(k => M[k] && startupOf(M[k]) <= M.low.hitstun - 1);
     a.bioCancel = ['high', 'low'].filter(k => M[k] && startupOf(M[k]) <= a.hitstun - 1);
     M.low.bioCancel = ['attack'].filter(k => startupOf(M[k]) <= M.low.hitstun - 1);
+    const dash = M.special1; if (dash && dash.name === 'PREDATORY DASH') dash.cancel = ['attack', 'low'].filter(k => startupOf(M[k]) <= dash.hitstun - 1);      // NIGHTMARE: a dash that connects flows straight into the next hit
     return def;
   };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

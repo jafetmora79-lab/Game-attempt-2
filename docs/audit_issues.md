@@ -43,3 +43,11 @@ Fixed here: the Leech's lunge now says BLOCK while announced and STRIKE while it
 7. **Leech punish window is generous**: after a blocked lunge 2-4 hits still land half a second late, against a still opponent. Good for a first fight; recheck if champions share it.
 8. **Lineage identity (follow-up)**: Juggernaut, Nightmare and Devourer share one input set and timing shape; differences are mostly numbers and specials. Candidates: Juggernaut armor on heavies, Nightmare movement and cancels, Devourer bio and drain. Needs design and playtesting.
 9. **Difficulty curve (follow-up)**: scripted player, Normal, best of 3: Spitter 100%, Vesper 97%, Butcher 17%, Bastion 13%, Ravager 20%, Myceliarch 20%, Sovereign 30%, first Leech about 30-50%. These are bot numbers, not human win rates; collect real playtests before tuning.
+
+## Lineage identity pass (V291, branch feature/lineage-identity)
+Done: one-line advantage/limitation before round 1; SOAKED / RETALIATION (Juggernaut), KEEP ATTACKING / FOLLOW-UP (Nightmare), FED +HP (Devourer). Two combat changes: a connected Predatory Dash cancels into attack or low; Carapace shell closes on the press (was 0.12 s after).
+
+10. **Juggernaut soak is rare in scripted play** (0 in 3 fights): Spitter's swings take 26 ticks and the shell lasts about 18, so an instant press is too early. Needs a human to judge the timing.
+11. **Ravenous Bite heals 5 of 80 HP** for 40 bio: visible now, but weak as a survival identity. Consider raising it in a balance pass.
+12. **Juggernaut Stage V has no Carapace Guard** (Seismic Slam and Bone Breaker), so it shows no line and no soak cue.
+13. **Ability card truncates names** ("Carapace gu...", "Predatory da...").

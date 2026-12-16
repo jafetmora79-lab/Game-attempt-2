@@ -14,6 +14,8 @@ s = re.sub(r'src="(src|data)/', lambda m: 'src="%s/%s/' % (name, m.group(1)), s)
 shim = "<base href=\"../\"><script>['getItem','setItem','removeItem'].forEach(function(n){var o=Storage.prototype[n];Storage.prototype[n]=function(k,v){return n==='setItem'?o.call(this,'%s:'+k,v):o.call(this,'%s:'+k)}})</script>" % (name, name)
 # ?leech on the test page: a fresh Stage II specimen, ready for the first championship fight (CONTINUE, then the terminal)
 jump = "<script>if(/[?&]leech\\b/.test(location.search))addEventListener('load',function(){var B=window.BTK;B.Save.reset();var d=B.Save.data;d.stage=2;d.named=true;d.name='007';d.evolved=true;d.prologue=1;B.Save.save()})</script>"
+# ?juggernaut / ?nightmare / ?devourer: a fresh Stage III specimen of that lineage, Leech already beaten
+jump += "<script>(function(){var m=/[?&](juggernaut|nightmare|devourer)\\b/.exec(location.search);if(m)addEventListener('load',function(){var B=window.BTK;B.Save.reset();var d=B.Save.data;d.stage=3;d.lineage=m[1];d.named=true;d.name='007';d.evolved=true;d.prologue=1;d.beaten=['leech'];if(d.tut)d.tut.on=false;B.Save.save()})})()</script>"
 assert '<head>' in s and '</body>' in s; open(out, 'w', encoding='utf-8').write(s.replace('<head>', '<head>' + shim, 1).replace('</body>', jump + '</body>'))
 PY
 git -C "$P" add -A "$NAME"; git -C "$P" commit -q -m "test build: $NAME"; git -C "$P" push -q origin HEAD

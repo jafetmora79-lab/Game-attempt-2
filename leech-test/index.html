@@ -15,4 +15,4 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0608}
 <script>
 /* ?expedition=SEED starts the prototype top-down expedition straight away (a fixed seed reproduces the same territory; no value = random) */
 const q = new URLSearchParams(location.search), g = new BTK.Game(document.getElementById('c'), q.has('expedition') ? { onReady: gm => gm.startExpedition({ seed: parseInt(q.get('expedition'), 10) || undefined, level: parseInt(q.get('level'), 10) || 1 }) } : {}); g.boot(); window.game = g;</script>
-</body></html>
+<script>if(/[?&]leech\b/.test(location.search))addEventListener('load',function(){var B=window.BTK;B.Save.reset();var d=B.Save.data;d.stage=2;d.named=true;d.name='007';d.evolved=true;d.prologue=1;B.Save.save()})</script></body></html>

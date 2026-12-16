@@ -129,8 +129,8 @@
   const miniKey = (ctx, x, y, label, on) => { const w = Math.max(11, R.textW(label) + 5); ctx.fillStyle = C.ink; ctx.fillRect(x, y, w, 11); ctx.fillStyle = on ? '#d8c8a0' : '#6a5a48'; ctx.fillRect(x + 1, y + 1, w - 2, 9); ctx.fillStyle = on ? '#fff4d0' : '#8a7860'; ctx.fillRect(x + 1, y + 1, w - 2, 1); T(ctx, label, x + 1 + ((w - 2 - R.textW(label) + 1) >> 1), y + 2, C.ink, { shadow: false }); return w; };
   R.abilityHud = function (ctx, g, f, t) {
     const moves = f.def.moves, list = Object.keys(moves).filter(k => /^special\d+$/.test(k) && moves[k]).sort().map(k => ({ mk: k, mv: moves[k], act: 'sp' + k.slice(7) })).filter(q => B.Input.keys && B.Input.keys[q.act]);
-    if (!list.length) return;
-    const H = 27, gap = 5, my = K.H - 4 - H, full = list.map(q => { const nm = U.fitText ? U.fitText(cap(q.mv.name || 'Special'), 74) : cap(q.mv.name || 'Special'), kl = B.Input.label(q.act); return { q, nm, kl, w: Math.max(84, Math.min(126, 28 + Math.max(R.textW(nm), R.textW(q.mv.bioCost + ' BIO')) + 6 + Math.max(11, R.textW(kl) + 5) + 11)) }; });
+    if (!list.length || (B.LineageCues && B.LineageCues.line(g))) return;      // the opening line takes the card's place during the count
+    const H = 27, gap = 5, my = K.H - 4 - H, full = list.map(q => { const nm = U.fitText ? U.fitText(cap(q.mv.name || 'Special'), 104) : cap(q.mv.name || 'Special'), kl = B.Input.label(q.act); return { q, nm, kl, w: Math.max(84, Math.min(156, 28 + Math.max(R.textW(nm), R.textW(q.mv.bioCost + ' BIO')) + 6 + Math.max(11, R.textW(kl) + 5) + 11)) }; });
     let compact = full.reduce((a, c) => a + c.w, 0) + gap * (full.length - 1) > K.W - 16; const cw = 54;
     const total = compact ? list.length * cw + gap * (list.length - 1) : full.reduce((a, c) => a + c.w, 0) + gap * (full.length - 1); let x = Math.round(240 - total / 2);
     full.forEach(c => {

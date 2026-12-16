@@ -7,7 +7,7 @@
 (function () {
   const B = window.BTK, R = B.Render;
   const LINE = {
-    juggernaut: { text: '+ GUARD SOAKS A HIT, THEN HITS BACK   - SLOW', col: '#b8ccd6' },
+    juggernaut: { text: '+ SPECIAL SOAKS A HIT, COUNTERS HARDER   - SLOW', col: '#b8ccd6' },
     nightmare: { text: '+ DASH IN, THEN KEEP ATTACKING   - FRAGILE', col: '#ff9a8a' },
     devourer: { text: '+ BITE HEALS YOU   - COSTS 40 BIO', col: '#ffd070' } };
   const lineageOf = def => {
@@ -48,8 +48,8 @@
         if (now && !t.now) m.sfx('ready'); t.now = now;
         const shell = mv && mv.carapace;
         if (!shell) t.soaked = false;
-        else if (!t.soaked && p.hp < t.hp - 0.01 && p.seq >= mv.carapace[0] && p.seq <= mv.carapace[1]) { t.soaked = true; if (g.S) { const d = g.S(); d.soaks = (d.soaks || 0) + 1; if (B.Save) B.Save.save(); } m.callout('SOAKED IT! HITTING BACK', '#e8d8a8', 3); m.sfx('brace'); m.shake(2); m.burst(p.x + p.facing * 20, p.y - 40, p.facing, 10, '#e8d8a8', 1); }
-        if (t.soaked && special > t.special) { t.soaked = false; m.callout('RETALIATION!', '#ffb040', 4); m.sfx('counter'); m.shake(3); m.burst(l.x, l.y - 40, p.facing, 14, '#ffb040', 1); }
+        else if (!t.soaked && p.hp < t.hp - 0.01 && p.seq >= mv.carapace[0] && p.seq <= mv.carapace[1]) { t.soaked = true; if (g.S) { const d = g.S(); d.soaks = (d.soaks || 0) + 1; if (B.Save) B.Save.save(); } m.callout('SOAKED!  AUTO COUNTER', '#e8d8a8', 3); m.sfx('brace'); m.shake(2); m.burst(p.x + p.facing * 20, p.y - 40, p.facing, 10, '#e8d8a8', 1); }
+        if (t.soaked && special > t.special) { t.soaked = false; m.callout('RETALIATION!  1.5X DAMAGE', '#ffb040', 4); m.sfx('counter'); m.shake(3); m.burst(l.x, l.y - 40, p.facing, 14, '#ffb040', 1); }
       } else if (t.lin === 'nightmare') {
         if (mv && mv.name === 'PREDATORY DASH' && special > t.special) { t.chain = true; m.callout('KEEP ATTACKING!', '#ff7a6a', 3); }
         else if (t.chain && plain > t.plain && l.combo >= 2) { t.chain = false; m.callout('FOLLOW-UP!', '#ffb0a0', 4); m.sfx('counter'); m.burst(l.x, l.y - 40, p.facing, 10, '#ff7a6a', 1); }
@@ -72,7 +72,7 @@
       }
       if (t && t.now && m.phase === 'fight') {
         const p = m.fighters[0], x = Math.max(60, Math.min(420, Math.round(p.x - g.cam.ix))), key = B.Input.label(p.def.moves.special1.carapace ? 'sp1' : 'sp2');
-        R.text(ctx, 'GUARD NOW: ' + key, x, Math.round(p.y - p.lift) - 100, Math.floor(g.t / 4) % 2 ? '#fff6c8' : '#ffc040', { font: 'font_big', align: 'center', outline: true });
+        R.text(ctx, 'CARAPACE GUARD: ' + key, x, Math.round(p.y - p.lift) - 100, Math.floor(g.t / 4) % 2 ? '#fff6c8' : '#ffc040', { font: 'font_big', align: 'center', outline: true });
       }
       const c = C.line(g); if (!c) return;      // over the ability card, which cannot be used yet: below both creatures
       const w = R.textW(c.text) + 32; R.panel(ctx, (480 - w) >> 1, 244, w, 22); R.text(ctx, c.text, 240, 252, c.col, { align: 'center', shadow: false });

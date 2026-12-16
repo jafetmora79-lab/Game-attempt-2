@@ -17,10 +17,13 @@ ok(B.LineageCues.lineageOf(B.creatures.stage2) === null, 'Stage II has no lineag
 let f = fight('nightmare', 90); ok(B.LineageCues.line(f.g) === null, 'no line once the fight is on'); f.m.phase = 'count'; ok(/FRAGILE/.test(B.LineageCues.line(f.g).text), 'the line is up during the count');
 // Juggernaut: the guard soaks a jab and strikes back
 f = fight('juggernaut', 60); f.run(press('sp1')); for (let t = 1; t < 70; t++) f.run(I(), t === 7 ? press('atk') : I());
-ok(f.said.includes('SOAKED IT! HITTING BACK') && f.said.includes('RETALIATION!'), 'soak then retaliation are announced');
-f = fight('juggernaut', 60); f.run(press('sp1')); for (let t = 1; t < 70; t++) f.run(); ok(!f.said.includes('RETALIATION!'), 'no retaliation call without a soaked hit');
+ok(f.said.includes('SOAKED!  AUTO COUNTER') && f.said.includes('RETALIATION!  1.5X DAMAGE'), 'soak then retaliation are announced');
+f = fight('juggernaut', 60); f.run(press('sp1')); for (let t = 1; t < 70; t++) f.run(); ok(!f.said.includes('RETALIATION!  1.5X DAMAGE'), 'no retaliation call without a soaked hit');
 // the shell is up from the press: a jab already on its way is soaked
-f = fight('juggernaut', 60); f.run(null, press('atk')); for (let t = 1; t < 60; t++) f.run(t === 4 ? press('sp1') : I()); ok(f.said.includes('SOAKED IT! HITTING BACK'), 'a guard pressed just after the enemy swings still soaks it');
+f = fight('juggernaut', 60); f.run(null, press('atk')); for (let t = 1; t < 60; t++) f.run(t === 4 ? press('sp1') : I()); ok(f.said.includes('SOAKED!  AUTO COUNTER'), 'a guard pressed just after the enemy swings still soaks it');
+// the reward: the counter is half again as hard only when the shell soaked something
+const counter = jab => { const x = fight('juggernaut', 60); x.f = 0; if (jab) x.run(null, press('atk')); for (let t = 0; t < 70; t++) { const h = x.m.stats[0].hits.special, hp = x.l.hp; x.run(t === (jab ? 3 : 0) ? press('sp1') : I()); if (x.m.stats[0].hits.special > h) return +(hp - x.l.hp).toFixed(3); } return 0; };
+const plain = counter(false), soaked = counter(true); ok(plain > 0 && Math.abs(soaked - plain * 1.5) < 0.01, 'soaked counter ' + soaked + ' vs plain ' + plain);
 // Nightmare: dash, then the next button links
 f = fight('nightmare', 90); f.run(press('sp1')); for (let t = 1; t < 90; t++) f.run(t % 4 === 0 ? press('atk') : I());
 ok(f.said.includes('KEEP ATTACKING!') && f.said.includes('FOLLOW-UP!'), 'dash then follow-up: ' + f.said.join(' | '));

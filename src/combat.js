@@ -124,7 +124,7 @@
       const mv = this.def.moves[id], cfg = this.m.cfg; this.recoil = 0; this.overDuck = false;
       const chain = K.POLISH.enabled && this.chained && this.def.combatGenes && this.def.combatGenes.chain; this.chained = false;
       this.spend(chain ? Math.min(mv.stamina, Math.max(chain.min, mv.stamina * (1 - chain.discount))) : mv.stamina); this.bio -= mv.bioCost || 0;
-      this.braceOk = false; Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
+      this.braceOk = false; this.soaked = false; Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
       this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) { this.m.tele(this.side, 'specials'); if (this.m.burst) this.m.burst(this.x + this.facing * 18, this.y - 44, 0, 5, '#f5e07a', 1); }       // a special announces itself
       this.m.sfx(mv.sfx === 'chomp' ? 'windup' : 'swing');
       const lead = mv.active ? mv.ticks.slice(0, mv.active[0]).reduce((a, n) => a + n, 0) : 12; this.m.sfx('v/move/' + this.def.id + '/' + (mv.name || '') + '/' + Math.round(lead * 1000 / 60));      // creature voice (src/voices.js)
@@ -373,7 +373,6 @@
       }
       if (this.phase === 'fight') { F[0].queue(inA); F[1].queue(inB); }
       if (this.hitstop > 0) { this.hitstop--; return; }
-      if (this.punishT > 0) this.punishT--;
       if (this.phase === 'fight') this.fightFrames++;
       if (this.phase === 'fight' && F[1].launched && !F[1].cued && ['idle', 'walk', 'crouch', 'block'].includes(F[0].state) && F[1].y < F[1].ground - 20 && F[0].canAerial()) { F[1].cued = true; this.pop(F[0], 'JUMP + ATK!', '#ffe070'); this.callout('JUMP + ATTACK', '#ffe070', 3); }
       F[0].update(this.phase === 'fight' ? inA : none, F[1]); F[1].update(this.phase === 'fight' ? inB : none, F[0]);
@@ -467,7 +466,7 @@
       }
       const cp = def.state === 'move' && def.moveDef && def.moveDef.carapace;       // CARAPACE GUARD: the shell absorbs hits without flinching
       if (cp && def.seq >= cp[0] && def.seq <= cp[1]) {
-        const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.flash = 3; if (!proj) { att.vx = 0; att.move(-dir * 3); } S[att.side].dealt += d; S[def.side].taken += d;
+        const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.soaked = true; def.flash = 3; if (!proj) { att.vx = 0; att.move(-dir * 3); } S[att.side].dealt += d; S[def.side].taken += d;
         this.hitstop = Math.round(mv.hitstop * 0.6); this.pop(def, 'CARAPACE', '#c9b27a'); this.sfx('block'); this.shake(1); this.burst(cx, cy, dir, 6, '#c9b27a', 1); return;
       }
       if (cfg.armor && cfg.armor[def.side] && !proj && id === 'attack' && def.state === 'move' && ['high', 'special1'].includes(def.moveId) && def.moveDef.active && def.seq <= def.moveDef.active[1]) {      // a champion's heavy swing is not stopped by a jab
@@ -487,12 +486,13 @@
       const punish = !def.activeNow && (def.state === 'land' || (def.state === 'move' && def.moveDef && def.moveDef.active && def.seq > def.moveDef.active[1])); if (punish) S[att.side].punishes++;      // hit while the opponent was recovering from its own move
       let limit = K.POLISH.enabled && att.bioCancelUsed ? K.POLISH.extendedComboLimit : K.COMBO_LIMIT; if (def.launched) limit = Math.max(limit, K.LAUNCH.maxHits); if (att.side === 0 && (id === 'special1' || id === 'special2')) limit = Math.max(limit, K.COMBO_LIMIT + 1);      // an air combo may run one hit longer
       if (K.POLISH.enabled && def.combo >= limit && (def.state === 'hit' || def.state === 'guardbreak')) return;
-      const punished = att.side === 0 && !proj && this.punishT > 0;      // the announced opening (src/leechlesson.js sets it): the first hit into it is worth double
-      const scale = [1, 1, 0.85, 0.7, 0.55, 0.45, 0.4][Math.min(def.combo, 6)], dmg = Math.min(dmgBase * (special ? 1 : scale) * (punished ? 2 : 1), def.hp);
+      const retaliation = !proj && att.soaked && att.state === 'move' && att.moveDef && att.moveDef.carapace;      // JUGGERNAUT: a shell that soaked a hit strikes back half again as hard
+      if (retaliation) att.soaked = false;
+      const scale = [1, 1, 0.85, 0.7, 0.55, 0.45, 0.4][Math.min(def.combo, 6)], dmg = Math.min(dmgBase * (special ? 1 : scale) * (retaliation ? 1.5 : 1), def.hp);
       def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;
       def.hp = Math.max(cfg.infiniteHp[def.side] ? def.stats.hp : 0, def.hp - dmg);
       def.pressure++; def.calm = 0; att.pressure = 0;
-      this.comboHit(att, def, dmg); this.num(def, dmg, dmg >= 10 || punished ? '#f5b53a' : '#f0e8d0');
+      this.comboHit(att, def, dmg); this.num(def, dmg, dmg >= 10 ? '#f5b53a' : '#f0e8d0');
       if (interrupted) { S[att.side].counters++; this.callout('COUNTER HIT', '#ffb040', 2); } else if (punish) this.callout('PUNISH', '#f5e0a0', 1);
       if (def.airborne && def.combo >= 2) this.callout('AIR COMBO', '#9cd0ff', 2);
       def.state = 'hit'; def.stun = Math.max(10, Math.round(mv.hitstun * Math.pow(0.82, def.combo - 1))); if (cfg.stun && cfg.stun[def.side] < 1) def.stun = Math.max(8, Math.round(def.stun * cfg.stun[def.side])); def.setAnim('hit');
@@ -511,8 +511,7 @@
       const heal = (mv.heal || 0) + (mv.drain || 0);
       if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); this.num(att, h, '#7fbf8a'); }
       S[att.side].hits[kind]++; S[att.side].dealt += dmg; S[def.side].taken += dmg;
-      this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0) + (punished ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
-      if (punished) { this.punishT = 0; this.callout('PUNISH!  DOUBLE DAMAGE', '#ffd040', 5); this.shake(5); this.sfx('hitheavy'); this.sfx('counter'); this.burst(cx, cy, dir, 22, '#ffd040', 1); }
+      this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
       this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : K.POLISH.enabled && kind === 'high' ? 'hitheavy' : K.POLISH.enabled && kind === 'low' ? 'hitlow' : 'hit'); this.sfx('v/hit/' + att.def.id + '/' + def.def.id + '/' + (kind === 'special' || kind === 'high' ? 1 : 0)); this.spill(att, def, cx, cy, dir, kind, !!proj); this.burst(cx, cy, dir, K.POLISH.enabled ? (kind === 'special' ? 14 : kind === 'high' ? 11 : 8) : (kind === 'special' ? 16 : 9), K.POLISH.enabled && kind === 'special' ? '#a2cc6e' : '#9c1c1c', 2);
       if (K.POLISH.enabled && kind === 'low') this.burst(cx, def.ground - 3, dir, 5, '#8a7a6a', 1);
       if (def.hp <= 0) this.ko(def, att, id, mv);

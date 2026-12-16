@@ -28,10 +28,7 @@ c = fight(90, { beaten: ['leech'] }).run(I()); ok(!c.lesson, 'no lesson for a sa
 // a lunge that lands shows no STRIKE
 f = fight(70, {}); f.l.bio = 100; f.l.startMove('special1'); strike = 0; for (let t = 0; t < 80; t++) if (f.run(I()).strike) strike++;
 ok(f.p.hp < f.p.stats.hp && strike === 0, 'no STRIKE when the lunge hits you');
-// the reward: the first hit into the opening is double, the next is ordinary
-const punish = lesson => { const x = fight(90, {}), dmg = []; x.l.bio = 100; x.l.startMove('special1'); let k = 0, said = false; const call = x.m.callout.bind(x.m); x.m.callout = (t, c, q) => { if (/DOUBLE/.test(t)) said = true; call(t, c, q); };
-  for (let t = 0; t < 200; t++) { const blocked = x.m.stats[0].blocks > 0; let i = I(); if (!blocked && x.l.state === 'move') i.left = true; else if (blocked && x.p.state !== 'blockstun' && x.p.state !== 'block') i = atk(k++); const hp = x.l.hp; x.run(i, lesson); if (x.l.hp < hp) dmg.push(+(hp - x.l.hp).toFixed(2)); } return { dmg, said }; };
-const on = punish(true), off = punish(false);
-ok(on.said && on.dmg[0] === off.dmg[0] * 2 && on.dmg[1] === off.dmg[1], 'first punish hit is double, the rest unchanged: ' + on.dmg + ' vs ' + off.dmg);
-f = fight(70, {}); f.l.startMove('attack'); for (let t = 0; t < 60; t++) f.run(I()); ok(!f.m.punishT, 'an ordinary swing opens no bonus');
+// the layer never changes the fight
+const play = on => { const x = fight(90, {}); x.l.bio = 100; x.l.startMove('special1'); for (let t = 0; t < 200; t++) { const i = t < 30 ? Object.assign(I(), { left: true }) : atk(t); x.run(i, on); } return JSON.stringify(x.m.fighters.map(q => [q.hp, q.st, q.bio, q.x, q.state])); };
+ok(play(true) === play(false), 'the fight ends identically with and without the cues');
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');

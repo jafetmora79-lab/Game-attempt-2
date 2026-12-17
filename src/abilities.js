@@ -18,7 +18,7 @@
   const keyOf = slot => key(slot === 'special1' ? 'sp1' : 'sp2');
   // ---------------------------------------------------------------- what each ability is (the card and the Skills sheet read the same words)
   const INFO = {
-    guard: { when: 'Press just before a hit lands.', payoff: 'Soaks most of the hit. The automatic counter then does 1.5X damage.', limit: 'No soak, no bonus. The counter can be blocked.' },
+    guard: { when: 'Press just before a hit lands. This is not ordinary blocking (holding back).', payoff: 'Soaks most of the hit. The automatic counter then does 1.5X damage; no second press.', limit: 'No soak, no bonus. Ordinary blocks never counter. The counter can be blocked.' },
     'PREDATORY DASH': { when: 'From a short distance, to rush in.', payoff: 'If it connects, press ATTACK or LOW for a follow-up.', limit: 'A missed dash gives no follow-up and leaves you open.' },
     'RAVENOUS BITE': { when: 'Close to the opponent.', payoff: 'A bite that lands gives you health back.', limit: 'No health back if it misses or is blocked.' } };
   const A = B.Abilities = {
@@ -46,12 +46,36 @@
       [['WHEN', item.when], ['PAYOFF', item.payoff], ['LIMIT', item.limit]].forEach(([h, s]) => U.wrapLines(s, w - 46).forEach((l, i) => { if (!i) R.text(ctx, h, x, y, C.dim, { shadow: false }); R.text(ctx, l, x + 46, y, C.txt, { shadow: false }); y += 10; }));
       return y;
     },
+    // ---------------------------------------------------------------- the Skills sheet: pages of what this form can really do (nothing it has not unlocked)
+    page: 0,
+    pages: def => def && def.moves && def.moves.attack ? ['basics', 'moves'].concat(A.list(def).length ? ['lineage'] : []) : [],
+    /** ENTER on the sheet: the next page; true = it was the last, so the sheet closes */
+    next(def) { const n = A.pages(def).length; if (A.page + 1 >= n) { A.page = 0; return true; } A.page++; return false; },
+    /** [heading, text] pairs for a page. Keys are read from the live bindings, so remapped controls and gamepad labels show correctly */
+    entries(def, which) {
+      const d = B.Save && B.Save.data, ad = (d && d.lab && d.lab.adapt) || {}, mine = ((B.LAB && B.LAB.adapt) || []).filter(a => ad[a.id] >= 1).map(a => a.name + ' ' + ad[a.id]);
+      const stage = def.stageNo || def.stage || 0, K = B.K || {};
+      if (which === 'basics') return [
+        ['ATTACK ' + key('atk') + '   HIGH ' + key('high') + '   LOW ' + key('low'), 'Attack is quick. High is slower and heavier. Low sweeps go under a standing guard.'],
+        ['GUARD', 'Hold back (away from the enemy) to block high and mid. Hold ' + key('crouch') + ' and back to block low.'],
+        ['PERFECT BLOCK ' + key('block'), 'Tap just before a hit lands. It costs less stamina and leaves the attacker open for a moment.'],
+        ['PUNISH', 'Strike while the opponent recovers from a swing, a miss or a block.']];
+      if (which === 'moves') return [].concat(
+        [['COMBO CHAINS', 'A connected attack can cancel into the next one. Strings are capped at ' + (K.COMBO_LIMIT || 3) + ' hits.'],
+         ['BIO CANCEL', 'After a full string, ' + ((K.POLISH && K.POLISH.bioCancelCost) || 20) + ' bio extends the combo with one more cancel.'],
+         ['AERIAL ' + key('jump') + ' + ' + key('atk'), 'Jump and attack together. A missed air attack leaves you open on landing.']],
+        K.LAUNCH && stage >= K.LAUNCH.minStage ? [['LAUNCHER ' + key('high'), 'A clean opening High pops the opponent up once per combo. Follow with an air attack.']] : [],
+        mine.length ? [['ADAPTATIONS', mine.join(', ') + '. Details are in the Analyzer.']] : []);
+      return [];
+    },
     drawSheet(ctx, U, def) {
-      const items = A.list(def), h = 56 + Math.max(1, items.length) * 84, x = 90, y = (270 - h) >> 1, w = 300;
-      ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(0, 0, 480, 270); R.panel(ctx, x, y, w, h); R.text(ctx, 'SKILLS', 240, y + 10, U.C.amb, { align: 'center' });
-      let cy = y + 26; if (!items.length) R.text(ctx, 'NOTHING LEARNED YET', 240, cy + 20, U.C.dim, { align: 'center' });
-      items.forEach(i => { A.drawItem(ctx, U, i, x + 18, cy, w - 36); cy += 84; });
-      R.text(ctx, 'ENTER OR ESC: BACK', 240, y + h - 16, '#8a7660', { align: 'center' });
+      const pages = A.pages(def), which = pages[Math.min(A.page, pages.length - 1)] || 'lineage', w = 320, x = 80;
+      let h, body;
+      if (which === 'lineage') { const items = A.list(def); h = 56 + Math.max(1, items.length) * 84; body = y => { let cy = y + 26; if (!items.length) R.text(ctx, 'NOTHING LEARNED YET', 240, cy + 20, U.C.dim, { align: 'center' }); items.forEach(i => { A.drawItem(ctx, U, i, x + 18, cy, w - 36); cy += 84; }); }; }
+      else { const es = A.entries(def, which).map(e => [e[0], U.wrapLines(e[1], w - 36)]); h = 56 + es.reduce((n, e) => n + 14 + e[1].length * 10, 0); body = y => { let cy = y + 26; es.forEach(e => { R.text(ctx, e[0], x + 18, cy, U.C.hi, { shadow: false }); cy += 10; e[1].forEach(l => { R.text(ctx, l, x + 18, cy, U.C.txt, { shadow: false }); cy += 10; }); cy += 4; }); }; }
+      const y = (270 - h) >> 1, last = A.page + 1 >= pages.length, title = { basics: 'SKILLS: BASICS', moves: 'SKILLS: COMBOS AND MOVES', lineage: 'SKILLS: LINEAGE ABILITIES' }[which];
+      ctx.fillStyle = 'rgba(10,6,8,0.7)'; ctx.fillRect(0, 0, 480, 270); R.panel(ctx, x, y, w, h); R.text(ctx, title, 240, y + 10, U.C.amb, { align: 'center' }); body(y);
+      R.text(ctx, (pages.length > 1 ? (A.page + 1) + '/' + pages.length + '   ' : '') + (last ? 'ENTER OR ESC: BACK' : 'ENTER: NEXT   ESC: BACK'), 240, y + h - 16, '#8a7660', { align: 'center' });
     },
     // ---------------------------------------------------------------- the guided moment in a fight
     st: null,

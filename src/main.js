@@ -216,10 +216,10 @@
     // ------------------------------------------------------------------ menus
     /** the form whose abilities the Skills sheet shows: the one in the fight, else the one in the lab */
     skillForm() { return (this.from === 'lab' || !this.match) ? B.STAGES[B.Lab.stage()] : this.match.fighters[0].def; }
-    openSkills() { this.from = this.state; this.state = 'skills'; }
+    openSkills() { this.from = this.state; this.state = 'skills'; if (B.Abilities) B.Abilities.page = 0; }
     items() {
       const list = this.menuItems(), at = list.indexOf('CONTROLS');
-      if (this.state === 'pause' && this.match && this.back === 'match' && at >= 0 && B.Abilities && B.Abilities.list(this.match.fighters[0].def).length) list.splice(at, 0, 'SKILLS');
+      if (this.state === 'pause' && this.match && this.back === 'match' && at >= 0 && B.Abilities && B.Abilities.pages(this.match.fighters[0].def).length) list.splice(at, 0, 'SKILLS');
       return list;
     }
     menuItems() {
@@ -240,7 +240,7 @@
       B.Lab.setHp(Math.max(B.LAB.medical.defeatHp, f.hp / f.stats.hp)); B.Save.save(); }
     again() { if (this.mode === 'prologue') this.startPrologue(); else if (this.mode === 'story') this.startFight(this.fightEntry); else this.newMatch(); }
     menuKey(k) {
-      if (this.state === 'skills') { if (k === 'ok' || k === 'back') { this.state = this.from || 'title'; B.sound('ui'); } return; }
+      if (this.state === 'skills') { if (k === 'ok' && !B.Abilities.next(this.skillForm())) { B.sound('ui'); return; } if (k === 'ok' || k === 'back') { B.Abilities.page = 0; this.state = this.from || 'title'; B.sound('ui'); } return; }
       if (this.state === 'controls') return this.controlsKey(k); if (this.state === 'lab') return B.Lab.key(this, k);
       if (this.state === 'extsum') { if (k === 'left' || k === 'right' || k === 'up' || k === 'down') { this.sum.sel = 1 - (this.sum.sel | 0); B.sound('ui'); } else if (this.sum.t > 20 && (k === 'ok' || k === 'back')) { const feedNow = k === 'ok' && this.sum.sel === 1; this.toLab(this.sum.msg); if (feedNow) { B.Lab.ui.open = 'chamber'; B.Lab.ui.tab.chamber = 'feed'; } } return; }
       if (this.state === 'mutate') return B.Lineage.key(this, k);

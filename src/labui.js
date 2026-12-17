@@ -652,7 +652,7 @@
     const H = R.img.term_handheld, pr = { x: 70, y: 40 };
     if (H) ctx.drawImage(H, pr.x, pr.y); else R.panel(ctx, 170, 72, 140, 118);
     const title = 'PAUSED'; T(ctx, title, Math.round(238.5 - R.textW(title) / 2), 88, UC.amb); ctx.fillStyle = 'rgba(224,160,48,0.45)'; ctx.fillRect(165, 100, 147, 1);
-    const skills = !!(B.Abilities && B.Abilities.list(B.STAGES[L.stage()]).length), row = i => skills ? 104 + i * 23 : 108 + i * 24;      // SKILLS appears once the form has a lineage ability
+    const skills = !!(B.Abilities && L.stage() >= 2 && B.Abilities.pages(B.STAGES[L.stage()]).length), row = i => skills ? 104 + i * 23 : 108 + i * 24;      // SKILLS appears once the form has a lineage ability
     U.btn(ctx, 164, row(0), 150, 20, 'RESUME', () => { ui.open = null; B.sound('ui'); }, { kind: 'primary', id: 'resume' }); if (skills) U.btn(ctx, 164, row(1), 150, 20, 'SKILLS', () => g.openSkills(), { id: 'skills' }); U.btn(ctx, 164, row(skills ? 2 : 1), 150, 20, 'CONTROLS', () => { g.from = 'lab'; g.state = 'controls'; g.sel = 0; }); U.btn(ctx, 164, row(skills ? 3 : 2), 150, 20, 'QUIT TO TITLE', () => g.toTitle(), { kind: 'danger', art: true });
   }
   L.say = (s, col) => U.notify(sentence(s), col, null);

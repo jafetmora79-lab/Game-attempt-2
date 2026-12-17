@@ -30,7 +30,7 @@ Not re-verified now: Continue-from-save after reload (covered by earlier test su
 7. Check the Controls screen matches the copy; remap one key and play.
 
 ## Publication instructions (needs your approval - I did not do any of this)
-1. Confirm eligibility (competition_research.md §2.1). Stop here if not eligible.
+1. Eligibility: confirmed by owner (started ≈3 Dec 2026). Keep dated history ready.
 2. Create/sign in to an OpenGame account (your own, one account).
 3. Install the CLI: `npm i -g @opengamehq/cli`, run `opengame setup`; deploy the **unzipped** `submission/release/build/` folder (or let your coding agent do it from the entry page's prompt). Start with a **private preview**.
 4. Read the automated review result; fix and redeploy if sent back.

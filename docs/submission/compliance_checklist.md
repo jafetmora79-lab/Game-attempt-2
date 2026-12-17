@@ -4,7 +4,7 @@ Legend: ✅ verified in this session · ⚠ risk/unknown · ❌ problem · ⏳ m
 
 | Rule | Status | Notes |
 |---|---|---|
-| Created during the jam (from 17 Nov 2026) | ❌/⚠ | **Unresolved - owner must confirm.** Repo history starts 10 Dec 2026 at "v240"; earlier builds existed. Pre-existing projects are ineligible. |
+| Created during the jam (from 17 Nov 2026) | ✅ owner-confirmed | Owner states development started ~2 weeks before 17 Dec (≈3 Dec 2026). Consistent with HANDOFF (builds dated 4 Dec). Keep git history/chat logs as evidence; admins may request it. |
 | Individual entrant, one account, ≤2 entries | ⏳ | Entry must be in your own name; no team/company. |
 | Browser-native, static files, `index.html` at root | ✅ | Release build verified loading from a plain static server. |
 | No download / no login / no key | ✅ | Boots to title with no gate. |

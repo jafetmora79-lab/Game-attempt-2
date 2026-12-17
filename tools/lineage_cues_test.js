@@ -33,5 +33,14 @@ ok(f.m.stats[0].hits.special > 0 && combo >= 2 && !f.said.includes('KEEP ATTACKI
 // Devourer: the bite feeds
 f = fight('devourer', 70); f.p.hp = 40; f.run(press('sp1')); for (let t = 1; t < 70; t++) f.run(); ok(f.said.includes('FED  +5 HP') && f.p.hp === 45, 'the bite announces what it healed');
 f = fight('devourer', 70); f.run(press('sp1')); for (let t = 1; t < 70; t++) f.run(); ok(!f.said.some(s => /FED/.test(s)), 'no FED call at full health');
+// PURSUIT: the tag is up exactly while the dash has connected and a follow-up is still legal; the follow-up landing is counted
+{ const x = fight('nightmare', 90); const on = []; let chained = false; x.run(press('sp1')); for (let t = 1; t < 90; t++) { x.run(t % 3 === 0 ? press('atk') : I()); const st = B.LineageCues.state(); const dash = x.p.state === 'move' && x.p.moveDef.name === 'PREDATORY DASH'; if (st && st.pur) { on.push(t); if (!(dash && x.p.moveHit)) chained = true; } }
+  const s0 = x.m.stats[0]; ok(on.length > 0 && !chained && on.every((v, i) => !i || v === on[i - 1] + 1), 'PURSUIT is up only while the dash has hit and is still running (' + on.length + ' ticks)');
+  ok(s0.pursuits === 1 && s0.pursuitHits === 1 && x.said.includes('PURSUIT!'), 'the follow-up is counted once and acknowledged (' + s0.pursuits + '/' + s0.pursuitHits + ')'); }
+{ const x = fight('nightmare', 90); x.p.bio = 0; x.run(press('sp1')); for (let t = 1; t < 60; t++) x.run(); const st = B.LineageCues.state(); ok(!(st && st.pur), 'no PURSUIT tag when the dash cannot be paid for or missed'); }
+{ const x = fight('nightmare', 200); x.run(press('sp1')); let any = false; for (let t = 1; t < 60; t++) { x.run(); if (B.LineageCues.state().pur) any = true; } ok(!any, 'a missed dash never shows PURSUIT'); }
+// results telemetry: soaks, retaliation damage, feeds
+{ const x = fight('juggernaut', 60); x.run(null, press('atk')); for (let t = 0; t < 70; t++) x.run(t === 3 ? press('sp1') : I()); const q = x.m.stats[0]; ok(q.soaks >= 1 && q.retals === 1 && q.retalDmg > 0, 'soaks ' + q.soaks + ', retaliations ' + q.retals + ', retaliation damage ' + (q.retalDmg || 0).toFixed(1)); }
+{ const x = fight('devourer', 70); x.p.hp = 40; x.run(press('sp1')); for (let t = 1; t < 70; t++) x.run(); ok(x.m.stats[0].feeds === 1 && x.m.stats[0].healed === 5, 'one feeding bite, 5 HP recovered'); }
 for (const lin of Object.keys(forms)) { const play = on => { const x = fight(lin, 70, on); for (let t = 0; t < 200; t++) x.run(t % 40 === 0 ? press('sp1') : t % 7 === 0 ? press('atk') : I(), t % 23 === 0 ? press('atk') : I()); return JSON.stringify(x.m.fighters.map(q => [q.hp, q.st, q.bio, q.x, q.state])); }; ok(play(true) === play(false), lin + ': the cues do not change the fight'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');

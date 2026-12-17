@@ -124,7 +124,7 @@
       const mv = this.def.moves[id], cfg = this.m.cfg; this.recoil = 0; this.overDuck = false;
       const chain = K.POLISH.enabled && this.chained && this.def.combatGenes && this.def.combatGenes.chain; this.chained = false;
       this.spend(chain ? Math.min(mv.stamina, Math.max(chain.min, mv.stamina * (1 - chain.discount))) : mv.stamina); this.bio -= mv.bioCost || 0;
-      this.braceOk = false; this.soaked = false; Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
+      this.braceOk = false; this.soaked = false; this.pursuing = false; Object.assign(this, { state: 'move', moveId: id, seq: 0, tick: 0, moveHit: false, moveNear: false, vx: 0, braceUsed: false });
       this.setAnim(mv.anim); this.m.tele(this.side, 'moves'); if (mv.bioCost) { this.m.tele(this.side, 'specials'); if (this.m.burst) this.m.burst(this.x + this.facing * 18, this.y - 44, 0, 5, '#f5e07a', 1); }       // a special announces itself
       this.m.sfx(mv.sfx === 'chomp' ? 'windup' : 'swing');
       const lead = mv.active ? mv.ticks.slice(0, mv.active[0]).reduce((a, n) => a + n, 0) : 12; this.m.sfx('v/move/' + this.def.id + '/' + (mv.name || '') + '/' + Math.round(lead * 1000 / 60));      // creature voice (src/voices.js)
@@ -261,7 +261,7 @@
       const mv = this.moveDef; if (!mv) { this.state = 'idle'; return; }
       if (this.launching && this.seq > (mv.active2 || mv.active)[1]) { this.launching = false; this.state = 'idle'; this.moveId = null; this.vx = 0; this.lift = 0; this.setAnim('idle'); return; }      // a launcher that connected does not wait out its recovery: the follow-up can start at once
       if (this.recoil && mv.active && this.seq > (mv.active2 || mv.active)[1]) { this.tick -= this.recoil; this.recoil = 0; }
-      if (this.moveHit) { const nx = this.cancelInto(mv); if (nx) { this.chained = true; this.startMove(nx); return; } }
+      if (this.moveHit) { const nx = this.cancelInto(mv); if (nx) { this.chained = true; this.startMove(nx); if (mv.name === 'PREDATORY DASH') { this.pursuing = true; const ps = this.m.stats[this.side]; ps.pursuits = (ps.pursuits || 0) + 1; } return; } }
       if (mv.air) {         // airborne move: gravity and the jump's own momentum keep running, the attack only adds its animation and hitbox
         if (this.airCancel && this.seq >= mv.active[0]) { const bi = this.buffer.findIndex(b => AIRATK.includes(b.a)); if (bi >= 0) { this.buffer.splice(bi, 1); this.airCancel = false; this.startAerial(); return; } }
         this.lift = 0; this.move(this.vx); this.fall(); if (this.y >= this.ground - 0.001) { this.landFromMove(mv, opp); return; }
@@ -466,7 +466,7 @@
       }
       const cp = def.state === 'move' && def.moveDef && def.moveDef.carapace;       // CARAPACE GUARD: the shell absorbs hits without flinching
       if (cp && def.seq >= cp[0] && def.seq <= cp[1]) {
-        const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.soaked = true; def.flash = 3; if (!proj) { att.vx = 0; att.move(-dir * 3); } S[att.side].dealt += d; S[def.side].taken += d;
+        const d = Math.min(dmgBase * (def.moveDef.carapaceMul || 0.35), Math.max(0, def.hp - 1)); def.hp -= d; def.soaked = true; S[def.side].soaks = (S[def.side].soaks || 0) + 1; def.flash = 3; if (!proj) { att.vx = 0; att.move(-dir * 3); } S[att.side].dealt += d; S[def.side].taken += d;
         this.hitstop = Math.round(mv.hitstop * 0.6); this.pop(def, 'CARAPACE', '#c9b27a'); this.sfx('block'); this.shake(1); this.burst(cx, cy, dir, 6, '#c9b27a', 1); return;
       }
       if (cfg.armor && cfg.armor[def.side] && !proj && id === 'attack' && def.state === 'move' && ['high', 'special1'].includes(def.moveId) && def.moveDef.active && def.seq <= def.moveDef.active[1]) {      // a champion's heavy swing is not stopped by a jab
@@ -489,6 +489,8 @@
       const retaliation = !proj && att.soaked && att.state === 'move' && att.moveDef && att.moveDef.carapace;      // JUGGERNAUT: a shell that soaked a hit strikes back half again as hard
       if (retaliation) att.soaked = false;
       const scale = [1, 1, 0.85, 0.7, 0.55, 0.45, 0.4][Math.min(def.combo, 6)], dmg = Math.min(dmgBase * (special ? 1 : scale) * (retaliation ? 1.5 : 1), def.hp);
+      if (retaliation) { const q = S[att.side]; q.retals = (q.retals || 0) + 1; q.retalDmg = (q.retalDmg || 0) + dmg; }      // telemetry for the results screen
+      if (att.pursuing && !proj) { att.pursuing = false; const q = S[att.side]; q.pursuitHits = (q.pursuitHits || 0) + 1; }
       def.combo = (def.state === 'hit' || def.state === 'guardbreak') ? def.combo + 1 : 1;
       def.hp = Math.max(cfg.infiniteHp[def.side] ? def.stats.hp : 0, def.hp - dmg);
       def.pressure++; def.calm = 0; att.pressure = 0;
@@ -509,7 +511,7 @@
       if (toxin && id === 'high' && !proj && !def.toxin && def.hp > 1) { def.toxin = { side: att.side, hits: toxin.hits, interval: toxin.interval, tick: toxin.interval, damage: toxin.damage }; S[att.side].toxinApplications++; this.pop(def, 'TOXIN', '#84d487'); this.burst(cx, cy, dir, 6, '#74c881', 1); }
       if (K.POLISH.enabled && def.combo >= K.POLISH.extendedComboLimit) { def.invuln = 18; this.callout('COMBO FINISH', '#f5b53a', 3); this.burst(cx, cy, dir, 10, '#f5b53a', 1); this.sfx('comboFinish'); }
       const heal = (mv.heal || 0) + (mv.drain || 0);
-      if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; this.pop(att, '+HP', '#4ed08a'); this.num(att, h, '#7fbf8a'); }
+      if (heal) { const h = Math.min(heal, att.stats.hp - att.hp); att.hp += h; S[att.side].healed += h; if (h > 0.01) S[att.side].feeds = (S[att.side].feeds || 0) + 1; this.pop(att, '+HP', '#4ed08a'); this.num(att, h, '#7fbf8a'); }
       S[att.side].hits[kind]++; S[att.side].dealt += dmg; S[def.side].taken += dmg;
       this.hitstop = mv.hitstop + (def.hp <= 0 ? 8 : 0); this.shake(kind === 'special' || def.hp <= 0 ? 3 : 2);
       this.sfx(kind === 'special' ? 'hitheavy' : kind === 'aerial' ? 'airhit' : K.POLISH.enabled && kind === 'high' ? 'hitheavy' : K.POLISH.enabled && kind === 'low' ? 'hitlow' : 'hit'); this.sfx('v/hit/' + att.def.id + '/' + def.def.id + '/' + (kind === 'special' || kind === 'high' ? 1 : 0)); this.spill(att, def, cx, cy, dir, kind, !!proj); this.burst(cx, cy, dir, K.POLISH.enabled ? (kind === 'special' ? 14 : kind === 'high' ? 11 : 8) : (kind === 'special' ? 16 : 9), K.POLISH.enabled && kind === 'special' ? '#a2cc6e' : '#9c1c1c', 2);

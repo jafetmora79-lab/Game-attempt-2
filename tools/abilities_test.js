@@ -21,7 +21,7 @@ ok(A.list(B.STAGES[1]).length === 0 && A.list(B.STAGES[2]).length === 0, 'Stages
 // ---- the lab card, including an old save with no flags at all
 { const d = {}; const c = A.card(d, forms.juggernaut); ok(c && c.item.name === 'CARAPACE GUARD', 'first Juggernaut card'); c.fn(); ok(d.abil.jugCard === 1 && !d.abil.jugDone && A.card(d, forms.juggernaut) === null, 'GOT IT: shown once, the guided moment still to come'); }
 { const d = {}; A.card(d, forms.nightmare).skip(); ok(d.abil.nmDone === 1 && A.card(d, forms.nightmare) === null, 'SKIP on the card skips the lesson too'); }
-ok(A.card({}, forms.devourer) === null && A.card({}, B.STAGES[2]) === null, 'no card for Devourer or Stage II');
+ok(A.card({}, forms.devourer) && A.card({}, forms.devourer).item.name === 'RAVENOUS BITE' && A.card({}, B.STAGES[2]) === null, 'Devourer has a card, Stage II none');
 // ---- Juggernaut: success
 const jab = x => { x.run(null, press('atk')); };
 { const d = { beaten: ['leech'] }, x = fight('juggernaut', 60, d); jab(x); let pressed = false; for (let t = 0; t < 90; t++) { const now = A.st.phase === 'prompt' && !pressed; if (now) pressed = true; x.run(now ? press('sp1') : I()); }
@@ -44,8 +44,11 @@ const jab = x => { x.run(null, press('atk')); };
 { const d = {}, x = fight('nightmare', 90, d); let used = false; for (let t = 0; t < 140; t++) { let inp = I(); if (A.st && A.st.phase === 'prompt' && !used) { used = true; inp = press('sp1'); } x.run(inp); }
   ok(x.seen.join() === 'prompt,rush,follow,miss' && !d.abil.nmDone && d.abil.nmTries === 1, 'no follow-up press: missed (' + x.seen.join(' > ') + ')'); }
 { const d = {}, x = fight('nightmare', 90, d); for (let t = 0; t < 90; t++) x.run(); ok(x.seen.join() === 'prompt,miss', 'no dash press: the prompt times out'); }
-// ---- Devourer has no guided moment
-{ const x = fight('devourer', 70); for (let t = 0; t < 60; t++) x.run(t % 9 ? I() : press('atk'), press('atk')); ok(x.seen.length === 0, 'Devourer: no guided moment'); }
+// ---- Devourer: bite while hurt, with the bio to pay, then see the health come back
+{ const d = {}, x = fight('devourer', 40, d); x.p.hp = x.p.stats.hp * 0.5; let used = false; for (let t = 0; t < 140; t++) { let inp = I(); if (A.st && A.st.phase === 'prompt' && !used) { used = true; inp = press('sp1'); } x.run(inp); }
+  ok(x.seen.slice(0, 3).join() === 'prompt,bite,fed' && d.abil.dvDone === 1 && A.st.gain > 0, 'guided bite: ' + x.seen.join(' > ') + ', recovered ' + Math.round(A.st.gain || 0)); }
+{ const x = fight('devourer', 40); for (let t = 0; t < 60; t++) x.run(); ok(x.seen.length === 0, 'Devourer at full health: no bite lesson'); }
+{ const x = fight('devourer', 40); x.p.hp = x.p.stats.hp * 0.5; x.p.bio = 10; for (let t = 0; t < 60; t++) x.run(); ok(x.seen.length === 0, 'Devourer without the 40 bio: no bite lesson'); }
 // ---- slow motion keeps presses and changes nothing but which ticks are stepped
 { const x = fight('juggernaut', 60); jab(x); x.run(); const g = x.g; g.t = 1; const inp = press('sp1'); ok(A.gate(g, inp) === true, 'a tick is held back in slow motion'); g.t = A.st.slow; const next = I(); ok(A.gate(g, next) === false && next.pressed.sp1 === true, 'the press made on it arrives on the next stepped tick');
   A.st.phase = null; g.t = 1; ok(A.gate(g, I()) === false, 'full speed outside the moment'); }

@@ -8,12 +8,13 @@
   const B = window.BTK, R = B.Render;
   const TRIES = 3;      // missed moments before the game stops offering it (the Skills sheet still explains it)
   const READ = 90;      // ticks a player gets to answer the guard prompt, however quick the hit (a jab arrives in 4)
-  const SLOW = { prompt: 6, soaked: 2, rush: 3, follow: 8 };
+  const SLOW = { prompt: 6, soaked: 2, rush: 3, follow: 8, bite: 3, fed: 2 };
   const key = a => B.Input.label(a);
   const flags = g => { const d = g.S(); return d.abil || (d.abil = {}); };
   const save = () => { if (B.Save) B.Save.save(); };
   const carapaceSlot = def => ['special1', 'special2'].find(k => def.moves[k] && def.moves[k].carapace);
   const dashSlot = def => ['special1', 'special2'].find(k => def.moves[k] && def.moves[k].name === 'PREDATORY DASH');
+  const biteSlot = def => ['special1', 'special2'].find(k => def.moves[k] && def.moves[k].name === 'RAVENOUS BITE');
   const keyOf = slot => key(slot === 'special1' ? 'sp1' : 'sp2');
   // ---------------------------------------------------------------- what each ability is (the card and the Skills sheet read the same words)
   const INFO = {
@@ -32,9 +33,9 @@
     // ---------------------------------------------------------------- the card in the lab
     /** a ui.confirm for the lab, or null. Drawn by U.confirm (src/ui.js) */
     card(d, def) {
-      const slot = carapaceSlot(def), dash = dashSlot(def), f = d.abil || {};
-      const which = slot && !f.jugCard && !f.jugDone ? 'jug' : dash && !f.nmCard && !f.nmDone ? 'nm' : null; if (!which) return null;
-      const s = which === 'jug' ? slot : dash, item = A.list(def).find(i => i.name === def.moves[s].name);
+      const slot = carapaceSlot(def), dash = dashSlot(def), bite = biteSlot(def), f = d.abil || {};
+      const which = slot && !f.jugCard && !f.jugDone ? 'jug' : dash && !f.nmCard && !f.nmDone ? 'nm' : bite && !f.dvCard && !f.dvDone ? 'dv' : null; if (!which) return null;
+      const s = which === 'jug' ? slot : which === 'nm' ? dash : bite, item = A.list(def).find(i => i.name === def.moves[s].name);
       const seen = skip => () => { const t = d.abil || (d.abil = {}); t[which + 'Card'] = 1; if (skip) t[which + 'Done'] = 1; save(); B.sound('ok'); };
       return { note: true, skill: true, title: 'NEW ABILITY', item, text: 'You will try it in your next fight in The Pit.', ok: 'GOT IT', fn: seen(false), skip: seen(true) };
     },
@@ -67,7 +68,7 @@
     track(g) {
       const m = g.match; if (A.st && A.st.m === m) return A.st;
       const def = m.fighters[0].def, slot = carapaceSlot(def), dash = dashSlot(def);
-      return A.st = { m, which: slot ? 'jug' : dash ? 'nm' : null, slot: slot || dash, phase: null, offered: false, t: 0, held: null, k: 0 };
+      return A.st = { m, which: slot ? 'jug' : dash ? 'nm' : biteSlot(def) ? 'dv' : null, slot: slot || dash || biteSlot(def), phase: null, offered: false, t: 0, held: null, k: 0 };
     },
     /** may the moment start? (the player is free, can pay, and there is something to use it on) */
     ready(g, s) {
@@ -76,6 +77,10 @@
       if (s.which === 'jug') {      // a hit that really is on its way: in reach, and soon enough that pressing at once soaks it
         const eta = B.LineageCues.arrival(m), lm = l.state === 'move' ? l.moveDef : null; if (eta === null || eta < 4 || eta > 18) return false;
         return !lm || !!lm.spawn || !lm.box || Math.abs(l.x - p.x) <= lm.box.x + lm.box.w + 12;
+      }
+      if (s.which === 'dv') {      // hurt, able to pay, and the opponent standing within the bite's reach: the health really can come back
+        const rb = mv.box.x + mv.box.w + (mv.vx || []).reduce((a, v, i) => a + (i <= mv.active[1] ? v * mv.ticks[i] : 0), 0), dd = Math.abs(l.x - p.x);
+        return p.hp <= p.stats.hp * 0.8 && ['idle', 'walk', 'crouch'].includes(l.state) && l.y >= l.ground - 0.5 && !(l.invuln > 0) && dd >= 20 && dd <= rb - 6;
       }
       const reach = mv.box.x + mv.box.w + (mv.vx || []).reduce((a, v, i) => a + (i <= mv.active[1] ? v * mv.ticks[i] : 0), 0), dx = Math.abs(l.x - p.x);
       return ['idle', 'walk', 'crouch'].includes(l.state) && l.y >= l.ground - 0.5 && !(l.invuln > 0) && dx >= 50 && dx <= reach;
@@ -94,6 +99,7 @@
       if (!s.phase) {
         if (!s.offered && !flags(g)[s.which + 'Done'] && A.ready(g, s)) { s.offered = true; if (s.which === 'jug') s.slow = Math.max(6, Math.min(20, Math.ceil(READ / B.LineageCues.arrival(m)))); A.go(s, 'prompt'); s.hp = p.hp; s.special = special; s.pressed = false; m.sfx('ready'); }
       } else if (s.which === 'jug') A.stepGuard(g, s, p, special, using);
+      else if (s.which === 'dv') A.stepBite(g, s, p, l, using);
       else A.stepDash(g, s, p, l, special, plain, using);
       if ((s.phase === 'miss' || s.phase === 'done') && s.t > 150) s.phase = null;
     },
@@ -111,6 +117,16 @@
         if (special > s.special) { s.paid = true; A.go(s, 'done'); }
         else if (!using) { s.paid = false; A.go(s, 'done'); }
       }
+    },
+    stepBite(g, s, p, l, using) {
+      const m = s.m, healed = m.stats[0].healed, miss = why => { A.finish(g, s, false); s.why = why; A.go(s, 'miss'); };
+      if (s.phase === 'prompt') {
+        if (using) { s.healed = healed; A.go(s, 'bite'); }
+        else if (s.t > 90 || Math.abs(l.x - p.x) < 20 || p.state === 'hit') miss('NEXT TIME: PRESS ' + keyOf(s.slot) + ' TO BITE.');
+      } else if (s.phase === 'bite') {
+        if (healed > s.healed + 0.01) { s.gain = healed - s.healed; A.finish(g, s, true); A.go(s, 'fed'); m.sfx('ready'); }
+        else if (!using) miss('NO HEALTH BACK. A BITE MUST LAND TO FEED.');
+      } else if (s.phase === 'fed' && s.t > 45) A.go(s, 'done');
     },
     stepDash(g, s, p, l, special, plain, using) {
       const m = s.m, miss = why => { A.finish(g, s, false); s.why = why; A.go(s, 'miss'); };
@@ -133,6 +149,12 @@
         if (s.phase === 'prompt') return ['PRESS ' + k + ' AS THE HIT ARRIVES', 'CARAPACE GUARD COSTS ' + mv.bioCost + ' BIO'];
         if (s.phase === 'soaked') return ['SOAKED! THE COUNTER IS AUTOMATIC', 'SOAKED  >  COUNTER  >  1.5X DAMAGE'];
         return [s.paid ? '1.5X DAMAGE! THAT IS THE PAYOFF.' : 'SOAKED. THE COUNTER DID NOT LAND.', 'SOAK FIRST, AND THE COUNTER HITS 1.5X'];
+      }
+      if (s.which === 'dv') {
+        if (s.phase === 'prompt') return ['PRESS ' + k + ' TO BITE', 'RAVENOUS BITE COSTS ' + mv.bioCost + ' BIO'];
+        if (s.phase === 'bite') return ['BITING...', 'A BITE THAT LANDS HEALS YOU'];
+        if (s.phase === 'fed') return ['FED +' + Math.ceil(s.gain || 0) + ' HP! THAT IS THE PAYOFF.', 'BITE WHEN HURT TO FEED'];
+        return ['KEEP FEEDING WHEN HURT.', ''];
       }
       if (s.phase === 'prompt') return ['PRESS ' + k + ' TO RUSH IN', 'PREDATORY DASH COSTS ' + mv.bioCost + ' BIO'];
       if (s.phase === 'rush') return ['RUSHING...', 'WHEN IT CONNECTS, PRESS ' + follow];

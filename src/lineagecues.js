@@ -30,7 +30,7 @@
   function track(m) {
     if (st && st.m === m) return st;
     const s = m.stats[0];
-    return st = { m, lin: lineageOf(m.fighters[0].def), hp: m.fighters[0].hp, special: s.hits.special, plain: s.hits.atk + s.hits.low + s.hits.high, healed: s.healed || 0, soaked: false, fed: null, hit: 0, pur: null, ph: 0, motes: [], mark: 0 };
+    return st = { m, lin: lineageOf(m.fighters[0].def), hp: m.fighters[0].hp, bio: m.fighters[0].bio, special: s.hits.special, plain: s.hits.atk + s.hits.low + s.hits.high, healed: s.healed || 0, soaked: false, fed: null, hit: 0, pur: null, ph: 0, motes: [], mark: 0 };
   }
   const C = B.LineageCues = {
     lineageOf, arrival, state: () => st,
@@ -43,6 +43,7 @@
       const special = s.hits.special, plain = s.hits.atk + s.hits.low + s.hits.high, healed = s.healed || 0;
       if (t.lin === 'juggernaut') {
         const shell = mv && mv.carapace;
+        if (!shell && p.hp < t.hp - 0.01 && t.bio >= (Object.values(p.def.moves).find(q => q && q.carapace) || { bioCost: 1e9 }).bioCost) s.soakMiss = (s.soakMiss || 0) + 1;      // a hit taken with the bio to guard it (read by the defeat coaching)
         if (!shell) t.soaked = false;
         else if (!t.soaked && p.hp < t.hp - 0.01 && p.seq >= mv.carapace[0] && p.seq <= mv.carapace[1]) { t.soaked = true; if (g.S) { const d = g.S(); d.soaks = (d.soaks || 0) + 1; if (B.Save) B.Save.save(); } m.callout('SOAKED!  AUTO COUNTER', '#e8d8a8', 3); m.sfx('brace'); m.shake(2); m.burst(p.x + p.facing * 20, p.y - 40, p.facing, 10, '#e8d8a8', 1); }
         if (t.soaked && special > t.special) { t.soaked = false; t.hit = 10; m.callout('1.5X COUNTER!', '#ffb040', 4); m.sfx('counter'); m.shake(3); m.burst(l.x, l.y - 40, p.facing, 14, '#ffb040', 1); }
@@ -58,7 +59,7 @@
       }
       if (t.fed && --t.fed.t <= 0) t.fed = null;
       if (t.hit > 0) t.hit--; if (t.mark > 0) t.mark--; if (t.motes.length && ++t.moteT > 34) t.motes = [];
-      t.hp = p.hp; t.special = special; t.plain = plain; t.healed = healed;
+      t.hp = p.hp; t.bio = p.bio; t.special = special; t.plain = plain; t.healed = healed;
     },
     /** the opening line: during the introduction and the count, gone when the fight starts */
     line(g) {

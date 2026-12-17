@@ -56,8 +56,8 @@
       const d = B.Save && B.Save.data, ad = (d && d.lab && d.lab.adapt) || {}, mine = ((B.LAB && B.LAB.adapt) || []).filter(a => ad[a.id] >= 1).map(a => a.name + ' ' + ad[a.id]);
       const stage = def.stageNo || def.stage || 0, K = B.K || {};
       if (which === 'basics') return [
-        ['ATTACK ' + key('atk') + '   HIGH ' + key('high') + '   LOW ' + key('low'), 'Attack is quick. High is slower and heavier. Low sweeps go under a standing guard.'],
-        ['GUARD', 'Hold back (away from the enemy) to block high and mid. Hold ' + key('crouch') + ' and back to block low.'],
+        ['ATTACK ' + key('atk') + '   HIGH ' + key('high') + '   LOW ' + key('low'), 'Attack is quick. High hits harder but recovers slower, and lands on a crouching body. Low sweeps beat a standing guard.'],
+        ['GUARD', 'Hold back (away from the enemy) to block high and mid. Hold ' + key('crouch') + ' and back to block low and mid. Crouching alone ducks under mid attacks.'],
         ['PERFECT BLOCK ' + key('block'), 'Tap just before a hit lands. It costs less stamina and leaves the attacker open for a moment.'],
         ['PUNISH', 'Strike while the opponent recovers from a swing, a miss or a block.']];
       if (which === 'moves') return [].concat(

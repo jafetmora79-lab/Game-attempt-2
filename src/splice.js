@@ -134,10 +134,10 @@
     const say = sp.ph === 'ready' ? (sp.need > 1 ? 'LAND ' + sp.need + ' HITS IN A ROW, EACH TIGHTER AND FASTER. ONE MISS FAILS. ALL GOLD IS PERFECT.' : (sp.fix ? 'RE-SPLICE TO STABILIZE. ' : '') + 'PRESS BEGIN, THEN PRESS INJECT WHEN THE NEEDLE IS IN THE GREEN. GOLD IS PERFECT.') : sp.ph === 'lock' ? 'LOCKED IN. ' + hitN + ' IS NEXT...' : sp.ph === 'arm' ? 'ARMING THE INJECTORS...' : sp.ph === 'sweep' ? (sp.need > 1 ? hitN + ': INJECT IN THE GREEN  (SWEEP ' : 'PRESS INJECT WHEN THE NEEDLE IS IN THE GREEN  (SWEEP ') + passN + ' OF ' + C.splice.tries + ')' : sp.ph === 'fire' ? '' : sp.ph === 'done' ? 'The upgrade could not be installed.' : sp.fix ? (sp.grade === 'perfect' ? 'Perfect: $' + sp.back + ' of the fee returned. Full effect restored.' : sp.grade === 'miss' ? 'Missed (' + where + '). Fee spent, still unstable: try again at the analyzer.' : 'Full effect restored.') : sp.grade === 'perfect' ? 'Clean splice: $' + sp.back + ' returned.' : sp.grade === 'miss' ? 'Missed (' + where + '). Installed but UNSTABLE: bonus -30%. Fix it at the analyzer.' : 'Permanent. It will shape the next evolution.';
     const gr = (sp.fix ? GRADE_FIX : GRADE)[sp.grade];
     if (say || (gr && (sp.ph === 'result'))) {      // one dark label above the bar (never loose text on the artwork); after the shot it carries the result title too
-      const res = sp.ph === 'result' && gr, w = Math.min(448, Math.max(res ? R.textW(gr[0]) * 1.6 : 0, R.textW(say)) + 26), h = res ? 31 : 13, x0 = Math.round(240 - w / 2), y0 = 203 - h;
+      const easyNote = sp.ph === 'ready' && sp.easy, res = sp.ph === 'result' && gr, w = Math.min(448, Math.max(res ? R.textW(gr[0]) * 1.6 : 0, R.textW(say)) + 26), h = res ? 31 : easyNote ? 22 : 13, x0 = Math.round(240 - w / 2), y0 = 203 - h;
       ctx.fillStyle = 'rgba(10,5,6,0.88)'; ctx.fillRect(x0, y0, w, h); ctx.fillStyle = '#4a3326'; ctx.fillRect(x0, y0, w, 1); ctx.fillRect(x0, y0 + h - 1, w, 1); ctx.fillStyle = sp.ph === 'sweep' ? '#8a6a2a' : '#4a3326'; ctx.fillRect(x0, y0, 1, h); ctx.fillRect(x0 + w - 1, y0, 1, h);
       if (res) { ctx.globalAlpha = Math.min(1, sp.pt / 12); T(ctx, gr[0], 240, y0 + 4, gr[1], { font: 'font_big', align: 'center', outline: true }); ctx.globalAlpha = 1; T(ctx, say, 240, y0 + 20, '#e8dcc0', { align: 'center', outline: true }); }
-      else T(ctx, say, 240, y0 + 3, sp.ph === 'sweep' ? '#ffe08a' : '#e8dcc0', { align: 'center', outline: true });
+      else { T(ctx, say, 240, y0 + 3, sp.ph === 'sweep' ? '#ffe08a' : '#e8dcc0', { align: 'center', outline: true }); if (easyNote) T(ctx, 'FIRST SPLICE: WIDE ZONE. A MISS IS FORGIVEN.', 240, y0 + 12, '#9a8a6a', { align: 'center', shadow: false }); }
     }
     if (sp.need > 1 && (sp.ph === 'sweep' || sp.ph === 'lock' || sp.ph === 'fire')) for (let i = 0, x = 240 - (sp.need * 22 - 4) / 2; i < sp.need; i++, x += 22) {      // one lamp per hit under the bar: green = good, gold = perfect
       const h = sp.hits[i], y = 249; ctx.fillStyle = '#0a0506'; ctx.fillRect(x - 1, y - 1, 20, 8); ctx.fillStyle = h === 'perfect' ? '#ffe08a' : h === 'good' ? '#7affb0' : sp.ph === 'sweep' && i === sp.hits.length && (sp.t >> 3) % 2 ? '#8a6a2a' : '#3a2822'; ctx.fillRect(x, y, 18, 6);
@@ -149,7 +149,6 @@
       U.btn(ctx, 114, 246, 108, 18, 'BEGIN SPLICE', () => start(sp), { kind: 'primary', on: can, why, id: 'splice' });
       U.btn(ctx, 228, 246, 74, 18, 'QUICK', () => quick(sp), { on: can && sp.need === 1, why: sp.need > 1 ? 'A deeper splice has to be done by hand.' : why, tip: 'Skips the timing: always a plain GOOD splice, no bonus and no risk.', id: 'quick' });
       U.btn(ctx, 308, 246, 58, 18, 'CANCEL', () => { B.sound('ui'); close(); }, { id: 'cancel' });
-      if (sp.easy) T(ctx, 'FIRST SPLICE: WIDE ZONE. A MISS IS FORGIVEN.', 240, 232, '#9a8a6a', { align: 'center', shadow: false });
     } else if (sp.ph === 'sweep' || sp.ph === 'lock') {      // the injector: its own button beside the bar, so nothing has to be clicked over the gauge
       U.btn(ctx, 374, 212, 98, 26, 'INJECT', () => S.hit(), { kind: 'primary', id: 'inject' });
     } else if (sp.ph === 'result' || sp.ph === 'done') {

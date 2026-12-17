@@ -2,12 +2,12 @@
 // start, move with the player's own keys, harvest, pause / abandon, the result screens, banking into the lab save, and that no frame throws.
 global.window = global; Math.random = (() => { let s = 11; return () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; })();
 const noop = () => {}; const mkctx = () => new Proxy({}, { get: (t, k) => k === 'drawImage' || typeof k === 'symbol' ? noop : typeof k === 'string' && k.startsWith('create') ? () => ({ addColorStop: noop }) : (k in t ? t[k] : noop), set: (t, k, v) => { t[k] = v; return true; } });
-global.document = { createElement: () => ({ width: 0, height: 0, getContext: mkctx }), addEventListener: noop, hidden: false }; global.Image = function () { this.width = 10; this.height = 10; };
+global.document = { createElement: () => ({ width: 0, height: 0, getContext: mkctx }), addEventListener: noop, hidden: false }; global.Image = function () { this.width = 10; this.height = 10; this.decode = () => Promise.resolve(); };      // art counts as loaded: the arrival intro is gated on it (v240)
 const st = {}; global.localStorage = { getItem: k => st[k] || null, setItem: (k, v) => { st[k] = v; }, removeItem: k => delete st[k] }; global.addEventListener = noop;
 ['data/creatures.js', 'data/forms.js', 'data/roster.js', 'src/combat.js', 'data/ai_profiles.js', 'src/ai.js', 'src/input.js', 'data/contracts.js', 'src/enemy.js', 'src/save.js', 'data/lab.js', 'src/lab.js', 'src/camera.js'].forEach(f => require('../' + f));
 const B = window.BTK; B.K = B.K || { W: 480, H: 270, WW: 960 }; const sounds = []; B.sound = n => sounds.push(n);
 B.Render = { img: {}, panel: noop, text: () => 0, textW: s => String(s).length * 6, tinted: noop, slice: noop }; B.Audio = new Proxy({ v: {} }, { get: (t, k) => k in t ? t[k] : noop }); B.Music = { play: noop, update: noop }; B.Arena = null; B.Tutorial = null;
-require('../src/main.js'); require('../data/expedition.js'); require('../src/expedition.js'); require('../src/expedition_decor.js'); require('../src/expedition_robot_fx.js'); require('../src/expedition_intro.js'); require('../src/expedition_ui.js');
+require('../src/main.js'); require('../data/expedition.js'); ['data/expedition_art.js', 'data/expedition_art_l2.js', 'data/expedition_art_l3.js', 'data/expedition_robot.js', 'data/expedition_monsters.js', 'data/wallkit4.js'].forEach(f => { try { require('../' + f); } catch (e) { console.log('(mock art data:', f, e.message + ')'); } }); require('../src/expedition.js'); require('../src/expedition_decor.js'); require('../src/expedition_robot_fx.js'); require('../src/expedition_intro.js'); require('../src/expedition_ui.js');
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 const In = B.Input, X = B.EXPEDITION, E = B.Expedition;
 const g = Object.create(B.Game.prototype); Object.assign(g, { state: 'lab', t: 0, hooks: {}, cam: new B.Camera(), fps: { dt: 0, avg: 16, worst: 0 }, opts: {}, muteSfx: false, paused: false, stepOnce: false, menuSel: 0 });
@@ -55,14 +55,18 @@ g.state = 'exped'; ok(g.musicFor('exped') === 'hunt' && g.musicFor('expsum') ===
     ok(bad === 0, 'no button is off-screen or overlapping on that tab (hp ' + hp + ')'); const btn = b.find(r => r.h === 20 && r.w === 128); ok(!!btn && btn.y + btn.h <= 240, 'the SEND THE DRONE button is inside the panel'); if (btn) { btn.fn(); } });
   ok(started === 2, 'clicking the button calls startExpedition');
 }
-// ---- the arrival intro: the world holds still while it plays, every part draws, and it can be skipped
+(async () => {
+// ---- the arrival intro: gated on art / world-layer readiness (mocked as ready above), then the timed intro, the drive-in (expEnter) and control. The world holds still until control.
+const settle = async () => { for (let i = 0; i < 100 && g.expIn && g.expIn.waiting; i++) { tick(); await new Promise(r => setTimeout(r, 5)); } };
 g.startExpedition({ level: 2, seed: 7, intro: true }); const at = { x: g.exp.robot.x, y: g.exp.robot.y, bat: g.exp.robot.battery };
-for (let i = 0; i < B.ExpIntro.LEN - 1; i++) { tick(); if (i % 6 === 0) drawAll(); }
-ok(g.expIn && g.exp.robot.battery === at.bat && g.exp.robot.x === at.x, 'the intro plays and the world holds still');
-// Since v240 the intro is gated on art / world-layer loading (expIn.waiting), then plays, then a drive-in (expEnter) precedes control. Headless has no real image loading, so the gate never opens here:
-// what can be checked is that the run waits (world still, no battery drain) until the gate opens; the timed phases are covered in the browser.
-tick(); ok(g.expIn && g.expIn.waiting && g.exp.robot.battery === at.bat, 'the intro waits for its art before anything starts (world still)');
-g.startExpedition({ level: 1, seed: 7, intro: true }); tick(30); In.edge.add('KeyF'); tick(); ok(g.expIn && g.expIn.t <= 1 && g.exp.robot.battery === g.exp.S.battery, 'while the intro waits for art the skip key does not start the run early');
+ok(g.expIn && g.expIn.waiting, 'the intro first waits for its art and world layer'); await settle(); ok(g.expIn && !g.expIn.waiting, 'once the art is ready the intro starts (mocked readiness)');
+const t0 = g.expIn.t; let n = 0; for (; g.expIn && n < B.ExpIntro.LEN + 20; n++) { tick(); if (n % 6 === 0) drawAll(); }
+ok(!g.expIn && n >= B.ExpIntro.LEN - t0 - 2 && n <= B.ExpIntro.LEN - t0 + 3, 'the timed intro ends by itself after ExpIntro.LEN ticks (' + n + ')');
+ok(g.exp.robot.battery === at.bat && g.exp.robot.x === at.x, 'the world held still for the whole intro');
+ok(!!g.expEnter, 'the drone then drives in through the entrance door'); let m = 0; for (; g.expEnter && m < 200; m++) { tick(); if (m % 10 === 0) drawAll(); }
+ok(!g.expEnter && m >= 60 && m <= 80, 'the drive-in ends by itself (' + m + ' ticks)'); ok(g.exp.robot.battery === at.bat, 'and the run has still not started');
+tick(3); ok(g.exp.robot.battery < at.bat && g.state === 'exped', 'then control passes to the player and the run begins');
+g.startExpedition({ level: 1, seed: 7, intro: true }); await settle(); tick(30); In.edge.add('KeyF'); tick(); ok(g.expIn && g.expIn.t >= B.ExpIntro.SHUT - 14, 'the harvest key skips to the doors');
 g.startExpedition({ level: 1, seed: 7 }); ok(!g.expIn, 'tools and tests start without an intro');
 // ---- the lift between floors (multi-floor expeditions)
 { const dd = B.Save.data; dd.inv = { bone: 1 }; dd.tut = { on: false }; g.startExpedition({ seed: 31, noEnemies: true }); const ch = g.exp.chain; ok(!!ch && ch.floors === 3 && g.exp.floor === 1, 'an ordinary expedition starts a three-floor chain');
@@ -84,3 +88,4 @@ g.startExpedition({ level: 1, seed: 7 }); ok(!g.expIn, 'tools and tests start wi
   pad('jump'); ok(g.expBag.focus === 'slot', 'up goes back to the squares'); pad('crouch'); pad('block'); ok(!g.expBag, 'the pulse button closes the bay from anywhere');
   g.openBag(null); g.pause(); ok(!g.expBag && g.state === 'pause', 'pausing closes the bay instead of drawing the menu over it'); g.menuSel = 0; g.menuKey('ok'); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.log('FAIL', e.stack); process.exit(1); });

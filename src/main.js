@@ -120,6 +120,12 @@
       const before = Object.assign({}, L.lab().prog); this.unlockMsg = L.commit(T, { alive: won }); this.prog = [];
       if (won) { const r = L.recordWin(e); this.reward = r.prize; this.firstWin = r.first; L.setHp(f.hp / f.stats.hp); L.lab().injury = 0; this.spoils = L.paySpoils(e); }
       else { d.losses++; this.reward = 0; L.recordDefeat(); }
+      d.lastResult = won ? 'win' : 'loss';      // read by the tank (src/tankpet.js mood) and nothing else
+      { const lin = B.LineageCues && B.LineageCues.lineageOf ? B.LineageCues.lineageOf(f.def) : null;      // first-time events that Mara writes about (data/messages.js), each from recorded counters
+        if (won && !d.narrow && f.hp / f.stats.hp <= 0.2) d.narrow = 1;
+        if (!d.retalFirst && (st.retals || 0) >= 1) d.retalFirst = 1;
+        if (!d.nmCombo && lin === 'nightmare' && st.combo >= 5) d.nmCombo = 1;
+        if (!d.dvFeed && lin === 'devourer' && (st.healed || 0) >= 10 && (st.feeds || 0) >= 2) d.dvFeed = 1; }
       if (B.Endings) B.Endings.addRun(d, m);      // running totals for the fighting-style grade
       if (won && e.final && !d.ending && L.stage() >= 6) {      // the ending only plays for a fully evolved branch (the Sovereign cannot even be entered below Stage VI)
        d.ending = 1; if (B.Endings) B.Endings.finish(d); this.pendingEnding = true; }      // only a legitimate victory over the final opponent (it is not built yet, so this never fires today)

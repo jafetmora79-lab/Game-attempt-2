@@ -29,4 +29,7 @@ ok(!coach(nm, leech, { hits: { atk: 0, high: 0, low: 0, special: 3, aerial: 0 },
 const bt = B.creatures.butcher || { id: 'butcher' };
 ok(coach(dv, { id: 'butcher' }, { airHit: 4, jumps: 5 }, {}).some(t => /Butcher caught you during 4 of your jumps/.test(t)), 'Butcher: jumping attacks counted from airHit');
 ok(coach(dv, { id: 'butcher' }, {}, {}).every(t => !/Butcher/.test(t)), 'no champion line without evidence');
+// Mara's four contextual letters fire only from their own recorded event, once each (the mail system files each id once)
+require('../data/messages.js');
+for (const [id, flag] of [['maraNarrow', 'narrow'], ['maraSoak', 'retalFirst'], ['maraCombo', 'nmCombo'], ['maraFeed', 'dvFeed']]) { const m = B.MESSAGES.find(x => x.id === id); ok(m && m.from === 'mara' && !m.when({}) && m.when({ [flag]: 1 }) && B.MESSAGES.filter(x => x.id === id).length === 1, id + ' needs ' + flag); }
 console.log(fails ? fails + ' FAILED' : 'ALL PASSED');

@@ -78,7 +78,24 @@ MOVE_SEQ = {'attack': ([0, 1, 2, 3, 4, 5, 6, 7], [3, 3, 2, 2, 3, 3, 3, 3], [2, 3
 def update(path='data/forms.js', forms=()):
     s = open(path).read(); head = s[:s.index('BTK.stageForms')]; d = json.loads(s[s.index('{', s.index('stageForms')):s.rindex('}')])  # noqa
     return head, d
+
+def remeasure(n, only=('high',)):
+    """boxes-only pass: re-measure the named moves' hitboxes from the sheets already on disk (no sprite rebuild; timing, damage, hurtboxes untouched).
+    Needed because the box is read from the STRIKING LIMB's leading pixels - a frame set that drifts from the art leaves a box floating over empty space (V301: stage3 high)."""
+    s = open('data/forms.js').read(); head = s[:s.index('BTK.stageForms')]; D = json.loads(s[s.index('{', s.index('stageForms')):s.rindex('}') + 1]); f = D[str(n)]
+    cw, ch = f['cell']; ax, ay = f['anchor']
+    def cells(nm):
+        im = Image.open(f'assets/sprites/stage{n}/{nm}.png').convert('RGBA'); return [im.crop((i * cw, 0, (i + 1) * cw, ch)) for i in range(im.width // cw)]
+    idle0 = np.asarray(cells('idle')[0])[:, :, 3] > 0; front0 = int(ax - np.where(idle0)[1].min())
+    for mk in only:
+        mv = f['moves'][mk]; sh = cells(mv['anim']); seq = mv['seq']; a = mv['active']
+        r, y0, y1 = reach(sh, [seq[i] for i in range(a[0], a[1] + 1)], front0, ax, ay)
+        x0 = max(3, int(front0 * 0.25)); mv['box'] = dict(x=x0, y=int(y0), w=max(8, r - x0 + 2), h=max(8, int(y1 - y0))); print(n, mk, mv['box'])
+    open('data/forms.js', 'w').write(head + 'BTK.stageForms = ' + json.dumps(D, indent=1) + ';\n')
 if __name__ == '__main__':
+    if sys.argv[1] == '--boxes':
+        for n in map(int, sys.argv[2:]): remeasure(n)
+        sys.exit(0)
     s = open('data/forms.js').read(); head = s[:s.index('BTK.stageForms')]; tail_i = s.rindex('}'); D = json.loads(s[s.index('{', s.index('stageForms')):tail_i + 1])
     for n in map(int, sys.argv[1:]):
         R = build(n); f = D[str(n)]; sh = R['sheets']; f['cell'] = R['cell']; f['anchor'] = R['anchor']; ax, ay = R['anchor']

@@ -2,3 +2,6 @@ work/
 __pycache__/
 *.key
 .env
+submission/release/build/
+submission/release/*.zip
+submission/trailer/raw/

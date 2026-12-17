@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>BRED TO KILL - Combat Prototype</title>
+<html lang="en"><head><meta charset="utf-8"><title>BRED TO KILL</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <style>
 html,body{margin:0;height:100%;background:#050304;overflow:hidden}
@@ -14,5 +14,5 @@ canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#0a0608}
   <script src="data/ending_life.js?v=302"></script><script src="src/ending_life.js?v=302"></script><script src="data/endings.js?v=302"></script><script src="data/cine_intro_audio.js?v=302"></script><script src="data/cine_intro.js?v=302"></script><script src="data/messages.js?v=302"></script><script src="src/msgs.js?v=302"></script><script src="src/mailui.js?v=302"></script><script src="src/tutorial.js?v=302"></script><script src="src/touch.js?v=302"></script><script src="src/gamepad.js?v=302"></script>
 <script>
 /* ?expedition=SEED starts the prototype top-down expedition straight away (a fixed seed reproduces the same territory; no value = random) */
-const q = new URLSearchParams(location.search), g = new BTK.Game(document.getElementById('c'), q.has('expedition') ? { onReady: gm => gm.startExpedition({ seed: parseInt(q.get('expedition'), 10) || undefined, level: parseInt(q.get('level'), 10) || 1 }) } : {}); g.boot(); window.game = g;</script>
+const g = new BTK.Game(document.getElementById('c'), {}); g.boot(); window.game = g;</script>
 </body></html>

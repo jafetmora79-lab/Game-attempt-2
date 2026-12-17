@@ -16,5 +16,5 @@ const fresh=(m,s)=>{B.Save.reset();const d=B.Save.data;d.money=m;d.scrap=s;retur
  const u3=L.droneStats(),t3=X.drones[3];ok(u3.harvestSpeed===1.75&&u3.cargo===t3.cargo+10&&u3.battery===t3.battery+60&&u3.pulseCooldown===180&&u3.vision===X.vision.radius+3&&u3.hull===t3.hull+50,'level 3 effects stack on the MK III tier (scanner +3 view, plating +50 hull)');
  ok(X.modules.every(m=>!L.buyMod(m.id)&&L.nextMod(m.id)===null),'cannot exceed level 3');}
 {const d=fresh(500,50);d.drone={tier:2,saw:true};ok(L.droneStats().cargo===X.drones[2].cargo&&L.modLevel('arm')===0,'an older save with a drone but no modules works unchanged');}
-ok(X.modules.length===6&&X.modules.every(m=>m.cost.length===3&&(m.add||m.mul).length===3),'six modules, each with three levels');
+ok(X.modules.length===7&&X.modules.every(m=>m.cost.length===3&&(m.add||m.mul).length===3),'seven modules (saw added v240), each with three levels');
 console.log(failures?failures+' FAILED':'ALL PASSED');if(failures)process.exitCode=1;

@@ -59,8 +59,10 @@ g.state = 'exped'; ok(g.musicFor('exped') === 'hunt' && g.musicFor('expsum') ===
 g.startExpedition({ level: 2, seed: 7, intro: true }); const at = { x: g.exp.robot.x, y: g.exp.robot.y, bat: g.exp.robot.battery };
 for (let i = 0; i < B.ExpIntro.LEN - 1; i++) { tick(); if (i % 6 === 0) drawAll(); }
 ok(g.expIn && g.exp.robot.battery === at.bat && g.exp.robot.x === at.x, 'the intro plays and the world holds still');
-tick(); ok(!g.expIn, 'the intro ends by itself'); tick(2); ok(g.exp.robot.battery < at.bat, 'then the run begins');
-g.startExpedition({ level: 1, seed: 7, intro: true }); tick(30); In.edge.add('KeyF'); tick(); ok(g.expIn.t >= B.ExpIntro.SHUT - 14, 'the harvest key skips to the doors');
+// Since v240 the intro is gated on art / world-layer loading (expIn.waiting), then plays, then a drive-in (expEnter) precedes control. Headless has no real image loading, so the gate never opens here:
+// what can be checked is that the run waits (world still, no battery drain) until the gate opens; the timed phases are covered in the browser.
+tick(); ok(g.expIn && g.expIn.waiting && g.exp.robot.battery === at.bat, 'the intro waits for its art before anything starts (world still)');
+g.startExpedition({ level: 1, seed: 7, intro: true }); tick(30); In.edge.add('KeyF'); tick(); ok(g.expIn && g.expIn.t <= 1 && g.exp.robot.battery === g.exp.S.battery, 'while the intro waits for art the skip key does not start the run early');
 g.startExpedition({ level: 1, seed: 7 }); ok(!g.expIn, 'tools and tests start without an intro');
 // ---- the lift between floors (multi-floor expeditions)
 { const dd = B.Save.data; dd.inv = { bone: 1 }; dd.tut = { on: false }; g.startExpedition({ seed: 31, noEnemies: true }); const ch = g.exp.chain; ok(!!ch && ch.floors === 3 && g.exp.floor === 1, 'an ordinary expedition starts a three-floor chain');

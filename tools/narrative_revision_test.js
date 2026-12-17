@@ -9,9 +9,9 @@ const MSG = B.MESSAGES, by = id => MSG.find(m => m.id === id);
 
 // ---- emails
 const IDS = ['termination', 'maraTip', 'diag007', 'maraHello', 'firstHunt', 'lab2', 'evo2', 'evo4combat', 'adapt2combat', 'geneInvest', 'geneStable', 'invitePit', 'winDebut', 'spitterWin', 'vossData', 'butcherWin', 'vesperWin', 'logCold', 'logHatch', 'logVault'];
-ok(MSG.map(m => m.id).join() === IDS.join(), 'all 20 emails keep their ids and order');
+ok(MSG.slice(0, IDS.length).map(m => m.id).join() === IDS.join(), 'all 20 emails keep their ids and order (later letters are appended after them)');
 const FROM = ['voss', 'mara', 'lab', 'mara', 'drone', 'lab', 'lab', 'lab', 'lab', 'mara', 'mara', 'pit', 'mara', 'mara', 'mara', 'lab', 'mara', 'drone', 'drone', 'drone'];
-ok(MSG.every((m, i) => m.from === FROM[i]), 'senders: Voss only writes the termination notice; emails 15 and 17 are now Mara\'s');
+ok(MSG.slice(0, FROM.length).every((m, i) => m.from === FROM[i]), 'senders: Voss only writes the termination notice; emails 15 and 17 are now Mara\'s');
 ok(MSG.every(m => typeof m.when === 'function' && m.text.length > 20), 'every email keeps an unlock condition and has a body');
 const allText = MSG.map(m => m.title + '\n' + m.text + '\n' + (m.alt ? m.alt.text : '') + '\n' + (m.sig || []).join('\n')).join('\n');
 ok(!/\bBoss\b/.test(allText + JSON.stringify(B.Endings.SCRIPT)), 'nobody calls Voss "Boss"');

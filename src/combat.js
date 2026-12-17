@@ -554,6 +554,10 @@
       { const N = this.cfg.rounds || 1, need = Math.floor(N / 2) + 1; def.finalKo = N <= 1 || this.rwin[att.side] + 1 >= need || this.round >= N; }      // a creature with a `down` animation falls into it when only a round is lost; `ko` is the final defeat
       def.state = 'ko'; def.setAnim('hit'); def.animT = 6; def.vx = att.facing * 3.3; def.vy = -4.4; def.koFly = true; def.koBounce = 0; def.lift = 0; def.moveId = null; att.state = 'win'; att.vx = 0; att.lift = 0; att.moveId = null; att.y = Math.min(att.ground, Math.max(att.y, att.ground));      // a winner mid-dive lands: no floating victory pose
       this.phase = 'ko'; this.koT = 0; this.result = { winner: att.side }; this.sfx('ko'); this.sfx('v/death/' + def.def.id); this.sfx('v/win/' + att.def.id + '/-/1200'); this.shake(4); if (K.POLISH.enabled) this.burst(def.x, def.y - 42, att.facing, 10, '#b53029', 2); if (B.Arena && B.Arena.ready) B.Arena.event('ko', 4, def ? def.x : 600);
+      if (def.finalKo && att.side === 0) {      // the knockout that wins the match: the music dips for a beat under the crowd, and the blow carries the winner's lineage (no extra slowdown: the K.O. already has one)
+        this.sfx('kohold'); this.sfx('roar'); const lin = B.LineageCues && B.LineageCues.lineageOf ? B.LineageCues.lineageOf(att.def) : null;
+        if (lin) { this.burst(def.x, def.y - 40, att.facing, lin === 'nightmare' ? 10 : 14, lin === 'juggernaut' ? '#9a8a70' : lin === 'nightmare' ? '#ff4a3a' : '#4ed08a', 1); if (lin === 'juggernaut') this.burst(def.x, def.ground - 3, att.facing, 8, '#8a7a6a', 1); }
+      }
     }
     /** extra ticks the final knock-out of a creature with a defeat moment is held (src/specialfx.js plays it) */
     defeatHold() { const r = this.result; if (!r || r.timeout || r.winner == null || r.winner < 0) return 0; const L = this.fighters[1 - r.winner]; return L && L.finalKo && L.def.defeatFX ? L.def.defeatFX.extra : 0; }

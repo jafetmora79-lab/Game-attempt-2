@@ -144,6 +144,7 @@
         case 'bonecrash': this.tone(130, 30, 0.55, 'sine', 0.55); this.noise(0.06, 0.8, 2200, 0, 2); this.noise(0.12, 0.7, 1100, 0.05, 2); this.noise(0.4, 0.5, 300, 0.08, 0.7); this.tone(200, 60, 0.18, 'square', 0.14); break;
         case 'quake': this.tone(75, 22, 0.9, 'sine', 0.65); this.noise(0.8, 0.8, 260, 0, 0.6); this.noise(0.1, 0.55, 1500, 0, 1.5); this.noise(0.25, 0.4, 700, 0.18, 1.2); break;
         case 'ramhit': this.tone(110, 38, 0.22, 'sine', 0.55); this.noise(0.05, 0.7, 1600, 0, 2.2); this.noise(0.12, 0.4, 420, 0.02, 1); break;
+        case 'kohold': this.duck(true); clearTimeout(this.kd); this.kd = setTimeout(() => this.duck(false), 1100); break;
         case 'pursuit': this.noise(0.09, 0.5, 3800, 0, 2.4); this.tone(1100, 1700, 0.07, 'sawtooth', 0.1); this.tone(1700, 2300, 0.06, 'square', 0.07, 0.06); break;
         case 'rush': this.noise(0.22, 0.55, 2600, 0, 1.4); this.tone(900, 240, 0.2, 'sawtooth', 0.07); break;
         case 'vanish': this.noise(0.45, 0.4, 900, 0, 0.8); this.tone(520, 70, 0.42, 'sine', 0.22); break;

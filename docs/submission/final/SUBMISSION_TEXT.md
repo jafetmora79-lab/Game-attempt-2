@@ -44,7 +44,7 @@ Claude (code, written under my direction); PixelLab (creature animation); ChatGP
 BRED TO KILL - by [YOUR NAME / HANDLE].
 Code written with Claude; creature animation with PixelLab; illustrations with image-generation tools. Font: PixelOperator (CC0). Audio: synthesized in-engine plus CC0/public-domain recordings (see assets/audio/CREDITS.md inside the game files).
 
-## Trailer caption
+## Trailer caption (real in-engine footage; the fight scenes are driven by the game's CPU fighter AI)
 Raise it. Splice it. Fight as it. Real gameplay, no mock-ups. #opengamejam
 
 ## Social post (X / Bluesky)

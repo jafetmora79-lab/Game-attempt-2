@@ -3,7 +3,7 @@
 02_trailer - 51 s trailer (1080p30, H.264+AAC, real gameplay, the game's own music + effects) + 17 s social cut
 03_screenshots - six 1920x1080 gameplay captures
 04_text - ready-to-paste text, field-by-field instructions
-05_game - game build zip with opengame.json (build 302). This is what you deploy.
+05_game - game build zip with opengame.json (build 303). This is what you deploy.
 06_chatgpt_cover_kit - optional, for a better fighting-scene cover
 MY_TODO.md - your short action list
 Nothing has been deployed, merged, published or submitted.

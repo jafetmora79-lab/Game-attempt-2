@@ -6,3 +6,6 @@ submission/release/build/
 submission/release/*.zip
 submission/trailer/raw/
 submission/*.zip
+submission/FINAL_PACKAGE/
+submission/trailer/out/
+submission/*.zip

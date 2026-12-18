@@ -1,0 +1,10 @@
+{
+  "title": "BRED TO KILL",
+  "tagline": "Breed a failed experiment into a champion, then fight as it in an underground pit.",
+  "description": "Your funding is gone. Your last experiment is still alive. Raise Specimen 007 in your own laboratory, scavenge biological material with an armed expedition drone, splice genes and evolve it into one of three lineages: Juggernaut, Nightmare or Devourer. Then take direct control in real-time 2D combat against eight underground champions. What you bred decides how you fight, and how it ends. Keyboard and mouse; gamepad optional. Stylised pixel-art violence.",
+  "genre": "auto",
+  "kind": "game",
+  "controls": ["keyboard", "mouse", "gamepad"],
+  "players": "single",
+  "build": { "output": "." }
+}

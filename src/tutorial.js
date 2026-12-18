@@ -66,6 +66,7 @@
     if (!T.active(d)) return null; const s = T.cur(d), o = ui.open; if (!s || o === 'menu') return null;
     const at = (station, say) => o === station ? null : o ? { say: 'Close this panel first.', ids: ['close'] } : { say, st: station };
     const btn = (say, ...ids) => ({ say, ids });
+    if (ui.haul && !o && !ui.droneUp) return { say: 'Expedition results. Click OK.', ids: ['haulok'], rect: ui.haulRect || null, n: NUM[s] };      // the haul popup is the first thing after a run: say so, and keep it readable
     const term = (tab, say, then) => at('terminal', say) || (ui.tab.terminal !== tab ? btn('Open the ' + { market: 'MARKET', contracts: 'CONTRACTS', hunt: 'EXPLORE', msgs: 'MAIL', train: 'TRAINING', champ: 'THE PIT' }[tab] + ' tab.', 'tab:' + tab) : then);
     const send = say => term('hunt', say, btn('Send the drone into Cold Storage.', 'send1'));
     const out = (() => {
@@ -103,7 +104,7 @@
   const rect = (ctx, c, x, y, w, h) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
   /** dims everything but the target, frames it, points at it and says what to do. Returns the rectangles that may be clicked (null = block nothing) */
   T.coach = function (ctx, g, ui, ST) {
-    const q = ui.guide, panel = !!ui.open, rs = q.st ? [ST[q.st]] : ui.btns.filter(b => b.on !== false && q.ids.indexOf(b.id) >= 0), t = ui.t, no = ui.nope > 0 ? ui.nope-- : 0;
+    const q = ui.guide, panel = !!ui.open, rs = q.rect ? [q.rect] : q.st ? [ST[q.st]] : ui.btns.filter(b => b.on !== false && q.ids.indexOf(b.id) >= 0), t = ui.t, no = ui.nope > 0 ? ui.nope-- : 0;
     if (rs.length) {
       const x0 = Math.min(...rs.map(r => r.x)) - 2, y0 = Math.max(0, Math.min(...rs.map(r => r.y)) - 2), x1 = Math.max(...rs.map(r => r.x + r.w)) + 2, y1 = Math.max(...rs.map(r => r.y + r.h)) + 2;
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0, round = w / Math.max(1, h) < 1.7;      // squarish targets get a circle, long ones a pill

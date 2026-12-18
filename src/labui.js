@@ -696,11 +696,12 @@
   function drawHaul(ctx) {
     const h = ui.haul; if (!h || ui.briefing || ui.naming || ui.splice || ui.confirm || ui.droneUp) return;
     if (ui.open) { if (h.t > 30) ui.haul = null; return; }
-    h.t++; if (h.t > 600) { ui.haul = null; return; }
+    const lim = B.Tutorial && B.Tutorial.active(L.d()) ? 1e9 : 600;      // during the tutorial the results stay until OK is pressed
+    h.t++; if (h.t > lim) { ui.haul = null; return; }
     const w = 168, x = 480 - w - 4, lines = []; h.notes.forEach(([s, col]) => U.wrapLines(s, w - 20).forEach(ln => lines.push([ln, col])));
     const rows = Math.ceil(h.items.length / 2), ih = h.items.length ? rows * 13 : 12, ph = 26 + ih + lines.length * 10 + 24, y = 24 - Math.round(Math.max(0, 1 - h.t / 12) * 10);
-    ctx.save(); ctx.globalAlpha = Math.min(1, h.t / 10, (600 - h.t) / 30);
-    R.panel(ctx, x, y, w, ph); T(ctx, 'HAUL BANKED', x + w / 2, y + 8, AMB, { align: 'center', outline: true });
+    ctx.save(); ctx.globalAlpha = Math.min(1, h.t / 10, (lim - h.t) / 30);
+    ui.haulRect = { x, y, w, h: ph }; R.panel(ctx, x, y, w, ph); T(ctx, 'HAUL BANKED', x + w / 2, y + 8, AMB, { align: 'center', outline: true });
     let cy = y + 22;
     if (!h.items.length) T(ctx, 'NOTHING WAS COLLECTED', x + w / 2, cy, DIM, { align: 'center' });
     h.items.forEach(([k, n], i) => { const cx = x + 10 + (i % 2) * 78, yy = cy + ((i / 2) | 0) * 13; ctx.drawImage(U.icon(k), cx, yy - 2); T(ctx, '+' + n + ' ' + (k === 'scrap' ? 'SCRAP' : B.MATERIALS[k].short), cx + 15, yy + 1, TXT); });
